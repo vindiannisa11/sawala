@@ -1,0 +1,657 @@
+/**
+ * Akun, sesi, undangan, dan atur ulang sandi (RANCANGAN §3.4, §5.1).
+ *
+ * - Token sesi dan undangan hanya disimpan sebagai hash sha256.
+ * - Undangan sekali pakai: ditandai terpakai secara atomik (UPDATE ... WHERE dipakai_pada IS NULL).
+ * - Admin situs tidak otomatis bisa melihat isi kebun.
+ */
+import { and, eq, gt, isNull, isNotNull, ne, or, sql } from "drizzle-orm";
+import type { Db, DbAtauTx } from "./db";
+import { pengguna, sesi, usaha, anggota, undangan, riwayat, type Peran, type JenisUndangan } from "../skema/akun";
+import { hashSandi, cocokSandi, tokenBaru, hashToken, bakukanPengenal, SANDI_MIN, SANDI_TERKUNCI } from "./sandi";
+import { AksesDitolak, GalatData } from "./galat";
+import { type Konteks, type PenggunaMasuk, wajibBoleh } from "./konteks";
+import { nantiIso, SATU_HARI } from "../waktu";
+
+export const UMUR_SESI_MS = 30 * SATU_HARI;
+export const UMUR_UNDANGAN_MS = 7 * SATU_HARI;
+export const UMUR_ATUR_ULANG_MS = 1 * SATU_HARI;
+
+// ---------------------------------------------------------------------------
+// Pemeriksaan isian akun
+// ---------------------------------------------------------------------------
+
+export function periksaIsianAkun(isian: { nama: string; pengenal: string; sandi: string }) {
+  const nama = isian.nama.trim();
+  if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama harus 2 sampai 80 huruf.");
+  const pengenal = bakukanPengenal(isian.pengenal);
+  if (!pengenal) throw new GalatData("Isi email atau nomor HP yang benar, misalnya 0812xxxxxxxx.");
+  periksaSandi(isian.sandi);
+  return { nama, pengenal, sandi: isian.sandi };
+}
+
+export function periksaSandi(sandi: string) {
+  if (sandi.length < SANDI_MIN) throw new GalatData(`Kata sandi minimal ${SANDI_MIN} karakter.`);
+  if (sandi.length > 200) throw new GalatData("Kata sandi terlalu panjang.");
+}
+
+function penggunaMasukDari(p: typeof pengguna.$inferSelect): PenggunaMasuk {
+  return { id: p.id, nama: p.nama, pengenal_masuk: p.pengenal_masuk, admin_situs: p.admin_situs };
+}
+
+// ---------------------------------------------------------------------------
+// Sesi
+// ---------------------------------------------------------------------------
+
+async function buatSesi(db: DbAtauTx, pengguna_id: string) {
+  const token = tokenBaru();
+  const kedaluwarsa = nantiIso(UMUR_SESI_MS);
+  await db.insert(sesi).values({ pengguna_id, token_hash: hashToken(token), kedaluwarsa });
+  return { token, kedaluwarsa };
+}
+
+let hashPalsu: Promise<string> | null = null;
+
+/**
+ * Pembatas percobaan masuk per pengenal (di memori proses): 5 kali gagal dalam 15 menit
+ * mengunci pengenal itu selama 15 menit. Cukup untuk satu server kecil; diganti bila kelak ada banyak server.
+ */
+const BATAS_GAGAL = 5;
+const JENDELA_MS = 15 * 60 * 1000;
+const percobaan = new Map<string, { gagal: number; mulai: number }>();
+
+function bersihkanPercobaan() {
+  if (percobaan.size <= 10000) return;
+  const kini = Date.now();
+  for (const [k, c] of percobaan) if (kini - c.mulai > JENDELA_MS) percobaan.delete(k);
+  // Masih penuh: buang yang paling lama, jangan pernah mengosongkan semuanya.
+  for (const k of percobaan.keys()) {
+    if (percobaan.size <= 9000) break;
+    percobaan.delete(k);
+  }
+}
+
+/** Mencatat satu percobaan SEBELUM sandi diperiksa, sehingga permintaan serentak ikut terhitung. */
+function ambilJatahPercobaan(kunci: string) {
+  const kini = Date.now();
+  let c = percobaan.get(kunci);
+  if (c && kini - c.mulai > JENDELA_MS) {
+    percobaan.delete(kunci);
+    c = undefined;
+  }
+  if (c && c.gagal >= BATAS_GAGAL) throw new GalatData("Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.");
+  if (c) c.gagal += 1;
+  else percobaan.set(kunci, { gagal: 1, mulai: kini });
+  bersihkanPercobaan();
+}
+
+/** Masuk dengan email/nomor HP dan sandi. Mengembalikan token sesi atau null (atau melempar GalatData bila terkunci). */
+export async function masuk(db: Db, pengenalMasukan: string, sandi: string) {
+  const pengenal = bakukanPengenal(pengenalMasukan);
+  const kunci = pengenal ?? pengenalMasukan.trim().toLowerCase();
+  ambilJatahPercobaan(kunci);
+  const sesi = await masukTanpaBatas(db, pengenal, sandi);
+  if (sesi) percobaan.delete(kunci);
+  return sesi;
+}
+
+async function masukTanpaBatas(db: Db, pengenal: string | null, sandi: string) {
+  const [p] = pengenal ? await db.select().from(pengguna).where(eq(pengguna.pengenal_masuk, pengenal)).limit(1) : [];
+  if (!p || !p.aktif || p.sandi_hash === SANDI_TERKUNCI) {
+    // Samakan waktu tanggap agar keberadaan akun tidak bisa ditebak dari lamanya.
+    hashPalsu ??= hashSandi("sandi-palsu-untuk-penyamaan-waktu");
+    await cocokSandi(sandi, await hashPalsu);
+    return null;
+  }
+  if (!(await cocokSandi(sandi, p.sandi_hash))) return null;
+  return buatSesi(db, p.id);
+}
+
+export async function penggunaDariToken(db: Db, token: string | undefined | null): Promise<PenggunaMasuk | null> {
+  if (!token) return null;
+  const kini = new Date().toISOString();
+  const [b] = await db
+    .select({ p: pengguna })
+    .from(sesi)
+    .innerJoin(pengguna, eq(pengguna.id, sesi.pengguna_id))
+    .where(and(eq(sesi.token_hash, hashToken(token)), gt(sesi.kedaluwarsa, kini), eq(pengguna.aktif, true)))
+    .limit(1);
+  return b ? penggunaMasukDari(b.p) : null;
+}
+
+export async function keluar(db: Db, token: string | undefined | null) {
+  if (!token) return;
+  await db.delete(sesi).where(eq(sesi.token_hash, hashToken(token)));
+}
+
+/** Membersihkan sesi kedaluwarsa. Aman dipanggil kapan saja. */
+export async function bersihkanSesi(db: Db) {
+  await db.delete(sesi).where(sql`${sesi.kedaluwarsa} <= ${new Date().toISOString()}`);
+}
+
+// ---------------------------------------------------------------------------
+// Undangan
+// ---------------------------------------------------------------------------
+
+async function simpanUndangan(
+  db: DbAtauTx,
+  data: {
+    jenis: JenisUndangan;
+    usaha_id?: string | null;
+    peran?: Peran | null;
+    pengguna_id?: string | null;
+    nama_usulan?: string | null;
+    dibuat_oleh: string | null;
+    umur: number;
+  },
+) {
+  const token = tokenBaru();
+  const [u] = await db
+    .insert(undangan)
+    .values({
+      jenis: data.jenis,
+      usaha_id: data.usaha_id ?? null,
+      peran: data.peran ?? null,
+      pengguna_id: data.pengguna_id ?? null,
+      nama_usulan: data.nama_usulan ?? null,
+      dibuat_oleh: data.dibuat_oleh,
+      token_hash: hashToken(token),
+      kedaluwarsa: nantiIso(data.umur),
+    })
+    .returning();
+  return { token, undangan: u };
+}
+
+/** Pemodal mengundang Pengelola atau Pemodal lain ke kebunnya. */
+export async function buatUndanganAnggota(kx: Konteks, isian: { peran: Peran; nama_usulan?: string | null }) {
+  wajibBoleh(kx, "kelola_anggota");
+  const nama = isian.nama_usulan?.trim() || null;
+  if (nama && nama.length > 80) throw new GalatData("Nama terlalu panjang.");
+  return kx.db.transaction(async (tx) => {
+    const hasil = await simpanUndangan(tx, {
+      jenis: "anggota_usaha",
+      usaha_id: kx.usaha_id,
+      peran: isian.peran,
+      nama_usulan: nama,
+      dibuat_oleh: kx.pengguna.id,
+      umur: UMUR_UNDANGAN_MS,
+    });
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "undangan",
+      baris_id: hasil.undangan.id,
+      aksi: "buat",
+      sesudah: JSON.stringify({ jenis: "anggota_usaha", peran: isian.peran, nama_usulan: nama }),
+    });
+    return hasil;
+  });
+}
+
+/** Admin situs mengundang Pemodal baru, yang lalu membuat kebunnya sendiri. */
+export async function buatUndanganPemodalBaru(db: Db, admin: PenggunaMasuk | null, nama_usulan?: string | null) {
+  if (admin && !admin.admin_situs) throw new AksesDitolak("Hanya admin situs yang bisa mengundang Pemodal baru.");
+  return simpanUndangan(db, {
+    jenis: "pemodal_baru",
+    nama_usulan: nama_usulan?.trim() || null,
+    dibuat_oleh: admin?.id ?? null,
+    umur: UMUR_UNDANGAN_MS,
+  });
+}
+
+/**
+ * Pemodal membuat tautan atur ulang sandi untuk anggota kebunnya.
+ * Agar tidak bisa dipakai mengambil alih akun yang juga punya akses ke kebun lain, sasaran harus:
+ * bukan admin situs, dan semua keanggotaan aktifnya berada di kebun tempat pembuat tautan juga Pemodal.
+ * Di luar itu, hanya admin situs yang bisa membuat tautannya.
+ */
+export async function buatTautanAturUlang(kx: Konteks, pengguna_id: string) {
+  wajibBoleh(kx, "kelola_anggota");
+  if (pengguna_id === kx.pengguna.id) throw new GalatData("Untuk akun sendiri, pakai Ganti kata sandi di halaman Akun.");
+  await syaratAturUlangOlehPemodal(kx.db, kx.pengguna.id, kx.usaha_id, pengguna_id);
+  return kx.db.transaction(async (tx) => {
+    const hasil = await simpanUndangan(tx, {
+      jenis: "atur_ulang_sandi",
+      usaha_id: kx.usaha_id,
+      pengguna_id,
+      dibuat_oleh: kx.pengguna.id,
+      umur: UMUR_ATUR_ULANG_MS,
+    });
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "undangan",
+      baris_id: hasil.undangan.id,
+      aksi: "buat",
+      sesudah: JSON.stringify({ jenis: "atur_ulang_sandi", untuk: pengguna_id }),
+    });
+    return hasil;
+  });
+}
+
+/**
+ * Syarat tautan atur ulang buatan Pemodal. Diperiksa saat tautan dibuat DAN saat dipakai, karena keadaan
+ * bisa berubah di antaranya (sasaran bergabung ke kebun lain, dijadikan admin, atau pembuat dikeluarkan).
+ */
+async function syaratAturUlangOlehPemodal(db: DbAtauTx, pembuat_id: string, usaha_id: string, sasaran_id: string) {
+  const [k] = await db.select({ diarsipkan: usaha.diarsipkan }).from(usaha).where(eq(usaha.id, usaha_id));
+  if (!k || k.diarsipkan) throw new AksesDitolak("Kebun ini tidak lagi aktif.");
+  const kebunPembuat = await db
+    .select({ usaha_id: anggota.usaha_id })
+    .from(anggota)
+    .innerJoin(pengguna, eq(pengguna.id, anggota.pengguna_id))
+    .where(and(eq(anggota.pengguna_id, pembuat_id), eq(anggota.peran, "pemodal"), eq(anggota.aktif, true), eq(pengguna.aktif, true)));
+  const pemodalDi = new Set(kebunPembuat.map((a) => a.usaha_id));
+  if (!pemodalDi.has(usaha_id)) throw new AksesDitolak("Pembuat tautan bukan lagi Pemodal kebun ini.");
+  const [sasaran] = await db.select().from(pengguna).where(eq(pengguna.id, sasaran_id)).limit(1);
+  if (!sasaran || !sasaran.aktif) throw new GalatData("Akun tidak ditemukan.");
+  if (sasaran.admin_situs) throw new AksesDitolak("Sandi admin situs hanya bisa diatur ulang oleh admin situs.");
+  const keanggotaan = await db
+    .select({ usaha_id: anggota.usaha_id })
+    .from(anggota)
+    .where(and(eq(anggota.pengguna_id, sasaran_id), eq(anggota.aktif, true)));
+  if (!keanggotaan.some((a) => a.usaha_id === usaha_id)) throw new GalatData("Akun ini bukan anggota kebun ini.");
+  if (!keanggotaan.every((a) => pemodalDi.has(a.usaha_id))) {
+    throw new AksesDitolak("Akun ini juga anggota kebun lain. Minta admin situs membuat tautan atur ulang.");
+  }
+}
+
+/** Undangan yang dibuat seseorang hanya berlaku selama pembuatnya masih berwenang. */
+async function syaratPembuatUndangan(db: DbAtauTx, u: typeof undangan.$inferSelect) {
+  if (!u.dibuat_oleh) return; // dibuat skrip baris perintah
+  const [p] = await db.select().from(pengguna).where(eq(pengguna.id, u.dibuat_oleh)).limit(1);
+  if (!p || !p.aktif) throw new GalatData("Tautan ini tidak berlaku lagi.");
+  if (u.jenis === "pemodal_baru" || (u.jenis === "atur_ulang_sandi" && !u.usaha_id)) {
+    if (!p.admin_situs) throw new GalatData("Tautan ini tidak berlaku lagi.");
+    return;
+  }
+  if (u.jenis === "anggota_usaha") {
+    const [a] = await db
+      .select({ id: anggota.id })
+      .from(anggota)
+      .innerJoin(usaha, eq(usaha.id, anggota.usaha_id))
+      .where(
+        and(
+          eq(anggota.usaha_id, u.usaha_id!),
+          eq(anggota.pengguna_id, p.id),
+          eq(anggota.peran, "pemodal"),
+          eq(anggota.aktif, true),
+          eq(usaha.diarsipkan, false),
+        ),
+      )
+      .limit(1);
+    if (!a) throw new GalatData("Tautan ini tidak berlaku lagi.");
+  }
+}
+
+/** Mencabut tautan yang masih terbuka, dengan saringan tambahan. */
+async function cabutTerbuka(db: DbAtauTx, saring: ReturnType<typeof and>) {
+  const kini = new Date().toISOString();
+  await db
+    .update(undangan)
+    .set({ dicabut_pada: kini, diubah_pada: kini })
+    .where(and(isNull(undangan.dipakai_pada), isNull(undangan.dicabut_pada), saring));
+}
+
+/** Admin situs (atau skrip baris perintah, admin = null) membuat tautan atur ulang sandi. */
+export async function buatTautanAturUlangAdmin(db: Db, admin: PenggunaMasuk | null, pengguna_id: string) {
+  if (admin && !admin.admin_situs) throw new AksesDitolak();
+  const [sasaran] = await db.select().from(pengguna).where(eq(pengguna.id, pengguna_id)).limit(1);
+  if (!sasaran) throw new GalatData("Akun tidak ditemukan.");
+  return simpanUndangan(db, {
+    jenis: "atur_ulang_sandi",
+    pengguna_id,
+    dibuat_oleh: admin?.id ?? null,
+    umur: UMUR_ATUR_ULANG_MS,
+  });
+}
+
+export type InfoUndangan =
+  | { sah: false; alasan: string }
+  | {
+      sah: true;
+      id: string;
+      jenis: JenisUndangan;
+      peran: Peran | null;
+      usaha_nama: string | null;
+      nama_usulan: string | null;
+      /** Untuk atur ulang: nama akun sasaran. */
+      nama_akun: string | null;
+    };
+
+async function cariUndangan(db: DbAtauTx, token: string) {
+  const [u] = await db.select().from(undangan).where(eq(undangan.token_hash, hashToken(token))).limit(1);
+  return u ?? null;
+}
+
+function alasanTidakSah(u: typeof undangan.$inferSelect | null): string | null {
+  if (!u) return "Tautan tidak dikenal.";
+  if (u.dicabut_pada) return "Tautan ini sudah dicabut.";
+  if (u.dipakai_pada) return "Tautan ini sudah dipakai.";
+  if (u.kedaluwarsa <= new Date().toISOString()) return "Tautan ini sudah kedaluwarsa. Minta tautan baru.";
+  return null;
+}
+
+export async function infoUndangan(db: Db, token: string): Promise<InfoUndangan> {
+  const u = await cariUndangan(db, token);
+  const alasan = alasanTidakSah(u);
+  if (alasan || !u) return { sah: false, alasan: alasan ?? "Tautan tidak dikenal." };
+  let usaha_nama: string | null = null;
+  if (u.usaha_id) {
+    const [k] = await db.select({ nama: usaha.nama, diarsipkan: usaha.diarsipkan }).from(usaha).where(eq(usaha.id, u.usaha_id));
+    if (!k || k.diarsipkan) return { sah: false, alasan: "Kebun ini tidak lagi aktif." };
+    usaha_nama = k.nama;
+  }
+  let nama_akun: string | null = null;
+  if (u.pengguna_id) {
+    const [p] = await db.select({ nama: pengguna.nama }).from(pengguna).where(eq(pengguna.id, u.pengguna_id));
+    nama_akun = p?.nama ?? null;
+  }
+  return { sah: true, id: u.id, jenis: u.jenis, peran: u.peran, usaha_nama, nama_usulan: u.nama_usulan, nama_akun };
+}
+
+/** Menandai undangan terpakai secara atomik. Melempar galat bila sudah dipakai/dicabut/kedaluwarsa. */
+async function pakaiUndangan(tx: DbAtauTx, u: typeof undangan.$inferSelect, pengguna_id: string) {
+  const kini = new Date().toISOString();
+  const hasil = await tx
+    .update(undangan)
+    .set({ dipakai_pada: kini, dipakai_oleh: pengguna_id, diubah_pada: kini })
+    .where(
+      and(eq(undangan.id, u.id), isNull(undangan.dipakai_pada), isNull(undangan.dicabut_pada), gt(undangan.kedaluwarsa, kini)),
+    );
+  if (hasil.rowsAffected !== 1) throw new GalatData("Tautan ini sudah dipakai atau tidak berlaku lagi.");
+}
+
+async function tambahKeanggotaan(tx: DbAtauTx, u: typeof undangan.$inferSelect, pengguna_id: string) {
+  if (!u.usaha_id || !u.peran) throw new GalatData("Undangan tidak lengkap.");
+  const [ada] = await tx
+    .select()
+    .from(anggota)
+    .where(and(eq(anggota.usaha_id, u.usaha_id), eq(anggota.pengguna_id, pengguna_id)))
+    .limit(1);
+  if (ada?.aktif) throw new GalatData("Anda sudah menjadi anggota kebun ini.");
+  let baris_id: string;
+  if (ada) {
+    await tx
+      .update(anggota)
+      .set({ aktif: true, peran: u.peran, diubah_pada: new Date().toISOString() })
+      .where(eq(anggota.id, ada.id));
+    baris_id = ada.id;
+  } else {
+    const [baru] = await tx
+      .insert(anggota)
+      .values({ usaha_id: u.usaha_id, pengguna_id, peran: u.peran, dibuat_oleh: u.dibuat_oleh })
+      .returning({ id: anggota.id });
+    baris_id = baru.id;
+  }
+  // Tautan atur ulang buatan Pemodal kebun lain untuk akun ini tidak lagi pantas berlaku.
+  await cabutTerbuka(tx, and(eq(undangan.jenis, "atur_ulang_sandi"), eq(undangan.pengguna_id, pengguna_id), isNotNull(undangan.usaha_id)));
+  await tx.insert(riwayat).values({
+    usaha_id: u.usaha_id,
+    pengguna_id,
+    tabel: "anggota",
+    baris_id,
+    aksi: ada ? "pulihkan" : "buat",
+    sesudah: JSON.stringify({ pengguna_id, peran: u.peran, lewat_undangan: u.id }),
+  });
+}
+
+/** Menerima undangan (anggota atau Pemodal baru) dengan membuat akun baru. Mengembalikan sesi. */
+export async function terimaUndanganAkunBaru(db: Db, token: string, isian: { nama: string; pengenal: string; sandi: string }) {
+  const bersih = periksaIsianAkun(isian);
+  const sandi_hash = await hashSandi(bersih.sandi);
+  return db.transaction(async (tx) => {
+    const u = await cariUndangan(tx, token);
+    const alasan = alasanTidakSah(u);
+    if (alasan || !u) throw new GalatData(alasan ?? "Tautan tidak dikenal.");
+    if (u.jenis === "atur_ulang_sandi") throw new GalatData("Tautan ini untuk atur ulang sandi.");
+    await syaratPembuatUndangan(tx, u);
+    const [sudah] = await tx.select({ id: pengguna.id }).from(pengguna).where(eq(pengguna.pengenal_masuk, bersih.pengenal)).limit(1);
+    if (sudah) throw new GalatData("Email atau nomor HP ini sudah terdaftar. Masuk dulu, lalu buka tautan ini lagi.");
+    const [p] = await tx
+      .insert(pengguna)
+      .values({ nama: bersih.nama, pengenal_masuk: bersih.pengenal, sandi_hash })
+      .returning();
+    await pakaiUndangan(tx, u, p.id);
+    if (u.jenis === "anggota_usaha") await tambahKeanggotaan(tx, u, p.id);
+    return buatSesi(tx, p.id);
+  });
+}
+
+/** Pengguna yang sudah masuk menerima undangan anggota kebun. */
+export async function terimaUndanganAkunAda(db: Db, token: string, p: PenggunaMasuk) {
+  return db.transaction(async (tx) => {
+    const u = await cariUndangan(tx, token);
+    const alasan = alasanTidakSah(u);
+    if (alasan || !u) throw new GalatData(alasan ?? "Tautan tidak dikenal.");
+    if (u.jenis !== "anggota_usaha") throw new GalatData("Tautan ini bukan undangan ke kebun.");
+    await syaratPembuatUndangan(tx, u);
+    await pakaiUndangan(tx, u, p.id);
+    await tambahKeanggotaan(tx, u, p.id);
+    return { usaha_id: u.usaha_id! };
+  });
+}
+
+/** Mengatur sandi baru lewat tautan atur ulang. Semua sesi lama akun itu dihapus. Mengembalikan sesi baru. */
+export async function aturUlangSandi(db: Db, token: string, sandiBaru: string) {
+  periksaSandi(sandiBaru);
+  const sandi_hash = await hashSandi(sandiBaru);
+  return db.transaction(async (tx) => {
+    const u = await cariUndangan(tx, token);
+    const alasan = alasanTidakSah(u);
+    if (alasan || !u) throw new GalatData(alasan ?? "Tautan tidak dikenal.");
+    if (u.jenis !== "atur_ulang_sandi" || !u.pengguna_id) throw new GalatData("Tautan ini bukan untuk atur ulang sandi.");
+    await syaratPembuatUndangan(tx, u);
+    if (u.usaha_id) {
+      if (!u.dibuat_oleh) throw new GalatData("Tautan ini tidak berlaku lagi.");
+      try {
+        await syaratAturUlangOlehPemodal(tx, u.dibuat_oleh, u.usaha_id, u.pengguna_id);
+      } catch {
+        throw new GalatData("Tautan ini tidak berlaku lagi. Minta tautan baru kepada Pemodal atau admin situs.");
+      }
+    }
+    await pakaiUndangan(tx, u, u.pengguna_id);
+    await tx
+      .update(pengguna)
+      .set({ sandi_hash, diubah_pada: new Date().toISOString() })
+      .where(eq(pengguna.id, u.pengguna_id));
+    await tx.delete(sesi).where(eq(sesi.pengguna_id, u.pengguna_id));
+    await tx.insert(riwayat).values({
+      usaha_id: u.usaha_id,
+      pengguna_id: u.pengguna_id,
+      tabel: "pengguna",
+      baris_id: u.pengguna_id,
+      aksi: "ubah",
+      sesudah: JSON.stringify({ sandi: "diatur ulang", lewat_undangan: u.id }),
+    });
+    return buatSesi(tx, u.pengguna_id);
+  });
+}
+
+/** Mengganti sandi sendiri. Sesi lain akun ini dihapus. */
+export async function gantiSandi(db: Db, p: PenggunaMasuk, sandiLama: string, sandiBaru: string) {
+  periksaSandi(sandiBaru);
+  const [baris] = await db.select().from(pengguna).where(eq(pengguna.id, p.id)).limit(1);
+  if (!baris || !(await cocokSandi(sandiLama, baris.sandi_hash))) throw new GalatData("Kata sandi lama salah.");
+  const sandi_hash = await hashSandi(sandiBaru);
+  return db.transaction(async (tx) => {
+    await tx.update(pengguna).set({ sandi_hash, diubah_pada: new Date().toISOString() }).where(eq(pengguna.id, p.id));
+    await tx.delete(sesi).where(eq(sesi.pengguna_id, p.id));
+    return buatSesi(tx, p.id);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Anggota
+// ---------------------------------------------------------------------------
+
+export async function daftarAnggota(kx: Konteks) {
+  return kx.db
+    .select({
+      id: anggota.id,
+      pengguna_id: pengguna.id,
+      nama: pengguna.nama,
+      pengenal_masuk: pengguna.pengenal_masuk,
+      peran: anggota.peran,
+      aktif: anggota.aktif,
+      bergabung: anggota.dibuat_pada,
+    })
+    .from(anggota)
+    .innerJoin(pengguna, eq(pengguna.id, anggota.pengguna_id))
+    .where(and(eq(anggota.usaha_id, kx.usaha_id), eq(anggota.aktif, true)))
+    .orderBy(anggota.peran, pengguna.nama);
+}
+
+/** Nama semua orang yang pernah menjadi anggota usaha ini (aktif atau sudah keluar), untuk tampilan riwayat. */
+export async function namaAnggotaPernah(kx: Konteks): Promise<Map<string, string>> {
+  const baris = await kx.db
+    .select({ id: pengguna.id, nama: pengguna.nama })
+    .from(anggota)
+    .innerJoin(pengguna, eq(pengguna.id, anggota.pengguna_id))
+    .where(eq(anggota.usaha_id, kx.usaha_id));
+  return new Map(baris.map((b) => [b.id, b.nama]));
+}
+
+export async function daftarUndanganTerbuka(kx: Konteks) {
+  wajibBoleh(kx, "kelola_anggota");
+  return kx.db
+    .select({
+      id: undangan.id,
+      jenis: undangan.jenis,
+      peran: undangan.peran,
+      nama_usulan: undangan.nama_usulan,
+      kedaluwarsa: undangan.kedaluwarsa,
+      dibuat_pada: undangan.dibuat_pada,
+    })
+    .from(undangan)
+    .where(
+      and(
+        eq(undangan.usaha_id, kx.usaha_id),
+        eq(undangan.jenis, "anggota_usaha"),
+        isNull(undangan.dipakai_pada),
+        isNull(undangan.dicabut_pada),
+        gt(undangan.kedaluwarsa, new Date().toISOString()),
+      ),
+    )
+    .orderBy(sql`${undangan.dibuat_pada} desc`);
+}
+
+export async function cabutUndangan(kx: Konteks, undangan_id: string) {
+  wajibBoleh(kx, "kelola_anggota");
+  await kx.db.transaction(async (tx) => {
+    const kini = new Date().toISOString();
+    const hasil = await tx
+      .update(undangan)
+      .set({ dicabut_pada: kini, diubah_pada: kini })
+      .where(
+        and(
+          eq(undangan.id, undangan_id),
+          eq(undangan.usaha_id, kx.usaha_id),
+          isNull(undangan.dipakai_pada),
+          isNull(undangan.dicabut_pada),
+        ),
+      );
+    if (hasil.rowsAffected !== 1) throw new GalatData("Undangan tidak ditemukan.");
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "undangan",
+      baris_id: undangan_id,
+      aksi: "hapus",
+      sesudah: JSON.stringify({ dicabut_pada: kini }),
+    });
+  });
+}
+
+/** Mengeluarkan anggota. Pemodal terakhir tidak bisa dikeluarkan. */
+export async function keluarkanAnggota(kx: Konteks, anggota_id: string) {
+  wajibBoleh(kx, "kelola_anggota");
+  await kx.db.transaction(async (tx) => {
+    const [a] = await tx
+      .select()
+      .from(anggota)
+      .where(and(eq(anggota.id, anggota_id), eq(anggota.usaha_id, kx.usaha_id), eq(anggota.aktif, true)))
+      .limit(1);
+    if (!a) throw new GalatData("Anggota tidak ditemukan.");
+    if (a.peran === "pemodal") {
+      const lain = await tx
+        .select({ id: anggota.id })
+        .from(anggota)
+        .where(
+          and(eq(anggota.usaha_id, kx.usaha_id), eq(anggota.peran, "pemodal"), eq(anggota.aktif, true), ne(anggota.id, a.id)),
+        )
+        .limit(1);
+      if (!lain.length) throw new GalatData("Kebun harus punya sedikitnya satu Pemodal.");
+    }
+    await tx.update(anggota).set({ aktif: false, diubah_pada: new Date().toISOString() }).where(eq(anggota.id, a.id));
+    await cabutTerbuka(
+      tx,
+      and(eq(undangan.usaha_id, kx.usaha_id), or(eq(undangan.dibuat_oleh, a.pengguna_id), eq(undangan.pengguna_id, a.pengguna_id))),
+    );
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "anggota",
+      baris_id: a.id,
+      aksi: "hapus",
+      sebelum: JSON.stringify(a),
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Kebun milik pengguna
+// ---------------------------------------------------------------------------
+
+export async function usahaSaya(db: Db, p: PenggunaMasuk) {
+  return db
+    .select({ id: usaha.id, nama: usaha.nama, lokasi: usaha.lokasi, modul: usaha.modul, peran: anggota.peran })
+    .from(anggota)
+    .innerJoin(usaha, eq(usaha.id, anggota.usaha_id))
+    .where(and(eq(anggota.pengguna_id, p.id), eq(anggota.aktif, true), eq(usaha.diarsipkan, false)))
+    .orderBy(usaha.nama);
+}
+
+/**
+ * Siapa yang boleh membuat kebun: admin situs, pengguna yang mendaftar lewat undangan Pemodal baru,
+ * atau yang sudah menjadi Pemodal di kebun lain. Pengelola saja tidak.
+ */
+export async function bolehBuatUsaha(db: Db, p: PenggunaMasuk): Promise<boolean> {
+  if (p.admin_situs) return true;
+  const [lewatUndangan] = await db
+    .select({ id: undangan.id })
+    .from(undangan)
+    .where(and(eq(undangan.dipakai_oleh, p.id), eq(undangan.jenis, "pemodal_baru")))
+    .limit(1);
+  if (lewatUndangan) return true;
+  const [pemodal] = await db
+    .select({ id: anggota.id })
+    .from(anggota)
+    .where(and(eq(anggota.pengguna_id, p.id), eq(anggota.peran, "pemodal"), eq(anggota.aktif, true)))
+    .limit(1);
+  return !!pemodal;
+}
+
+/** Untuk skrip admin: membuat akun admin situs tanpa sandi (diatur lewat tautan atur ulang). */
+export async function buatAdminSitus(db: Db, isian: { nama: string; pengenal: string }) {
+  const pengenal = bakukanPengenal(isian.pengenal);
+  if (!pengenal) throw new GalatData("Pengenal masuk tidak sah.");
+  const [ada] = await db.select().from(pengguna).where(eq(pengguna.pengenal_masuk, pengenal)).limit(1);
+  if (ada) {
+    await db.update(pengguna).set({ admin_situs: true }).where(eq(pengguna.id, ada.id));
+    return ada.id;
+  }
+  const [p] = await db
+    .insert(pengguna)
+    .values({ nama: isian.nama.trim(), pengenal_masuk: pengenal, sandi_hash: SANDI_TERKUNCI, admin_situs: true })
+    .returning();
+  return p.id;
+}
+
+export async function cariPenggunaLewatPengenal(db: Db, pengenalMasukan: string) {
+  const pengenal = bakukanPengenal(pengenalMasukan);
+  if (!pengenal) return null;
+  const [p] = await db.select().from(pengguna).where(eq(pengguna.pengenal_masuk, pengenal)).limit(1);
+  return p ? penggunaMasukDari(p) : null;
+}
+

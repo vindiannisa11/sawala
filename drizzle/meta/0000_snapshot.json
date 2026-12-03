@@ -1,0 +1,5442 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "7c85c3af-0e60-496c-9e69-2f4351882ea1",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "anggota": {
+      "name": "anggota",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pengguna_id": {
+          "name": "pengguna_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "peran": {
+          "name": "peran",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "anggota_usaha_pengguna": {
+          "name": "anggota_usaha_pengguna",
+          "columns": [
+            "usaha_id",
+            "pengguna_id"
+          ],
+          "isUnique": true
+        },
+        "anggota_pengguna": {
+          "name": "anggota_pengguna",
+          "columns": [
+            "pengguna_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "anggota_usaha_id_usaha_id_fk": {
+          "name": "anggota_usaha_id_usaha_id_fk",
+          "tableFrom": "anggota",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggota_pengguna_id_pengguna_id_fk": {
+          "name": "anggota_pengguna_id_pengguna_id_fk",
+          "tableFrom": "anggota",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "pengguna_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pengguna": {
+      "name": "pengguna",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pengenal_masuk": {
+          "name": "pengenal_masuk",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sandi_hash": {
+          "name": "sandi_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "admin_situs": {
+          "name": "admin_situs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "pengguna_pengenal_masuk": {
+          "name": "pengguna_pengenal_masuk",
+          "columns": [
+            "pengenal_masuk"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "riwayat": {
+      "name": "riwayat",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pengguna_id": {
+          "name": "pengguna_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "waktu": {
+          "name": "waktu",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tabel": {
+          "name": "tabel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "baris_id": {
+          "name": "baris_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "aksi": {
+          "name": "aksi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sebelum": {
+          "name": "sebelum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sesudah": {
+          "name": "sesudah",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "riwayat_usaha_waktu": {
+          "name": "riwayat_usaha_waktu",
+          "columns": [
+            "usaha_id",
+            "waktu"
+          ],
+          "isUnique": false
+        },
+        "riwayat_baris": {
+          "name": "riwayat_baris",
+          "columns": [
+            "tabel",
+            "baris_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "riwayat_usaha_id_usaha_id_fk": {
+          "name": "riwayat_usaha_id_usaha_id_fk",
+          "tableFrom": "riwayat",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "riwayat_pengguna_id_pengguna_id_fk": {
+          "name": "riwayat_pengguna_id_pengguna_id_fk",
+          "tableFrom": "riwayat",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "pengguna_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sesi": {
+      "name": "sesi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pengguna_id": {
+          "name": "pengguna_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kedaluwarsa": {
+          "name": "kedaluwarsa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sesi_token_hash": {
+          "name": "sesi_token_hash",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        },
+        "sesi_pengguna": {
+          "name": "sesi_pengguna",
+          "columns": [
+            "pengguna_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sesi_pengguna_id_pengguna_id_fk": {
+          "name": "sesi_pengguna_id_pengguna_id_fk",
+          "tableFrom": "sesi",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "pengguna_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "undangan": {
+      "name": "undangan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "peran": {
+          "name": "peran",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pengguna_id": {
+          "name": "pengguna_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama_usulan": {
+          "name": "nama_usulan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kedaluwarsa": {
+          "name": "kedaluwarsa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dipakai_pada": {
+          "name": "dipakai_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dipakai_oleh": {
+          "name": "dipakai_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dicabut_pada": {
+          "name": "dicabut_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "undangan_token_hash": {
+          "name": "undangan_token_hash",
+          "columns": [
+            "token_hash"
+          ],
+          "isUnique": true
+        },
+        "undangan_usaha": {
+          "name": "undangan_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "undangan_usaha_id_usaha_id_fk": {
+          "name": "undangan_usaha_id_usaha_id_fk",
+          "tableFrom": "undangan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "undangan_pengguna_id_pengguna_id_fk": {
+          "name": "undangan_pengguna_id_pengguna_id_fk",
+          "tableFrom": "undangan",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "pengguna_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "undangan_dipakai_oleh_pengguna_id_fk": {
+          "name": "undangan_dipakai_oleh_pengguna_id_fk",
+          "tableFrom": "undangan",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "dipakai_oleh"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "usaha": {
+      "name": "usaha",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "modul": {
+          "name": "modul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lokasi": {
+          "name": "lokasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mulai_pencatatan": {
+          "name": "mulai_pencatatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "diarsipkan": {
+          "name": "diarsipkan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "bahan": {
+      "name": "bahan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "satuan_pakai_id": {
+          "name": "satuan_pakai_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kemasan_beli_id": {
+          "name": "kemasan_beli_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "isi_per_kemasan": {
+          "name": "isi_per_kemasan",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "batas_menipis": {
+          "name": "batas_menipis",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "stok_awal": {
+          "name": "stok_awal",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "bahan_usaha_id_id": {
+          "name": "bahan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "bahan_usaha": {
+          "name": "bahan_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "bahan_usaha_id_usaha_id_fk": {
+          "name": "bahan_usaha_id_usaha_id_fk",
+          "tableFrom": "bahan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bahan_satuan_pakai_fk": {
+          "name": "bahan_satuan_pakai_fk",
+          "tableFrom": "bahan",
+          "tableTo": "satuan",
+          "columnsFrom": [
+            "usaha_id",
+            "satuan_pakai_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bahan_kemasan_beli_fk": {
+          "name": "bahan_kemasan_beli_fk",
+          "tableFrom": "bahan",
+          "tableTo": "satuan",
+          "columnsFrom": [
+            "usaha_id",
+            "kemasan_beli_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "jenis_kegiatan": {
+      "name": "jenis_kegiatan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sub_kategori_upah_id": {
+          "name": "sub_kategori_upah_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanda_olah_lahan": {
+          "name": "tanda_olah_lahan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "jenis_kegiatan_usaha_id_id": {
+          "name": "jenis_kegiatan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "jenis_kegiatan_usaha": {
+          "name": "jenis_kegiatan_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "jenis_kegiatan_usaha_id_usaha_id_fk": {
+          "name": "jenis_kegiatan_usaha_id_usaha_id_fk",
+          "tableFrom": "jenis_kegiatan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "jenis_kegiatan_sub_kategori_fk": {
+          "name": "jenis_kegiatan_sub_kategori_fk",
+          "tableFrom": "jenis_kegiatan",
+          "tableTo": "sub_kategori",
+          "columnsFrom": [
+            "usaha_id",
+            "sub_kategori_upah_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "kategori": {
+      "name": "kategori",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "peran": {
+          "name": "peran",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "kategori_usaha_id_id": {
+          "name": "kategori_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "kategori_usaha": {
+          "name": "kategori_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "kategori_usaha_id_usaha_id_fk": {
+          "name": "kategori_usaha_id_usaha_id_fk",
+          "tableFrom": "kategori",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pengaturan_usaha": {
+      "name": "pengaturan_usaha",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "upah_per_hok": {
+          "name": "upah_per_hok",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 100000
+        },
+        "porsi_pengelola": {
+          "name": "porsi_pengelola",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0.5
+        },
+        "potong_biaya_umum": {
+          "name": "potong_biaya_umum",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "potong_penyusutan": {
+          "name": "potong_penyusutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "perlakuan_rugi": {
+          "name": "perlakuan_rugi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'dibawa'"
+        },
+        "jatah_pribadi_per_minggu": {
+          "name": "jatah_pribadi_per_minggu",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 400000
+        },
+        "siklus_per_tahun": {
+          "name": "siklus_per_tahun",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 3
+        },
+        "masa_manfaat_persiapan_milik_tahun": {
+          "name": "masa_manfaat_persiapan_milik_tahun",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 5
+        },
+        "siklus_berjalan_id": {
+          "name": "siklus_berjalan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ambang_sorotan": {
+          "name": "ambang_sorotan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "izin_catat_kas_pemodal": {
+          "name": "izin_catat_kas_pemodal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "izin_catat_penjualan": {
+          "name": "izin_catat_penjualan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "izin_ubah_timeline": {
+          "name": "izin_ubah_timeline",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "lihat_semua_transaksi": {
+          "name": "lihat_semua_transaksi",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "lihat_laba_bagi_hasil": {
+          "name": "lihat_laba_bagi_hasil",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "lihat_neraca_anggaran": {
+          "name": "lihat_neraca_anggaran",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {
+        "pengaturan_usaha_usaha": {
+          "name": "pengaturan_usaha_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "pengaturan_usaha_usaha_id_usaha_id_fk": {
+          "name": "pengaturan_usaha_usaha_id_usaha_id_fk",
+          "tableFrom": "pengaturan_usaha",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pengaturan_siklus_berjalan_fk": {
+          "name": "pengaturan_siklus_berjalan_fk",
+          "tableFrom": "pengaturan_usaha",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_berjalan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pilihan": {
+      "name": "pilihan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "daftar": {
+          "name": "daftar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "pilihan_usaha_id_id": {
+          "name": "pilihan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "pilihan_usaha_daftar": {
+          "name": "pilihan_usaha_daftar",
+          "columns": [
+            "usaha_id",
+            "daftar"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "pilihan_usaha_id_usaha_id_fk": {
+          "name": "pilihan_usaha_id_usaha_id_fk",
+          "tableFrom": "pilihan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "satuan": {
+      "name": "satuan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tanda_hok": {
+          "name": "tanda_hok",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "satuan_usaha_id_id": {
+          "name": "satuan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "satuan_usaha": {
+          "name": "satuan_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "satuan_usaha_id_usaha_id_fk": {
+          "name": "satuan_usaha_id_usaha_id_fk",
+          "tableFrom": "satuan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "siklus": {
+      "name": "siklus",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "komoditas": {
+          "name": "komoditas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'produksi'"
+        },
+        "tahun_usaha_id": {
+          "name": "tahun_usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tanggung_biaya_bersama": {
+          "name": "tanggung_biaya_bersama",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'rencana'"
+        },
+        "tanggal_buka": {
+          "name": "tanggal_buka",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal_tutup": {
+          "name": "tanggal_tutup",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "gagal_panen": {
+          "name": "gagal_panen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "siklus_usaha_id_id": {
+          "name": "siklus_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "siklus_usaha": {
+          "name": "siklus_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "siklus_usaha_id_usaha_id_fk": {
+          "name": "siklus_usaha_id_usaha_id_fk",
+          "tableFrom": "siklus",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "siklus_tahun_usaha_fk": {
+          "name": "siklus_tahun_usaha_fk",
+          "tableFrom": "siklus",
+          "tableTo": "tahun_usaha",
+          "columnsFrom": [
+            "usaha_id",
+            "tahun_usaha_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sub_kategori": {
+      "name": "sub_kategori",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kategori_id": {
+          "name": "kategori_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "sub_kategori_usaha_id_id": {
+          "name": "sub_kategori_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "sub_kategori_usaha": {
+          "name": "sub_kategori_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sub_kategori_usaha_id_usaha_id_fk": {
+          "name": "sub_kategori_usaha_id_usaha_id_fk",
+          "tableFrom": "sub_kategori",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sub_kategori_kategori_fk": {
+          "name": "sub_kategori_kategori_fk",
+          "tableFrom": "sub_kategori",
+          "tableTo": "kategori",
+          "columnsFrom": [
+            "usaha_id",
+            "kategori_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "tahun_usaha": {
+      "name": "tahun_usaha",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mulai": {
+          "name": "mulai",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "akhir": {
+          "name": "akhir",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tahun_usaha_usaha_id_id": {
+          "name": "tahun_usaha_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "tahun_usaha_usaha": {
+          "name": "tahun_usaha_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "tahun_usaha_usaha_id_usaha_id_fk": {
+          "name": "tahun_usaha_usaha_id_usaha_id_fk",
+          "tableFrom": "tahun_usaha",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "unit": {
+      "name": "unit",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kode": {
+          "name": "kode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kepemilikan": {
+          "name": "kepemilikan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ukuran": {
+          "name": "ukuran",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sumber_air": {
+          "name": "sumber_air",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "keterangan": {
+          "name": "keterangan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "unit_usaha_id_id": {
+          "name": "unit_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "unit_usaha": {
+          "name": "unit_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "unit_usaha_id_usaha_id_fk": {
+          "name": "unit_usaha_id_usaha_id_fk",
+          "tableFrom": "unit",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "anggaran_pos": {
+      "name": "anggaran_pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kelompok": {
+          "name": "kelompok",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "uraian": {
+          "name": "uraian",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "satuan_id": {
+          "name": "satuan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "harga_satuan": {
+          "name": "harga_satuan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cara_kuantitas": {
+          "name": "cara_kuantitas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kebutuhan_per_1000": {
+          "name": "kebutuhan_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pembulatan": {
+          "name": "pembulatan",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kuantitas_total": {
+          "name": "kuantitas_total",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sub_kategori_id": {
+          "name": "sub_kategori_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "anggaran_pos_usaha_id_id": {
+          "name": "anggaran_pos_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "anggaran_pos_usaha": {
+          "name": "anggaran_pos_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "anggaran_pos_usaha_id_usaha_id_fk": {
+          "name": "anggaran_pos_usaha_id_usaha_id_fk",
+          "tableFrom": "anggaran_pos",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggaran_pos_satuan_fk": {
+          "name": "anggaran_pos_satuan_fk",
+          "tableFrom": "anggaran_pos",
+          "tableTo": "satuan",
+          "columnsFrom": [
+            "usaha_id",
+            "satuan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggaran_pos_sub_kategori_fk": {
+          "name": "anggaran_pos_sub_kategori_fk",
+          "tableFrom": "anggaran_pos",
+          "tableTo": "sub_kategori",
+          "columnsFrom": [
+            "usaha_id",
+            "sub_kategori_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggaran_pos_siklus_fk": {
+          "name": "anggaran_pos_siklus_fk",
+          "tableFrom": "anggaran_pos",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "anggaran_pos_unit": {
+      "name": "anggaran_pos_unit",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pos_id": {
+          "name": "pos_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kuantitas": {
+          "name": "kuantitas",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "anggaran_pos_unit_usaha_id_id": {
+          "name": "anggaran_pos_unit_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "anggaran_pos_unit_pos_unit": {
+          "name": "anggaran_pos_unit_pos_unit",
+          "columns": [
+            "pos_id",
+            "unit_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "anggaran_pos_unit_usaha_id_usaha_id_fk": {
+          "name": "anggaran_pos_unit_usaha_id_usaha_id_fk",
+          "tableFrom": "anggaran_pos_unit",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggaran_pos_unit_pos_fk": {
+          "name": "anggaran_pos_unit_pos_fk",
+          "tableFrom": "anggaran_pos_unit",
+          "tableTo": "anggaran_pos",
+          "columnsFrom": [
+            "usaha_id",
+            "pos_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "anggaran_pos_unit_unit_fk": {
+          "name": "anggaran_pos_unit_unit_fk",
+          "tableFrom": "anggaran_pos_unit",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "usaha_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "aset": {
+      "name": "aset",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "umur_tahun": {
+          "name": "umur_tahun",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "aset_usaha_id_id": {
+          "name": "aset_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "aset_usaha": {
+          "name": "aset_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "aset_usaha_id_usaha_id_fk": {
+          "name": "aset_usaha_id_usaha_id_fk",
+          "tableFrom": "aset",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "dana_operasional": {
+      "name": "dana_operasional",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "uraian": {
+          "name": "uraian",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "dana_operasional_usaha_id_id": {
+          "name": "dana_operasional_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "dana_operasional_usaha": {
+          "name": "dana_operasional_usaha",
+          "columns": [
+            "usaha_id",
+            "tanggal"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "dana_operasional_usaha_id_usaha_id_fk": {
+          "name": "dana_operasional_usaha_id_usaha_id_fk",
+          "tableFrom": "dana_operasional",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "hutang": {
+      "name": "hutang",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pihak": {
+          "name": "pihak",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "uraian": {
+          "name": "uraian",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jumlah_awal": {
+          "name": "jumlah_awal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jatuh_tempo": {
+          "name": "jatuh_tempo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "terkait": {
+          "name": "terkait",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'lainnya'"
+        },
+        "tahun_usaha_id": {
+          "name": "tahun_usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "transaksi_asal_id": {
+          "name": "transaksi_asal_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "hutang_usaha_id_id": {
+          "name": "hutang_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "hutang_usaha": {
+          "name": "hutang_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "hutang_usaha_id_usaha_id_fk": {
+          "name": "hutang_usaha_id_usaha_id_fk",
+          "tableFrom": "hutang",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hutang_tahun_usaha_fk": {
+          "name": "hutang_tahun_usaha_fk",
+          "tableFrom": "hutang",
+          "tableTo": "tahun_usaha",
+          "columnsFrom": [
+            "usaha_id",
+            "tahun_usaha_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "hutang_transaksi_asal_fk": {
+          "name": "hutang_transaksi_asal_fk",
+          "tableFrom": "hutang",
+          "tableTo": "transaksi",
+          "columnsFrom": [
+            "usaha_id",
+            "transaksi_asal_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "lampiran": {
+      "name": "lampiran",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pemilik_jenis": {
+          "name": "pemilik_jenis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pemilik_id": {
+          "name": "pemilik_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "berkas": {
+          "name": "berkas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jenis_mime": {
+          "name": "jenis_mime",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ukuran": {
+          "name": "ukuran",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "lampiran_usaha_id_id": {
+          "name": "lampiran_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "lampiran_pemilik": {
+          "name": "lampiran_pemilik",
+          "columns": [
+            "usaha_id",
+            "pemilik_jenis",
+            "pemilik_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "lampiran_usaha_id_usaha_id_fk": {
+          "name": "lampiran_usaha_id_usaha_id_fk",
+          "tableFrom": "lampiran",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "nota": {
+      "name": "nota",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibayar_ke": {
+          "name": "dibayar_ke",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "nota_usaha_id_id": {
+          "name": "nota_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "nota_usaha": {
+          "name": "nota_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "nota_usaha_id_usaha_id_fk": {
+          "name": "nota_usaha_id_usaha_id_fk",
+          "tableFrom": "nota",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pembayaran_bagi_hasil": {
+      "name": "pembayaran_bagi_hasil",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jumlah_dibayar": {
+          "name": "jumlah_dibayar",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "pembayaran_bagi_hasil_usaha_id_id": {
+          "name": "pembayaran_bagi_hasil_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "pembayaran_bagi_hasil_usaha_id_usaha_id_fk": {
+          "name": "pembayaran_bagi_hasil_usaha_id_usaha_id_fk",
+          "tableFrom": "pembayaran_bagi_hasil",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pembayaran_bagi_hasil_siklus_fk": {
+          "name": "pembayaran_bagi_hasil_siklus_fk",
+          "tableFrom": "pembayaran_bagi_hasil",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "penjualan": {
+      "name": "penjualan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cara_jual": {
+          "name": "cara_jual",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'timbang'"
+        },
+        "bentuk_id": {
+          "name": "bentuk_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "berat_kg": {
+          "name": "berat_kg",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "harga_per_kg": {
+          "name": "harga_per_kg",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "potongan_per_kg": {
+          "name": "potongan_per_kg",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "pembeli": {
+          "name": "pembeli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "penjualan_usaha_id_id": {
+          "name": "penjualan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "penjualan_usaha": {
+          "name": "penjualan_usaha",
+          "columns": [
+            "usaha_id",
+            "tanggal"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "penjualan_usaha_id_usaha_id_fk": {
+          "name": "penjualan_usaha_id_usaha_id_fk",
+          "tableFrom": "penjualan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "penjualan_unit_fk": {
+          "name": "penjualan_unit_fk",
+          "tableFrom": "penjualan",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "usaha_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "penjualan_siklus_fk": {
+          "name": "penjualan_siklus_fk",
+          "tableFrom": "penjualan",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "penjualan_bentuk_fk": {
+          "name": "penjualan_bentuk_fk",
+          "tableFrom": "penjualan",
+          "tableTo": "pilihan",
+          "columnsFrom": [
+            "usaha_id",
+            "bentuk_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "transaksi": {
+      "name": "transaksi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "no_bukti": {
+          "name": "no_bukti",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nota_id": {
+          "name": "nota_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sub_kategori_id": {
+          "name": "sub_kategori_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lingkup_unit": {
+          "name": "lingkup_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'belum'"
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tahun_usaha_id": {
+          "name": "tahun_usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "uraian": {
+          "name": "uraian",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "satuan_id": {
+          "name": "satuan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kuantitas": {
+          "name": "kuantitas",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "harga_satuan": {
+          "name": "harga_satuan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'lunas'"
+        },
+        "dibayar_ke": {
+          "name": "dibayar_ke",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sumber_dana": {
+          "name": "sumber_dana",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bahan_id": {
+          "name": "bahan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "satuan_beli": {
+          "name": "satuan_beli",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hutang_id": {
+          "name": "hutang_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "aset_id": {
+          "name": "aset_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "diperiksa_oleh": {
+          "name": "diperiksa_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "diperiksa_pada": {
+          "name": "diperiksa_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "transaksi_usaha_id_id": {
+          "name": "transaksi_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "transaksi_no_bukti": {
+          "name": "transaksi_no_bukti",
+          "columns": [
+            "usaha_id",
+            "no_bukti"
+          ],
+          "isUnique": true
+        },
+        "transaksi_usaha_tanggal": {
+          "name": "transaksi_usaha_tanggal",
+          "columns": [
+            "usaha_id",
+            "tanggal"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "transaksi_usaha_id_usaha_id_fk": {
+          "name": "transaksi_usaha_id_usaha_id_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_diperiksa_oleh_pengguna_id_fk": {
+          "name": "transaksi_diperiksa_oleh_pengguna_id_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "diperiksa_oleh"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_nota_fk": {
+          "name": "transaksi_nota_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "nota",
+          "columnsFrom": [
+            "usaha_id",
+            "nota_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_sub_kategori_fk": {
+          "name": "transaksi_sub_kategori_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "sub_kategori",
+          "columnsFrom": [
+            "usaha_id",
+            "sub_kategori_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_unit_fk": {
+          "name": "transaksi_unit_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "usaha_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_siklus_fk": {
+          "name": "transaksi_siklus_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_tahun_usaha_fk": {
+          "name": "transaksi_tahun_usaha_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "tahun_usaha",
+          "columnsFrom": [
+            "usaha_id",
+            "tahun_usaha_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_satuan_fk": {
+          "name": "transaksi_satuan_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "satuan",
+          "columnsFrom": [
+            "usaha_id",
+            "satuan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_bahan_fk": {
+          "name": "transaksi_bahan_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "bahan",
+          "columnsFrom": [
+            "usaha_id",
+            "bahan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_hutang_fk": {
+          "name": "transaksi_hutang_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "hutang",
+          "columnsFrom": [
+            "usaha_id",
+            "hutang_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "transaksi_aset_fk": {
+          "name": "transaksi_aset_fk",
+          "tableFrom": "transaksi",
+          "tableTo": "aset",
+          "columnsFrom": [
+            "usaha_id",
+            "aset_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "tutup_buku": {
+      "name": "tutup_buku",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tanggal_tutup": {
+          "name": "tanggal_tutup",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "angka": {
+          "name": "angka",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transaksi_dicakup": {
+          "name": "transaksi_dicakup",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ditutup_oleh": {
+          "name": "ditutup_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dibatalkan_pada": {
+          "name": "dibatalkan_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dibatalkan_oleh": {
+          "name": "dibatalkan_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tutup_buku_usaha_id_id": {
+          "name": "tutup_buku_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "tutup_buku_siklus": {
+          "name": "tutup_buku_siklus",
+          "columns": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "tutup_buku_usaha_id_usaha_id_fk": {
+          "name": "tutup_buku_usaha_id_usaha_id_fk",
+          "tableFrom": "tutup_buku",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tutup_buku_ditutup_oleh_pengguna_id_fk": {
+          "name": "tutup_buku_ditutup_oleh_pengguna_id_fk",
+          "tableFrom": "tutup_buku",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "ditutup_oleh"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tutup_buku_dibatalkan_oleh_pengguna_id_fk": {
+          "name": "tutup_buku_dibatalkan_oleh_pengguna_id_fk",
+          "tableFrom": "tutup_buku",
+          "tableTo": "pengguna",
+          "columnsFrom": [
+            "dibatalkan_oleh"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tutup_buku_siklus_fk": {
+          "name": "tutup_buku_siklus_fk",
+          "tableFrom": "tutup_buku",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "kegiatan": {
+      "name": "kegiatan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal": {
+          "name": "tanggal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jenis_kegiatan_id": {
+          "name": "jenis_kegiatan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "uraian": {
+          "name": "uraian",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jumlah_pekerja": {
+          "name": "jumlah_pekerja",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pekerja_harian": {
+          "name": "pekerja_harian",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "porsi_hok": {
+          "name": "porsi_hok",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'selesai'"
+        },
+        "kondisi": {
+          "name": "kondisi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "atribut": {
+          "name": "atribut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "kegiatan_usaha_id_id": {
+          "name": "kegiatan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "kegiatan_usaha_tanggal": {
+          "name": "kegiatan_usaha_tanggal",
+          "columns": [
+            "usaha_id",
+            "tanggal"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "kegiatan_usaha_id_usaha_id_fk": {
+          "name": "kegiatan_usaha_id_usaha_id_fk",
+          "tableFrom": "kegiatan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kegiatan_unit_fk": {
+          "name": "kegiatan_unit_fk",
+          "tableFrom": "kegiatan",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "usaha_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "kegiatan_jenis_fk": {
+          "name": "kegiatan_jenis_fk",
+          "tableFrom": "kegiatan",
+          "tableTo": "jenis_kegiatan",
+          "columnsFrom": [
+            "usaha_id",
+            "jenis_kegiatan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pemakaian_bahan": {
+      "name": "pemakaian_bahan",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kegiatan_id": {
+          "name": "kegiatan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bahan_id": {
+          "name": "bahan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "jumlah": {
+          "name": "jumlah",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "pemakaian_bahan_usaha_id_id": {
+          "name": "pemakaian_bahan_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "pemakaian_bahan_kegiatan": {
+          "name": "pemakaian_bahan_kegiatan",
+          "columns": [
+            "usaha_id",
+            "kegiatan_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "pemakaian_bahan_usaha_id_usaha_id_fk": {
+          "name": "pemakaian_bahan_usaha_id_usaha_id_fk",
+          "tableFrom": "pemakaian_bahan",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pemakaian_bahan_kegiatan_fk": {
+          "name": "pemakaian_bahan_kegiatan_fk",
+          "tableFrom": "pemakaian_bahan",
+          "tableTo": "kegiatan",
+          "columnsFrom": [
+            "usaha_id",
+            "kegiatan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pemakaian_bahan_bahan_fk": {
+          "name": "pemakaian_bahan_bahan_fk",
+          "tableFrom": "pemakaian_bahan",
+          "tableTo": "bahan",
+          "columnsFrom": [
+            "usaha_id",
+            "bahan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "fase_tanam": {
+      "name": "fase_tanam",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "hst_mulai": {
+          "name": "hst_mulai",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanda_panen": {
+          "name": "tanda_panen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "fase_tanam_usaha_id_id": {
+          "name": "fase_tanam_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "fase_tanam_siklus": {
+          "name": "fase_tanam_siklus",
+          "columns": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "fase_tanam_usaha_id_usaha_id_fk": {
+          "name": "fase_tanam_usaha_id_usaha_id_fk",
+          "tableFrom": "fase_tanam",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fase_tanam_siklus_fk": {
+          "name": "fase_tanam_siklus_fk",
+          "tableFrom": "fase_tanam",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "jenis_kerja": {
+      "name": "jenis_kerja",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cara_hok": {
+          "name": "cara_hok",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'tidak_dihitung'"
+        },
+        "tangki_per_orang_per_hok": {
+          "name": "tangki_per_orang_per_hok",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tangki_per_1000": {
+          "name": "tangki_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hok_per_1000": {
+          "name": "hok_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        }
+      },
+      "indexes": {
+        "jenis_kerja_usaha_id_id": {
+          "name": "jenis_kerja_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "jenis_kerja_usaha": {
+          "name": "jenis_kerja_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "jenis_kerja_usaha_id_usaha_id_fk": {
+          "name": "jenis_kerja_usaha_id_usaha_id_fk",
+          "tableFrom": "jenis_kerja",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "parameter_tanam": {
+      "name": "parameter_tanam",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "umur_panen_awal_hst": {
+          "name": "umur_panen_awal_hst",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "umur_panen_akhir_hst": {
+          "name": "umur_panen_akhir_hst",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hari_rambut_ke_panen_awal": {
+          "name": "hari_rambut_ke_panen_awal",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "hari_rambut_ke_panen_akhir": {
+          "name": "hari_rambut_ke_panen_akhir",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "potensi_hasil_min_ton_ha": {
+          "name": "potensi_hasil_min_ton_ha",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "potensi_hasil_maks_ton_ha": {
+          "name": "potensi_hasil_maks_ton_ha",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "produktivitas_acuan_ton_ha": {
+          "name": "produktivitas_acuan_ton_ha",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "harga_jual_acuan_per_kg": {
+          "name": "harga_jual_acuan_per_kg",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "harga_jual_proyeksi_per_kg": {
+          "name": "harga_jual_proyeksi_per_kg",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "parameter_tanam_usaha_id_id": {
+          "name": "parameter_tanam_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "parameter_tanam_siklus": {
+          "name": "parameter_tanam_siklus",
+          "columns": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "parameter_tanam_usaha_id_usaha_id_fk": {
+          "name": "parameter_tanam_usaha_id_usaha_id_fk",
+          "tableFrom": "parameter_tanam",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "parameter_tanam_siklus_fk": {
+          "name": "parameter_tanam_siklus_fk",
+          "tableFrom": "parameter_tanam",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "pustaka": {
+      "name": "pustaka",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "judul": {
+          "name": "judul",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "isi": {
+          "name": "isi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sumber": {
+          "name": "sumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "pustaka_usaha_id_id": {
+          "name": "pustaka_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "pustaka_usaha": {
+          "name": "pustaka_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "pustaka_usaha_id_usaha_id_fk": {
+          "name": "pustaka_usaha_id_usaha_id_fk",
+          "tableFrom": "pustaka",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "tanam": {
+      "name": "tanam",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "unit_id": {
+          "name": "unit_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tanggal_tanam": {
+          "name": "tanggal_tanam",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tanggal_keluar_rambut": {
+          "name": "tanggal_keluar_rambut",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "varietas": {
+          "name": "varietas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "catatan": {
+          "name": "catatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "tanam_usaha_id_id": {
+          "name": "tanam_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "tanam_siklus_unit": {
+          "name": "tanam_siklus_unit",
+          "columns": [
+            "usaha_id",
+            "siklus_id",
+            "unit_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "tanam_usaha_id_usaha_id_fk": {
+          "name": "tanam_usaha_id_usaha_id_fk",
+          "tableFrom": "tanam",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tanam_siklus_fk": {
+          "name": "tanam_siklus_fk",
+          "tableFrom": "tanam",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "tanam_unit_fk": {
+          "name": "tanam_unit_fk",
+          "tableFrom": "tanam",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "usaha_id",
+            "unit_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "templat_timeline": {
+      "name": "templat_timeline",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nama": {
+          "name": "nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "komoditas": {
+          "name": "komoditas",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "keterangan": {
+          "name": "keterangan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "templat_timeline_usaha_id_id": {
+          "name": "templat_timeline_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "templat_timeline_usaha": {
+          "name": "templat_timeline_usaha",
+          "columns": [
+            "usaha_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "templat_timeline_usaha_id_usaha_id_fk": {
+          "name": "templat_timeline_usaha_id_usaha_id_fk",
+          "tableFrom": "templat_timeline",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "templat_timeline_baris": {
+      "name": "templat_timeline_baris",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "templat_id": {
+          "name": "templat_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "hst": {
+          "name": "hst",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fase_nama": {
+          "name": "fase_nama",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kegiatan": {
+          "name": "kegiatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bahan_id": {
+          "name": "bahan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dosis_per_1000": {
+          "name": "dosis_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tangki_per_1000": {
+          "name": "tangki_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jenis_kerja_id": {
+          "name": "jenis_kerja_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cara_aplikasi": {
+          "name": "cara_aplikasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sumber": {
+          "name": "sumber",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "templat_timeline_baris_usaha_id_id": {
+          "name": "templat_timeline_baris_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "templat_timeline_baris_templat": {
+          "name": "templat_timeline_baris_templat",
+          "columns": [
+            "usaha_id",
+            "templat_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "templat_timeline_baris_usaha_id_usaha_id_fk": {
+          "name": "templat_timeline_baris_usaha_id_usaha_id_fk",
+          "tableFrom": "templat_timeline_baris",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "templat_baris_templat_fk": {
+          "name": "templat_baris_templat_fk",
+          "tableFrom": "templat_timeline_baris",
+          "tableTo": "templat_timeline",
+          "columnsFrom": [
+            "usaha_id",
+            "templat_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "templat_baris_bahan_fk": {
+          "name": "templat_baris_bahan_fk",
+          "tableFrom": "templat_timeline_baris",
+          "tableTo": "bahan",
+          "columnsFrom": [
+            "usaha_id",
+            "bahan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "templat_baris_jenis_kerja_fk": {
+          "name": "templat_baris_jenis_kerja_fk",
+          "tableFrom": "templat_timeline_baris",
+          "tableTo": "jenis_kerja",
+          "columnsFrom": [
+            "usaha_id",
+            "jenis_kerja_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "timeline": {
+      "name": "timeline",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_pada": {
+          "name": "dibuat_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "diubah_pada": {
+          "name": "diubah_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dibuat_oleh": {
+          "name": "dibuat_oleh",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "usaha_id": {
+          "name": "usaha_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dihapus_pada": {
+          "name": "dihapus_pada",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "siklus_id": {
+          "name": "siklus_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "hst": {
+          "name": "hst",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fase_id": {
+          "name": "fase_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "kegiatan": {
+          "name": "kegiatan",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bahan_id": {
+          "name": "bahan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dosis_per_1000": {
+          "name": "dosis_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tangki_per_1000": {
+          "name": "tangki_per_1000",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "jenis_kerja_id": {
+          "name": "jenis_kerja_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cara_aplikasi": {
+          "name": "cara_aplikasi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "timeline_usaha_id_id": {
+          "name": "timeline_usaha_id_id",
+          "columns": [
+            "usaha_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "timeline_siklus": {
+          "name": "timeline_siklus",
+          "columns": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "timeline_usaha_id_usaha_id_fk": {
+          "name": "timeline_usaha_id_usaha_id_fk",
+          "tableFrom": "timeline",
+          "tableTo": "usaha",
+          "columnsFrom": [
+            "usaha_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "timeline_siklus_fk": {
+          "name": "timeline_siklus_fk",
+          "tableFrom": "timeline",
+          "tableTo": "siklus",
+          "columnsFrom": [
+            "usaha_id",
+            "siklus_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "timeline_fase_fk": {
+          "name": "timeline_fase_fk",
+          "tableFrom": "timeline",
+          "tableTo": "fase_tanam",
+          "columnsFrom": [
+            "usaha_id",
+            "fase_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "timeline_bahan_fk": {
+          "name": "timeline_bahan_fk",
+          "tableFrom": "timeline",
+          "tableTo": "bahan",
+          "columnsFrom": [
+            "usaha_id",
+            "bahan_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "timeline_jenis_kerja_fk": {
+          "name": "timeline_jenis_kerja_fk",
+          "tableFrom": "timeline",
+          "tableTo": "jenis_kerja",
+          "columnsFrom": [
+            "usaha_id",
+            "jenis_kerja_id"
+          ],
+          "columnsTo": [
+            "usaha_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

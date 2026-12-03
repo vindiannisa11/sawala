@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { namaAnggotaPernah, riwayatUsaha } from "@/inti/akses";
+import { konteksKini } from "../../../../_server/sesi";
+import { Chip, JudulHalaman, Kartu, Label, Pilih, Tombol } from "@/ui/dasar";
+import { LABEL_AKSI, LABEL_TABEL, labelTabel, ringkasRiwayat } from "./ringkas";
+
+export const metadata: Metadata = { title: "Riwayat perubahan" };
+
+const BATAS = 200;
+
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+
+function waktu(iso: string) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : FORMAT_WAKTU.format(d);
+}
+
+const RAGAM_AKSI: Record<string, "ok" | "info" | "galat" | "perhatian"> = { buat: "ok", ubah: "info", hapus: "galat", pulihkan: "perhatian" };
+
+const PILIHAN_TABEL = Object.entries(LABEL_TABEL).sort((a, b) => a[1].localeCompare(b[1], "id"));
+
+export default async function HalamanRiwayat({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ usahaId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { usahaId } = await params;
+  const sp = await searchParams;
+  const kx = await konteksKini(usahaId);
+  // Layout Pengaturan sudah menampilkan pesan untuk Pengelola; halaman ini cukup berhenti sebelum membaca data.
+  if (kx.peran !== "pemodal") return null;
+
+  const minta = Array.isArray(sp.tabel) ? sp.tabel[0] : sp.tabel;
+  const tabel = minta && Object.hasOwn(LABEL_TABEL, minta) ? minta : undefined;
+
+  const [baris, nama] = await Promise.all([riwayatUsaha(kx, { tabel, batas: BATAS }), namaAnggotaPernah(kx)]);
+  const namaPengguna = (id: string) => nama.get(id);
+
+  return (
+    <>
+      <JudulHalaman judul="Riwayat perubahan" keterangan="Pengaturan" />
+      <Kartu>
+        <form method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="sm:w-72">
+            <Label judul="Data">
+              <Pilih name="tabel" defaultValue={tabel ?? ""}>
+                <option value="">Semua data</option>
+                {PILIHAN_TABEL.map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </Pilih>
+            </Label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Tombol ragam="kedua">Tampilkan</Tombol>
+            {tabel && (
+              <Link
+                href={`/k/${usahaId}/pengaturan/riwayat`}
+                className="inline-flex min-h-11 items-center px-2 text-[15px] font-bold text-hijau underline"
+              >
+                Hapus saringan
+              </Link>
+            )}
+          </div>
+        </form>
+        <p className="text-sm text-redup">
+          {baris.length === BATAS ? `Menampilkan ${BATAS} perubahan terbaru.` : `${baris.length} perubahan, terbaru di atas.`} Waktu dalam WIB.
+        </p>
+      </Kartu>
+
+      <Kartu>
+        {baris.length === 0 ? (
+          <p className="text-[15px] text-redup">Belum ada perubahan{tabel ? ` pada ${labelTabel(tabel)}` : ""}.</p>
+        ) : (
+          <div className="flex flex-col">
+            <div
+              aria-hidden
+              className="hidden gap-3 border-b border-garis pb-2 text-xs font-bold uppercase tracking-wide text-redup md:grid md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]"
+            >
+              <span>Waktu</span>
+              <span>Siapa</span>
+              <span>Data</span>
+              <span>Aksi</span>
+              <span>Ringkasan</span>
+            </div>
+            <ul className="flex flex-col divide-y divide-garis">
+              {baris.map((r) => {
+                const ringkas = ringkasRiwayat(r, namaPengguna);
+                return (
+                  <li key={r.id} className="grid gap-1 py-3 text-sm md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)] md:gap-3">
+                    <span className="text-redup md:text-tinta">{waktu(r.waktu)}</span>
+                    <span className="font-semibold">
+                      <span className="text-redup md:hidden">Oleh </span>
+                      {(r.pengguna_id && nama.get(r.pengguna_id)) || "—"}
+                    </span>
+                    <span className="font-bold md:font-semibold">{labelTabel(r.tabel)}</span>
+                    <span>
+                      <Chip ragam={RAGAM_AKSI[r.aksi] ?? "redup"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
+                    </span>
+                    <span className="min-w-0 break-words text-tinta">
+                      {ringkas.length ? (
+                        <ul className="flex flex-col gap-0.5">
+                          {ringkas.map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="text-redup">—</span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </Kartu>
+    </>
+  );
+}

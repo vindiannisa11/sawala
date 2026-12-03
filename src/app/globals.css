@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+ * Tema Sawala: polos, sesuai prototipe yang disetujui.
+ * Latar #F1F2EC, kartu putih bergaris #DDE1D6 sudut 16px, hijau #2E6B37. Tanpa gradien dan bayangan tebal.
+ */
+@theme {
+  --color-latar: #f1f2ec;
+  --color-kartu: #ffffff;
+  --color-garis: #dde1d6;
+  --color-tinta: #1b2417;
+  --color-redup: #55604f;
+  --color-hijau: #2e6b37;
+  --color-hijau-tua: #1c4722;
+  --color-hijau-muda: #e3eedf;
+  --color-hijau-teks: #235a2c;
+  --color-oker: #d9822b;
+  --color-oker-muda: #fbebd9;
+  --color-oker-teks: #7a4108;
+  --color-merah: #b42318;
+  --color-merah-muda: #fde7e4;
+  --color-info-muda: #e6eaf2;
+  --color-info-teks: #2a3b5c;
+  --radius-kartu: 16px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-latar);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid #3f6fb5;
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

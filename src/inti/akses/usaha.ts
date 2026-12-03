@@ -1,0 +1,172 @@
+/**
+ * Membuat kebun dan menyalin isi awal (RANCANGAN §11 Tahap 0; §4.3 butir 5).
+ */
+import { and, eq, isNull } from "drizzle-orm";
+import type { Db } from "./db";
+import { usaha, anggota, riwayat } from "../skema/akun";
+import { pengaturan_usaha, kategori, sub_kategori, satuan, bahan, jenis_kegiatan, pilihan, siklus } from "../skema/induk";
+import { ambilModul, type IsiAwalInti } from "../kontrak/modul";
+import { AksesDitolak, GalatData } from "./galat";
+import { bolehBuatUsaha } from "./akun";
+import { buat } from "./data";
+import { type Konteks, type PenggunaMasuk, wajibBoleh } from "./konteks";
+
+export type IsianUsahaBaru = {
+  nama: string;
+  lokasi?: string | null;
+  modul: string;
+  /** Kode isi awal dari modul, atau null untuk mulai kosong. */
+  isi_awal: string | null;
+};
+
+export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru): Promise<string> {
+  if (!(await bolehBuatUsaha(db, p))) throw new AksesDitolak("Akun Anda belum boleh membuat kebun. Minta undangan Pemodal dari admin situs.");
+  const nama = isian.nama.trim();
+  if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama kebun harus 2 sampai 80 huruf.");
+  const modul = ambilModul(isian.modul);
+  if (!modul) throw new GalatData("Jenis usaha tidak dikenal.");
+  const pilihanIsi = isian.isi_awal ? modul.isiAwal.find((i) => i.kode === isian.isi_awal) : null;
+  if (isian.isi_awal && !pilihanIsi) throw new GalatData("Isi awal tidak dikenal.");
+
+  return db.transaction(async (tx) => {
+    const [u] = await tx
+      .insert(usaha)
+      .values({ nama, lokasi: isian.lokasi?.trim() || null, modul: modul.kode, dibuat_oleh: p.id })
+      .returning();
+    const [atur] = await tx.insert(pengaturan_usaha).values({ usaha_id: u.id, dibuat_oleh: p.id }).returning();
+    await tx.insert(anggota).values({ usaha_id: u.id, pengguna_id: p.id, peran: "pemodal", dibuat_oleh: p.id });
+    await tx.insert(riwayat).values({
+      usaha_id: u.id,
+      pengguna_id: p.id,
+      tabel: "usaha",
+      baris_id: u.id,
+      aksi: "buat",
+      sesudah: JSON.stringify({ ...u, isi_awal: isian.isi_awal }),
+    });
+    const kx: Konteks = {
+      db: tx as unknown as Db,
+      pengguna: p,
+      usaha: { id: u.id, nama: u.nama, modul: u.modul, lokasi: u.lokasi },
+      usaha_id: u.id,
+      peran: "pemodal",
+      pengaturan: atur,
+    };
+    if (pilihanIsi) await salinIsiAwal(kx, pilihanIsi.inti);
+    return u.id;
+  });
+}
+
+/** Menyalin isi awal ke usaha. Rujukan nama diterjemahkan menjadi id baris yang baru dibuat. */
+export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
+  const T = "atur_usaha" as const;
+  const idKategori = new Map<string, string>();
+  for (const [i, k] of isi.kategori.entries()) {
+    const b = await buat(kx, T, kategori, { nama: k.nama, peran: k.peran, urutan: i });
+    idKategori.set(k.nama, b.id);
+  }
+  const idSub = new Map<string, string>();
+  for (const [i, s] of isi.sub_kategori.entries()) {
+    const kategori_id = idKategori.get(s.kategori);
+    if (!kategori_id) throw new Error(`Isi awal rusak: kategori ${s.kategori} tidak ada`);
+    const b = await buat(kx, T, sub_kategori, { nama: s.nama, kategori_id, jenis: s.jenis, urutan: i });
+    idSub.set(s.nama, b.id);
+  }
+  const idSatuan = new Map<string, string>();
+  for (const [i, s] of isi.satuan.entries()) {
+    const b = await buat(kx, T, satuan, { nama: s.nama, tanda_hok: !!s.tanda_hok, urutan: i });
+    idSatuan.set(s.nama, b.id);
+  }
+  for (const [i, b] of isi.bahan.entries()) {
+    const satuan_pakai_id = idSatuan.get(b.satuan_pakai);
+    if (!satuan_pakai_id) throw new Error(`Isi awal rusak: satuan ${b.satuan_pakai} tidak ada`);
+    const kemasan_beli_id = b.kemasan_beli ? idSatuan.get(b.kemasan_beli) : null;
+    if (b.kemasan_beli && !kemasan_beli_id) throw new Error(`Isi awal rusak: satuan ${b.kemasan_beli} tidak ada`);
+    await buat(kx, T, bahan, {
+      nama: b.nama,
+      satuan_pakai_id,
+      kemasan_beli_id: kemasan_beli_id ?? null,
+      isi_per_kemasan: b.isi_per_kemasan,
+      batas_menipis: b.batas_menipis,
+      stok_awal: b.stok_awal,
+      urutan: i,
+    });
+  }
+  for (const [i, j] of isi.jenis_kegiatan.entries()) {
+    const sub_kategori_upah_id = j.sub_kategori_upah ? idSub.get(j.sub_kategori_upah) : null;
+    if (j.sub_kategori_upah && !sub_kategori_upah_id) throw new Error(`Isi awal rusak: sub kategori ${j.sub_kategori_upah} tidak ada`);
+    await buat(kx, T, jenis_kegiatan, {
+      nama: j.nama,
+      sub_kategori_upah_id: sub_kategori_upah_id ?? null,
+      tanda_olah_lahan: !!j.tanda_olah_lahan,
+      urutan: i,
+    });
+  }
+  for (const [daftarKode, nama] of Object.entries(isi.pilihan)) {
+    for (const [i, n] of nama.entries()) await buat(kx, T, pilihan, { daftar: daftarKode, nama: n, urutan: i });
+  }
+}
+
+/** Kolom pengaturan yang boleh diubah lewat layar Pengaturan. */
+export type IsianPengaturan = Partial<
+  Omit<typeof pengaturan_usaha.$inferInsert, "id" | "usaha_id" | "dibuat_pada" | "diubah_pada" | "dibuat_oleh">
+>;
+
+/** Mengubah pengaturan usaha (parameter dan sakelar akses). Hanya Pemodal. */
+export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan) {
+  wajibBoleh(kx, "atur_usaha");
+  const isi: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(nilai)) {
+    if (["id", "usaha_id", "dibuat_pada", "diubah_pada", "dibuat_oleh"].includes(k) || v === undefined) continue;
+    isi[k] = v;
+  }
+  return kx.db.transaction(async (tx) => {
+    // Diperiksa di dalam transaksi agar musim tidak terhapus di antara pemeriksaan dan penyimpanan.
+    if (typeof isi.siklus_berjalan_id === "string") {
+      const [ada] = await tx
+        .select({ id: siklus.id })
+        .from(siklus)
+        .where(and(eq(siklus.id, isi.siklus_berjalan_id), eq(siklus.usaha_id, kx.usaha_id), isNull(siklus.dihapus_pada)));
+      if (!ada) throw new GalatData("Musim tidak ditemukan di kebun ini.");
+    }
+    const [lama] = await tx.select().from(pengaturan_usaha).where(eq(pengaturan_usaha.usaha_id, kx.usaha_id));
+    const [baru] = await tx
+      .update(pengaturan_usaha)
+      .set({ ...isi, diubah_pada: new Date().toISOString() })
+      .where(eq(pengaturan_usaha.usaha_id, kx.usaha_id))
+      .returning();
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "pengaturan_usaha",
+      baris_id: lama.id,
+      aksi: "ubah",
+      sebelum: JSON.stringify(lama),
+      sesudah: JSON.stringify(baru),
+    });
+    return baru;
+  });
+}
+
+/** Mengubah nama dan lokasi kebun. Hanya Pemodal. */
+export async function ubahDataUsaha(kx: Konteks, nilai: { nama: string; lokasi: string | null }) {
+  wajibBoleh(kx, "atur_usaha");
+  const nama = nilai.nama.trim();
+  if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama kebun harus 2 sampai 80 huruf.");
+  await kx.db.transaction(async (tx) => {
+    const [lama] = await tx.select().from(usaha).where(eq(usaha.id, kx.usaha_id));
+    const [baru] = await tx
+      .update(usaha)
+      .set({ nama, lokasi: nilai.lokasi?.trim() || null, diubah_pada: new Date().toISOString() })
+      .where(eq(usaha.id, kx.usaha_id))
+      .returning();
+    await tx.insert(riwayat).values({
+      usaha_id: kx.usaha_id,
+      pengguna_id: kx.pengguna.id,
+      tabel: "usaha",
+      baris_id: kx.usaha_id,
+      aksi: "ubah",
+      sebelum: JSON.stringify(lama),
+      sesudah: JSON.stringify(baru),
+    });
+  });
+}

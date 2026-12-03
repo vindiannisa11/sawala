@@ -1,0 +1,507 @@
+/**
+ * Daftar yang bisa disunting di Pengaturan (RANCANGAN §5.3, §7.3, §11 Tahap 0).
+ *
+ * Satu penyunting umum dipakai untuk semua daftar; perbedaannya hanya di konfigurasi ini.
+ * Server Action menerima `kode` lalu mencarinya di sini, sehingga tabel, kolom, dan nilai tetap
+ * tidak pernah ditentukan oleh isian formulir.
+ */
+import "server-only";
+import { and, asc, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { daftar, type Konteks, type TabelUsaha } from "@/inti/akses";
+import {
+  kategori,
+  sub_kategori,
+  satuan,
+  bahan,
+  jenis_kegiatan,
+  pilihan,
+  unit,
+  tahun_usaha,
+  siklus,
+  type PeranKategori,
+  type JenisAkuntansi,
+} from "@/inti/skema";
+import type { JenisKolom, Opsi } from "./jenis";
+
+export type Baris = Record<string, unknown> & { id: string };
+
+export type KolomDaftar = {
+  kunci: string;
+  label: string;
+  jenis: JenisKolom;
+  wajib?: boolean;
+  bantuan?: string;
+  min?: number;
+  lebihDari?: boolean;
+  bulat?: boolean;
+  maks?: number;
+  lebar?: boolean;
+  /** Nilai bila isian dikosongkan (dan nilai awal formulir Tambah). Tanpa ini, kosong berarti NULL. */
+  bawaan?: string | number | boolean;
+  /** Formulir Tambah mengisi angka urutan berikutnya. */
+  urutanBerikutnya?: boolean;
+  pilihan?: Opsi[] | ((kx: Konteks) => Promise<Opsi[]>);
+  labelKosong?: string;
+  konfirmasiBilaBerubah?: string;
+  /** Jalur (di bawah /pengaturan) daftar sumber pilihan. */
+  rujukan?: { label: string; jalur: string };
+};
+
+export type KonfigDaftar = {
+  kode: string;
+  /** Kelompok halaman. Rute /pengaturan/daftar/[daftar] hanya menerima kelompok "daftar". */
+  kelompok: "daftar" | "lahan" | "musim";
+  /** Jalur halaman di bawah /k/[usahaId]/pengaturan/. */
+  jalur: string;
+  judul: string;
+  /** Sebutan satu baris, huruf kecil (misalnya "kategori"). */
+  sebutan: string;
+  keterangan: string;
+  tabel: TabelUsaha;
+  kolom: KolomDaftar[];
+  /** Urutan tampil: nama kolom tabel. */
+  urut: string[];
+  /** Nilai yang dipaksakan saat membuat baris dan dipakai sebagai saringan daftar. */
+  nilaiTetap?: Record<string, string>;
+  /** Kolom yang tidak boleh kembar (tanpa membedakan huruf besar-kecil), bisa dalam lingkup kolom lain. */
+  unik?: { kolom: string; dalam?: string; pesan: string };
+  namaBaris: (b: Baris) => string;
+  /** Pemeriksaan antarkolom; kembalikan pesan galat atau null. */
+  periksa?: (nilai: Record<string, unknown>) => string | null;
+  /** Baris yang tidak boleh diubah atau dihapus di sini; kembalikan alasannya atau null. */
+  terkunci?: (b: Baris) => string | null;
+  /** Alasan tambahan baris tidak boleh dihapus (selain "sudah dipakai" yang diperiksa inti), atau null. */
+  syaratHapus?: (kx: Konteks, b: Baris) => string | null;
+};
+
+// ---------------------------------------------------------------------------
+// Label pilihan yang tetap di kode (§5.3)
+// ---------------------------------------------------------------------------
+
+const LABEL_PERAN: Record<PeranKategori, string> = {
+  tanah: "Tanah",
+  tenaga_kerja: "Tenaga Kerja",
+  saprodi: "Saprodi",
+  alat: "Alat",
+  infrastruktur: "Infrastruktur",
+  sewa: "Sewa",
+  kasbon_pengelola: "Kasbon Pengelola",
+};
+
+const LABEL_JENIS_AKUNTANSI: Record<JenisAkuntansi, string> = {
+  investasi: "Investasi",
+  biaya_usahatani: "Biaya Usahatani",
+  biaya_umum: "Biaya Umum",
+  piutang_pengelola: "Piutang Pengelola",
+};
+
+const jadiOpsi = (label: Record<string, string>): Opsi[] => Object.entries(label).map(([nilai, l]) => ({ nilai, label: l }));
+
+// ---------------------------------------------------------------------------
+// Pemuat pilihan dari baris kebun sendiri. Baris nonaktif ikut dimuat (ditandai) agar baris lama
+// yang merujuknya tetap bisa disimpan; baris terhapus tidak ikut.
+// ---------------------------------------------------------------------------
+
+const tandaNonaktif = (b: { aktif?: boolean | null }) => (b.aktif === false ? " (nonaktif)" : "");
+
+async function opsiKategori(kx: Konteks): Promise<Opsi[]> {
+  const rows = await daftar(kx, kategori, { urut: [asc(kategori.urutan), asc(kategori.nama)] });
+  return rows.map((r) => ({ nilai: r.id, label: r.nama + tandaNonaktif(r) }));
+}
+
+async function opsiSatuan(kx: Konteks): Promise<Opsi[]> {
+  const rows = await daftar(kx, satuan, { urut: [asc(satuan.urutan), asc(satuan.nama)] });
+  return rows.map((r) => ({ nilai: r.id, label: r.nama + tandaNonaktif(r) }));
+}
+
+async function opsiSubKategori(kx: Konteks): Promise<Opsi[]> {
+  const [kat, sub] = await Promise.all([
+    daftar(kx, kategori, { urut: [asc(kategori.urutan), asc(kategori.nama)] }),
+    daftar(kx, sub_kategori, { urut: [asc(sub_kategori.urutan), asc(sub_kategori.nama)] }),
+  ]);
+  const posisi = new Map(kat.map((k, i) => [k.id, i]));
+  const namaKat = new Map(kat.map((k) => [k.id, k.nama]));
+  return [...sub]
+    .sort((a, b) => (posisi.get(a.kategori_id) ?? 1e9) - (posisi.get(b.kategori_id) ?? 1e9))
+    .map((s) => ({ nilai: s.id, label: `${namaKat.get(s.kategori_id) ?? "?"} › ${s.nama}${tandaNonaktif(s)}` }));
+}
+
+async function opsiTahunUsaha(kx: Konteks): Promise<Opsi[]> {
+  const rows = await daftar(kx, tahun_usaha, { urut: [asc(tahun_usaha.mulai)] });
+  return rows.map((r) => ({ nilai: r.id, label: r.nama }));
+}
+
+// ---------------------------------------------------------------------------
+// Kolom yang sering dipakai
+// ---------------------------------------------------------------------------
+
+const NAMA: KolomDaftar = { kunci: "nama", label: "Nama", jenis: "teks", wajib: true, maks: 100 };
+const URUTAN: KolomDaftar = {
+  kunci: "urutan",
+  label: "Urutan",
+  jenis: "angka",
+  bulat: true,
+  bawaan: 0,
+  urutanBerikutnya: true,
+  bantuan: "Angka kecil tampil lebih dulu di daftar pilihan.",
+};
+const AKTIF: KolomDaftar = {
+  kunci: "aktif",
+  label: "Aktif",
+  jenis: "centang",
+  bawaan: true,
+  bantuan: "Matikan untuk menyembunyikan dari pilihan tanpa menghapus catatan lama.",
+};
+
+const namaSaja = (b: Baris) => String(b.nama ?? "");
+
+// ---------------------------------------------------------------------------
+// Registri
+// ---------------------------------------------------------------------------
+
+const SEMUA: KonfigDaftar[] = [
+  {
+    kode: "kategori",
+    kelompok: "daftar",
+    jalur: "daftar/kategori",
+    judul: "Kategori",
+    sebutan: "kategori",
+    keterangan:
+      "Kelompok besar pengeluaran, misalnya Tenaga Kerja atau Saprodi. Dipakai untuk mengelompokkan transaksi, anggaran, dan laporan.",
+    tabel: kategori,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Kategori dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [
+      NAMA,
+      {
+        kunci: "peran",
+        label: "Peran",
+        jenis: "pilih",
+        pilihan: jadiOpsi(LABEL_PERAN),
+        labelKosong: "Tanpa peran",
+        bantuan: "Aturan hitung mengenali kategori dari perannya, bukan dari namanya. Nama boleh diubah tanpa merusak hitungan.",
+      },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "sub-kategori",
+    kelompok: "daftar",
+    jalur: "daftar/sub-kategori",
+    judul: "Sub kategori",
+    sebutan: "sub kategori",
+    keterangan:
+      "Rincian di bawah kategori. Jenisnya menentukan perlakuan akuntansi: investasi, biaya usahatani, biaya umum, atau piutang Pengelola.",
+    tabel: sub_kategori,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", dalam: "kategori_id", pesan: "Sub kategori dengan nama itu sudah ada di kategori yang sama." },
+    namaBaris: namaSaja,
+    kolom: [
+      {
+        kunci: "kategori_id",
+        label: "Kategori",
+        jenis: "pilih",
+        wajib: true,
+        pilihan: opsiKategori,
+        rujukan: { label: "Isi daftar kategori", jalur: "daftar/kategori" },
+      },
+      NAMA,
+      {
+        kunci: "jenis",
+        label: "Jenis",
+        jenis: "pilih",
+        wajib: true,
+        pilihan: jadiOpsi(LABEL_JENIS_AKUNTANSI),
+        bantuan: "Mengubah jenis mengubah klasifikasi semua transaksi lama di sub kategori ini.",
+        konfirmasiBilaBerubah:
+          "Mengubah jenis akan mengubah klasifikasi semua transaksi lama di sub kategori ini, termasuk laporan yang sudah dibuat. Lanjutkan?",
+      },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "bahan",
+    kelompok: "daftar",
+    jalur: "daftar/bahan",
+    judul: "Bahan dan stok awal",
+    sebutan: "bahan",
+    keterangan:
+      "Bahan yang dipantau stoknya, misalnya pupuk dan benih. Stok awal adalah jumlah yang sudah ada sebelum pencatatan dimulai.",
+    tabel: bahan,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Bahan dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [
+      NAMA,
+      {
+        kunci: "satuan_pakai_id",
+        label: "Satuan pakai",
+        jenis: "pilih",
+        wajib: true,
+        pilihan: opsiSatuan,
+        bantuan: "Satuan saat bahan dipakai di lahan, misalnya kg atau ml.",
+        rujukan: { label: "Isi daftar satuan", jalur: "daftar/satuan" },
+      },
+      {
+        kunci: "kemasan_beli_id",
+        label: "Kemasan beli",
+        jenis: "pilih",
+        pilihan: opsiSatuan,
+        labelKosong: "Tidak ada",
+        bantuan: "Satuan saat dibeli, misalnya Karung.",
+      },
+      {
+        kunci: "isi_per_kemasan",
+        label: "Isi per kemasan",
+        jenis: "angka",
+        min: 0,
+        lebihDari: true,
+        bantuan: "Dalam satuan pakai. Kosongkan bila belum diketahui.",
+      },
+      { kunci: "batas_menipis", label: "Batas menipis", jenis: "angka", min: 0, bantuan: "Stok di bawah angka ini ditandai menipis." },
+      { kunci: "stok_awal", label: "Stok awal", jenis: "angka", min: 0, bawaan: 0, bantuan: "Dalam satuan pakai." },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "satuan",
+    kelompok: "daftar",
+    jalur: "daftar/satuan",
+    judul: "Satuan",
+    sebutan: "satuan",
+    keterangan: "Satuan yang dipakai kebun, misalnya kg, ml, HOK, Karung. Dipakai di bahan, belanja, dan catatan kegiatan.",
+    tabel: satuan,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Satuan dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [
+      { ...NAMA, maks: 40 },
+      {
+        kunci: "tanda_hok",
+        label: "Satuan upah harian (HOK)",
+        jenis: "centang",
+        bawaan: false,
+        bantuan: "Dipakai untuk mencocokkan upah dengan catatan tenaga kerja.",
+      },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "jenis-kegiatan",
+    kelompok: "daftar",
+    jalur: "daftar/jenis-kegiatan",
+    judul: "Jenis kegiatan",
+    sebutan: "jenis kegiatan",
+    keterangan: "Jenis kegiatan lapangan yang dipilih saat mencatat kegiatan harian, misalnya Semprot atau Bumbun.",
+    tabel: jenis_kegiatan,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Jenis kegiatan dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [
+      NAMA,
+      {
+        kunci: "sub_kategori_upah_id",
+        label: "Saran sub kategori upah",
+        jenis: "pilih",
+        pilihan: opsiSubKategori,
+        labelKosong: "Tidak ada saran",
+        lebar: true,
+        bantuan: "Diisikan otomatis saat mencatat upah untuk kegiatan ini; tetap bisa diganti.",
+      },
+      { kunci: "tanda_olah_lahan", label: "Kegiatan olah lahan", jenis: "centang", bawaan: false },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "cuaca",
+    kelompok: "daftar",
+    jalur: "daftar/cuaca",
+    judul: "Cuaca",
+    sebutan: "pilihan cuaca",
+    keterangan: "Pilihan cuaca pada catatan kegiatan harian.",
+    tabel: pilihan,
+    nilaiTetap: { daftar: "cuaca" },
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Pilihan cuaca itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [{ ...NAMA, maks: 60 }, URUTAN, AKTIF],
+  },
+  {
+    kode: "bentuk-hasil",
+    kelompok: "daftar",
+    jalur: "daftar/bentuk-hasil",
+    judul: "Bentuk hasil",
+    sebutan: "bentuk hasil",
+    keterangan: "Bentuk hasil panen yang dijual, misalnya tongkol atau ikat. Dipakai saat mencatat penjualan.",
+    tabel: pilihan,
+    nilaiTetap: { daftar: "bentuk_hasil" },
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Bentuk hasil itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [{ ...NAMA, maks: 60 }, URUTAN, AKTIF],
+  },
+  {
+    kode: "lahan",
+    kelompok: "lahan",
+    jalur: "lahan",
+    judul: "Lahan",
+    sebutan: "lahan",
+    keterangan:
+      "Petak lahan kebun. Kode lahan (misalnya L1) dipakai di setiap catatan transaksi dan kegiatan; luas dipakai untuk membagi biaya bersama.",
+    tabel: unit,
+    urut: ["urutan", "kode"],
+    unik: { kolom: "kode", pesan: "Kode lahan itu sudah dipakai." },
+    namaBaris: (b) => [b.kode, b.nama].filter(Boolean).join(" · "),
+    kolom: [
+      { kunci: "kode", label: "Kode", jenis: "teks", wajib: true, maks: 20, bantuan: "Singkat, misalnya L1." },
+      { kunci: "nama", label: "Nama", jenis: "teks", maks: 100 },
+      {
+        kunci: "kepemilikan",
+        label: "Kepemilikan",
+        jenis: "pilih",
+        pilihan: [
+          { nilai: "milik", label: "Milik" },
+          { nilai: "sewa", label: "Sewa" },
+        ],
+        labelKosong: "Belum ditentukan",
+        bantuan: "Menentukan cara membebankan biaya persiapan lahan.",
+      },
+      { kunci: "ukuran", label: "Luas (m²)", jenis: "angka", min: 0, lebihDari: true },
+      { kunci: "sumber_air", label: "Sumber air", jenis: "teks", maks: 100 },
+      { kunci: "keterangan", label: "Keterangan", jenis: "teks", maks: 500, lebar: true },
+      URUTAN,
+      AKTIF,
+    ],
+  },
+  {
+    kode: "tahun-usaha",
+    kelompok: "musim",
+    jalur: "musim",
+    judul: "Tahun usaha",
+    sebutan: "tahun usaha",
+    keterangan:
+      "Tahun usaha mengikuti masa sewa lahan, misalnya Desember 2026 sampai November 2027, dan memuat beberapa musim. Buat tahun usaha berikutnya saat sewa diperpanjang.",
+    tabel: tahun_usaha,
+    urut: ["mulai"],
+    unik: { kolom: "nama", pesan: "Tahun usaha dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    periksa: (n) =>
+      typeof n.mulai === "string" && typeof n.akhir === "string" && n.akhir <= n.mulai
+        ? "Tanggal akhir harus sesudah tanggal mulai."
+        : null,
+    kolom: [
+      { ...NAMA, maks: 40, bantuan: "Misalnya 2026/27." },
+      { kunci: "mulai", label: "Mulai", jenis: "tanggal", wajib: true },
+      { kunci: "akhir", label: "Akhir", jenis: "tanggal", wajib: true },
+    ],
+  },
+  {
+    kode: "musim",
+    kelompok: "musim",
+    jalur: "musim",
+    judul: "Musim",
+    sebutan: "musim",
+    keterangan:
+      "Musim tanam di dalam satu tahun usaha. Musim persiapan menampung biaya olah lahan awal. Tutup buku musim dilakukan di tahap berikutnya; musim yang sudah ditutup hanya bisa dilihat di sini.",
+    tabel: siklus,
+    urut: ["urutan", "nama"],
+    namaBaris: namaSaja,
+    terkunci: (b) =>
+      b.status === "ditutup" ? "Musim ini sudah ditutup bukunya sehingga tidak bisa diubah atau dihapus di sini." : null,
+    syaratHapus: (kx, b) =>
+      b.id === kx.pengaturan.siklus_berjalan_id
+        ? "Musim ini sedang dipakai sebagai musim berjalan. Ganti musim berjalan di Parameter dulu."
+        : null,
+    kolom: [
+      { ...NAMA, maks: 60, bantuan: "Misalnya Musim 1 Jagung Manis." },
+      { kunci: "komoditas", label: "Komoditas", jenis: "teks", maks: 60 },
+      {
+        kunci: "jenis",
+        label: "Jenis",
+        jenis: "pilih",
+        wajib: true,
+        bawaan: "produksi",
+        pilihan: [
+          { nilai: "persiapan", label: "Persiapan" },
+          { nilai: "produksi", label: "Produksi" },
+        ],
+      },
+      {
+        kunci: "tahun_usaha_id",
+        label: "Tahun usaha",
+        jenis: "pilih",
+        wajib: true,
+        pilihan: opsiTahunUsaha,
+        rujukan: { label: "Buat tahun usaha dulu di atas", jalur: "musim" },
+      },
+      {
+        kunci: "tanggung_biaya_bersama",
+        label: "Ikut menanggung biaya bersama",
+        jenis: "centang",
+        bawaan: true,
+        bantuan: "Biaya bersama tahun usaha dibagi ke musim yang dicentang.",
+      },
+      {
+        kunci: "status",
+        label: "Status",
+        jenis: "pilih",
+        wajib: true,
+        bawaan: "rencana",
+        pilihan: [
+          { nilai: "rencana", label: "Rencana" },
+          { nilai: "terbuka", label: "Terbuka" },
+        ],
+      },
+      { kunci: "tanggal_buka", label: "Tanggal buka", jenis: "tanggal" },
+      URUTAN,
+    ],
+  },
+];
+
+const REGISTRI = new Map(SEMUA.map((k) => [k.kode, k]));
+
+/** Konfigurasi daftar menurut kode, atau undefined bila kode tidak dikenal. */
+export function konfigDaftar(kode: unknown): KonfigDaftar | undefined {
+  return typeof kode === "string" ? REGISTRI.get(kode) : undefined;
+}
+
+export function jalurHalaman(k: KonfigDaftar, usahaId: string): string {
+  return `/k/${usahaId}/pengaturan/${k.jalur}`;
+}
+
+export function punyaAktif(k: KonfigDaftar): boolean {
+  return "aktif" in getTableColumns(k.tabel);
+}
+
+/** Saringan dari nilai tetap (misalnya daftar = 'cuaca'), atau undefined. */
+export function saringTetap(k: KonfigDaftar): SQL | undefined {
+  if (!k.nilaiTetap) return undefined;
+  const kolom = getTableColumns(k.tabel);
+  const syarat = Object.entries(k.nilaiTetap).map(([kunci, nilai]) => eq(kolom[kunci], nilai));
+  return and(...syarat);
+}
+
+/** Semua baris daftar (termasuk nonaktif), sesuai urutan tampil. */
+export async function muatBaris(kx: Konteks, k: KonfigDaftar): Promise<Baris[]> {
+  const kolom = getTableColumns(k.tabel);
+  const rows = await daftar(kx, k.tabel, { saring: saringTetap(k), urut: k.urut.map((c) => asc(kolom[c])) });
+  return rows as unknown as Baris[];
+}
+
+/** Pilihan setiap kolom pilih, sudah dimuat. */
+export async function muatPilihan(kx: Konteks, k: KonfigDaftar): Promise<Record<string, Opsi[]>> {
+  const hasil: Record<string, Opsi[]> = {};
+  await Promise.all(
+    k.kolom.map(async (kol) => {
+      if (kol.jenis !== "pilih") return;
+      hasil[kol.kunci] = typeof kol.pilihan === "function" ? await kol.pilihan(kx) : (kol.pilihan ?? []);
+    }),
+  );
+  return hasil;
+}

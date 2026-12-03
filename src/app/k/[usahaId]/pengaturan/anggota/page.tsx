@@ -1,0 +1,199 @@
+import type { Metadata } from "next";
+import { daftarAnggota, daftarUndanganTerbuka, tampilkanPengenal, SETELAN_CEPAT } from "@/inti/akses";
+import { konteksKini } from "../../../../_server/sesi";
+import { Centang, Chip, JudulHalaman, Kartu } from "@/ui/dasar";
+import { FormAksi } from "@/ui/form-aksi";
+import { aksiCabutUndangan, aksiKeluarkan, aksiSetelanCepat, aksiTautanAturUlang, aksiUbahAkses, aksiUndang } from "./aksi";
+import { FormAturUlang, FormUndang } from "./form";
+
+export const metadata: Metadata = { title: "Anggota dan akses" };
+
+const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
+const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+
+function tanggal(iso: string, f: Intl.DateTimeFormat) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : f.format(d);
+}
+
+const LABEL_PERAN = { pemodal: "Pemodal", pengelola: "Pengelola" } as const;
+
+const SETELAN: { kode: keyof typeof SETELAN_CEPAT; judul: string; ket: string }[] = [
+  { kode: "operasional_saja", judul: "Operasional saja", ket: "Ketiga sakelar lihat dimatikan." },
+  { kode: "termasuk_bagi_hasil", judul: "Termasuk bagi hasil", ket: "Pengelola melihat laba per musim dan bagi hasil." },
+  { kode: "semua_terbuka", judul: "Semua terbuka", ket: "Pengelola melihat semua laporan." },
+];
+
+const SAKELAR = [
+  { kode: "izin_catat_kas_pemodal", judul: "Boleh mencatat pembayaran dari Kas Pemodal", bawaan: "tidak" },
+  { kode: "izin_catat_penjualan", judul: "Boleh mencatat penjualan hasil panen", bawaan: "ya" },
+  { kode: "izin_ubah_timeline", judul: "Boleh mengubah timeline tanam", bawaan: "ya" },
+  { kode: "lihat_semua_transaksi", judul: "Melihat seluruh transaksi, termasuk pembayaran Kas Pemodal", bawaan: "tidak" },
+  { kode: "lihat_laba_bagi_hasil", judul: "Melihat laba per musim dan bagi hasil", bawaan: "tidak" },
+  { kode: "lihat_neraca_anggaran", judul: "Melihat neraca, investasi, anggaran, dan proyeksi", bawaan: "tidak" },
+] as const;
+
+/** Anggota, undangan, dan akses Pengelola (RANCANGAN §3.2–3.4). */
+export default async function HalamanAnggota({ params }: { params: Promise<{ usahaId: string }> }) {
+  const { usahaId } = await params;
+  const kx = await konteksKini(usahaId);
+  // Layout Pengaturan sudah menampilkan pesan untuk Pengelola; halaman ini cukup berhenti sebelum membaca data.
+  if (kx.peran !== "pemodal") return null;
+  const [anggota, undangan] = await Promise.all([daftarAnggota(kx), daftarUndanganTerbuka(kx)]);
+  const p = kx.pengaturan;
+  const setelanAktif = SETELAN.find((s) => {
+    const n = SETELAN_CEPAT[s.kode];
+    return (
+      n.lihat_semua_transaksi === p.lihat_semua_transaksi &&
+      n.lihat_laba_bagi_hasil === p.lihat_laba_bagi_hasil &&
+      n.lihat_neraca_anggaran === p.lihat_neraca_anggaran
+    );
+  })?.kode;
+
+  const keluarkan = aksiKeluarkan.bind(null, usahaId);
+  const aturUlang = aksiTautanAturUlang.bind(null, usahaId);
+  const cabut = aksiCabutUndangan.bind(null, usahaId);
+
+  return (
+    <>
+      <JudulHalaman judul="Anggota dan akses" keterangan="Pengaturan" />
+
+      <Kartu judul="Anggota kebun" keterangan={`${anggota.length} orang`}>
+        <ul className="flex flex-col divide-y divide-garis">
+          {anggota.map((a) => {
+            const diriSendiri = a.pengguna_id === kx.pengguna.id;
+            return (
+              <li key={a.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-[15px] font-bold">
+                      {a.nama}
+                      {diriSendiri && <span className="font-semibold text-redup"> (Anda)</span>}
+                    </span>
+                    <span className="break-all text-sm text-redup">{tampilkanPengenal(a.pengenal_masuk)}</span>
+                    <span className="text-xs text-redup">Bergabung {tanggal(a.bergabung, FORMAT_TANGGAL)}</span>
+                  </div>
+                  <Chip ragam={a.peran === "pemodal" ? "ok" : "info"}>{LABEL_PERAN[a.peran]}</Chip>
+                </div>
+                {!diriSendiri && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+                    <FormAturUlang aksi={aturUlang} penggunaId={a.pengguna_id} nama={a.nama} />
+                    <FormAksi
+                      aksi={keluarkan}
+                      className="flex flex-col gap-2"
+                      tombol="Keluarkan"
+                      ragamTombol="bahaya"
+                      konfirmasi={`Keluarkan ${a.nama} dari ${kx.usaha.nama}? Ia tidak bisa lagi membuka kebun ini.`}
+                    >
+                      <input type="hidden" name="id" value={a.id} />
+                    </FormAksi>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Kartu>
+
+      <Kartu judul="Undang anggota" keterangan="Tautan sekali pakai, berlaku 7 hari. Kirim lewat WhatsApp kepada orang yang diundang.">
+        <FormUndang aksi={aksiUndang.bind(null, usahaId)} />
+      </Kartu>
+
+      <Kartu judul="Undangan yang belum dipakai" keterangan="Cabut undangan yang terkirim ke orang yang salah.">
+        {undangan.length === 0 ? (
+          <p className="text-[15px] text-redup">Tidak ada undangan yang masih berlaku.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-garis">
+            {undangan.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-bold">{u.nama_usulan || "Tanpa nama"}</span>
+                    {u.peran && <Chip ragam={u.peran === "pemodal" ? "ok" : "info"}>{LABEL_PERAN[u.peran]}</Chip>}
+                  </div>
+                  <span className="text-sm text-redup">Berlaku sampai {tanggal(u.kedaluwarsa, FORMAT_WAKTU)} WIB</span>
+                </div>
+                <FormAksi
+                  aksi={cabut}
+                  className="flex flex-col gap-2"
+                  tombol="Cabut"
+                  ragamTombol="bahaya"
+                  konfirmasi="Cabut undangan ini? Tautannya tidak bisa dipakai lagi."
+                >
+                  <input type="hidden" name="id" value={u.id} />
+                </FormAksi>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Kartu>
+
+      <Kartu judul="Akses Pengelola" keterangan="Berlaku untuk semua Pengelola di kebun ini.">
+        <div className="rounded-[10px] bg-latar p-3 text-sm">
+          <p className="font-bold">Pengelola selalu bisa:</p>
+          <p>
+            melihat entri sendiri, seluruh catatan kegiatan, sisa dana operasional, kasbon pribadi, stok bahan, dan jadwal; serta mencatat kegiatan,
+            belanja dari dana operasional, belanja pribadi, dan menambah bahan, satuan, dan jenis kegiatan.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-bold">Setelan cepat</span>
+          <FormAksi aksi={aksiSetelanCepat.bind(null, usahaId)} className="flex flex-col gap-2">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {SETELAN.map((s) => (
+                <button
+                  key={s.kode}
+                  type="submit"
+                  name="setelan"
+                  value={s.kode}
+                  aria-pressed={setelanAktif === s.kode}
+                  className={`flex min-h-11 flex-col items-start gap-0.5 rounded-[10px] border px-4 py-2 text-left text-[15px] font-bold ${
+                    setelanAktif === s.kode ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"
+                  }`}
+                >
+                  <span>{s.judul}</span>
+                  <span className="text-xs font-semibold opacity-80">{s.ket}</span>
+                </button>
+              ))}
+            </div>
+          </FormAksi>
+          <span className="text-xs text-redup">Setelan cepat hanya mengubah tiga sakelar &quot;Melihat ...&quot; di bawah.</span>
+        </div>
+
+        <FormAksi aksi={aksiUbahAkses.bind(null, usahaId)} tombol="Simpan akses">
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-sm font-bold">Yang boleh dicatat Pengelola</legend>
+            {SAKELAR.slice(0, 3).map((s) => (
+              <Centang
+                key={`${s.kode}-${p[s.kode]}`}
+                name={s.kode}
+                defaultChecked={p[s.kode]}
+                judul={
+                  <>
+                    {s.judul} <span className="text-xs text-redup">(bawaan: {s.bawaan})</span>
+                  </>
+                }
+              />
+            ))}
+          </fieldset>
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-sm font-bold">Yang boleh dilihat Pengelola</legend>
+            {SAKELAR.slice(3).map((s) => (
+              <Centang
+                key={`${s.kode}-${p[s.kode]}`}
+                name={s.kode}
+                defaultChecked={p[s.kode]}
+                judul={
+                  <>
+                    {s.judul} <span className="text-xs text-redup">(bawaan: {s.bawaan})</span>
+                  </>
+                }
+              />
+            ))}
+          </fieldset>
+        </FormAksi>
+      </Kartu>
+    </>
+  );
+}

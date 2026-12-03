@@ -1,0 +1,102 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ubahPengaturanUsaha } from "@/inti/akses";
+import { PERLAKUAN_RUGI } from "@/inti/skema";
+import { konteksKini } from "../../../../_server/sesi";
+import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
+
+/** Rupiah bulat >= 0. Titik ribuan, spasi, dan "Rp" dibuang dulu agar "100.000" tidak terbaca 100. */
+function rupiah(label: string) {
+  return z
+    .string()
+    .transform((s) => s.replace(/rp/gi, "").replace(/[\s.]/g, ""))
+    .pipe(z.string().min(1, `${label} wajib diisi.`).regex(/^\d+$/, `${label} harus angka rupiah bulat, tanpa koma.`))
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(1_000_000_000_000, `${label} terlalu besar.`));
+}
+
+/** Bilangan bulat dalam rentang. */
+function bulat(label: string, min: number, maks: number) {
+  return z
+    .string()
+    .trim()
+    .pipe(z.string().min(1, `${label} wajib diisi.`).regex(/^\d+$/, `${label} harus angka bulat.`))
+    .transform(Number)
+    .pipe(z.number().int().min(min, `${label} harus ${min} sampai ${maks}.`).max(maks, `${label} harus ${min} sampai ${maks}.`));
+}
+
+/** Persen 0–100, boleh koma desimal (maks. 2 angka di belakang koma). Disimpan sebagai 0..1. */
+const persen = z
+  .string()
+  .transform((s) => s.replace(/%/g, "").trim().replace(",", "."))
+  .pipe(
+    z
+      .string()
+      .min(1, "Porsi Pengelola wajib diisi.")
+      .regex(/^\d{1,3}(\.\d{1,2})?$/, "Porsi Pengelola harus angka persen, misalnya 50 atau 37,5."),
+  )
+  .transform(Number)
+  .pipe(z.number().min(0, "Porsi Pengelola harus 0 sampai 100 persen.").max(100, "Porsi Pengelola harus 0 sampai 100 persen."))
+  .transform((p) => Math.round(p * 100) / 10000);
+
+const SkemaParameter = z.object({
+  upah_per_hok: rupiah("Upah per HOK"),
+  porsi_pengelola: persen,
+  potong_biaya_umum: z.boolean(),
+  potong_penyusutan: z.boolean(),
+  perlakuan_rugi: z.enum(PERLAKUAN_RUGI, "Pilih perlakuan rugi."),
+  jatah_pribadi_per_minggu: rupiah("Jatah pribadi per minggu"),
+  siklus_per_tahun: bulat("Musim per tahun", 1, 12),
+  masa_manfaat_persiapan_milik_tahun: bulat("Masa manfaat persiapan lahan milik", 1, 50),
+  siklus_berjalan_id: z
+    .string()
+    .trim()
+    .max(64, "Pilihan musim tidak sah.")
+    .transform((s) => (s === "" ? null : s)),
+});
+
+const KUNCI_TEKS = [
+  "upah_per_hok",
+  "porsi_pengelola",
+  "perlakuan_rugi",
+  "jatah_pribadi_per_minggu",
+  "siklus_per_tahun",
+  "masa_manfaat_persiapan_milik_tahun",
+  "siklus_berjalan_id",
+] as const;
+
+/**
+ * Menyimpan parameter hitung (RANCANGAN §5.2). Hanya kolom parameter yang dikirim, sehingga sakelar akses
+ * Pengelola tidak tersentuh.
+ */
+export async function aksiUbahParameter(usahaId: string, _: HasilAksi, fd: FormData): Promise<HasilAksi> {
+  const nilai: Record<string, string> = {};
+  for (const k of KUNCI_TEKS) nilai[k] = teks(fd, k);
+  const potong_biaya_umum = fd.get("potong_biaya_umum") === "on";
+  const potong_penyusutan = fd.get("potong_penyusutan") === "on";
+  nilai.potong_biaya_umum = potong_biaya_umum ? "1" : "0";
+  nilai.potong_penyusutan = potong_penyusutan ? "1" : "0";
+
+  const hasil = await jalankanAksi(async () => {
+    const kx = await konteksKini(String(usahaId));
+    const cek = SkemaParameter.safeParse({ ...nilai, potong_biaya_umum, potong_penyusutan });
+    if (!cek.success) return { galat: cek.error.issues[0]?.message ?? "Isian tidak sah." };
+    const d = cek.data;
+    await ubahPengaturanUsaha(kx, {
+      upah_per_hok: d.upah_per_hok,
+      porsi_pengelola: d.porsi_pengelola,
+      potong_biaya_umum: d.potong_biaya_umum,
+      potong_penyusutan: d.potong_penyusutan,
+      perlakuan_rugi: d.perlakuan_rugi,
+      jatah_pribadi_per_minggu: d.jatah_pribadi_per_minggu,
+      siklus_per_tahun: d.siklus_per_tahun,
+      masa_manfaat_persiapan_milik_tahun: d.masa_manfaat_persiapan_milik_tahun,
+      // null berarti "Belum dipilih"; harus dikirim eksplisit (undefined dilewati).
+      siklus_berjalan_id: d.siklus_berjalan_id,
+    });
+    revalidatePath(`/k/${kx.usaha_id}`, "layout");
+    return { ok: true, pesan: "Parameter tersimpan." };
+  });
+  return hasil?.galat ? { ...hasil, nilai } : hasil;
+}
