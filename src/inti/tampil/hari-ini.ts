@@ -1,0 +1,504 @@
+/**
+ * Layar Hari ini (RANCANGAN §7.2; rancangan Tahap 2 §4, §5, K-10, K-11, K-14; alur S1).
+ *
+ * Dua bagian:
+ * - `muatHariIni(kx, hariIni)`: bacaan baris per pengguna lewat lapisan akses (rencana dengan pembuatnya, entri sendiri
+ *   hari ini, kasbon upah terbuka yang TERLIHAT, sub kategori jatah). Hasil hitung mesin tidak memuat `dibuat_oleh`,
+ *   jadi "milik sendiri" dan "boleh dilihat" selalu diputuskan dari baris ini, bukan dari `hasil.data`.
+ * - `potongHariIni(kx, hasil, hariIni, masukan)`: fungsi murni yang membangun DTO datar dengan daftar kunci tetap
+ *   (allowlist). Hanya DTO ini yang boleh sampai ke komponen klien; `hasil` (data, inti, modul) tidak pernah.
+ *
+ * Sumber angka:
+ * - Sisa dana operasional = `inti.kartu.sisa_dana_operasional` (KA-6 = DO-5, K-10); cukup hari DO-8; laju DO-7;
+ *   status SR-2; ambang hari dari `pengaturan.ambang_sorotan` (bukan angka tertanam).
+ * - Jatah: per minggu dari pengaturan; terpakai minggu ini = `dana.per_minggu` minggu Senin hari ini, kolom pribadi
+ *   (K-11); sisa DO-11; tombol dari `keadaanJatah` (K-3).
+ * - Stok menipis/minus/isi kemasan dari ST-3/ST-4.
+ * - Kasbon upah terbuka: hanya baris yang terlihat pengguna (§3.3, alur C7); banyak dan jumlahnya dihitung ulang atas
+ *   baris itu, bukan TK-12/SR-4 (yang ikut menghitung Kas Pemodal).
+ *
+ * Tidak mengimpor server-only (K-8) agar bisa diuji; mengimpor lapisan akses sehingga tidak bisa masuk berkas klien.
+ */
+import { and, eq, gte, lt, or, asc } from "drizzle-orm";
+import * as A from "@/inti/akses";
+import { kegiatan, transaksi } from "@/inti/skema";
+import type { HasilHitungUsaha } from "@/inti/akses";
+import type { StatusSorotan, Tanggal, TransaksiHitung } from "@/inti/hitung/jenis";
+import { seninDari } from "@/inti/hitung/bantu";
+import { label } from "@/inti/hitung/label";
+import { formatAngka, formatRupiah } from "@/inti/angka";
+import { SATU_HARI } from "@/inti/waktu";
+import { ambilModul, type PanelModulHariIni } from "@/inti/kontrak/modul";
+import { keadaanJatah } from "@/inti/catat/jatah/jatah";
+import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
+import { tindakanTransaksi } from "@/inti/catat/bersama/tindakan";
+
+export type BarisKegiatanHariIni = typeof kegiatan.$inferSelect;
+type BarisTransaksi = A.BarisTransaksi;
+
+/** Paling banyak rencana yang ditampilkan; sisanya disebut jumlahnya. */
+export const BATAS_RENCANA = 20;
+/** Paling banyak kasbon upah yang dimuat (lebih dari ini jarang; totalnya tetap dari baris yang dimuat). */
+export const BATAS_KASBON = 500;
+
+// ---------------------------------------------------------------------------
+// DTO (allowlist)
+// ---------------------------------------------------------------------------
+
+export type DanaHariIni = {
+  /** DO-5 (KA-6). */
+  nilai: number;
+  /** DO-3. */
+  talangan: number;
+  /** DO-8; 0 bila laju 0. */
+  cukup_hari: number;
+  /** DO-7. */
+  laju_per_hari: number;
+  /** SR-2. */
+  status: StatusSorotan;
+  /** Ambang SR-2 dalam hari (pengaturan.ambang_sorotan). */
+  hari_kritis: number;
+  hari_perhatian: number;
+};
+
+export type JatahHariIni = {
+  /** Jatah pribadi per minggu; null bila belum diisi. */
+  per_minggu: number | null;
+  /** Belanja pribadi minggu ini (K-11). */
+  terpakai_minggu_ini: number;
+  /** DO-11; null bila jatah kosong. */
+  sisa: number | null;
+  /** Belanja pribadi minggu ini melewati jatah. */
+  lewat: boolean;
+  siap_tombol: boolean;
+  /** Teks tombol mati (sesuai peran); null bila siap. */
+  alasan_mati: string | null;
+};
+
+export type PerhatianHariIni = { kode: string; teks: string; berat: "kritis" | "perhatian" };
+
+export type BahanRencana = { bahan_id: string; nama: string; satuan: string; jumlah: number | null; sisa: number | null };
+
+export type RencanaHariIni = {
+  id: string;
+  tanggal: Tanggal;
+  /** Kode lahan; null = Umum. */
+  lahan: string | null;
+  judul: string;
+  rinci: string;
+  jumlah_pekerja: number | null;
+  pekerja_harian: boolean;
+  porsi_hok: number | null;
+  bahan: BahanRencana[];
+  /** "Butuh X, sisa stok Y." bila bahan rencana melebihi sisa ST-3; null bila cukup. */
+  kurang_stok: string | null;
+  /** Boleh ditandai selesai oleh pengguna ini (entri sendiri atau boleh ubah entri orang lain). */
+  boleh_tandai: boolean;
+  /** Keterangan bila tidak boleh; null bila boleh. */
+  alasan: string | null;
+  href_ubah: string;
+};
+
+export type KasbonHariIni = {
+  id: string;
+  judul: string;
+  rinci: string;
+  /** TX-1. */
+  nilai: number;
+  kuantitas: number | null;
+  satuan: string | null;
+  /** Tindakan isi baris boleh untuk pengguna ini (tandaiKasbonLunas memeriksanya; aturan entri sendiri tidak). */
+  boleh_lunas: boolean;
+  /** Keterangan bila tidak boleh; null bila boleh. */
+  alasan: string | null;
+};
+
+export type EntriHariIni = {
+  id: string;
+  jenis: "kegiatan" | "transaksi";
+  tanda: "KEG" | "BLJ" | "PRB";
+  judul: string;
+  rinci: string;
+  /** Rupiah (transaksi); null untuk kegiatan atau nilai belum diketahui. */
+  nilai: number | null;
+  href: string;
+};
+
+export type PanelHariIni = {
+  judul: string;
+  /** Istilah umur dari modul (misalnya "HST"); null bila modul tidak menyatakan. */
+  istilah_umur: string | null;
+  unit: { lahan: string; umur: number | null; fase: string | null; panen: string | null }[];
+  jadwal: { lahan: string | null; uraian: string; keterangan: string | null }[];
+  catatan: string | null;
+};
+
+export type DtoHariIni = {
+  hari_ini: Tanggal;
+  dana: DanaHariIni;
+  jatah: JatahHariIni;
+  perhatian: PerhatianHariIni[];
+  rencana: RencanaHariIni[];
+  /** Banyaknya rencana yang tidak ditampilkan karena BATAS_RENCANA. */
+  rencana_lain: number;
+  kasbon: { baris: KasbonHariIni[]; banyak: number; jumlah: number };
+  entri: EntriHariIni[];
+  panel: PanelHariIni | null;
+};
+
+/** Daftar kunci DTO (uji allowlist). */
+export const KUNCI_DTO_HARI_INI = ["hari_ini", "dana", "jatah", "perhatian", "rencana", "rencana_lain", "kasbon", "entri", "panel"] as const;
+
+// ---------------------------------------------------------------------------
+// Pemuat
+// ---------------------------------------------------------------------------
+
+export type MasukanHariIni = {
+  /** Rencana semua pengguna dan kegiatan sendiri yang bertanggal atau dicatat hari ini. */
+  kegiatan: BarisKegiatanHariIni[];
+  /** Transaksi sendiri yang bertanggal atau dicatat hari ini. */
+  transaksi_sendiri: BarisTransaksi[];
+  /** Kasbon upah terbuka yang terlihat. */
+  kasbon: BarisTransaksi[];
+  /** `A.subKategoriJatah(kx)`. */
+  sub_jatah: { sub: { id: string; nama: string }; siap: boolean } | null;
+};
+
+/** Awal hari WIB sebagai ISO UTC (dibuat_pada disimpan ISO UTC). */
+export function awalHariIso(hariIni: Tanggal): string {
+  return new Date(`${hariIni}T00:00:00+07:00`).toISOString();
+}
+
+/** Awal hari WIB berikutnya sebagai ISO UTC. */
+function awalBesokIso(hariIni: Tanggal): string {
+  return new Date(new Date(`${hariIni}T00:00:00+07:00`).getTime() + SATU_HARI).toISOString();
+}
+
+/**
+ * Baris untuk layar Hari ini. Entri hari ini = milik sendiri yang bertanggal hari ini ATAU dicatat hari ini (alur
+ * U-10: catatan susulan untuk kemarin tetap terlihat di layar hari ini).
+ */
+export async function muatHariIni(kx: A.Konteks, hariIni: Tanggal): Promise<MasukanHariIni> {
+  const awal = awalHariIso(hariIni);
+  const besok = awalBesokIso(hariIni);
+  const saya = kx.pengguna.id;
+  const [keg, trx, kasbon, subJatah] = await Promise.all([
+    A.daftar(kx, kegiatan, {
+      saring: or(
+        eq(kegiatan.status, "rencana"),
+        and(
+          eq(kegiatan.dibuat_oleh, saya),
+          or(eq(kegiatan.tanggal, hariIni), and(gte(kegiatan.dibuat_pada, awal), lt(kegiatan.dibuat_pada, besok))),
+        ),
+      ),
+      urut: [asc(kegiatan.tanggal), asc(kegiatan.dibuat_pada)],
+      batas: 500,
+    }),
+    // Entri sendiri selalu terlihat (transaksiTerlihat), jadi saringan pembuat cukup.
+    A.daftar(kx, transaksi, {
+      saring: and(
+        eq(transaksi.dibuat_oleh, saya),
+        or(eq(transaksi.tanggal, hariIni), and(gte(transaksi.dibuat_pada, awal), lt(transaksi.dibuat_pada, besok))),
+      ),
+      batas: 200,
+    }),
+    A.daftarTransaksiTerlihat(kx, { kasbon_terbuka: true, per_halaman: BATAS_KASBON }),
+    A.subKategoriJatah(kx),
+  ]);
+  return { kegiatan: keg, transaksi_sendiri: trx, kasbon: kasbon.baris, sub_jatah: subJatah };
+}
+
+// ---------------------------------------------------------------------------
+// Projector murni
+// ---------------------------------------------------------------------------
+
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+/** '2026-12-03' → '3 Des'. */
+export function tanggalPendek(t: string): string {
+  const [, m, d] = t.split("-").map(Number);
+  return `${d} ${BULAN[m - 1] ?? ""}`.trim();
+}
+
+function tanggalTanpaTahun(t: string): string {
+  const [, m, d] = t.split("-").map(Number);
+  return `${d} ${BULAN_PANJANG[m - 1] ?? ""}`.trim();
+}
+
+/** TX-1 dari baris transaksi: jumlah, atau kuantitas × harga bila jumlah kosong. */
+function nilaiTx(t: Pick<TransaksiHitung, "jumlah" | "kuantitas" | "harga_satuan">): number | null {
+  if (t.jumlah != null) return t.jumlah;
+  if (t.kuantitas != null && t.harga_satuan != null) return t.kuantitas * t.harga_satuan;
+  return null;
+}
+
+/** Bagian dana (hero), juga dipakai beranda Pemodal. */
+export function potongDanaHariIni(hasil: HasilHitungUsaha): DanaHariIni {
+  const k = hasil.inti.kartu.sisa_dana_operasional;
+  const d = hasil.inti.dana;
+  const sr2 = hasil.inti.sorotan.sorotan.find((s) => s.kode === "SR-2");
+  const ambang = hasil.data.pengaturan.ambang_sorotan;
+  return {
+    nilai: k.nilai,
+    talangan: k.talangan,
+    cukup_hari: k.cukup_hari,
+    laju_per_hari: d.laju_per_hari,
+    status: sr2?.status ?? "info",
+    hari_kritis: ambang.dana_kritis_kali_laju,
+    hari_perhatian: ambang.dana_perhatian_kali_laju,
+  };
+}
+
+export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, m: MasukanHariIni): DtoHariIni {
+  const data = hasil.data;
+  const inti = hasil.inti;
+  const u = `/k/${kx.usaha_id}`;
+
+  const unitKode = new Map(data.unit.map((x) => [x.id, x.kode]));
+  const satuanNama = new Map(data.satuan.map((x) => [x.id, x.nama]));
+  const bahanBaris = new Map(data.bahan.map((x) => [x.id, x]));
+  const jenisNama = new Map(data.jenis_kegiatan.map((x) => [x.id, x.nama]));
+  const subBaris = new Map(data.sub_kategori.map((x) => [x.id, x]));
+  const kategoriPeran = new Map(data.kategori.map((x) => [x.id, x.peran]));
+  const stok = new Map(inti.stok.bahan.map((x) => [x.bahan_id, x]));
+  const satuanBahan = (bahan_id: string) => {
+    const b = bahanBaris.get(bahan_id);
+    return b ? (satuanNama.get(b.satuan_pakai_id) ?? "") : "";
+  };
+
+  // --- Dana dan jatah --------------------------------------------------------
+  const dana = potongDanaHariIni(hasil);
+  const perMinggu = data.pengaturan.jatah_pribadi_per_minggu;
+  const senin = seninDari(hariIni);
+  const terpakai = inti.dana.per_minggu.find((x) => x.minggu === senin)?.pribadi ?? 0;
+  const sisaJatah = inti.dana.sisa_jatah_minggu_ini;
+  const keadaan = keadaanJatah({ subJatah: m.sub_jatah, sisaJatah, peran: kx.peran });
+  // RANCANGAN §7.2: bila jatah minggu ini habis, tombol tertulis "Jatah minggu ini sudah terpakai".
+  const habis = !keadaan.siap && !!m.sub_jatah?.siap && sisaJatah != null && sisaJatah <= 0;
+  const jatah: JatahHariIni = {
+    per_minggu: perMinggu,
+    terpakai_minggu_ini: terpakai,
+    sisa: sisaJatah,
+    lewat: perMinggu != null && terpakai > perMinggu,
+    siap_tombol: keadaan.siap,
+    alasan_mati: keadaan.siap ? null : habis ? "Jatah minggu ini sudah terpakai" : keadaan.alasan,
+  };
+
+  // --- Perlu perhatian (stok, jatah) ------------------------------------------
+  const perhatian: PerhatianHariIni[] = [];
+  for (const s of inti.stok.bahan) {
+    const b = bahanBaris.get(s.bahan_id);
+    if (!b) continue;
+    const sat = satuanBahan(b.id);
+    if (s.status === "minus") {
+      perhatian.push({
+        kode: "ST-MINUS",
+        berat: "kritis",
+        teks: `Stok ${b.nama} minus ${formatAngka(-s.sisa)} ${sat}. Ada pemakaian yang belum tercatat pembeliannya.`.replace(/\s+\./, "."),
+      });
+    } else if (s.status === "belum_dibeli" && s.sisa < 0) {
+      // ST-4 mendahulukan "Belum dibeli"; pemakaian tanpa pembelian tetap perlu diketahui.
+      perhatian.push({
+        kode: "ST-BELUM-DIBELI",
+        berat: "perhatian",
+        teks: `${b.nama} sudah dipakai ${formatAngka(-s.sisa)} ${sat} tetapi belum ada pembelian tercatat.`.replace(/\s+tetapi/, " tetapi"),
+      });
+    } else if (!b.aktif) {
+      continue;
+    } else if (s.status === "menipis") {
+      perhatian.push({ kode: "ST-MENIPIS", berat: "perhatian", teks: `Stok ${b.nama} menipis: sisa ${formatAngka(s.sisa)} ${sat}.`.replace(/\s+\./, ".") });
+    } else if (s.status === "isi_kemasan_kosong") {
+      perhatian.push({
+        kode: "ST-KEMASAN",
+        berat: "perhatian",
+        teks: `Isi kemasan ${b.nama} belum diketahui, jadi sisa stoknya belum bisa dihitung. Minta Pemodal mengisinya di Pengaturan.`,
+      });
+    }
+  }
+  if (jatah.lewat && perMinggu != null) {
+    perhatian.push({ kode: "W-JATAH", berat: "perhatian", teks: `Belanja pribadi minggu ini melewati jatah ${formatRupiah(perMinggu)}.` });
+  }
+
+  // --- Rencana belum selesai ----------------------------------------------------
+  const pakaiPerKegiatan = new Map<string, { bahan_id: string; jumlah: number | null }[]>();
+  for (const p of data.pemakaian_bahan) {
+    const daftar = pakaiPerKegiatan.get(p.kegiatan_id) ?? [];
+    daftar.push({ bahan_id: p.bahan_id, jumlah: p.jumlah });
+    pakaiPerKegiatan.set(p.kegiatan_id, daftar);
+  }
+  const bolehCatat = A.bolehKx(kx, "catat_kegiatan");
+  const semuaRencana = m.kegiatan.filter((k) => k.status === "rencana");
+  const rencana: RencanaHariIni[] = semuaRencana.slice(0, BATAS_RENCANA).map((k) => {
+    const jenis = k.jenis_kegiatan_id ? (jenisNama.get(k.jenis_kegiatan_id) ?? null) : null;
+    const judul = jenis ?? k.uraian ?? "Kegiatan";
+    const bahan: BahanRencana[] = (pakaiPerKegiatan.get(k.id) ?? []).map((p) => ({
+      bahan_id: p.bahan_id,
+      nama: bahanBaris.get(p.bahan_id)?.nama ?? "Bahan",
+      satuan: satuanBahan(p.bahan_id),
+      jumlah: p.jumlah,
+      sisa: stok.get(p.bahan_id)?.sisa ?? null,
+    }));
+    const rinci: string[] = [];
+    if (jenis && k.uraian) rinci.push(k.uraian);
+    if (k.jumlah_pekerja != null) rinci.push(`${k.jumlah_pekerja} pekerja`);
+    for (const b of bahan) rinci.push(`${b.nama} ${formatAngka(b.jumlah)} ${b.satuan}`.trim());
+    rinci.push(k.tanggal === hariIni ? "rencana hari ini" : k.tanggal < hariIni ? `rencana ${tanggalPendek(k.tanggal)}, terlewat` : `rencana ${tanggalPendek(k.tanggal)}`);
+    const kurang = bahan
+      .filter((b) => b.jumlah != null && b.sisa != null && b.jumlah > b.sisa)
+      .map((b) => `Butuh ${formatAngka(b.jumlah)} ${b.satuan} ${b.nama}, sisa stok ${formatAngka(b.sisa)} ${b.satuan}.`.replace(/\s+/g, " "));
+    const boleh = bolehCatat && bolehUbahEntri(kx, k.dibuat_oleh);
+    return {
+      id: k.id,
+      tanggal: k.tanggal,
+      lahan: k.unit_id ? (unitKode.get(k.unit_id) ?? null) : null,
+      judul,
+      rinci: rinci.join(" · "),
+      jumlah_pekerja: k.jumlah_pekerja,
+      pekerja_harian: k.pekerja_harian,
+      porsi_hok: k.porsi_hok,
+      bahan,
+      kurang_stok: kurang.length ? kurang.join(" ") : null,
+      boleh_tandai: boleh,
+      alasan: boleh ? null : "Rencana ini dicatat akun lain; hanya pembuatnya yang bisa menandai selesai.",
+      href_ubah: `${u}/catatan/kegiatan/${k.id}`,
+    };
+  });
+
+  // --- Kasbon upah terbuka (hanya yang terlihat) --------------------------------
+  const kasbonBaris: KasbonHariIni[] = [];
+  let kasbonJumlah = 0;
+  for (const t of m.kasbon) {
+    if (t.status !== "kasbon" || !A.transaksiTerlihat(kx, t)) continue;
+    const sub = t.sub_kategori_id ? subBaris.get(t.sub_kategori_id) : undefined;
+    if (!sub || kategoriPeran.get(sub.kategori_id) !== "tenaga_kerja") continue;
+    const nilai = nilaiTx(t) ?? 0;
+    const lahan = t.unit_id ? unitKode.get(t.unit_id) : null;
+    const satuan = t.satuan_id ? (satuanNama.get(t.satuan_id) ?? null) : null;
+    const rinci: string[] = [];
+    if (t.kuantitas != null) rinci.push(`${formatAngka(t.kuantitas)} ${satuan ?? ""}`.trim());
+    if (t.dibayar_ke) rinci.push(t.dibayar_ke);
+    rinci.push(`dibayar di muka sejak ${tanggalTanpaTahun(t.tanggal)}`);
+    // "Semua terbuka" memperlihatkan kasbon Kas Pemodal tanpa memberi izin catat_kas_pemodal: tanpa pemeriksaan ini
+    // tombol Tandai lunas tampil lalu ditolak server (AksesDitolak).
+    const tindakan = tindakanTransaksi(t, sub);
+    const bolehLunas = A.bolehKx(kx, tindakan);
+    kasbonBaris.push({
+      id: t.id,
+      judul: [sub.nama, lahan].filter(Boolean).join(" "),
+      rinci: rinci.join(" · "),
+      nilai,
+      kuantitas: t.kuantitas,
+      satuan,
+      boleh_lunas: bolehLunas,
+      alasan: bolehLunas
+        ? null
+        : tindakan === "catat_kas_pemodal"
+          ? "Kasbon ini dibayar dari Kas Pemodal; pelunasannya ditandai Pemodal."
+          : "Anda belum diberi izin menandai kasbon ini lunas.",
+    });
+    kasbonJumlah += nilai;
+  }
+
+  // --- Entri hari ini (sendiri) -------------------------------------------------
+  const saya = kx.pengguna.id;
+  const entriWaktu: { dibuat_pada: string; e: EntriHariIni }[] = [];
+  for (const k of m.kegiatan) {
+    if (k.dibuat_oleh !== saya) continue;
+    const jenis = k.jenis_kegiatan_id ? (jenisNama.get(k.jenis_kegiatan_id) ?? null) : null;
+    const lahan = k.unit_id ? unitKode.get(k.unit_id) : null;
+    const rinci: string[] = [];
+    if (jenis && k.uraian) rinci.push(k.uraian);
+    if (k.jumlah_pekerja != null) rinci.push(`${k.jumlah_pekerja} pekerja`);
+    if (k.status === "rencana") rinci.push("rencana");
+    if (k.tanggal !== hariIni) rinci.push(`tanggal ${tanggalPendek(k.tanggal)}`);
+    entriWaktu.push({
+      dibuat_pada: k.dibuat_pada,
+      e: {
+        id: k.id,
+        jenis: "kegiatan",
+        tanda: "KEG",
+        judul: [jenis ?? k.uraian ?? "Kegiatan", lahan].filter(Boolean).join(" · "),
+        rinci: rinci.join(" · "),
+        nilai: null,
+        href: `${u}/catatan/kegiatan/${k.id}`,
+      },
+    });
+  }
+  for (const t of m.transaksi_sendiri) {
+    if (t.dibuat_oleh !== saya) continue;
+    const sub = t.sub_kategori_id ? subBaris.get(t.sub_kategori_id) : undefined;
+    const pribadi = sub?.jenis === "piutang_pengelola";
+    const lahan = t.unit_id ? unitKode.get(t.unit_id) : null;
+    const rinci: string[] = [t.no_bukti];
+    if (t.uraian) rinci.push(t.uraian);
+    else if (t.dibayar_ke) rinci.push(t.dibayar_ke);
+    if (t.status !== "lunas") rinci.push(label("status_transaksi", t.status).toLowerCase());
+    if (t.tanggal !== hariIni) rinci.push(`tanggal ${tanggalPendek(t.tanggal)}`);
+    const href = t.status === "cicilan_hutang" && t.hutang_id ? `${u}/buku/hutang/${t.hutang_id}` : `${u}/catatan/belanja/${t.id}`;
+    entriWaktu.push({
+      dibuat_pada: t.dibuat_pada,
+      e: {
+        id: t.id,
+        jenis: "transaksi",
+        tanda: pribadi ? "PRB" : "BLJ",
+        judul: [sub?.nama ?? t.uraian ?? "Belanja", lahan].filter(Boolean).join(" · "),
+        rinci: rinci.join(" · "),
+        nilai: nilaiTx(t),
+        href,
+      },
+    });
+  }
+  entriWaktu.sort((a, b) => (a.dibuat_pada < b.dibuat_pada ? 1 : a.dibuat_pada > b.dibuat_pada ? -1 : 0));
+
+  return {
+    hari_ini: hariIni,
+    dana,
+    jatah,
+    perhatian,
+    rencana,
+    rencana_lain: Math.max(0, semuaRencana.length - rencana.length),
+    kasbon: { baris: kasbonBaris, banyak: kasbonBaris.length, jumlah: kasbonJumlah },
+    entri: entriWaktu.map((x) => x.e),
+    panel: potongPanel(kx, hasil, hariIni, unitKode),
+  };
+}
+
+/** Panel modul lewat kait `Modul.layar.panelHariIni` (K-15); inti tidak mengenal isinya. */
+function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, unitKode: Map<string, string>): PanelHariIni | null {
+  const layar = ambilModul(kx.usaha.modul)?.layar;
+  if (!layar) return null;
+  let p: PanelModulHariIni | null;
+  try {
+    p = layar.panelHariIni(hasil.modul, hariIni);
+  } catch (e) {
+    // Panel tambahan tidak boleh menjatuhkan layar utama.
+    console.error(e);
+    return null;
+  }
+  if (!p) return null;
+  return {
+    judul: p.judul,
+    istilah_umur: layar.istilahUmur?.singkat ?? null,
+    unit: p.unit.map((x) => ({ lahan: unitKode.get(x.unit_id) ?? "?", umur: x.umur, fase: x.fase, panen: x.panen })),
+    jadwal: p.jadwal.map((x) => ({ lahan: x.unit_id ? (unitKode.get(x.unit_id) ?? null) : null, uraian: x.uraian, keterangan: x.keterangan })),
+    catatan: p.catatan,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Beranda Pemodal (Dashboard penuh di Tahap 3)
+// ---------------------------------------------------------------------------
+
+export type DtoBerandaPemodal = {
+  hari_ini: Tanggal;
+  dana: DanaHariIni;
+  /** Transaksi yang belum diperiksa. */
+  belum_diperiksa: number;
+};
+
+export const KUNCI_DTO_BERANDA_PEMODAL = ["hari_ini", "dana", "belum_diperiksa"] as const;
+
+export function potongBerandaPemodal(hasil: HasilHitungUsaha, hariIni: Tanggal, belumDiperiksa: number): DtoBerandaPemodal {
+  return { hari_ini: hariIni, dana: potongDanaHariIni(hasil), belum_diperiksa: belumDiperiksa };
+}

@@ -150,6 +150,11 @@ export const sub_kategori = sqliteTable(
     jenis: text("jenis", { enum: JENIS_AKUNTANSI }).notNull(),
     urutan: integer("urutan").notNull().default(0),
     aktif: integer("aktif", { mode: "boolean" }).notNull().default(true),
+    /**
+     * Sub kategori tombol "Ambil sisa jatah" (Tahap 2, K-3). Paling banyak satu baris hidup bertanda per kebun, dan
+     * hanya pada sub berjenis piutang_pengelola di kategori berperan kasbon_pengelola. Diperiksa lapisan akses.
+     */
+    tanda_jatah: integer("tanda_jatah", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [
     kunciUsaha("sub_kategori", t),

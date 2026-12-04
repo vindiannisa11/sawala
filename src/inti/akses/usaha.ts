@@ -8,7 +8,8 @@ import { pengaturan_usaha, kategori, sub_kategori, satuan, bahan, jenis_kegiatan
 import { ambilModul, type IsiAwalInti } from "../kontrak/modul";
 import { AksesDitolak, GalatData } from "./galat";
 import { bolehBuatUsaha } from "./akun";
-import { buat } from "./data";
+import { buat, daftar } from "./data";
+import { sekaliKirimPengguna } from "./kirim";
 import { type Konteks, type PenggunaMasuk, wajibBoleh } from "./konteks";
 
 export type IsianUsahaBaru = {
@@ -19,16 +20,24 @@ export type IsianUsahaBaru = {
   isi_awal: string | null;
 };
 
-export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru): Promise<string> {
-  if (!(await bolehBuatUsaha(db, p))) throw new AksesDitolak("Akun Anda belum boleh membuat kebun. Minta undangan Pemodal dari admin situs.");
-  const nama = isian.nama.trim();
-  if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama kebun harus 2 sampai 80 huruf.");
-  const modul = ambilModul(isian.modul);
-  if (!modul) throw new GalatData("Jenis usaha tidak dikenal.");
-  const pilihanIsi = isian.isi_awal ? modul.isiAwal.find((i) => i.kode === isian.isi_awal) : null;
-  if (isian.isi_awal && !pilihanIsi) throw new GalatData("Isi awal tidak dikenal.");
+/** Jenis kiriman Buat kebun di buku kiriman_klien. */
+export const JENIS_KIRIM_KEBUN_BARU = "kebun_baru";
 
-  return db.transaction(async (tx) => {
+/**
+ * Membuat kebun; pembuatnya menjadi Pemodal. Dengan `kunci` (kunci_kirim formulir), kiriman ulang yang sama tidak
+ * membuat kebun kedua tetapi mengembalikan id kebun yang pertama (sekaliKirimPengguna). Izin dan isian diperiksa di
+ * dalam transaksi, sesudah pencarian kunci.
+ */
+export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru, opsi: { kunci?: string } = {}): Promise<string> {
+  const { hasil } = await sekaliKirimPengguna(db, p.id, opsi.kunci, JENIS_KIRIM_KEBUN_BARU, async (tx) => {
+    if (!(await bolehBuatUsaha(tx, p))) throw new AksesDitolak("Akun Anda belum boleh membuat kebun. Minta undangan Pemodal dari admin situs.");
+    const nama = isian.nama.trim();
+    if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama kebun harus 2 sampai 80 huruf.");
+    const modul = ambilModul(isian.modul);
+    if (!modul) throw new GalatData("Jenis usaha tidak dikenal.");
+    const pilihanIsi = isian.isi_awal ? modul.isiAwal.find((i) => i.kode === isian.isi_awal) : null;
+    if (isian.isi_awal && !pilihanIsi) throw new GalatData("Isi awal tidak dikenal.");
+
     const [u] = await tx
       .insert(usaha)
       .values({ nama, lokasi: isian.lokasi?.trim() || null, modul: modul.kode, dibuat_oleh: p.id })
@@ -52,8 +61,9 @@ export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru)
       pengaturan: atur,
     };
     if (pilihanIsi) await salinIsiAwal(kx, pilihanIsi.inti);
-    return u.id;
+    return { usaha_id: u.id, hasil: { usaha: u.id } };
   });
+  return hasil.usaha;
 }
 
 /** Menyalin isi awal ke usaha. Rujukan nama diterjemahkan menjadi id baris yang baru dibuat. */
@@ -68,7 +78,8 @@ export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
   for (const [i, s] of isi.sub_kategori.entries()) {
     const kategori_id = idKategori.get(s.kategori);
     if (!kategori_id) throw new Error(`Isi awal rusak: kategori ${s.kategori} tidak ada`);
-    const b = await buat(kx, T, sub_kategori, { nama: s.nama, kategori_id, jenis: s.jenis, urutan: i });
+    // tanda_jatah ikut disalin sebagai data (K-3); syaratnya diperiksa buat() (data.ts, periksaTandaJatah).
+    const b = await buat(kx, T, sub_kategori, { nama: s.nama, kategori_id, jenis: s.jenis, urutan: i, tanda_jatah: !!s.tanda_jatah });
     idSub.set(s.nama, b.id);
   }
   const idSatuan = new Map<string, string>();
@@ -104,6 +115,25 @@ export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
   for (const [daftarKode, nama] of Object.entries(isi.pilihan)) {
     for (const [i, n] of nama.entries()) await buat(kx, T, pilihan, { daftar: daftarKode, nama: n, urutan: i });
   }
+}
+
+export type SubKategoriJatah = {
+  sub: typeof sub_kategori.$inferSelect;
+  kategori: typeof kategori.$inferSelect | null;
+  /**
+   * Siap dipakai tombol jatah: sub dan kategorinya aktif, kategori masih berperan kasbon_pengelola, sub masih
+   * berjenis piutang_pengelola (Kritik 23). Bila tidak, tombol dimatikan.
+   */
+  siap: boolean;
+};
+
+/** Sub kategori bertanda jatah mingguan (K-3), atau null bila kebun belum menandai satu pun. */
+export async function subKategoriJatah(kx: Konteks): Promise<SubKategoriJatah | null> {
+  const [sub] = await daftar(kx, sub_kategori, { saring: eq(sub_kategori.tanda_jatah, true), batas: 1 });
+  if (!sub) return null;
+  const [kat] = await daftar(kx, kategori, { saring: eq(kategori.id, sub.kategori_id), batas: 1 });
+  const siap = sub.aktif && sub.jenis === "piutang_pengelola" && !!kat && kat.aktif && kat.peran === "kasbon_pengelola";
+  return { sub, kategori: kat ?? null, siap };
 }
 
 /** Kolom pengaturan yang boleh diubah lewat layar Pengaturan. */

@@ -3,16 +3,22 @@ import { useActionState } from "react";
 import { Isian, Label, Pesan, Pilih } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
 import { KotakTautan } from "@/ui/salin";
+import { IsianKirim, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
+/** Kebun dan akun pengirim untuk kolom kiriman (kunci_kirim, usaha_draf, pengguna_draf). */
+type Pengirim = { usahaId: string; penggunaId: string };
 
 /** Formulir undangan. Tautan hanya ditampilkan sekali, dari hasil aksi. */
-export function FormUndang({ aksi }: { aksi: Aksi }) {
+export function FormUndang({ aksi, pengirim }: { aksi: Aksi; pengirim: Pengirim }) {
   const [hasil, kirim] = useActionState(aksi, null);
+  // Satu undangan per kunci: kiriman ulang (useOffline) tidak membuat undangan kedua.
+  const kunci = useKunciSesudahOk(hasil);
   const tautan = hasil?.nilai?.tautan;
   return (
     <div className="flex flex-col gap-4">
       <form action={kirim} className="flex flex-col gap-4">
+        <IsianKirim kunci={kunci} usahaId={pengirim.usahaId} penggunaId={pengirim.penggunaId} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Label judul="Peran" wajib bantuan="Pengelola mencatat kegiatan dan belanja. Pemodal punya akses penuh.">
             <Pilih name="peran" required defaultValue="pengelola">
@@ -40,12 +46,14 @@ export function FormUndang({ aksi }: { aksi: Aksi }) {
 }
 
 /** Tombol pembuat tautan atur ulang sandi untuk satu anggota. */
-export function FormAturUlang({ aksi, penggunaId, nama }: { aksi: Aksi; penggunaId: string; nama: string }) {
+export function FormAturUlang({ aksi, penggunaId, nama, pengirim }: { aksi: Aksi; penggunaId: string; nama: string; pengirim: Pengirim }) {
   const [hasil, kirim] = useActionState(aksi, null);
+  const kunci = useKunciSesudahOk(hasil);
   const tautan = hasil?.nilai?.tautan;
   return (
     <div className="flex flex-col gap-2">
       <form action={kirim}>
+        <IsianKirim kunci={kunci} usahaId={pengirim.usahaId} penggunaId={pengirim.penggunaId} />
         <input type="hidden" name="pengguna_id" value={penggunaId} />
         <TombolKirim ragam="kedua">Buat tautan atur ulang sandi</TombolKirim>
       </form>

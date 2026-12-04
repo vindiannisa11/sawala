@@ -4,12 +4,16 @@ import { aksiTautanAturUlang, aksiUndangPemodal } from "./aksi";
 import { Isian, Label, Pesan } from "@/ui/dasar";
 import { TombolKirim } from "@/ui/form-aksi";
 import { KotakTautan } from "@/ui/salin";
+import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 
 export function FormUndangPemodal() {
   const [hasil, kirim] = useActionState(aksiUndangPemodal, null);
+  // Satu undangan per kunci: kiriman ulang (useOffline) tidak membuat undangan kedua.
+  const kunci = useKunciSesudahOk(hasil);
   return (
     <div className="flex flex-col gap-3">
       <form action={kirim} className="flex flex-col gap-4">
+        <IsianKunci kunci={kunci} />
         <Label judul="Nama calon Pemodal" bantuan="Boleh dikosongkan. Nama ini mengisi awal formulir pendaftaran.">
           <Isian name="nama" autoComplete="off" maxLength={80} />
         </Label>
@@ -28,9 +32,11 @@ export function FormUndangPemodal() {
 
 export function FormTautanAturUlang() {
   const [hasil, kirim] = useActionState(aksiTautanAturUlang, null);
+  const kunci = useKunciSesudahOk(hasil);
   return (
     <div className="flex flex-col gap-3">
       <form action={kirim} className="flex flex-col gap-4">
+        <IsianKunci kunci={kunci} />
         <Label judul="Email atau nomor HP akun" wajib>
           <Isian name="pengenal" autoComplete="off" inputMode="email" required maxLength={254} defaultValue={hasil?.nilai?.pengenal} placeholder="0812xxxxxxxx" />
         </Label>

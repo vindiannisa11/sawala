@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2E6B37" />
+    <title>Tidak ada sinyal · Sawala</title>
+    <style>
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f2ec;
+        color: #1b2417;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        width: calc(100% - 32px);
+        max-width: 420px;
+        padding: 24px;
+        background: #fff;
+        border: 1px solid #dde1d6;
+        border-radius: 16px;
+      }
+      h1 { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: #1c4722; }
+      p { margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: #55604f; }
+      #draf { font-weight: 700; color: #7a4108; }
+      button {
+        width: 100%;
+        min-height: 52px;
+        margin-top: 8px;
+        border: 0;
+        border-radius: 12px;
+        background: #2e6b37;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tidak ada sinyal</h1>
+      <p>Sawala perlu sinyal untuk membuka halaman ini.</p>
+      <p>Catatan yang sudah disimpan aman di HP ini dan akan terkirim otomatis saat Sawala dibuka lagi dengan sinyal.</p>
+      <p id="draf" hidden></p>
+      <button type="button" onclick="location.reload()">Coba lagi</button>
+    </main>
+    <script>
+      // Hitung draf yang menunggu di IndexedDB "sawala" (store "draf"). DB tidak pernah dibuat dari halaman ini:
+      // bila belum ada, pembuatan dibatalkan agar aplikasi tetap bisa membuat store-nya sendiri.
+      (function () {
+        if (!("indexedDB" in window)) return;
+        var r;
+        try { r = indexedDB.open("sawala"); } catch (e) { return; }
+        r.onupgradeneeded = function () { r.transaction.abort(); };
+        r.onerror = function (e) { e.preventDefault(); };
+        r.onsuccess = function () {
+          var db = r.result;
+          if (!db.objectStoreNames.contains("draf")) { db.close(); return; }
+          var semua = db.transaction("draf", "readonly").objectStore("draf").getAll();
+          semua.onsuccess = function () {
+            var n = semua.result.filter(function (d) { return d && d.status !== "ditolak"; }).length;
+            db.close();
+            if (!n) return;
+            var el = document.getElementById("draf");
+            el.textContent = n + " catatan menunggu dikirim dari HP ini.";
+            el.hidden = false;
+          };
+        };
+      })();
+    </script>
+  </body>
+</html>

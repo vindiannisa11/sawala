@@ -8,7 +8,8 @@
  */
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { buat, ubah, hapus, GalatData, TidakDitemukan } from "@/inti/akses";
+import { buat, ubah, hapus, sekaliKirim, GalatData, TidakDitemukan, type Konteks } from "@/inti/akses";
+import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import { konteksKini } from "../../../../_server/sesi";
 import { jalankanAksi, type HasilAksi } from "../../../../_server/aksi";
 import { konfigDaftar, jalurHalaman, muatBaris, muatPilihan, type Baris, type KonfigDaftar } from "./konfigurasi";
@@ -44,21 +45,32 @@ export async function aksiSimpanBaris(kode: string, usahaId: string, id: string 
 
   const hasil = await jalankanAksi(async () => {
     const kx = await konteksKini(u);
+    // Tambah baris wajib membawa kunci_kirim (kiriman ulang useOffline tidak boleh menambah baris kedua).
+    // Ubah tidak perlu: mengulang ubah dengan isian yang sama menghasilkan keadaan yang sama.
+    const kunci = idBaris === null ? periksaKiriman(kx, u, fd).kunci : undefined;
     const pilihan = await muatPilihan(kx, k);
     const urai = uraiIsian(k, pilihan, fd);
     if (!urai.ok) return { galat: urai.galat };
+    const nilai = urai.nilai;
 
-    if (k.unik) {
+    /** Untuk Tambah, dijalankan di dalam transaksi tulis sesudah kunci diperiksa: kiriman ulang tidak tertolak oleh baris yang ia buat sendiri. */
+    const periksaUnik = async (tkx: Konteks) => {
+      if (!k.unik) return;
       const { kolom, dalam, pesan } = k.unik;
-      const ada = (await muatBaris(kx, k)).some(
-        (b) => b.id !== idBaris && rata(b[kolom]) === rata(urai.nilai[kolom]) && (!dalam || b[dalam] === urai.nilai[dalam]),
+      const ada = (await muatBaris(tkx, k)).some(
+        (b) => b.id !== idBaris && rata(b[kolom]) === rata(nilai[kolom]) && (!dalam || b[dalam] === nilai[dalam]),
       );
-      if (ada) return { galat: pesan };
-    }
+      if (ada) throw new GalatData(pesan);
+    };
 
     if (idBaris === null) {
-      await buat(kx, "atur_usaha", k.tabel, { ...urai.nilai, ...k.nilaiTetap } as never);
+      await sekaliKirim(kx, kunci, `atur:${k.kode}`, async (tkx) => {
+        await periksaUnik(tkx);
+        const b = await buat(tkx, "atur_usaha", k.tabel, { ...urai.nilai, ...k.nilaiTetap } as never);
+        return { id: String(b.id) };
+      });
     } else {
+      await periksaUnik(kx);
       await ubah(kx, "atur_usaha", k.tabel, idBaris, urai.nilai as never, { syarat: syaratBaris(k) });
     }
     revalidatePath(jalurHalaman(k, u));

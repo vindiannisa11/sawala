@@ -53,6 +53,8 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
   const keluarkan = aksiKeluarkan.bind(null, usahaId);
   const aturUlang = aksiTautanAturUlang.bind(null, usahaId);
   const cabut = aksiCabutUndangan.bind(null, usahaId);
+  // Kolom kiriman (kunci_kirim) formulir pembuat tautan; diperiksa periksaKiriman di aksi.
+  const pengirim = { usahaId: kx.usaha_id, penggunaId: kx.pengguna.id };
 
   return (
     <>
@@ -77,7 +79,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                 </div>
                 {!diriSendiri && (
                   <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
-                    <FormAturUlang aksi={aturUlang} penggunaId={a.pengguna_id} nama={a.nama} />
+                    <FormAturUlang aksi={aturUlang} penggunaId={a.pengguna_id} nama={a.nama} pengirim={pengirim} />
                     <FormAksi
                       aksi={keluarkan}
                       className="flex flex-col gap-2"
@@ -96,7 +98,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
       </Kartu>
 
       <Kartu judul="Undang anggota" keterangan="Tautan sekali pakai, berlaku 7 hari. Kirim lewat WhatsApp kepada orang yang diundang.">
-        <FormUndang aksi={aksiUndang.bind(null, usahaId)} />
+        <FormUndang aksi={aksiUndang.bind(null, usahaId)} pengirim={pengirim} />
       </Kartu>
 
       <Kartu judul="Undangan yang belum dipakai" keterangan="Cabut undangan yang terkirim ke orang yang salah.">

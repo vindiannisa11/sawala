@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { bolehKx, saranTeks } from "@/inti/akses";
+import { formatRupiah } from "@/inti/angka";
+import { potongHutang, type HutangTampil } from "@/inti/tampil/hutang";
+import { Chip, Kartu } from "@/ui/dasar";
+import { hitungKini } from "../../../../_server/hitung";
+import { aksesBuku } from "../akses";
+import { KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
+import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
+import { LembarHutang } from "./lembar-hutang";
+import { aksiSimpanHutang } from "./aksi";
+
+export const metadata: Metadata = { title: "Buku · Hutang" };
+
+/**
+ * Buku › Hutang (RANCANGAN §7.3; alur S13): daftar hutang, sisa (HT-2), status (HT-3), jatuh tempo dengan tanda SR-1,
+ * total HT-4/HT-5, Tambah hutang (Pemodal). Pengelola melihat saja; baris pembayaran di detail disaring §6.0.
+ */
+export default async function BukuHutang({ params }: { params: Promise<{ usahaId: string }> }) {
+  const { usahaId } = await params;
+  const { kx, hariIni, hasil } = await hitungKini(usahaId);
+  if (!aksesBuku(kx).hutang) return <KartuTertutup tab="hutang" usahaId={usahaId} />;
+  const t = potongHutang(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
+  const d = `/k/${usahaId}/buku/hutang`;
+
+  let tambah = null;
+  if (t.boleh_kelola) {
+    const [lahan, tahunUsaha, saranPihak] = await Promise.all([opsiLahan(kx), opsiTahunUsaha(kx), saranTeks(kx, "hutang.pihak")]);
+    tambah = (
+      <LembarHutang
+        aksi={aksiSimpanHutang.bind(null, usahaId)}
+        usahaId={usahaId}
+        penggunaId={kx.pengguna.id}
+        tombolBuka="Tambah hutang"
+        judul="Tambah hutang"
+        awal={{ tanggal: hariIni, pihak: "", uraian: "", jumlah_awal: "", jatuh_tempo: "", terkait: "lainnya", tahun_usaha_id: "", unit_id: "", transaksi_asal_id: "", catatan: "" }}
+        lahan={lahan}
+        tahunUsaha={tahunUsaha}
+        golongan={opsiGolongan()}
+        saranPihak={saranPihak}
+      />
+    );
+  }
+
+  return (
+    <>
+      {t.boleh_kelola ? <div className="flex flex-wrap items-start gap-3">{tambah}</div> : <KeteranganBaca>Hutang dicatat dan dibayar oleh Pemodal. Anda melihat saja.</KeteranganBaca>}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Ubin judul="Hutang tersisa" nilai={formatRupiah(t.total_sisa)} keterangan={`${t.hutang.filter((h) => h.sisa > 0).length} hutang belum lunas`} />
+        <Ubin
+          judul="Jatuh tempo terdekat"
+          nilai={t.jatuh_tempo_terdekat ? tglPendek(t.jatuh_tempo_terdekat) : "—"}
+          keterangan={t.banyak_tanpa_jatuh_tempo > 0 ? `${t.banyak_tanpa_jatuh_tempo} hutang tanpa jatuh tempo` : undefined}
+        />
+        {t.sisa_per_golongan.map((g) => (
+          <Ubin key={g.golongan} judul={g.label} nilai={formatRupiah(g.nilai)} />
+        ))}
+      </div>
+
+      <Kartu judul="Daftar hutang">
+        {t.hutang.length === 0 ? (
+          <p className="text-sm text-redup">Belum ada hutang.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-garis">
+            {t.hutang.map((h) => (
+              <li key={h.id}>
+                <BarisHutang h={h} href={`${d}/${h.id}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Kartu>
+    </>
+  );
+}
+
+function ChipTempo({ h }: { h: HutangTampil }) {
+  if (!h.jatuh_tempo || h.sisa <= 0) return null;
+  if (h.tanda_tempo === "lewat") return <Chip ragam="galat">Lewat {Math.abs(h.sisa_hari ?? 0)} hari</Chip>;
+  if (h.tanda_tempo === "kritis") return <Chip ragam="galat">{h.sisa_hari === 0 ? "Hari ini" : `${h.sisa_hari} hari lagi`}</Chip>;
+  if (h.tanda_tempo === "perhatian") return <Chip ragam="perhatian">{h.sisa_hari} hari lagi</Chip>;
+  return null;
+}
+
+function BarisHutang({ h, href }: { h: HutangTampil; href: string }) {
+  return (
+    <Link href={href} className="flex min-h-16 flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[15px] font-extrabold">{h.pihak}</span>
+        <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
+        <ChipTempo h={h} />
+        <span className="num ml-auto text-[15px] font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
+      </div>
+      <div className="flex flex-wrap gap-x-3 text-xs text-redup">
+        <span>{h.golongan_label}</span>
+        {h.uraian && <span>{h.uraian}</span>}
+        <span>
+          awal <b className="num text-tinta">{formatRupiah(h.jumlah_awal)}</b> · dibayar <b className="num text-tinta">{formatRupiah(h.dibayar)}</b>
+        </span>
+        {h.jatuh_tempo && <span>jatuh tempo {tglPendek(h.jatuh_tempo)}</span>}
+        {h.lahan && <span>lahan {h.lahan}</span>}
+        {h.dari_dp && <span>dari DP</span>}
+      </div>
+    </Link>
+  );
+}

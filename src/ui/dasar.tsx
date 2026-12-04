@@ -71,8 +71,9 @@ export function Label({ judul, bantuan, children, wajib }: { judul: ReactNode; b
   );
 }
 
+/** Isian 16 px (text-base): di bawah itu Safari iOS memperbesar layar saat isian disentuh. */
 export const GAYA_ISIAN =
-  "min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 text-[15px] text-tinta placeholder:text-redup/70 focus:border-hijau";
+  "min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 text-base text-tinta placeholder:text-redup/70 focus:border-hijau";
 
 export function Isian({ className, ...p }: ComponentProps<"input">) {
   return <input {...p} className={gabung(GAYA_ISIAN, className)} />;

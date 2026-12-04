@@ -2,11 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Butir = { label: string; href: string; siap: boolean };
+/** `juga`: awalan jalur lain yang menyalakan butir ini (mis. Buku dibuka Pengelola dari Lainnya). */
+export type ButirNav = { label: string; href: string; siap: boolean; juga?: string[] };
+type Butir = ButirNav;
+
+const diBawah = (jalur: string, href: string) => jalur === href || jalur.startsWith(href + "/");
 
 export function NavKebun({ menu, gaya }: { menu: Butir[]; gaya: "atas" | "bawah" }) {
   const jalur = usePathname();
-  const aktif = (b: Butir) => (b === menu[0] ? jalur === b.href : jalur === b.href || jalur.startsWith(b.href + "/"));
+  // Butir pertama (Hari ini / Dashboard) adalah akar kebun: hanya menyala tepat di akar.
+  const aktif = (b: Butir) => (b === menu[0] ? jalur === b.href : diBawah(jalur, b.href) || !!b.juga?.some((h) => diBawah(jalur, h)));
   if (gaya === "atas") {
     return (
       <nav aria-label="Menu utama" className="order-last -mx-4 flex w-[calc(100%+2rem)] items-stretch gap-1 overflow-x-auto border-t border-garis px-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:px-0">

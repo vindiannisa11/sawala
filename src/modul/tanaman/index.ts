@@ -1,11 +1,22 @@
 /**
  * Modul Tanaman: istilah, tabel tambahan, dan isi awal.
  */
-import type { Modul, HitungModul } from "../../inti/kontrak/modul";
+import type { Modul, HitungModul, LayarModul } from "../../inti/kontrak/modul";
 import type { TabelUsaha } from "../../inti/akses/tabel";
 import * as skema from "./skema";
 import { isiAwalJagungManis } from "./templat/jagung-manis";
-import { hitungModulTanaman } from "./hitung";
+import { hitungModulTanaman, type HasilTanaman } from "./hitung";
+import { tanggalTanamPerUnit } from "./layar/tanam";
+import { panelHariIni } from "./layar/hari-ini";
+
+/** Kait layar (Tahap 2, K-15): atribut cuaca pada kegiatan, HST, dan panel Hari ini. */
+const layarTanaman: LayarModul<HasilTanaman | null> = {
+  atributKegiatan: [{ kunci: "cuaca", daftar: "cuaca", label: "Cuaca" }],
+  istilahUmur: { singkat: "HST", panjang: "hari setelah tanam", belumDiketahui: "HST belum diketahui" },
+  daftarBentukHasil: "bentuk_hasil",
+  tanggalTanamPerUnit,
+  panelHariIni,
+};
 
 export const modulTanaman: Modul = {
   kode: "tanaman",
@@ -37,4 +48,5 @@ export const modulTanaman: Modul = {
     { kode: "bentuk_hasil", nama: "Bentuk hasil" },
   ],
   hitung: hitungModulTanaman as HitungModul,
+  layar: layarTanaman as LayarModul,
 };

@@ -171,3 +171,54 @@ describe("pembatas percobaan masuk", () => {
     await expect(A.masuk(u.db, "0812-1111-2222", "sandi-rahasia-1")).rejects.toBeInstanceOf(A.GalatData);
   });
 });
+
+describe("bacaan dan kiriman Tahap 2 tidak menembus kebun lain", () => {
+  it("transaksi, lampiran, saran, transaksi serupa, nomor bukti, dan daftar tersaring per kebun", async () => {
+    const tA: any = await A.buat(k.kxA, "catat_kas_pemodal", S.transaksi, {
+      tanggal: "2026-12-03", no_bukti: "TR-950", sumber_dana: "dana_operasional", dibayar_ke: "Penerima Kebun A", uraian: "Uraian Kebun A", jumlah: 4321,
+    });
+    expect(await A.ambilTransaksiTerlihat(k.kxB, tA.id)).toBeNull();
+    expect(await A.ambilTransaksiTerlihat(k.kxB, idA.transaksi)).toBeNull();
+    expect(await A.ambilPenjualanTerlihat(k.kxB, idA.penjualan)).toBeNull();
+    expect(await A.lampiranTerlihat(k.kxB, idA.lampiran)).toBeNull();
+    expect((await A.lampiranTerlihat(k.kxA, idA.lampiran))?.id).toBe(idA.lampiran);
+    expect(await A.saranTeks(k.kxB, "transaksi.dibayar_ke")).not.toContain("Penerima Kebun A");
+    expect(await A.saranTeks(k.kxB, "transaksi.uraian")).not.toContain("Uraian Kebun A");
+    expect(await A.saranTeks(k.kxA, "transaksi.dibayar_ke")).toContain("Penerima Kebun A");
+    expect(await A.adaTransaksiSerupa(k.kxB, { tanggal: "2026-12-03", jumlah: 4321, dibayar_ke: "Penerima Kebun A" })).toBe(false);
+    expect(await A.adaTransaksiSerupa(k.kxA, { tanggal: "2026-12-03", jumlah: 4321, dibayar_ke: "Penerima Kebun A" })).toBe(true);
+    expect(await A.nomorBuktiBerikut(k.kxA)).toBe("TR-951");
+    expect(await A.nomorBuktiBerikut(k.kxB)).toBe("TR-901");
+    const semuaB = await A.daftarTransaksiTerlihat(k.kxB);
+    expect(semuaB.baris.map((b) => b.usaha_id).every((x) => x === k.usahaB)).toBe(true);
+    expect(semuaB.baris.map((b) => b.id)).not.toContain(tA.id);
+    // Saringan berisi id kebun lain tidak membuka baris kebun lain.
+    expect((await A.daftarTransaksiTerlihat(k.kxB, { nota_id: idA.nota })).banyak).toBe(0);
+    expect((await A.daftarTransaksiTerlihat(k.kxB, { kategori_id: idA.kategori })).banyak).toBe(0);
+    expect((await A.daftarTransaksiTerlihat(k.kxB, { lahan: idA.unit })).banyak).toBe(0);
+    expect(await A.terakhirDipakai(k.kxB, S.transaksi).then((t) => t?.usaha_id)).toBe(k.usahaB);
+  });
+
+  it("berkas lampiran kebun lain tidak terbaca (jalur ditolak sebelum menyentuh disk)", async () => {
+    await expect(A.bacaBerkasLampiran(k.kxB, `lampiran/${k.usahaA}/${"a".repeat(32)}.jpg`)).rejects.toBeInstanceOf(A.TidakDitemukan);
+  });
+
+  it("buku kiriman dan pilihan atribut tersaring per kebun", async () => {
+    const kunci = "f".repeat(32);
+    await A.sekaliKirim(k.kxA, kunci, "kegiatan", async () => ({ x: "1" }));
+    expect(await A.hasilKiriman(k.kxB, kunci)).toBeNull();
+    expect((await A.hasilKiriman(k.kxA, kunci))?.hasil).toEqual({ x: "1" });
+    await A.buat(k.kxA, "catat_kegiatan", S.kegiatan, { tanggal: "2026-12-03", atribut: JSON.stringify({ cuaca: idA.pilihan }) });
+    expect(await A.pilihanDipakaiAtribut(k.kxA, idA.pilihan)).toBe(true);
+    expect(await A.pilihanDipakaiAtribut(k.kxB, idA.pilihan)).toBe(false);
+    await expect(A.hapus(k.kxB, "atur_usaha", S.pilihan, idA.pilihan)).rejects.toBeInstanceOf(A.TidakDitemukan);
+  });
+
+  it("sub kategori jatah tidak bisa ditandai di kategori kebun lain", async () => {
+    await expect(
+      A.buat(k.kxB, "atur_usaha", S.sub_kategori, { nama: "Jatah", kategori_id: idA.kategori, jenis: "piutang_pengelola", tanda_jatah: true }),
+    ).rejects.toBeInstanceOf(A.GalatData);
+    const jatahB = await A.subKategoriJatah(k.kxB);
+    expect(jatahB?.sub.usaha_id ?? k.usahaB).toBe(k.usahaB);
+  });
+});

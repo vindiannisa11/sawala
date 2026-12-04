@@ -12,6 +12,7 @@ import {
   type Konteks,
 } from "@/inti/akses";
 import { PERAN } from "@/inti/skema";
+import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import { konteksKini, alamatAsal } from "../../../../_server/sesi";
 import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
@@ -32,9 +33,11 @@ const SkemaUndang = z.object({
 export async function aksiUndang(usahaId: string, _: HasilAksi, fd: FormData): Promise<HasilAksi> {
   return jalankanAksi(async () => {
     const kx = await konteksKini(String(usahaId));
+    const { kunci } = periksaKiriman(kx, String(usahaId), fd);
     const cek = SkemaUndang.safeParse({ peran: teks(fd, "peran"), nama: teks(fd, "nama") });
     if (!cek.success) return { galat: cek.error.issues[0]?.message ?? "Isian tidak sah." };
-    const { token } = await buatUndanganAnggota(kx, { peran: cek.data.peran, nama_usulan: cek.data.nama || null });
+    // Kiriman ulang dengan kunci yang sama tidak membuat undangan kedua; tautannya diganti (lihat akun.ts).
+    const { token } = await buatUndanganAnggota(kx, { peran: cek.data.peran, nama_usulan: cek.data.nama || null }, { kunci });
     const tautan = `${await alamatAsal()}/undangan/${token}`;
     segarkan(kx);
     return {
@@ -78,12 +81,13 @@ export async function aksiKeluarkan(usahaId: string, _: HasilAksi, fd: FormData)
 export async function aksiTautanAturUlang(usahaId: string, _: HasilAksi, fd: FormData): Promise<HasilAksi> {
   return jalankanAksi(async () => {
     const kx = await konteksKini(String(usahaId));
+    const { kunci } = periksaKiriman(kx, String(usahaId), fd);
     const cek = Id.safeParse(teks(fd, "pengguna_id"));
     if (!cek.success) return { galat: "Anggota tidak ditemukan." };
     if (cek.data === kx.pengguna.id) return { galat: "Untuk akun sendiri, ganti kata sandi lewat halaman Akun saya." };
     const a = (await daftarAnggota(kx)).find((x) => x.pengguna_id === cek.data);
     if (!a) return { galat: "Anggota tidak ditemukan." };
-    const { token } = await buatTautanAturUlang(kx, a.pengguna_id);
+    const { token } = await buatTautanAturUlang(kx, a.pengguna_id, { kunci });
     const tautan = `${await alamatAsal()}/atur-ulang/${token}`;
     return {
       ok: true,

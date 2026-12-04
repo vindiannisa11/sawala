@@ -12,6 +12,7 @@ import { hashSandi, cocokSandi, tokenBaru, hashToken, bakukanPengenal, SANDI_MIN
 import { AksesDitolak, GalatData } from "./galat";
 import { type Konteks, type PenggunaMasuk, wajibBoleh } from "./konteks";
 import { nantiIso, SATU_HARI } from "../waktu";
+import { sekaliKirim, POLA_KUNCI_KIRIM } from "./kirim";
 
 export const UMUR_SESI_MS = 30 * SATU_HARI;
 export const UMUR_UNDANGAN_MS = 7 * SATU_HARI;
@@ -162,71 +163,177 @@ async function simpanUndangan(
   return { token, undangan: u };
 }
 
-/** Pemodal mengundang Pengelola atau Pemodal lain ke kebunnya. */
-export async function buatUndanganAnggota(kx: Konteks, isian: { peran: Peran; nama_usulan?: string | null }) {
-  wajibBoleh(kx, "kelola_anggota");
-  const nama = isian.nama_usulan?.trim() || null;
-  if (nama && nama.length > 80) throw new GalatData("Nama terlalu panjang.");
-  return kx.db.transaction(async (tx) => {
-    const hasil = await simpanUndangan(tx, {
-      jenis: "anggota_usaha",
-      usaha_id: kx.usaha_id,
-      peran: isian.peran,
-      nama_usulan: nama,
-      dibuat_oleh: kx.pengguna.id,
-      umur: UMUR_UNDANGAN_MS,
-    });
-    await tx.insert(riwayat).values({
+// ---------------------------------------------------------------------------
+// Kiriman ulang pembuatan tautan (kunci_kirim; experimental.useOffline mengirim ulang aksi yang jaringannya putus)
+// ---------------------------------------------------------------------------
+
+/** Opsi kiriman: `kunci` = kunci_kirim formulir (32 heks). Kosong hanya untuk skrip dan uji yang memanggil langsung. */
+export type OpsiKirimTautan = { kunci?: string };
+
+type BarisUndangan = typeof undangan.$inferSelect;
+type TautanBaru = { token: string; undangan: BarisUndangan };
+/** `ulang: true` = kiriman yang sama sudah pernah tersimpan; tidak ada undangan kedua, tokennya diganti. */
+export type HasilTautan = TautanBaru & { ulang: boolean };
+
+export const JENIS_KIRIM_UNDANGAN_ANGGOTA = "undangan_anggota";
+export const JENIS_KIRIM_ATUR_ULANG = "tautan_atur_ulang";
+
+export const PESAN_TAUTAN_ULANG_TIDAK_BERLAKU =
+  "Tautan dari kiriman ini sudah dipakai, dicabut, atau kedaluwarsa. Muat ulang halaman lalu buat tautan baru.";
+
+/**
+ * Kiriman ulang (kunci_kirim sama) tidak membuat undangan kedua. Token tidak boleh disimpan selain sebagai hash, jadi
+ * token pertama tidak bisa dikembalikan lagi; padahal kiriman diulang justru karena jawaban pertama (berisi token itu)
+ * tidak pernah sampai. Maka token baris yang SAMA diganti dan tautan barunya dikembalikan; token pertama tidak berlaku
+ * lagi. Hanya untuk tautan yang masih terbuka, dengan jenis, pembuat, kebun, dan sasaran yang sama.
+ */
+async function putarTokenUndangan(
+  db: DbAtauTx,
+  id: string,
+  syarat: { jenis: JenisUndangan; dibuat_oleh: string; usaha_id: string | null; pengguna_id?: string | null },
+): Promise<TautanBaru> {
+  const token = tokenBaru();
+  const kini = new Date().toISOString();
+  const [u] = await db
+    .update(undangan)
+    .set({ token_hash: hashToken(token), diubah_pada: kini })
+    .where(
+      and(
+        eq(undangan.id, id),
+        eq(undangan.jenis, syarat.jenis),
+        eq(undangan.dibuat_oleh, syarat.dibuat_oleh),
+        syarat.usaha_id ? eq(undangan.usaha_id, syarat.usaha_id) : isNull(undangan.usaha_id),
+        syarat.pengguna_id ? eq(undangan.pengguna_id, syarat.pengguna_id) : undefined,
+        isNull(undangan.dipakai_pada),
+        isNull(undangan.dicabut_pada),
+        gt(undangan.kedaluwarsa, kini),
+      ),
+    )
+    .returning();
+  if (!u) throw new GalatData(PESAN_TAUTAN_ULANG_TIDAK_BERLAKU);
+  return { token, undangan: u };
+}
+
+/**
+ * Tautan buatan Pemodal (di dalam kebun): buku kiriman_klien lewat sekaliKirim, dengan hasil HANYA id undangan
+ * (tanpa token). Kiriman ulang memutar token baris yang sama.
+ */
+async function tautanKebunSekali(kx: Konteks, kunci: string | undefined, jenisKirim: string, data: Parameters<typeof simpanUndangan>[1], sesudah: Record<string, unknown>): Promise<HasilTautan> {
+  const tulis: { baru?: TautanBaru } = {};
+  const r = await sekaliKirim(kx, kunci, jenisKirim, async (tkx) => {
+    const db: DbAtauTx = tkx.db;
+    const baru = await simpanUndangan(db, data);
+    await db.insert(riwayat).values({
       usaha_id: kx.usaha_id,
       pengguna_id: kx.pengguna.id,
       tabel: "undangan",
-      baris_id: hasil.undangan.id,
+      baris_id: baru.undangan.id,
       aksi: "buat",
-      sesudah: JSON.stringify({ jenis: "anggota_usaha", peran: isian.peran, nama_usulan: nama }),
+      sesudah: JSON.stringify(sesudah),
     });
-    return hasil;
+    tulis.baru = baru;
+    return { undangan: baru.undangan.id };
+  });
+  if (!r.ulang && tulis.baru) return { ...tulis.baru, ulang: false };
+  const putar = await putarTokenUndangan(kx.db, r.hasil.undangan, {
+    jenis: data.jenis,
+    dibuat_oleh: kx.pengguna.id,
+    usaha_id: kx.usaha_id,
+    pengguna_id: data.pengguna_id,
+  });
+  return { ...putar, ulang: true };
+}
+
+/**
+ * Tautan buatan admin situs (tanpa kebun). kiriman_klien wajib punya usaha_id, jadi penanda kiriman disimpan di
+ * riwayat buat undangan itu (usaha_id kosong, sesudah.kunci_kirim), dicari dan ditulis di satu transaksi tulis yang
+ * bergiliran. Tanpa kunci (skrip baris perintah), perilaku lama: tanpa riwayat.
+ */
+async function tautanAdminSekali(
+  db: Db,
+  admin: PenggunaMasuk | null,
+  kunci: string | undefined,
+  data: Parameters<typeof simpanUndangan>[1],
+  sesudah: Record<string, unknown>,
+): Promise<HasilTautan> {
+  if (kunci === undefined) return { ...(await simpanUndangan(db, data)), ulang: false };
+  if (!admin) throw new GalatData("Kunci kiriman hanya untuk admin yang masuk.");
+  if (!POLA_KUNCI_KIRIM.test(kunci)) throw new GalatData("Kunci kiriman tidak sah. Muat ulang halaman.");
+  return db.transaction(async (tx) => {
+    const [ada] = await tx
+      .select({ baris_id: riwayat.baris_id })
+      .from(riwayat)
+      .where(
+        and(
+          isNull(riwayat.usaha_id),
+          eq(riwayat.pengguna_id, admin.id),
+          eq(riwayat.tabel, "undangan"),
+          eq(riwayat.aksi, "buat"),
+          sql`json_extract(${riwayat.sesudah}, '$.kunci_kirim') = ${kunci}`,
+        ),
+      )
+      .limit(1);
+    if (ada) {
+      const putar = await putarTokenUndangan(tx, ada.baris_id, { jenis: data.jenis, dibuat_oleh: admin.id, usaha_id: null, pengguna_id: data.pengguna_id });
+      return { ...putar, ulang: true };
+    }
+    const baru = await simpanUndangan(tx, data);
+    await tx.insert(riwayat).values({
+      usaha_id: null,
+      pengguna_id: admin.id,
+      tabel: "undangan",
+      baris_id: baru.undangan.id,
+      aksi: "buat",
+      sesudah: JSON.stringify({ ...sesudah, kunci_kirim: kunci }),
+    });
+    return { ...baru, ulang: false };
   });
 }
 
+/** Pemodal mengundang Pengelola atau Pemodal lain ke kebunnya. */
+export async function buatUndanganAnggota(kx: Konteks, isian: { peran: Peran; nama_usulan?: string | null }, opsi: OpsiKirimTautan = {}) {
+  wajibBoleh(kx, "kelola_anggota");
+  const nama = isian.nama_usulan?.trim() || null;
+  if (nama && nama.length > 80) throw new GalatData("Nama terlalu panjang.");
+  return tautanKebunSekali(
+    kx,
+    opsi.kunci,
+    JENIS_KIRIM_UNDANGAN_ANGGOTA,
+    { jenis: "anggota_usaha", usaha_id: kx.usaha_id, peran: isian.peran, nama_usulan: nama, dibuat_oleh: kx.pengguna.id, umur: UMUR_UNDANGAN_MS },
+    { jenis: "anggota_usaha", peran: isian.peran, nama_usulan: nama },
+  );
+}
+
 /** Admin situs mengundang Pemodal baru, yang lalu membuat kebunnya sendiri. */
-export async function buatUndanganPemodalBaru(db: Db, admin: PenggunaMasuk | null, nama_usulan?: string | null) {
+export async function buatUndanganPemodalBaru(db: Db, admin: PenggunaMasuk | null, nama_usulan?: string | null, opsi: OpsiKirimTautan = {}) {
   if (admin && !admin.admin_situs) throw new AksesDitolak("Hanya admin situs yang bisa mengundang Pemodal baru.");
-  return simpanUndangan(db, {
-    jenis: "pemodal_baru",
-    nama_usulan: nama_usulan?.trim() || null,
-    dibuat_oleh: admin?.id ?? null,
-    umur: UMUR_UNDANGAN_MS,
-  });
+  const nama = nama_usulan?.trim() || null;
+  return tautanAdminSekali(
+    db,
+    admin,
+    opsi.kunci,
+    { jenis: "pemodal_baru", nama_usulan: nama, dibuat_oleh: admin?.id ?? null, umur: UMUR_UNDANGAN_MS },
+    { jenis: "pemodal_baru", nama_usulan: nama },
+  );
 }
 
 /**
  * Pemodal membuat tautan atur ulang sandi untuk anggota kebunnya.
  * Agar tidak bisa dipakai mengambil alih akun yang juga punya akses ke kebun lain, sasaran harus:
  * bukan admin situs, dan semua keanggotaan aktifnya berada di kebun tempat pembuat tautan juga Pemodal.
- * Di luar itu, hanya admin situs yang bisa membuat tautannya.
+ * Di luar itu, hanya admin situs yang bisa membuat tautannya. Syarat diperiksa ulang juga pada kiriman ulang.
  */
-export async function buatTautanAturUlang(kx: Konteks, pengguna_id: string) {
+export async function buatTautanAturUlang(kx: Konteks, pengguna_id: string, opsi: OpsiKirimTautan = {}) {
   wajibBoleh(kx, "kelola_anggota");
   if (pengguna_id === kx.pengguna.id) throw new GalatData("Untuk akun sendiri, pakai Ganti kata sandi di halaman Akun.");
   await syaratAturUlangOlehPemodal(kx.db, kx.pengguna.id, kx.usaha_id, pengguna_id);
-  return kx.db.transaction(async (tx) => {
-    const hasil = await simpanUndangan(tx, {
-      jenis: "atur_ulang_sandi",
-      usaha_id: kx.usaha_id,
-      pengguna_id,
-      dibuat_oleh: kx.pengguna.id,
-      umur: UMUR_ATUR_ULANG_MS,
-    });
-    await tx.insert(riwayat).values({
-      usaha_id: kx.usaha_id,
-      pengguna_id: kx.pengguna.id,
-      tabel: "undangan",
-      baris_id: hasil.undangan.id,
-      aksi: "buat",
-      sesudah: JSON.stringify({ jenis: "atur_ulang_sandi", untuk: pengguna_id }),
-    });
-    return hasil;
-  });
+  return tautanKebunSekali(
+    kx,
+    opsi.kunci,
+    JENIS_KIRIM_ATUR_ULANG,
+    { jenis: "atur_ulang_sandi", usaha_id: kx.usaha_id, pengguna_id, dibuat_oleh: kx.pengguna.id, umur: UMUR_ATUR_ULANG_MS },
+    { jenis: "atur_ulang_sandi", untuk: pengguna_id },
+  );
 }
 
 /**
@@ -294,16 +401,17 @@ async function cabutTerbuka(db: DbAtauTx, saring: ReturnType<typeof and>) {
 }
 
 /** Admin situs (atau skrip baris perintah, admin = null) membuat tautan atur ulang sandi. */
-export async function buatTautanAturUlangAdmin(db: Db, admin: PenggunaMasuk | null, pengguna_id: string) {
+export async function buatTautanAturUlangAdmin(db: Db, admin: PenggunaMasuk | null, pengguna_id: string, opsi: OpsiKirimTautan = {}) {
   if (admin && !admin.admin_situs) throw new AksesDitolak();
   const [sasaran] = await db.select().from(pengguna).where(eq(pengguna.id, pengguna_id)).limit(1);
   if (!sasaran) throw new GalatData("Akun tidak ditemukan.");
-  return simpanUndangan(db, {
-    jenis: "atur_ulang_sandi",
-    pengguna_id,
-    dibuat_oleh: admin?.id ?? null,
-    umur: UMUR_ATUR_ULANG_MS,
-  });
+  return tautanAdminSekali(
+    db,
+    admin,
+    opsi.kunci,
+    { jenis: "atur_ulang_sandi", pengguna_id, dibuat_oleh: admin?.id ?? null, umur: UMUR_ATUR_ULANG_MS },
+    { jenis: "atur_ulang_sandi", untuk: pengguna_id },
+  );
 }
 
 export type InfoUndangan =
@@ -616,7 +724,7 @@ export async function usahaSaya(db: Db, p: PenggunaMasuk) {
  * Siapa yang boleh membuat kebun: admin situs, pengguna yang mendaftar lewat undangan Pemodal baru,
  * atau yang sudah menjadi Pemodal di kebun lain. Pengelola saja tidak.
  */
-export async function bolehBuatUsaha(db: Db, p: PenggunaMasuk): Promise<boolean> {
+export async function bolehBuatUsaha(db: DbAtauTx, p: PenggunaMasuk): Promise<boolean> {
   if (p.admin_situs) return true;
   const [lewatUndangan] = await db
     .select({ id: undangan.id })

@@ -3,17 +3,20 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ubahPengaturanUsaha } from "@/inti/akses";
 import { PERLAKUAN_RUGI } from "@/inti/skema";
+import { uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { konteksKini } from "../../../../_server/sesi";
 import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
-/** Rupiah bulat >= 0. Titik ribuan, spasi, dan "Rp" dibuang dulu agar "100.000" tidak terbaca 100. */
+/**
+ * Rupiah bulat >= 0, diurai dengan pengurai bersama (src/inti/angka.ts): titik ribuan, spasi, dan "Rp" dibuang,
+ * sehingga "100.000" tidak terbaca 100.
+ */
 function rupiah(label: string) {
   return z
     .string()
-    .transform((s) => s.replace(/rp/gi, "").replace(/[\s.]/g, ""))
-    .pipe(z.string().min(1, `${label} wajib diisi.`).regex(/^\d+$/, `${label} harus angka rupiah bulat, tanpa koma.`))
-    .transform(Number)
-    .pipe(z.number().int().min(0).max(1_000_000_000_000, `${label} terlalu besar.`));
+    .pipe(z.string().trim().min(1, `${label} wajib diisi.`))
+    .transform((s) => uraiRupiah(s))
+    .pipe(z.number(`${label} harus angka rupiah bulat, tanpa koma.`).int().min(0).max(1_000_000_000_000, `${label} terlalu besar.`));
 }
 
 /** Rupiah bulat >= 0, atau kosong (null) bila isian dikosongkan. */
@@ -31,18 +34,18 @@ function bulat(label: string, min: number, maks: number) {
     .pipe(z.number().int().min(min, `${label} harus ${min} sampai ${maks}.`).max(maks, `${label} harus ${min} sampai ${maks}.`));
 }
 
-/** Persen 0–100, boleh koma desimal (maks. 2 angka di belakang koma). Disimpan sebagai 0..1. */
+/** Persen 0–100, boleh koma desimal (dibulatkan ke 2 angka di belakang koma). Disimpan sebagai 0..1. */
 const persen = z
   .string()
-  .transform((s) => s.replace(/%/g, "").trim().replace(",", "."))
+  .transform((s) => s.replace(/%/g, "").trim())
+  .pipe(z.string().min(1, "Porsi Pengelola wajib diisi."))
+  .transform((s) => uraiDesimal(s))
   .pipe(
     z
-      .string()
-      .min(1, "Porsi Pengelola wajib diisi.")
-      .regex(/^\d{1,3}(\.\d{1,2})?$/, "Porsi Pengelola harus angka persen, misalnya 50 atau 37,5."),
+      .number("Porsi Pengelola harus angka persen, misalnya 50 atau 37,5.")
+      .min(0, "Porsi Pengelola harus 0 sampai 100 persen.")
+      .max(100, "Porsi Pengelola harus 0 sampai 100 persen."),
   )
-  .transform(Number)
-  .pipe(z.number().min(0, "Porsi Pengelola harus 0 sampai 100 persen.").max(100, "Porsi Pengelola harus 0 sampai 100 persen."))
   .transform((p) => Math.round(p * 100) / 10000);
 
 const SkemaParameter = z.object({

@@ -1,33 +1,49 @@
 import Link from "next/link";
 import { konteksKini } from "../../_server/sesi";
-import { NavKebun } from "./nav";
+import { NavKebun, type ButirNav } from "./nav";
 import { tanggalPanjang, tanggalWib } from "@/inti/waktu";
+import { Antrean } from "@/ui/draf/antrean";
+import { SpandukLuring } from "@/ui/pwa/spanduk-luring";
+import { aksiKegiatan } from "./catatan/kegiatan/aksi";
+import { aksiBelanja } from "./catatan/belanja/aksi";
+import { aksiPenjualan } from "./catatan/penjualan/aksi";
+import { aksiJatah } from "./_hari-ini/aksi";
 
 /**
  * Kerangka kebun. Pemodal: topbar (Dashboard · Buku · Laporan · Lahan · Pengaturan).
  * Pengelola: menu bawah (Hari ini · Catatan · Stok · Jadwal · Lainnya). RANCANGAN §7.1.
- * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik.
+ * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik (Jadwal, Laporan, Lahan: tahap berikutnya).
+ *
+ * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
+ * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
  */
 export default async function TataLetakKebun({ children, params }: { children: React.ReactNode; params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const kx = await konteksKini(usahaId);
   const dasar = `/k/${usahaId}`;
-  const menu =
-    kx.peran === "pemodal"
-      ? [
-          { label: "Dashboard", href: dasar, siap: true },
-          { label: "Buku", href: `${dasar}/buku`, siap: false },
-          { label: "Laporan", href: `${dasar}/laporan`, siap: false },
-          { label: "Lahan", href: `${dasar}/lahan`, siap: false },
-          { label: "Pengaturan", href: `${dasar}/pengaturan`, siap: true },
-        ]
-      : [
-          { label: "Hari ini", href: dasar, siap: true },
-          { label: "Catatan", href: `${dasar}/catatan`, siap: false },
-          { label: "Stok", href: `${dasar}/stok`, siap: false },
-          { label: "Jadwal", href: `${dasar}/jadwal`, siap: false },
-          { label: "Lainnya", href: `${dasar}/lainnya`, siap: true },
-        ];
+  const pengelola = kx.peran === "pengelola";
+  const menu: ButirNav[] = pengelola
+    ? [
+        { label: "Hari ini", href: dasar, siap: true },
+        { label: "Catatan", href: `${dasar}/catatan`, siap: true },
+        { label: "Stok", href: `${dasar}/stok`, siap: true },
+        { label: "Jadwal", href: `${dasar}/jadwal`, siap: false },
+        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan) dari Lainnya.
+        { label: "Lainnya", href: `${dasar}/lainnya`, siap: true, juga: [`${dasar}/buku`] },
+      ]
+    : [
+        { label: "Dashboard", href: dasar, siap: true },
+        { label: "Buku", href: `${dasar}/buku`, siap: true },
+        { label: "Laporan", href: `${dasar}/laporan`, siap: false },
+        { label: "Lahan", href: `${dasar}/lahan`, siap: false },
+        { label: "Pengaturan", href: `${dasar}/pengaturan`, siap: true },
+      ];
+  const aksi = {
+    kegiatan: aksiKegiatan.bind(null, usahaId),
+    belanja: aksiBelanja.bind(null, usahaId),
+    penjualan: aksiPenjualan.bind(null, usahaId),
+    jatah: aksiJatah.bind(null, usahaId),
+  };
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-garis bg-white">
@@ -39,17 +55,22 @@ export default async function TataLetakKebun({ children, params }: { children: R
             <span className="h-6 w-px bg-garis" aria-hidden />
             <span className="text-sm font-bold">{kx.usaha.nama}</span>
           </div>
-          {kx.peran === "pemodal" && <NavKebun menu={menu} gaya="atas" />}
+          {!pengelola && <NavKebun menu={menu} gaya="atas" />}
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-[13px] font-semibold text-redup xl:inline">{tanggalPanjang(tanggalWib())}</span>
             <span className="text-[13px] font-semibold text-redup">{kx.pengguna.nama}</span>
           </div>
         </div>
       </header>
-      <main className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-6 sm:px-7 ${kx.peran === "pengelola" ? "pb-28" : "pb-10"}`}>
+      {/* Pengelola: ruang untuk menu bawah (4rem + safe area) dan bar simpan lengket di atasnya (BarSimpan diAtasNav). */}
+      <main
+        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-6 sm:px-7 ${pengelola ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-10"}`}
+      >
+        <SpandukLuring />
+        <Antrean usahaId={usahaId} penggunaId={kx.pengguna.id} aksi={aksi} />
         {children}
       </main>
-      {kx.peran === "pengelola" && <NavKebun menu={menu} gaya="bawah" />}
+      {pengelola && <NavKebun menu={menu} gaya="bawah" />}
     </div>
   );
 }

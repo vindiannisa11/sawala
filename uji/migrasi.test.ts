@@ -50,6 +50,8 @@ beforeAll(async () => {
       `INSERT INTO kegiatan (id, dibuat_pada, diubah_pada, usaha_id, tanggal, unit_id, jumlah_pekerja, pekerja_harian) VALUES ('k2', ${dasar}, 'u1', '2026-11-15', 'l1', 3, 1)`,
       `INSERT INTO pemakaian_bahan (id, dibuat_pada, diubah_pada, usaha_id, kegiatan_id, bahan_id, jumlah) VALUES ('pb1', ${dasar}, 'u1', 'k1', 'b1', 25)`,
       `INSERT INTO anggaran_pos (id, dibuat_pada, diubah_pada, usaha_id, uraian, cara_kuantitas, kebutuhan_per_1000, pembulatan) VALUES ('a1', ${dasar}, 'u1', 'Urea', 'per_ukuran', 20, 50)`,
+      `INSERT INTO kategori (id, dibuat_pada, diubah_pada, usaha_id, nama, peran) VALUES ('kt1', ${dasar}, 'u1', 'Kasbon', 'kasbon_pengelola')`,
+      `INSERT INTO sub_kategori (id, dibuat_pada, diubah_pada, usaha_id, kategori_id, nama, jenis) VALUES ('sk1', ${dasar}, 'u1', 'kt1', 'Jatah', 'piutang_pengelola')`,
     ],
     "write",
   );
@@ -66,7 +68,7 @@ afterAll(() => {
   }
 });
 
-describe("migrasi 0001 mempertahankan data lama", () => {
+describe("migrasi 0001 dan 0002 mempertahankan data lama", () => {
   it("integritas dan kunci tamu tetap sah", async () => {
     expect(await satu("PRAGMA foreign_key_check")).toEqual([]);
     const cek = await satu("PRAGMA integrity_check");
@@ -116,6 +118,36 @@ describe("migrasi 0001 mempertahankan data lama", () => {
     expect(nama).toEqual(
       expect.arrayContaining(["hutang_usaha_id_id", "hutang_usaha", "kegiatan_usaha_id_id", "kegiatan_usaha_tanggal", "pengaturan_usaha_usaha"]),
     );
+  });
+
+  it("0002: sub_kategori lama mendapat tanda_jatah 0, kolom baru NOT NULL bawaan 0", async () => {
+    const [s] = await satu("SELECT nama, jenis, tanda_jatah FROM sub_kategori WHERE id = 'sk1'");
+    expect(s).toMatchObject({ nama: "Jatah", jenis: "piutang_pengelola", tanda_jatah: 0 });
+    const kolom = (await satu("PRAGMA table_info(sub_kategori)")).find((r) => r.name === "tanda_jatah");
+    expect(kolom).toMatchObject({ notnull: 1 });
+    expect(String(kolom?.dflt_value)).toMatch(/^(false|0)$/);
+  });
+
+  it("0002: tabel kiriman_klien dengan indeks unik (usaha, pengguna, kunci)", async () => {
+    const kolom = (await satu("PRAGMA table_info(kiriman_klien)")).map((r) => r.name);
+    expect(kolom).toEqual(["id", "usaha_id", "pengguna_id", "kunci", "jenis", "hasil", "dibuat_pada"]);
+    const idx = (await satu("PRAGMA index_list(kiriman_klien)")).find((r) => r.name === "kiriman_klien_kunci");
+    expect(idx?.unique).toBe(1);
+    const isi = (await satu("PRAGMA index_info(kiriman_klien_kunci)")).map((r) => r.name);
+    expect(isi).toEqual(["usaha_id", "pengguna_id", "kunci"]);
+    // Bukan tabel data usaha: tanpa hapus lunak
+    expect(kolom).not.toContain("dihapus_pada");
+  });
+
+  it("0002 hanya menambah: tanpa pembangunan ulang tabel", () => {
+    const berkas = fs.readdirSync(FOLDER_ASLI).find((f) => f.startsWith("0002_"))!;
+    const isi = fs
+      .readFileSync(path.join(FOLDER_ASLI, berkas), "utf8")
+      .split("\n")
+      .filter((b) => !b.startsWith("-- "))
+      .join("\n");
+    const pernyataan = isi.split("--> statement-breakpoint").map((s) => s.trim()).filter(Boolean);
+    expect(pernyataan.map((s) => s.split(/\s+/).slice(0, 3).join(" "))).toEqual(["CREATE TABLE `kiriman_klien`", "CREATE UNIQUE INDEX", "ALTER TABLE `sub_kategori`"]);
   });
 
   it("kolom modul baru punya nilai bawaan", async () => {

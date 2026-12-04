@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import { bolehKx } from "@/inti/akses";
+import { formatAngka, formatRupiah } from "@/inti/angka";
+import { potongDana, type PemakaianKiriman } from "@/inti/tampil/dana";
+import { Chip, Kartu } from "@/ui/dasar";
+import { hitungKini } from "../../../../_server/hitung";
+import { aksesBuku } from "../akses";
+import { ChipSorotan, KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
+import { LembarHapus } from "../_lembar/lembar-hapus";
+import { LembarKirimDana } from "./lembar-kirim";
+import { aksiHapusDana, aksiKirimDana } from "./aksi";
+
+export const metadata: Metadata = { title: "Buku · Dana operasional" };
+
+/**
+ * Buku › Dana operasional (RANCANGAN §7.3; alur S12): angka DO-1..9, Kirim dana (Pemodal) dengan keping jumlah dan
+ * pratinjau, riwayat kiriman beserta pemakaiannya (DO-4), talangan Pengelola. Pengelola melihat saja.
+ * Hanya potongan `TampilDana` yang dipakai; bagian yang dikirim ke komponen klien hanya keping dan angka pratinjau.
+ */
+export default async function BukuDana({ params }: { params: Promise<{ usahaId: string }> }) {
+  const { usahaId } = await params;
+  const { kx, hariIni, hasil } = await hitungKini(usahaId);
+  if (!aksesBuku(kx).dana) return <KartuTertutup tab="dana" usahaId={usahaId} />;
+  const t = potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
+  const aksiKirim = aksiKirimDana.bind(null, usahaId);
+  const aksiHapus = aksiHapusDana.bind(null, usahaId);
+  const cukup = t.laju_per_hari > 0 ? `${formatAngka(t.cukup_hari, 0)} hari` : "—";
+  const ringkas = `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`;
+  const saranTalangan = t.saran.find((s) => s.kode === "hari_7")?.nilai ?? t.talangan;
+  const kirimProps = { aksi: aksiKirim, usahaId, penggunaId: kx.pengguna.id, saran: t.saran, pratinjau: t.pratinjau, ringkas };
+
+  return (
+    <>
+      {t.boleh_kirim ? (
+        <div className="flex flex-wrap items-start gap-3">
+          <LembarKirimDana {...kirimProps} />
+          {t.terakhir && (
+            <LembarHapus
+              aksi={aksiHapus}
+              usahaId={usahaId}
+              penggunaId={kx.pengguna.id}
+              tombolBuka="Batalkan kiriman terakhir"
+              judul="Batalkan kiriman terakhir?"
+              keterangan={
+                <>
+                  Kiriman <b className="num">{formatRupiah(t.terakhir.jumlah)}</b> tanggal {tglPendek(t.terakhir.tanggal)} dihapus dari buku. Sisa dana
+                  operasional Pengelola ikut berkurang. Kiriman yang dibatalkan tetap tercatat di Riwayat perubahan.
+                </>
+              }
+              tombol={`Batalkan kiriman ${formatRupiah(t.terakhir.jumlah)}`}
+              isianTersembunyi={{ id: t.terakhir.id, jumlah_tampil: String(t.terakhir.jumlah) }}
+            />
+          )}
+        </div>
+      ) : (
+        <KeteranganBaca>Dana operasional dikirim oleh Pemodal. Anda melihat saja.</KeteranganBaca>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Ubin
+          judul="Sisa dana operasional"
+          nilai={formatRupiah(t.sisa_bersih)}
+          ragam={t.sisa_bersih < 0 ? "galat" : undefined}
+          keterangan={<ChipSorotan status={t.status} label={t.status_label} />}
+        />
+        <Ubin judul="Cukup kira-kira" nilai={cukup} keterangan={`Laju ${formatRupiah(t.laju_per_hari)} per hari`} />
+        <Ubin judul="Diterima" nilai={formatRupiah(t.diterima)} keterangan={`${t.kiriman.length} kiriman`} />
+        <Ubin
+          judul="Dibelanjakan"
+          nilai={formatRupiah(t.dibelanjakan)}
+          keterangan={`Kebun ${formatRupiah(t.belanja_kebun)} · pribadi ${formatRupiah(t.belanja_pribadi)}${
+            t.persen_terpakai != null ? ` · ${formatAngka(t.persen_terpakai * 100, 0)}% terpakai` : ""
+          }`}
+        />
+      </div>
+
+      {t.talangan > 0 && (
+        <Kartu judul="Talangan Pengelola" keterangan="Belanja melebihi kiriman; kelebihannya dibayar Pengelola dulu (DO-3).">
+          <p className="num text-2xl font-extrabold text-merah">{formatRupiah(t.talangan)}</p>
+          {t.boleh_kirim && (
+            <LembarKirimDana {...kirimProps} tombolBuka={`Kirim ${formatRupiah(saranTalangan)} (talangan + 7 hari)`} jumlahAwal={saranTalangan} ragamBuka="kedua" />
+          )}
+          {t.talangan_rincian.length > 0 && <DaftarPemakaian judul="Belanja yang belum tertutup kiriman" baris={t.talangan_rincian} />}
+        </Kartu>
+      )}
+
+      <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama (DO-4). Ketuk kiriman untuk melihat belanja yang ditutupnya.">
+        {t.kiriman.length === 0 ? (
+          <p className="text-sm text-redup">Belum ada kiriman dana operasional.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-garis">
+            {t.kiriman.map((k) => (
+              <li key={k.id}>
+                <details className="group py-2">
+                  <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
+                    <span className="num text-[15px] font-extrabold">{formatRupiah(k.jumlah)}</span>
+                    <Chip ragam={k.status === "lunas" ? "redup" : "ok"}>{k.status_label}</Chip>
+                    <span className="ml-auto text-right text-xs text-redup">
+                      terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b> · sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>
+                    </span>
+                    {k.uraian && <span className="w-full text-xs text-redup">{k.uraian}</span>}
+                  </summary>
+                  <div className="pt-2">
+                    {k.pemakaian.length === 0 ? (
+                      <p className="text-sm text-redup">Belum dipakai.</p>
+                    ) : (
+                      <DaftarPemakaian baris={k.pemakaian} />
+                    )}
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Kartu>
+    </>
+  );
+}
+
+function DaftarPemakaian({ judul, baris }: { judul?: string; baris: PemakaianKiriman[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {judul && <span className="text-sm font-bold">{judul}</span>}
+      <ul className="flex flex-col gap-1 rounded-xl bg-latar px-3 py-2">
+        {baris.map((p, i) => (
+          <li key={`${p.transaksi_id}-${i}`} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span className="w-20 shrink-0 text-redup">{tglPendek(p.tanggal)}</span>
+            <span className="min-w-0 flex-1">
+              {p.uraian}
+              <span className="text-xs text-redup"> · {p.no_bukti}</span>
+              {p.pribadi && <span className="text-xs font-bold text-oker-teks"> · pribadi</span>}
+            </span>
+            <span className="num font-bold">
+              {formatRupiah(p.jumlah)}
+              {p.terbagi && <span className="text-xs font-semibold text-redup"> dari {formatRupiah(p.nilai)}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

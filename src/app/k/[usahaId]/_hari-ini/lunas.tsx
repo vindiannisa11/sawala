@@ -1,0 +1,81 @@
+"use client";
+/**
+ * Tombol dan lembar "Tandai lunas" kasbon upah (RANCANGAN §7.2; rancangan Tahap 2 §3.4; alur S8). Hanya status
+ * yang berubah (dan banyaknya HOK bila diisi); tidak ada uang baru yang keluar, karena kasbon sudah dihitung saat
+ * dicatat. Bila upah akhirnya lebih besar, kekurangannya dicatat sebagai belanja baru.
+ */
+import Link from "next/link";
+import { useOffline } from "next/offline";
+import { formatAngka, formatRupiah } from "@/inti/angka";
+import type { KasbonHariIni } from "@/inti/tampil/hari-ini";
+import { IsianKirim } from "@/ui/draf/isian-kirim";
+import { Lembar } from "@/ui/lembar";
+import { IsianDesimal } from "@/ui/angka";
+import type { AksiLembar } from "./jenis";
+import { useKirimLembar } from "./kirim-lembar";
+import { useHariIni } from "./penyedia";
+
+type Props = {
+  usahaId: string;
+  penggunaId: string;
+  aksi: AksiLembar;
+  kasbon: Pick<KasbonHariIni, "id" | "judul" | "rinci" | "nilai" | "kuantitas" | "satuan">;
+};
+
+export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k }: Props) {
+  const luring = useOffline();
+  const { setPesan } = useHariIni();
+  const l = useKirimLembar(aksi, (h) => {
+    setPesan(h.hasil.ulang ? "Kasbon ini sudah ditandai lunas sebelumnya." : `Kasbon upah ${formatRupiah(k.nilai)} ditandai lunas.`);
+  });
+
+  return (
+    <>
+      <button type="button" onClick={l.buka} className="min-h-12 rounded-xl border border-[#c9cfc0] bg-white px-4 text-[15px] font-extrabold text-tinta">
+        Tandai lunas
+      </button>
+      <Lembar buka={l.terbuka} onTutup={l.tutup} judul="Tandai kasbon upah lunas">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            l.kirim(e.currentTarget);
+          }}
+        >
+          <IsianKirim kunci={l.kunci} usahaId={usahaId} penggunaId={penggunaId} />
+          <input type="hidden" name="id" value={k.id} />
+          <div className="flex flex-col gap-1">
+            <p className="text-base font-extrabold">
+              {formatRupiah(k.nilai)} · {k.judul}
+            </p>
+            <p className="text-sm text-redup">{k.rinci}</p>
+          </div>
+          <IsianDesimal
+            name="kuantitas"
+            judul={`Banyaknya ${k.satuan ?? "HOK"} akhir`}
+            satuan={k.satuan ?? undefined}
+            placeholder={k.kuantitas != null ? formatAngka(k.kuantitas, 3) : undefined}
+            bantuan="kosongkan bila tidak berubah"
+            bolehKosong
+          />
+          <p className="text-sm text-redup">
+            Tidak ada uang baru yang keluar. Ada kekurangan upah?{" "}
+            <Link href={`/k/${usahaId}/catatan/belanja`} className="font-bold text-hijau-teks">
+              Catat belanja tambahan
+            </Link>
+            .
+          </p>
+          {l.galat && (
+            <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
+              {l.galat}
+            </p>
+          )}
+          {l.sedang && luring && <p className="text-sm font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+          <button type="submit" disabled={l.sedang} className="min-h-14 rounded-[14px] bg-hijau px-4 text-base font-extrabold text-white disabled:opacity-60">
+            {l.sedang ? "Menyimpan…" : "Tandai lunas"}
+          </button>
+        </form>
+      </Lembar>
+    </>
+  );
+}

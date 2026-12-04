@@ -135,6 +135,17 @@ describe("batas peran", () => {
     expect(s.dibuat_oleh).toBe(k.pengelolaA.id);
   });
 
+  it("periksa_entri (tandai diperiksa) hanya Pemodal, apa pun sakelarnya", () => {
+    const peng = { ...k.kxPA.pengaturan, ...A.SETELAN_CEPAT.semua_terbuka, izin_catat_kas_pemodal: true };
+    expect(A.boleh("pengelola", peng, "periksa_entri")).toBe(false);
+    expect(A.bolehKx(k.kxPA, "periksa_entri")).toBe(false);
+    expect(A.bolehKx(k.kxA, "periksa_entri")).toBe(true);
+  });
+
+  it("buku kiriman bukan tabel data usaha (tidak ikut riwayat, isolasi diuji di keamanan dan kirim)", () => {
+    expect(A.tabelUsahaBernama("kiriman_klien")).toBeUndefined();
+  });
+
   it("sakelar izin Pemodal dihormati", () => {
     const peng = { ...k.kxPA.pengaturan };
     expect(A.boleh("pengelola", peng, "catat_kas_pemodal")).toBe(false);

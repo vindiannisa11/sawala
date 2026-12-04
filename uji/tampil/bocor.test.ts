@@ -1,0 +1,212 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Sapuan lintas slice (tinjauan D4): isi Kas Pemodal tidak bocor ke layar Pengelola "Operasional saja"
+ * (RANCANGAN §3.3; rancangan Tahap 2 §4, §6.0, Kritik 7 dan 8).
+ *
+ * Satu kebun diisi baris Kas Pemodal milik Pemodal yang membawa teks penanda unik (penerima, uraian, pembeli, nomor
+ * bukti): belanja saprodi berbahan, kasbon upah, kasbon pribadi, DP alat yang menjadi asal hutang, cicilan hutang, satu
+ * baris yang digabung ke nota foto milik Pengelola, dan satu penjualan. Lalu SEMUA pemuat dan projector yang dipakai
+ * halaman Pengelola dijalankan sebagai Pengelola, hasilnya di-JSON-kan, dan dicari penandanya.
+ *
+ * Yang sengaja tidak diperiksa (angka agregat mesin yang memang ikut menghitung baris tersembunyi, keputusan §3.3 dan
+ * §6.0): KA-7 saldo piutang, HT-2/HT-3 dibayar/sisa hutang, ST-1 dibeli dan baris gabungan "Pembelian lain".
+ * Kontrol positif: sapuan yang sama sebagai Pemodal HARUS memuat penandanya, agar uji ini tidak lulus karena kosong.
+ */
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { and, eq } from "drizzle-orm";
+import * as A from "@/inti/akses";
+import * as S from "@/inti/skema";
+import { catatBelanja } from "@/inti/catat/belanja/belanja";
+import { bayarHutang } from "@/inti/catat/hutang/hutang";
+import { catatPenjualan } from "@/inti/catat/penjualan/penjualan";
+import { muatHariIni, potongHariIni } from "@/inti/tampil/hari-ini";
+import { potongStok, riwayatBahan } from "@/inti/tampil/stok";
+import { potongKasbonPribadi } from "@/inti/tampil/kasbon";
+import { potongDana } from "@/inti/tampil/dana";
+import { potongDetailHutang, potongHutang } from "@/inti/tampil/hutang";
+import { muatCatatan, uraiSaringCatatan } from "@/inti/tampil/catatan";
+import { muatIsianBaru, muatOpsiBelanja, muatUbahBelanja } from "@/app/k/[usahaId]/catatan/belanja/muat";
+import { muatOpsiKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
+import { muatOpsiPenjualan } from "@/app/k/[usahaId]/catatan/penjualan/opsi";
+import { responsLampiran } from "@/app/k/[usahaId]/lampiran/[id]/saji";
+import { dbUji } from "../bantu/db";
+import { siapkanKebunKosong } from "../bantu/kebun";
+
+const HARI = "2026-12-03";
+const kunci = () => crypto.randomBytes(16).toString("hex");
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+
+/** Penanda unik: tidak boleh muncul di keluaran mana pun untuk Pengelola. */
+const PENANDA = {
+  penerima: "Penerima-Rahasia-QZ1",
+  uraian: "Uraian-Rahasia-QZ2",
+  upah: "Upah-Rahasia-QZ3",
+  pribadi: "Pinjaman-Rahasia-QZ4",
+  dp: "DP-Rahasia-QZ5",
+  cicilan: "Cicilan-Rahasia-QZ6",
+  nota: "Nota-Rahasia-QZ7",
+  pembeli: "Pembeli-Rahasia-QZ8",
+};
+
+let u: Awaited<ReturnType<typeof dbUji>>;
+let k: Awaited<ReturnType<typeof siapkanKebunKosong>>;
+let P: A.Konteks;
+let G: A.Konteks;
+let akar: string;
+const akarLama = process.env.SAWALA_BERKAS_DIR;
+const id: Record<string, string> = {};
+/** Nomor bukti baris Kas Pemodal (dibuat server, juga penanda). */
+const noBukti: string[] = [];
+
+beforeAll(async () => {
+  akar = fs.mkdtempSync(path.join(os.tmpdir(), "sawala-bocor-"));
+  process.env.SAWALA_BERKAS_DIR = akar;
+  u = await dbUji();
+  k = await siapkanKebunKosong(u.db);
+  P = await A.konteksUsaha(u.db, k.pemodal, k.usaha);
+  G = await A.konteksUsaha(u.db, k.pengelola, k.usaha);
+  const b = async (tabel: any, nilai: any) => ((await A.buat(P, "atur_usaha", tabel, nilai)) as any).id as string;
+  id.katSaprodi = await b(S.kategori, { nama: "Saprodi", peran: "saprodi" });
+  id.katUpah = await b(S.kategori, { nama: "Tenaga Kerja", peran: "tenaga_kerja" });
+  id.katKasbon = await b(S.kategori, { nama: "Kasbon Pengelola", peran: "kasbon_pengelola" });
+  id.katAlat = await b(S.kategori, { nama: "Alat", peran: "alat" });
+  id.subPupuk = await b(S.sub_kategori, { nama: "Pupuk", kategori_id: id.katSaprodi, jenis: "biaya_usahatani" });
+  id.subUpah = await b(S.sub_kategori, { nama: "Harian", kategori_id: id.katUpah, jenis: "biaya_usahatani" });
+  id.subPribadi = await b(S.sub_kategori, { nama: "Pribadi", kategori_id: id.katKasbon, jenis: "piutang_pengelola" });
+  id.subAlat = await b(S.sub_kategori, { nama: "Peralatan", kategori_id: id.katAlat, jenis: "investasi" });
+  id.kg = await b(S.satuan, { nama: "kg" });
+  id.karung = await b(S.satuan, { nama: "karung" });
+  id.hok = await b(S.satuan, { nama: "HOK", tanda_hok: true });
+  id.urea = await b(S.bahan, { nama: "Urea", satuan_pakai_id: id.kg, kemasan_beli_id: id.karung, isi_per_kemasan: 50 });
+  id.unit = await b(S.unit, { kode: "L1", ukuran: 1000 });
+  id.tahun = await b(S.tahun_usaha, { nama: "2026", mulai: "2026-01-01", akhir: "2026-12-31" });
+  id.musim = await b(S.siklus, { nama: "MT1", tahun_usaha_id: id.tahun, status: "terbuka" });
+  await A.buat(P, "kelola_dana_hutang", S.dana_operasional, { tanggal: "2026-12-01", jumlah: 2_000_000 });
+
+  const o = () => ({ hariIni: HARI, kunci: kunci() });
+  const umum = { tanggal: "2026-12-02", lingkup_unit: "umum", status: "lunas" };
+  const kas = async (isian: Record<string, unknown>) => {
+    const h = await catatBelanja(P, { ...umum, sumber_dana: "kas_pemodal", ...isian }, o());
+    noBukti.push(h.no_bukti!);
+    return h;
+  };
+
+  // Baris Pengelola (dana operasional) yang memang terlihat.
+  id.gUrea = (await catatBelanja(G, { ...umum, sub_kategori_id: id.subPupuk, bahan_id: id.urea, satuan_beli: "pakai", kuantitas: "10", jumlah: "50000", dibayar_ke: "Kios Terbuka" }, o())).id;
+  id.gNota = (await catatBelanja(G, { ...umum, sub_kategori_id: id.subPupuk, jumlah: "20000", dibayar_ke: "Toko Nota", foto: [new Blob([JPEG], { type: "image/jpeg" })] }, o())).id;
+  const notaId = (await A.ambil(P, S.transaksi, id.gNota))!.nota_id!;
+  id.nota = notaId;
+
+  // Baris Kas Pemodal milik Pemodal, masing-masing membawa penanda.
+  id.kUrea = (await kas({ sub_kategori_id: id.subPupuk, bahan_id: id.urea, satuan_beli: "kemasan", kuantitas: "3", jumlah: "987653", dibayar_ke: PENANDA.penerima, uraian: PENANDA.uraian })).id;
+  id.kUpah = (await kas({ sub_kategori_id: id.subUpah, status: "kasbon", kuantitas: "2", satuan_id: id.hok, jumlah: "160000", dibayar_ke: PENANDA.upah, uraian: PENANDA.upah })).id;
+  id.kPribadi = (await kas({ sub_kategori_id: id.subPribadi, jumlah: "123457", uraian: PENANDA.pribadi, dibayar_ke: PENANDA.pribadi })).id;
+  const dp = await kas({
+    sub_kategori_id: id.subAlat,
+    status: "dp",
+    jumlah: "300000",
+    dibayar_ke: "Bengkel Umum",
+    uraian: PENANDA.dp,
+    dp: { harga_total: "1000000", jatuh_tempo: "2026-12-20" },
+    aset: { pilihan: "bukan" },
+  });
+  id.kDp = dp.id;
+  id.hutang = dp.ids.hutang;
+  const cicil = await bayarHutang(P, { hutang_id: id.hutang, tanggal: "2026-12-03", jumlah: "200000", sumber_dana: "kas_pemodal", dibayar_ke: PENANDA.cicilan, uraian: PENANDA.cicilan, sub_kategori_id: id.subAlat }, o());
+  noBukti.push(cicil.no_bukti!);
+  id.kNota = (await kas({ sub_kategori_id: id.subPupuk, jumlah: "45000", nota_id: notaId, uraian: PENANDA.nota })).id;
+  await catatPenjualan(P, { tanggal: "2026-12-02", unit_id: id.unit, siklus_id: id.musim, berat_kg: "100", harga_per_kg: "5000", pembeli: PENANDA.pembeli }, o());
+});
+
+afterAll(() => {
+  u?.tutup();
+  if (akarLama === undefined) delete process.env.SAWALA_BERKAS_DIR;
+  else process.env.SAWALA_BERKAS_DIR = akarLama;
+  fs.rmSync(akar, { recursive: true, force: true });
+});
+
+/** Semua keluaran pemuat/projector halaman Pengelola untuk satu konteks. */
+async function sapu(kx: A.Konteks): Promise<Record<string, unknown>> {
+  const hasil = await A.hitungUsaha(kx, { hariIni: HARI });
+  const semuaTransaksi = await A.daftar(kx, S.transaksi, {});
+  const cicilan = await A.daftar(kx, S.transaksi, { saring: eq(S.transaksi.hutang_id, id.hutang) });
+  const pembelian = await A.daftar(kx, S.transaksi, { saring: eq(S.transaksi.bahan_id, id.urea) });
+  const saran: Record<string, string[]> = {};
+  for (const s of ["transaksi.dibayar_ke", "transaksi.uraian", "penjualan.pembeli", "kegiatan.uraian"] as const) saran[s] = await A.saranTeks(kx, s);
+  const bolehKelola = A.bolehKx(kx, "kelola_dana_hutang");
+  return {
+    hariIni: potongHariIni(kx, hasil, HARI, await muatHariIni(kx, HARI)),
+    stok: potongStok(kx, hasil),
+    riwayat: riwayatBahan(kx, hasil, id.urea, pembelian),
+    kasbon: potongKasbonPribadi(kx, hasil, semuaTransaksi, HARI),
+    dana: potongDana(hasil, HARI, { bolehKelola }),
+    hutang: potongHutang(hasil, HARI, { bolehKelola }),
+    hutangDetail: potongDetailHutang(hasil, HARI, id.hutang, cicilan, { bolehKelola, terlihat: (t) => A.transaksiTerlihat(kx, t) }),
+    hutangAsal: await A.ambilTransaksiTerlihat(kx, id.kDp),
+    catatan: await muatCatatan(kx, uraiSaringCatatan({ tgl: "semua", orang: "semua" }, HARI)),
+    opsiBelanja: await muatOpsiBelanja(kx, hasil, HARI),
+    ubahKas: await muatUbahBelanja(kx, id.kUrea),
+    ubahNotaMilikPengelola: await muatUbahBelanja(kx, id.gNota),
+    isianNota: await muatIsianBaru(kx, { nota: id.nota }),
+    opsiKegiatan: await muatOpsiKegiatan(kx, hasil, HARI),
+    opsiPenjualan: await muatOpsiPenjualan(kx, HARI),
+    saran,
+    transaksi: await A.daftarTransaksiTerlihat(kx, { per_halaman: 500 }),
+  };
+}
+
+function penandaDi(teks: string): string[] {
+  return [...Object.values(PENANDA), ...noBukti, "987653", "987.653"].filter((p) => teks.includes(p));
+}
+
+describe("sapuan kebocoran Kas Pemodal ke Pengelola Operasional saja (D4)", () => {
+  it("kontrol positif: Pemodal melihat semua penanda", async () => {
+    const teks = JSON.stringify(await sapu(P));
+    expect(penandaDi(teks).sort()).toEqual([...Object.values(PENANDA), ...noBukti, "987653", "987.653"].sort());
+  });
+
+  it("Pengelola tanpa sakelar: tidak satu pun penanda muncul di keluaran pemuat dan projector", async () => {
+    const keluar = await sapu(G);
+    // Hutang terlihat oleh Pengelola (§3.2 "melihat saja"). Hutang dari DP menyalin pihak dan uraian baris DP-nya
+    // (buatHutangSisa), jadi uraian HUTANG itu sendiri boleh tampil; baris DP dan cicilan Kas Pemodal tidak.
+    const uraianHutang = (keluar.hutang as any).hutang.find((h: any) => h.id === id.hutang);
+    expect(uraianHutang.uraian).toBe(PENANDA.dp);
+    const tanpaUraianHutang = (x: unknown) => JSON.stringify(x, (kunci, v) => (kunci === "uraian" && v === PENANDA.dp ? undefined : v));
+    const bocor: Record<string, string[]> = {};
+    for (const [nama, isi] of Object.entries(keluar)) {
+      const p = penandaDi((nama.startsWith("hutang") ? tanpaUraianHutang(isi) : JSON.stringify(isi)) ?? "");
+      if (p.length) bocor[nama] = p;
+    }
+    expect(bocor).toEqual({});
+    // Baris Kas Pemodal dan nota campuran tidak terbuka sama sekali (404); baris milik sendiri tetap terbuka.
+    expect(keluar.ubahKas).toBeNull();
+    expect(keluar.hutangAsal).toBeNull();
+    expect(keluar.isianNota).toBeNull();
+    expect(keluar.ubahNotaMilikPengelola).not.toBeNull();
+  });
+
+  it("foto nota yang memuat baris Kas Pemodal: 404 bagi Pengelola, tersaji bagi Pemodal", async () => {
+    const [foto] = await A.daftar(P, S.lampiran, { saring: and(eq(S.lampiran.pemilik_jenis, "nota"), eq(S.lampiran.pemilik_id, id.nota)) });
+    expect(foto).toBeTruthy();
+    expect(await responsLampiran(G, foto.id)).toBeNull();
+    expect((await responsLampiran(P, foto.id))?.status).toBe(200);
+  });
+
+  it("Semua terbuka: penanda transaksi muncul untuk Pengelola (saringan memang bergantung sakelar)", async () => {
+    await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: true } as any);
+    const G2 = await A.konteksUsaha(u.db, k.pengelola, k.usaha);
+    try {
+      const teks = JSON.stringify(await sapu(G2));
+      expect(teks).toContain(PENANDA.penerima);
+      expect(teks).toContain(PENANDA.cicilan);
+      // Penjualan tetap mengikuti sakelar laba dan bagi hasil, bukan sakelar transaksi.
+      expect(teks).not.toContain(PENANDA.pembeli);
+    } finally {
+      await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false } as any);
+    }
+  });
+});

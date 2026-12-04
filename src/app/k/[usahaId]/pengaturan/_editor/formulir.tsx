@@ -7,6 +7,7 @@ import { useActionState, useId, type FormEvent } from "react";
 import Link from "next/link";
 import { GAYA_ISIAN, Pesan, Chip } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { IsianKirim, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 import type { KolomTampil, NilaiAwal } from "./jenis";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
@@ -103,11 +104,28 @@ function nilaiIsian(kolom: KolomTampil[], awal: NilaiAwal, hasil: HasilAksi): Ni
   return n;
 }
 
-export function FormTambah({ kolom, awal, aksi, tombol }: { kolom: KolomTampil[]; awal: NilaiAwal; aksi: Aksi; tombol: string }) {
+export function FormTambah({
+  kolom,
+  awal,
+  aksi,
+  tombol,
+  usahaId,
+  penggunaId,
+}: {
+  kolom: KolomTampil[];
+  awal: NilaiAwal;
+  aksi: Aksi;
+  tombol: string;
+  usahaId: string;
+  penggunaId: string;
+}) {
   const [hasil, kirim] = useActionState(aksi, null);
+  // Kunci per baris baru: kiriman ulang (useOffline, ketukan ganda) tidak menambah baris kedua.
+  const kunci = useKunciSesudahOk(hasil);
   const nilai = nilaiIsian(kolom, awal, hasil);
   return (
     <form action={kirim} className="flex flex-col gap-3">
+      <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <div className="flex flex-wrap items-start gap-3">
         {kolom.map((k) => (
           <Isian key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan />

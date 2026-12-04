@@ -218,6 +218,17 @@ const SEMUA: KonfigDaftar[] = [
         konfirmasiBilaBerubah:
           "Mengubah jenis akan mengubah klasifikasi semua transaksi lama di sub kategori ini, termasuk laporan yang sudah dibuat. Lanjutkan?",
       },
+      {
+        // K-3: syaratnya (satu saja per kebun; jenis Piutang Pengelola; kategori berperan Kasbon Pengelola) diperiksa
+        // lapisan akses, bukan di sini. Penyunting umum belum bisa menyembunyikan kolom menurut kategori, jadi kotak
+        // centang selalu tampil dengan penjelasan.
+        kunci: "tanda_jatah",
+        label: "Sub kategori jatah mingguan",
+        jenis: "centang",
+        bawaan: false,
+        bantuan:
+          "Dipakai tombol Ambil sisa jatah di layar Pengelola. Hanya satu per kebun, berjenis Piutang Pengelola, di kategori berperan Kasbon Pengelola.",
+      },
       URUTAN,
       AKTIF,
     ],

@@ -66,6 +66,26 @@ export async function siapkanDuaKebun(db: Db) {
 }
 
 /**
+ * Satu kebun kosong (tanpa isi awal, kecuali diminta) dengan Pemodal dan Pengelola yang masuk lewat undangan.
+ * Pengenal berbeda dari siapkanDuaKebun, sehingga keduanya bisa dipakai pada basis data yang sama.
+ */
+export async function siapkanKebunKosong(db: Db, opsi: { isi_awal?: string | null; nama?: string } = {}) {
+  const pengenalAdmin = "admin.kosong@contoh.test";
+  const adminId = await A.buatAdminSitus(db, { nama: "Admin Kebun Kosong", pengenal: pengenalAdmin });
+  const admin = { id: adminId, nama: "Admin Kebun Kosong", pengenal_masuk: pengenalAdmin, admin_situs: true };
+  const und = await A.buatUndanganPemodalBaru(db, admin, "Pemodal Uji");
+  const sesiP = await A.terimaUndanganAkunBaru(db, und.token, { nama: "Pemodal Uji", pengenal: "pemodal.uji@contoh.test", sandi: "sandi-rahasia-7" });
+  const pemodal = (await A.penggunaDariToken(db, sesiP.token))!;
+  const usaha = await A.buatUsaha(db, pemodal, { nama: opsi.nama ?? "Kebun Uji", modul: "tanaman", isi_awal: opsi.isi_awal ?? null });
+  const kxPemodal = await A.konteksUsaha(db, pemodal, usaha);
+  const undP = await A.buatUndanganAnggota(kxPemodal, { peran: "pengelola", nama_usulan: "Pengelola Uji" });
+  const sesiG = await A.terimaUndanganAkunBaru(db, undP.token, { nama: "Pengelola Uji", pengenal: "pengelola.uji@contoh.test", sandi: "sandi-rahasia-8" });
+  const pengelola = (await A.penggunaDariToken(db, sesiG.token))!;
+  const kxPengelola = await A.konteksUsaha(db, pengelola, usaha);
+  return { admin, pemodal, pengelola, usaha, kxPemodal, kxPengelola };
+}
+
+/**
  * Membuat satu baris di setiap tabel milik usaha. Mengembalikan peta nama tabel → id baris.
  * Uji memastikan peta ini mencakup semua tabel terdaftar, sehingga tabel baru wajib ditambahkan di sini.
  */

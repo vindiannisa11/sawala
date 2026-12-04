@@ -1,0 +1,1111 @@
+"use client";
+/**
+ * Formulir Catat belanja (RANCANGAN §7.2 tabel "Catat belanja", §7.4; rancangan Tahap 2 §5, §6.2; alur S3).
+ *
+ * Susunan mengikuti prototipe Pengelola (390 px): pilihan Kebun/Pribadi, kartu "Untuk apa" (kategori, sub kategori,
+ * bahan stok), kartu "Berapa" (rincian dan jumlah dibayar), kartu "Dibebankan dan dibayar" (lahan, musim, dibayar ke,
+ * status, sumber dana, foto nota), kartu "Tanggal dan catatan", lalu bar simpan yang menempel di atas menu bawah.
+ *
+ * - Semua tombol pilihan berasal dari data kebun (props `opsi`); perilaku dari `kategori.peran`, `sub.jenis`, dan
+ *   `satuan.hok`, tidak pernah dari nama (alur C8). Hanya enum skema (status, sumber dana) yang berlabel tetap.
+ * - Simpan lewat FormDraf: draf disimpan di HP dulu lalu dikirim (§6.2). Peringatan §8.2 tidak pernah menghalangi:
+ *   petunjuk tampil sebelum simpan, dan peringatan server tampil sesudahnya di kartu "Periksa lagi" (K-7).
+ * - Isian ubah adalah PENGGANTI LENGKAP (skema belanja): setiap kolom yang tersembunyi tetap dikirim lewat isian
+ *   tersembunyi (Pribadi: lahan, musim, status; sumber dana tanpa izin Kas Pemodal; kolom catatan lama yang
+ *   bagiannya tidak tampil selama sub kategori tidak diganti). Jawaban aset hanya dikirim bila diubah.
+ * - "Tambah barang dari nota yang sama": baris berikutnya membawa kunci kiriman baris pertama sebagai `kunci_asal`
+ *   (atau `nota_id` bila notanya sudah ada), dengan tanggal, penerima, sumber dana, dan status yang sama.
+ *
+ * Hanya mengimpor modul aman-klien (K-8); jenis dari muat.ts lewat `import type`.
+ */
+import { useRouter } from "next/navigation";
+import { useOffline } from "next/offline";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
+import { label } from "@/inti/hitung/label";
+import { seninDari, selisihHari } from "@/inti/hitung/bantu";
+import type { HasilCatat } from "@/inti/catat/bersama/hasil";
+import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
+import { Centang, GAYA_ISIAN, Isian, Label, Pesan } from "@/ui/dasar";
+import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
+import { BarSimpan } from "@/ui/bar-simpan";
+import { Lembar } from "@/ui/lembar";
+import { FormDraf, useFormDraf, type StatusKiriman } from "@/ui/draf/form-draf";
+import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
+import { nilaiIsian, type Draf } from "@/ui/draf/rekaman";
+import type { AksiKirim } from "@/ui/draf/kirim";
+import { PilihFoto } from "@/ui/foto/pilih-foto";
+import { SISI_NOTA } from "@/ui/foto/kecilkan";
+import type { IsianAwal, NotaAwal, OpsiBelanja } from "./muat";
+import type { HasilKirimUmum } from "@/inti/catat/bersama/hasil";
+
+type Untuk = "kebun" | "pribadi";
+type JenisBaru = "bahan" | "satuan";
+
+export type InfoUbah = {
+  id: string;
+  no_bukti: string;
+  ada_hutang: boolean;
+  foto: string[];
+  nota: { id: string; banyak: number } | null;
+};
+
+export type PropsFormBelanja = {
+  usahaId: string;
+  penggunaId: string;
+  opsi: OpsiBelanja;
+  /** Nilai awal dari server (ubah: semua kolom; baru: isian upah). */
+  awal: Partial<IsianAwal> | null;
+  /** Nota yang diteruskan dari alamat (?nota= atau ?asal=). */
+  notaAwal: NotaAwal | null;
+  untukAwal: Untuk;
+  /** ?draf= (perbaiki draf yang ditolak). */
+  kunciDraf: string | null;
+  /** Terisi pada halaman ubah. */
+  ubah: InfoUbah | null;
+  aksi: AksiKirim;
+  aksiDaftar: (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
+  aksiHapus?: (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
+};
+
+// ---------------------------------------------------------------------------
+// Pembungkus: mode nota, lembar Tambah baru, tombol Hapus (di luar <form> FormDraf: tanpa form bersarang)
+// ---------------------------------------------------------------------------
+
+export function FormBelanja(p: PropsFormBelanja) {
+  const { usahaId, penggunaId, opsi, ubah } = p;
+  const [nota, setNota] = useState<NotaAwal | null>(p.notaAwal);
+  const [versi, setVersi] = useState(0);
+  const [lembar, setLembar] = useState<JenisBaru | null>(null);
+  const tambahBarang = useRef(false);
+  const pilihBaru = useRef<((jenis: JenisBaru, id: string) => void) | null>(null);
+
+  /** Baris berikutnya dari nota yang sama, berdasar draf baris yang baru disimpan. */
+  function lanjutNota(d: Draf) {
+    const ambil = (k: string) => nilaiIsian(d, k) ?? "";
+    const notaId = ambil("nota_id") || nota?.nota_id;
+    setNota({
+      nota_id: notaId || undefined,
+      // Baris ketiga dan seterusnya tetap menunjuk baris pertama (server membaca nota_id terkininya).
+      kunci_asal: notaId ? undefined : (d.kunci_asal ?? d.kunci),
+      tanggal: ambil("tanggal"),
+      dibayar_ke: ambil("dibayar_ke"),
+      sumber_dana: ambil("sumber_dana") || "dana_operasional",
+      status: ambil("status") || "lunas",
+      banyak: (nota?.banyak ?? 0) + 1,
+      foto: (nota?.foto ?? 0) + d.foto.length,
+    });
+    setVersi((v) => v + 1);
+  }
+
+  function selesaiNota() {
+    setNota(null);
+    setVersi((v) => v + 1);
+  }
+
+  const kunciIsi = ubah ? `${versi}:${JSON.stringify(p.awal)}` : String(versi);
+
+  return (
+    <>
+      <FormDraf
+        jenis="belanja"
+        aksi={p.aksi}
+        usahaId={usahaId}
+        penggunaId={penggunaId}
+        kunciDraf={p.kunciDraf}
+        kunciAsal={nota?.kunci_asal}
+        sisiFoto={SISI_NOTA}
+        judulHasil="Belanja"
+        periksa={(fd) => {
+          const pesan = periksaBelanja(fd, opsi, !!ubah);
+          if (pesan) {
+            tambahBarang.current = false;
+            // Pesan tampil di atas formulir; tombol simpan ada di bawah layar HP.
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return pesan;
+        }}
+        ringkas={(fd) => ringkasBelanja(fd, opsi)}
+        onDisimpan={(info) => {
+          if (!ubah) {
+            if (tambahBarang.current) lanjutNota(info.draf);
+            else if (nota) selesaiNota();
+          }
+          tambahBarang.current = false;
+        }}
+        alamatUbah={(h) => `/k/${usahaId}/catatan/belanja/${h.id}`}
+        lanjutan={(s) => (ubah || nota ? null : <LanjutanBelanja s={s} onNota={lanjutNota} />)}
+      >
+        <IsianBelanja
+          key={kunciIsi}
+          opsi={opsi}
+          awal={p.awal}
+          nota={nota}
+          untukAwal={p.untukAwal}
+          ubah={ubah}
+          usahaId={usahaId}
+          onSelesaiNota={selesaiNota}
+          onTambahBarang={() => (tambahBarang.current = true)}
+          onTambahBaru={setLembar}
+          daftarkanPilih={(f) => (pilihBaru.current = f)}
+        />
+      </FormDraf>
+
+      <LembarTambahBaru
+        jenis={lembar}
+        opsi={opsi}
+        usahaId={usahaId}
+        penggunaId={penggunaId}
+        aksi={p.aksiDaftar}
+        onTutup={() => setLembar(null)}
+        onTersimpan={(jenis, id) => {
+          setLembar(null);
+          pilihBaru.current?.(jenis, id);
+        }}
+      />
+
+      {ubah && p.aksiHapus && <HapusBelanja id={ubah.id} usahaId={usahaId} penggunaId={penggunaId} aksi={p.aksiHapus} />}
+    </>
+  );
+}
+
+function LanjutanBelanja({ s, onNota }: { s: StatusKiriman; onNota: (d: Draf) => void }) {
+  if (s.tahap === "ditolak" || nilaiIsian(s.draf, "_untuk") === "pribadi") return null;
+  return (
+    <button type="button" onClick={() => onNota(s.draf)} className="min-h-12 rounded-xl border border-garis bg-white px-4 text-[15px] font-bold text-tinta">
+      + Tambah barang dari nota yang sama
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Isi formulir (anak FormDraf: dipasang ulang sesudah setiap simpan)
+// ---------------------------------------------------------------------------
+
+type PropsIsian = {
+  opsi: OpsiBelanja;
+  awal: Partial<IsianAwal> | null;
+  nota: NotaAwal | null;
+  untukAwal: Untuk;
+  ubah: InfoUbah | null;
+  usahaId: string;
+  onSelesaiNota: () => void;
+  onTambahBarang: () => void;
+  onTambahBaru: (jenis: JenisBaru) => void;
+  daftarkanPilih: (f: ((jenis: JenisBaru, id: string) => void) | null) => void;
+};
+
+const STATUS_PILIHAN = ["lunas", "kasbon", "dp", "belum_bayar"] as const;
+
+function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNota, onTambahBarang, onTambahBaru, daftarkanPilih }: PropsIsian) {
+  const fd = useFormDraf();
+  const draf = fd?.nilaiAwal ?? null;
+  const luring = fd?.luring ?? false;
+  const idDaftar = useId();
+
+  /** Nilai awal satu kolom: draf yang diperbaiki → nota yang diteruskan → nilai server. */
+  const mula = (k: string): string => {
+    if (draf) {
+      const v = k.includes(".") ? k.split(".").reduce<unknown>((o, b) => (o && typeof o === "object" ? (o as Record<string, unknown>)[b] : undefined), draf) : draf[k];
+      return typeof v === "string" ? v : "";
+    }
+    if (nota && (k === "tanggal" || k === "dibayar_ke" || k === "sumber_dana" || k === "status")) {
+      const v = nota[k];
+      if (v) return v;
+    }
+    return ((awal as Record<string, string | undefined> | null)?.[k] ?? "") as string;
+  };
+
+  const subPeta = new Map(opsi.sub.map((s) => [s.id, s]));
+  const katPeta = new Map(opsi.kategori.map((k) => [k.id, k]));
+  const katPribadi = opsi.kategori.filter((k) => k.peran === "kasbon_pengelola");
+  const katKebun = opsi.kategori.filter((k) => k.peran !== "kasbon_pengelola");
+  const bolehPribadi = opsi.izin.pribadi && katPribadi.length > 0;
+
+  // --- keadaan awal ---
+  const subMula = mula("sub_kategori_id");
+  const katMula = subPeta.get(subMula)?.kategori_id ?? mula("_kategori");
+  const untukMula: Untuk = (() => {
+    const k = katPeta.get(katMula);
+    if (k) return k.peran === "kasbon_pengelola" ? "pribadi" : "kebun";
+    if (draf) return mula("_untuk") === "pribadi" ? "pribadi" : "kebun";
+    return untukAwal === "pribadi" && bolehPribadi ? "pribadi" : "kebun";
+  })();
+  const katAwal = katMula || (untukMula === "pribadi" && katPribadi.length === 1 ? katPribadi[0].id : "");
+  const subAwal =
+    subMula ||
+    (untukMula === "pribadi" && !draf && !ubah && opsi.bawaan.sub_pribadi && subPeta.get(opsi.bawaan.sub_pribadi)?.kategori_id === katAwal
+      ? opsi.bawaan.sub_pribadi
+      : "");
+
+  const [untuk, setUntuk] = useState<Untuk>(untukMula);
+  const [kategoriId, setKategoriId] = useState(katAwal);
+  const [subId, setSubId] = useState(subAwal);
+  const [bahanId, setBahanId] = useState(mula("bahan_id"));
+  const [satuanBeli, setSatuanBeli] = useState(mula("satuan_beli"));
+  const [satuanId, setSatuanId] = useState(mula("satuan_id"));
+  const [qty, setQty] = useState(mula("kuantitas"));
+  const [harga, setHarga] = useState(mula("harga_satuan"));
+  const [jumlah, setJumlah] = useState(mula("jumlah"));
+  const [jumlahDiketik, setJumlahDiketik] = useState(() => {
+    const j = uraiRupiah(mula("jumlah"));
+    const o = kali(mula("kuantitas"), mula("harga_satuan"));
+    return j != null && (o == null || o !== j);
+  });
+  // Lahan: null = belum ditentukan (data impor), "" = Umum, selain itu id lahan.
+  const [lahan, setLahan] = useState<string | null>(() => {
+    const u = mula("unit_id");
+    if (u) return u;
+    // Catatan lama (atau draf) tanpa lahan dan tanpa lingkup: biarkan "belum" sampai pengguna memilih.
+    return (ubah || draf) && mula("lingkup_unit") === "" ? null : "";
+  });
+  const [siklusId, setSiklusId] = useState(() => (ubah || draf || awal?.siklus_id != null ? mula("siklus_id") : ""));
+  const [musimDipilih, setMusimDipilih] = useState(!!(ubah || draf || awal?.siklus_id != null));
+  const [tahunId, setTahunId] = useState(mula("tahun_usaha_id"));
+  const [status, setStatus] = useState(mula("status") || "lunas");
+  const [sumberDana, setSumberDana] = useState(mula("sumber_dana") || (ubah ? "dana_operasional" : opsi.bawaan.sumber_dana));
+  const [tanggal, setTanggal] = useState(mula("tanggal") || opsi.hariIni);
+  const [dibayarKe, setDibayarKe] = useState(mula("dibayar_ke"));
+  const [dpHutang, setDpHutang] = useState(true);
+  const [hargaTotal, setHargaTotal] = useState(mula("dp.harga_total"));
+  const [asetPilihan, setAsetPilihan] = useState(mula("aset.pilihan"));
+
+  const sub = subPeta.get(subId);
+  const kat = katPeta.get(kategoriId);
+  const peran = kat?.peran ?? null;
+  const bahan = opsi.bahan.find((b) => b.id === bahanId) ?? null;
+  const satuan = opsi.satuan.find((s) => s.id === satuanId) ?? null;
+  const pribadi = untuk === "pribadi";
+  const subTetap = !!ubah && subId === (awal?.sub_kategori_id ?? "");
+  const notaTerkunci = !!nota && !!nota.tanggal;
+
+  // Bahan dan satuan baru dari lembar Tambah baru langsung terpilih (didaftarkan ulang tiap render agar segar).
+  useEffect(() => {
+    daftarkanPilih((jenis, id) => (jenis === "bahan" ? pilihBahan(id) : setSatuanId(id)));
+    return () => daftarkanPilih(null);
+  });
+
+  // --- turunan ---
+  const otomatis = kali(qty, harga);
+  const nilai = uraiRupiah(jumlah) ?? otomatis;
+  const wajibRincian = !!bahanId || (peran === "tenaga_kerja" && !!satuan?.hok);
+  const musimBawaan = (pr: string | null) => (pr === "tenaga_kerja" || pr === "saprodi" ? (opsi.musim_berjalan_id ?? "") : "");
+  const tahunBawaan = (tgl: string) =>
+    opsi.tahun_usaha.find((t) => t.mulai <= tgl && tgl <= t.akhir)?.id ?? opsi.tahun_usaha[opsi.tahun_usaha.length - 1]?.id ?? "";
+
+  // --- pengubah ---
+  function aturJumlahOtomatis(q: string, h: string) {
+    if (jumlahDiketik) return;
+    const o = kali(q, h);
+    setJumlah(o == null ? "" : String(o));
+  }
+
+  function terapkanPeran(pr: string | null) {
+    if (pr !== "saprodi") {
+      setBahanId("");
+      setSatuanBeli("");
+    }
+    if (!musimDipilih) setSiklusId(musimBawaan(pr));
+    if (pr === "tenaga_kerja" && !satuanId && !bahanId) {
+      const hok = opsi.satuan.find((s) => s.hok && !s.nonaktif);
+      if (hok) setSatuanId(hok.id);
+      if (!harga.trim() && opsi.upah_per_hok > 0) {
+        const h = String(opsi.upah_per_hok);
+        setHarga(h);
+        aturJumlahOtomatis(qty, h);
+      }
+    }
+    if (pr !== "tenaga_kerja" && status === "kasbon" && awal?.status !== "kasbon") setStatus("lunas");
+    if (pr === "sewa" && !tahunId) setTahunId(tahunBawaan(tanggal));
+  }
+
+  function pilihKategori(id: string) {
+    setKategoriId(id);
+    const daftar = opsi.sub.filter((s) => s.kategori_id === id);
+    setSubId(daftar.some((s) => s.id === subId) ? subId : daftar.length === 1 ? daftar[0].id : "");
+    terapkanPeran(katPeta.get(id)?.peran ?? null);
+  }
+
+  function pilihUntuk(u: Untuk) {
+    if (u === untuk) return;
+    setUntuk(u);
+    if (u === "pribadi") {
+      const k = katPribadi.length === 1 ? katPribadi[0].id : "";
+      setKategoriId(k);
+      const bawaan = opsi.bawaan.sub_pribadi;
+      const daftar = opsi.sub.filter((s) => s.kategori_id === k);
+      setSubId(bawaan && daftar.some((s) => s.id === bawaan) ? bawaan : daftar.length === 1 ? daftar[0].id : "");
+      setBahanId("");
+      setSatuanBeli("");
+      setLahan("");
+      setSiklusId("");
+      setStatus("lunas");
+    } else {
+      setKategoriId("");
+      setSubId("");
+    }
+  }
+
+  function pilihBahan(id: string) {
+    setBahanId(id);
+    const b = opsi.bahan.find((x) => x.id === id);
+    setSatuanBeli(b && !b.kemasan ? "pakai" : "");
+  }
+
+  // --- petunjuk sebelum simpan (K-7; tidak menghalangi) ---
+  const petunjuk: string[] = [];
+  if (tanggal > opsi.hariIni) petunjuk.push("Tanggal di masa depan.");
+  else if (tanggal && selisihHari(tanggal, opsi.hariIni) > 7) petunjuk.push("Tanggal lebih dari 7 hari lalu.");
+  const nilaiLama = ubah ? (uraiRupiah(awal?.jumlah ?? "") ?? kali(awal?.kuantitas ?? "", awal?.harga_satuan ?? "") ?? 0) : 0;
+  const lamaDo = !!ubah && awal?.sumber_dana === "dana_operasional";
+  if (sumberDana === "dana_operasional" && nilai != null) {
+    const tersedia = Math.max(0, opsi.dana.sisa + (lamaDo ? nilaiLama : 0));
+    if (nilai > tersedia) {
+      petunjuk.push(`Melebihi sisa dana operasional (${formatRupiah(tersedia)}). Selisih ${formatRupiah(nilai - tersedia)} dicatat sebagai talangan Pengelola.`);
+    }
+    const jatah = opsi.dana.jatah_per_minggu;
+    if (pribadi && jatah != null && tanggal && seninDari(tanggal) === opsi.dana.senin_ini) {
+      const subLama = subPeta.get(awal?.sub_kategori_id ?? "");
+      const lamaPribadi = lamaDo && subLama?.jenis === "piutang_pengelola" && seninDari(awal?.tanggal ?? "1970-01-01") === opsi.dana.senin_ini;
+      const terpakai = opsi.dana.pribadi_minggu_ini - (lamaPribadi ? nilaiLama : 0);
+      if (terpakai + nilai > jatah) petunjuk.push(`Belanja pribadi minggu ini melewati jatah ${formatRupiah(jatah)}.`);
+    }
+  }
+  if (bahan && satuanBeli === "kemasan" && bahan.isi_kosong) {
+    petunjuk.push(`Isi kemasan ${bahan.nama} belum diketahui; stok belum bertambah sampai isinya diisi.`);
+  }
+  if (status === "belum_bayar" && sumberDana === "dana_operasional") petunjuk.push("Belum Bayar tetap mengurangi dana operasional, sama seperti di Excel.");
+  if (!pribadi && sub?.jenis === "biaya_usahatani" && !siklusId && peran !== "sewa") {
+    petunjuk.push("Biaya usahatani tanpa musim tidak dibebankan ke musim mana pun.");
+  }
+
+  // --- pilihan tombol ---
+  const nama = (b: { nama: string; nonaktif?: boolean }) => (b.nonaktif ? `${b.nama} (nonaktif)` : b.nama);
+  const opsiKat: OpsiTombol[] = (pribadi ? katPribadi : katKebun).map((k) => ({ nilai: k.id, label: nama(k) }));
+  const opsiSub: OpsiTombol[] = opsi.sub.filter((s) => s.kategori_id === kategoriId).map((s) => ({ nilai: s.id, label: nama(s) }));
+  const opsiBahan: OpsiTombol[] = [...opsi.bahan.map((b) => ({ nilai: b.id, label: nama(b) })), { nilai: "", label: "Bukan bahan stok" }];
+  const opsiSatuan: OpsiTombol[] = [...opsi.satuan.map((s) => ({ nilai: s.id, label: nama(s) })), { nilai: "", label: "Tanpa satuan" }];
+  const opsiLahan: OpsiTombol[] = [...opsi.lahan.map((l) => ({ nilai: l.id, label: nama(l) })), { nilai: "", label: "Umum" }];
+  const opsiMusim: OpsiTombol[] = [...opsi.musim.map((m) => ({ nilai: m.id, label: nama(m) })), { nilai: "", label: "Umum" }];
+  const opsiTahun: OpsiTombol[] = opsi.tahun_usaha.map((t) => ({ nilai: t.id, label: t.nama }));
+  const opsiStatus: OpsiTombol[] = STATUS_PILIHAN.filter((s) => s !== "kasbon" || peran === "tenaga_kerja" || awal?.status === "kasbon").map((s) => ({
+    nilai: s,
+    label: label("status_transaksi", s),
+  }));
+  const opsiSumber: OpsiTombol[] = [
+    { nilai: "dana_operasional", label: "Dana operasional" },
+    { nilai: "kas_pemodal", label: label("sumber_dana", "kas_pemodal") },
+  ];
+  const lingkup = lahan === null ? "" : lahan ? "unit" : "umum";
+  const asetLama = awal?.aset_id ? opsi.aset.find((a) => a.id === awal.aset_id) : null;
+  const judulSimpan = luring ? "Simpan di HP" : ubah ? "Simpan perubahan" : `Simpan${nilai != null ? ` · ${formatRupiah(nilai)}` : ""}`;
+
+  return (
+    <>
+      {ubah && <input type="hidden" name="id" value={ubah.id} />}
+      {nota?.nota_id && <input type="hidden" name="nota_id" value={nota.nota_id} />}
+
+      {nota && (
+        <section className="flex flex-col gap-2 rounded-kartu border border-hijau bg-hijau-muda px-4 py-3 text-hijau-teks">
+          <p className="text-[15px] font-extrabold">Barang berikutnya dari nota yang sama</p>
+          <p className="text-sm font-semibold">
+            {[nota.dibayar_ke || null, nota.tanggal ? tanggalPendek(nota.tanggal) : null, nota.banyak ? `${nota.banyak} barang sudah dicatat` : "barang pertama masih di antrean"]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {nota.foto > 0 && <p className="text-sm">Foto nota sudah ada; tidak perlu difoto lagi.</p>}
+          <button type="button" onClick={onSelesaiNota} className="min-h-11 self-start rounded-xl border border-hijau bg-white px-4 text-sm font-bold text-hijau-teks">
+            Selesai, mulai nota baru
+          </button>
+        </section>
+      )}
+
+      {bolehPribadi ? (
+        <Segmen
+          name="_untuk"
+          nilai={untuk}
+          onPilih={(v) => pilihUntuk(v as Untuk)}
+          opsi={[
+            { nilai: "kebun", label: "Kebun" },
+            { nilai: "pribadi", label: "Pribadi (kasbon)" },
+          ]}
+        />
+      ) : (
+        <input type="hidden" name="_untuk" value="kebun" />
+      )}
+
+      <Kotak judul="Untuk apa">
+        {pribadi && opsiKat.length === 1 ? (
+          <input type="hidden" name="_kategori" value={kategoriId} />
+        ) : (
+          <PilihanTombol name="_kategori" judul="Kategori" opsi={opsiKat} nilai={kategoriId} onPilih={pilihKategori} kosong="Belum ada kategori. Pemodal mengaturnya di Pengaturan › Daftar." />
+        )}
+        {kategoriId && (
+          <PilihanTombol
+            name="sub_kategori_id"
+            judul={pribadi ? "Jenis belanja pribadi" : "Sub kategori"}
+            wajib
+            opsi={opsiSub}
+            nilai={subId}
+            onPilih={setSubId}
+            kosong="Kategori ini belum punya sub kategori."
+          />
+        )}
+        {pribadi && <p className="text-sm text-redup">Belanja pribadi dicatat sebagai kasbon (piutang) Pengelola, dibebankan Umum.</p>}
+        {peran === "saprodi" && (
+          <div className="flex flex-col gap-2">
+            <PilihanTombol name="bahan_id" judul="Bahan stok" opsi={opsiBahan} nilai={bahanId} onPilih={pilihBahan} />
+            <TombolTambahBaru onKlik={() => onTambahBaru("bahan")} nonaktif={luring}>
+              + Bahan baru
+            </TombolTambahBaru>
+            {bahan && (
+              <PilihanTombol
+                name="satuan_beli"
+                judul="Dibeli dalam"
+                wajib
+                nilai={satuanBeli}
+                onPilih={setSatuanBeli}
+                opsi={[
+                  { nilai: "pakai", label: bahan.satuan_pakai.nama, keterangan: "satuan pakai" },
+                  ...(bahan.kemasan ? [{ nilai: "kemasan", label: bahan.kemasan.nama, keterangan: "kemasan beli" }] : []),
+                ]}
+              />
+            )}
+          </div>
+        )}
+        {peran !== "saprodi" && subTetap && awal?.bahan_id && (
+          <>
+            <input type="hidden" name="bahan_id" value={awal.bahan_id} />
+            <input type="hidden" name="satuan_beli" value={awal.satuan_beli ?? ""} />
+          </>
+        )}
+      </Kotak>
+
+      <Kotak judul="Berapa">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-bold">
+            Rincian <span className="font-semibold text-redup">{wajibRincian ? "(wajib)" : "(boleh dilewati)"}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <IsianAngka
+              name="kuantitas"
+              judul="Banyaknya"
+              nilai={qty}
+              satuan={bahan ? (satuanBeli === "kemasan" ? bahan.kemasan?.nama : satuanBeli === "pakai" ? bahan.satuan_pakai.nama : undefined) : satuan?.nama}
+              onUbah={(v) => {
+                setQty(v);
+                aturJumlahOtomatis(v, harga);
+              }}
+            />
+            <IsianUang
+              name="harga_satuan"
+              judul="Harga satuan"
+              nilai={harga}
+              onUbah={(v) => {
+                setHarga(v);
+                aturJumlahOtomatis(qty, v);
+              }}
+            />
+          </div>
+          {!bahan && (
+            <div className="flex flex-col gap-2">
+              <PilihanTombol name="satuan_id" judul="Satuan" opsi={opsiSatuan} nilai={satuanId} onPilih={setSatuanId} />
+              <TombolTambahBaru onKlik={() => onTambahBaru("satuan")} nonaktif={luring}>
+                + Satuan baru
+              </TombolTambahBaru>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5 rounded-2xl bg-latar p-3">
+          <IsianUang
+            name="jumlah"
+            judul="Jumlah dibayar"
+            besar
+            nilai={jumlah}
+            onUbah={(v) => {
+              setJumlah(v);
+              setJumlahDiketik(v.trim() !== "");
+            }}
+            onLepas={() => {
+              // Dikosongkan padahal banyaknya × harga terisi: kembali ke nilai otomatis, agar jumlah tersimpan
+              // rupiah bulat (ATURAN 19 no. 5), bukan kosong dengan hasil kali pecahan.
+              if (jumlah.trim() === "" && otomatis != null) setJumlah(String(otomatis));
+            }}
+            bantuan={
+              otomatis != null
+                ? jumlahDiketik && uraiRupiah(jumlah) !== otomatis
+                  ? `Banyaknya × harga = ${formatRupiah(otomatis)}`
+                  : "Otomatis dari banyaknya × harga satuan"
+                : undefined
+            }
+          />
+        </div>
+      </Kotak>
+
+      <Kotak judul="Dibebankan dan dibayar">
+        {pribadi ? (
+          <>
+            <input type="hidden" name="unit_id" value={lahan ?? ""} />
+            <input type="hidden" name="lingkup_unit" value={lingkup} />
+            <input type="hidden" name="siklus_id" value={siklusId} />
+          </>
+        ) : (
+          <>
+            <PilihanTombol
+              name="unit_id"
+              judul="Lahan"
+              opsi={opsiLahan}
+              nilai={lahan}
+              onPilih={setLahan}
+              bantuan={lahan === null ? "Lahan belum ditentukan pada catatan ini." : undefined}
+            />
+            <input type="hidden" name="lingkup_unit" value={lingkup} />
+            <PilihanTombol
+              name="siklus_id"
+              judul="Musim"
+              opsi={opsiMusim}
+              nilai={siklusId}
+              onPilih={(v) => {
+                setSiklusId(v);
+                setMusimDipilih(true);
+              }}
+              bantuan="Bawaan: musim berjalan untuk Tenaga Kerja dan Saprodi, Umum untuk lainnya."
+            />
+            {peran === "sewa" && <PilihanTombol name="tahun_usaha_id" judul="Tahun usaha sewa" wajib opsi={opsiTahun} nilai={tahunId} onPilih={setTahunId} kosong="Belum ada tahun usaha." />}
+          </>
+        )}
+        {peran !== "sewa" && subTetap && awal?.tahun_usaha_id && <input type="hidden" name="tahun_usaha_id" value={awal.tahun_usaha_id} />}
+
+        {notaTerkunci ? (
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-bold">Dibayar ke</span>
+            <span className="text-[15px]">{nota?.dibayar_ke || "—"} (sama dengan nota)</span>
+            <input type="hidden" name="dibayar_ke" value={nota?.dibayar_ke ?? ""} />
+          </div>
+        ) : (
+          <Label judul="Dibayar ke">
+            <Isian
+              name="dibayar_ke"
+              value={dibayarKe}
+              onChange={(e) => setDibayarKe(e.target.value)}
+              list={`${idDaftar}-ke`}
+              autoComplete="off"
+              placeholder="Nama toko atau orang"
+              maxLength={120}
+            />
+            <datalist id={`${idDaftar}-ke`}>
+              {opsi.saran.dibayar_ke.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </Label>
+        )}
+
+        {pribadi ? (
+          <input type="hidden" name="status" value={status} />
+        ) : (
+          <PilihanTombol name="status" judul="Status" opsi={opsiStatus} nilai={status} onPilih={setStatus} />
+        )}
+        {!pribadi && status === "dp" && (
+          <BagianDp
+            boleh={opsi.izin.dp_hutang}
+            adaHutang={!!ubah?.ada_hutang}
+            aktif={dpHutang}
+            onAktif={setDpHutang}
+            hargaTotal={hargaTotal}
+            onHargaTotal={setHargaTotal}
+            jatuhTempoAwal={mula("dp.jatuh_tempo")}
+            dibayar={nilai}
+            pihak={notaTerkunci ? (nota?.dibayar_ke ?? "") : dibayarKe}
+          />
+        )}
+
+        {opsi.izin.kas_pemodal ? (
+          <PilihanTombol name="sumber_dana" judul="Sumber dana" opsi={opsiSumber} nilai={sumberDana} onPilih={setSumberDana} />
+        ) : (
+          <>
+            <input type="hidden" name="sumber_dana" value="dana_operasional" />
+            <p className="text-sm text-redup">Sumber dana: Dana operasional. Pembayaran dari Kas Pemodal dicatat Pemodal.</p>
+          </>
+        )}
+
+        {(peran === "alat" || peran === "infrastruktur") && (
+          <BagianAset
+            pilihan={asetPilihan}
+            onPilihan={setAsetPilihan}
+            opsi={opsi}
+            ubah={!!ubah}
+            asetLama={asetLama?.nama ?? null}
+            namaAwal={mula("aset.nama")}
+            umurAwal={mula("aset.umur_tahun")}
+            asetAwal={mula("aset.aset_id")}
+          />
+        )}
+
+        {ubah && ubah.foto.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-bold">Foto nota tersimpan</span>
+            <div className="flex flex-wrap gap-2">
+              {ubah.foto.map((id) => (
+                <a key={id} href={`/k/${usahaId}/lampiran/${id}`} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-20 w-20 rounded-lg border border-garis object-cover" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+        <PilihFoto judul={ubah?.foto.length ? "Tambah foto nota" : "Foto nota"} keterangan="Dikecilkan di HP sebelum dikirim." />
+      </Kotak>
+
+      <Kotak judul="Tanggal dan catatan">
+        {notaTerkunci ? (
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-bold">Tanggal</span>
+            <span className="text-[15px]">{tanggalPendek(nota?.tanggal ?? "")} (sama dengan nota)</span>
+            <input type="hidden" name="tanggal" value={nota?.tanggal ?? ""} />
+          </div>
+        ) : (
+          <Label judul="Tanggal" wajib>
+            <Isian
+              type="date"
+              name="tanggal"
+              required
+              value={tanggal}
+              onChange={(e) => {
+                setTanggal(e.target.value);
+                if (peran === "sewa" && !tahunId) setTahunId(tahunBawaan(e.target.value));
+              }}
+            />
+          </Label>
+        )}
+        <Label judul="Uraian" bantuan="Boleh dikosongkan.">
+          <Isian name="uraian" defaultValue={mula("uraian")} list={`${idDaftar}-uraian`} autoComplete="off" maxLength={200} placeholder="Misalnya Urea 2 karung" />
+          <datalist id={`${idDaftar}-uraian`}>
+            {opsi.saran.uraian.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </Label>
+        <Label judul="Catatan" bantuan="Boleh dikosongkan.">
+          <textarea name="catatan" defaultValue={mula("catatan")} maxLength={500} rows={2} className={`${GAYA_ISIAN} py-2`} />
+        </Label>
+      </Kotak>
+
+      {petunjuk.length > 0 && (
+        <div role="status" className="flex flex-col gap-1 rounded-kartu border border-oker bg-oker-muda px-4 py-3 text-sm text-oker-teks">
+          <p className="font-bold">Periksa dulu (tetap bisa disimpan)</p>
+          <ul className="ml-4 list-disc">
+            {petunjuk.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <BarSimpan
+        diAtasNav={opsi.peran === "pengelola"}
+        keterangan={sub ? `${pribadi ? "Pribadi" : (kat?.nama ?? "")} › ${sub.nama}` : undefined}
+        aksiLain={
+          !ubah && !pribadi ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                // Bukan tombol submit: Enter di papan ketik HP harus memicu Simpan biasa (tombol submit pertama).
+                const f = e.currentTarget.form;
+                if (!f || !f.reportValidity()) return;
+                onTambahBarang();
+                f.requestSubmit();
+              }}
+              className="inline-flex min-h-14 w-[38%] items-center justify-center rounded-xl border border-garis bg-white px-2 text-sm font-bold leading-tight text-tinta"
+            >
+              Simpan dan tambah barang
+            </button>
+          ) : undefined
+        }
+      >
+        {judulSimpan}
+      </BarSimpan>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Bagian DP dan aset
+// ---------------------------------------------------------------------------
+
+function BagianDp(p: {
+  boleh: boolean;
+  adaHutang: boolean;
+  aktif: boolean;
+  onAktif: (v: boolean) => void;
+  hargaTotal: string;
+  onHargaTotal: (v: string) => void;
+  jatuhTempoAwal: string;
+  dibayar: number | null;
+  pihak: string;
+}) {
+  // Pengelola: tanpa tawaran hutang (kelola_dana_hutang hanya Pemodal, §3.2).
+  if (!p.boleh) return <Pesan ragam="info">Sisa pembayaran dicatat Pemodal sebagai hutang.</Pesan>;
+  if (p.adaHutang) return <Pesan ragam="info">Hutang untuk sisa pembayaran ini sudah dicatat. Ubah di Buku › Hutang.</Pesan>;
+  const total = uraiRupiah(p.hargaTotal);
+  const sisa = total != null && p.dibayar != null ? total - p.dibayar : null;
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-garis p-3">
+      <Centang judul="Catat sisanya sebagai hutang" checked={p.aktif} onChange={(e) => p.onAktif(e.target.checked)} />
+      {p.aktif && (
+        <>
+          <IsianUang name="dp.harga_total" judul="Harga total" nilai={p.hargaTotal} onUbah={p.onHargaTotal} wajib />
+          <Label judul="Jatuh tempo" bantuan="Boleh dikosongkan.">
+            <Isian type="date" name="dp.jatuh_tempo" defaultValue={p.jatuhTempoAwal} />
+          </Label>
+          <p className="text-sm text-redup">
+            {total == null
+              ? "Isi harga total agar sisanya tercatat sebagai hutang. Bila dikosongkan, hutang tidak dibuat."
+              : sisa != null && sisa > 0
+                ? `Hutang ${formatRupiah(sisa)}${p.pihak.trim() ? ` kepada ${p.pihak.trim()}` : ""}.`
+                : "Harga total harus lebih besar dari jumlah DP."}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BagianAset(p: {
+  pilihan: string;
+  onPilihan: (v: string) => void;
+  opsi: OpsiBelanja;
+  ubah: boolean;
+  asetLama: string | null;
+  namaAwal: string;
+  umurAwal: string;
+  asetAwal: string;
+}) {
+  const opsiAset: OpsiTombol[] = [
+    { nilai: "baru", label: "Aset baru" },
+    { nilai: "ada", label: "Tambahan aset yang ada", nonaktif: p.opsi.aset.length === 0 },
+    { nilai: "bukan", label: "Bukan aset" },
+  ];
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-garis p-3">
+      <PilihanTombol
+        name="aset.pilihan"
+        judul="Ini aset?"
+        wajib={!p.ubah}
+        opsi={opsiAset}
+        nilai={p.pilihan}
+        onPilih={p.onPilihan}
+        bantuan={p.ubah ? (p.asetLama ? `Sekarang terkait aset ${p.asetLama}. Pilih hanya bila ingin mengubah.` : "Sekarang belum terkait aset.") : undefined}
+      />
+      {p.pilihan === "baru" && (
+        <>
+          <Label judul="Nama aset" bantuan="Kosong: memakai uraian atau nama sub kategori.">
+            <Isian name="aset.nama" defaultValue={p.namaAwal} maxLength={100} autoComplete="off" />
+          </Label>
+          <IsianAngkaBebas name="aset.umur_tahun" judul="Umur pakai (tahun)" awal={p.umurAwal} bantuan="Boleh dikosongkan bila belum tahu." />
+        </>
+      )}
+      {p.pilihan === "ada" && (
+        <PilihanTombol name="aset.aset_id" judul="Aset yang ditambah" wajib opsi={p.opsi.aset.map((a) => ({ nilai: a.id, label: a.nama }))} awal={p.asetAwal || null} />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Lembar Tambah baru (bahan, satuan) lewat tambahDaftarLapangan; di luar <form> utama
+// ---------------------------------------------------------------------------
+
+function LembarTambahBaru(p: {
+  jenis: JenisBaru | null;
+  opsi: OpsiBelanja;
+  usahaId: string;
+  penggunaId: string;
+  aksi: (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
+  onTutup: () => void;
+  onTersimpan: (jenis: JenisBaru, id: string) => void;
+}) {
+  const luring = useOffline();
+  const [kunci, putar] = useKunciKirim();
+  const [galat, setGalat] = useState<string | null>(null);
+  const [mengirim, setMengirim] = useState(false);
+  const jenis = p.jenis;
+  const satuanAktif = p.opsi.satuan.filter((s) => !s.nonaktif).map((s) => ({ nilai: s.id, label: s.nama }));
+
+  async function kirim(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!jenis || mengirim) return;
+    setMengirim(true);
+    setGalat(null);
+    try {
+      const h = await p.aksi(new FormData(e.currentTarget));
+      if (h && h.ok) {
+        putar();
+        p.onTersimpan(jenis, h.hasil.id);
+      } else {
+        setGalat(h && !h.ok ? (h.tunggu ? "Belum tersambung ke server. Coba lagi saat ada sinyal." : h.galat) : "Belum tersambung ke server. Coba lagi.");
+      }
+    } catch {
+      setGalat("Belum tersambung ke server. Coba lagi saat ada sinyal.");
+    } finally {
+      setMengirim(false);
+    }
+  }
+
+  return (
+    <Lembar
+      buka={!!jenis}
+      onTutup={() => {
+        setGalat(null);
+        p.onTutup();
+      }}
+      judul={jenis === "bahan" ? "Bahan baru" : "Satuan baru"}
+    >
+      {jenis && (
+        <form key={`${jenis}-${kunci}`} onSubmit={kirim} className="flex flex-col gap-4">
+          <IsianKirim kunci={kunci} usahaId={p.usahaId} penggunaId={p.penggunaId} />
+          <input type="hidden" name="jenis" value={jenis} />
+          <Label judul={jenis === "bahan" ? "Nama bahan" : "Nama satuan"} wajib>
+            <Isian name="nama" required maxLength={100} autoComplete="off" />
+          </Label>
+          {jenis === "bahan" ? (
+            <>
+              <PilihanTombol name="satuan_pakai_id" judul="Satuan pakai" wajib opsi={satuanAktif} kosong="Tambahkan satuan dulu." />
+              <PilihanTombol name="kemasan_beli_id" judul="Kemasan beli" opsi={[...satuanAktif, { nilai: "", label: "Tanpa kemasan" }]} awal="" />
+              <IsianAngkaBebas name="isi_per_kemasan" judul="Isi per kemasan (dalam satuan pakai)" bantuan="Boleh dikosongkan bila belum tahu." />
+            </>
+          ) : (
+            p.opsi.izin.satuan_hok && <Centang name="tanda_hok" value="1" judul="Satuan upah harian (HOK)" />
+          )}
+          {galat && <Pesan ragam="galat">{galat}</Pesan>}
+          {luring && <Pesan ragam="perhatian">Tidak ada sinyal. Tambah baru butuh koneksi ke server.</Pesan>}
+          <button
+            type="submit"
+            disabled={mengirim || luring}
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-hijau bg-hijau px-4 text-base font-extrabold text-white disabled:opacity-60"
+          >
+            {mengirim ? "Menyimpan…" : "Simpan"}
+          </button>
+        </form>
+      )}
+    </Lembar>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hapus catatan (halaman ubah)
+// ---------------------------------------------------------------------------
+
+function HapusBelanja({ id, usahaId, penggunaId, aksi }: { id: string; usahaId: string; penggunaId: string; aksi: (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>> }) {
+  const router = useRouter();
+  const [kunci] = useKunciKirim();
+  const [galat, setGalat] = useState<string | null>(null);
+  const [mengirim, setMengirim] = useState(false);
+
+  async function hapus(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (mengirim || !window.confirm("Hapus catatan belanja ini? Catatan bisa dipulihkan Pemodal dari riwayat.")) return;
+    setMengirim(true);
+    setGalat(null);
+    try {
+      const h = await aksi(new FormData(e.currentTarget));
+      if (h && h.ok) router.push(`/k/${usahaId}/catatan`);
+      else setGalat(h && !h.ok ? (h.tunggu ? "Belum tersambung ke server. Coba lagi saat ada sinyal." : h.galat) : "Belum tersambung ke server. Coba lagi.");
+    } catch {
+      setGalat("Belum tersambung ke server. Coba lagi saat ada sinyal.");
+    } finally {
+      setMengirim(false);
+    }
+  }
+
+  return (
+    <form onSubmit={hapus} className="flex flex-col gap-2 pb-4">
+      <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
+      <input type="hidden" name="id" value={id} />
+      {galat && <Pesan ragam="galat">{galat}</Pesan>}
+      <button type="submit" disabled={mengirim} className="min-h-12 self-start rounded-xl border border-garis bg-white px-4 text-[15px] font-bold text-merah disabled:opacity-60">
+        {mengirim ? "Menghapus…" : "Hapus catatan ini"}
+      </button>
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Komponen kecil
+// ---------------------------------------------------------------------------
+
+function Kotak({ judul, children }: { judul: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
+      <h2 className="text-base font-extrabold">{judul}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Segmen({ name, nilai, opsi, onPilih }: { name: string; nilai: string; opsi: { nilai: string; label: string }[]; onPilih: (v: string) => void }) {
+  return (
+    <fieldset className="flex gap-1 rounded-2xl bg-[#E3E7DD] p-1">
+      <legend className="sr-only">Untuk apa</legend>
+      {opsi.map((o) => (
+        <label key={o.nilai} className="flex-1 cursor-pointer">
+          <input type="radio" name={name} value={o.nilai} checked={nilai === o.nilai} onChange={() => onPilih(o.nilai)} className="peer sr-only" />
+          <span className="flex min-h-12 items-center justify-center rounded-xl text-[15px] font-bold text-redup peer-checked:bg-white peer-checked:text-tinta peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-[#3f6fb5]">
+            {o.label}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function TombolTambahBaru({ onKlik, nonaktif, children }: { onKlik: () => void; nonaktif?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onKlik}
+      disabled={nonaktif}
+      title={nonaktif ? "Butuh sinyal" : undefined}
+      className="min-h-11 self-start rounded-full border border-dashed border-[#A9B3A0] px-4 text-sm font-extrabold text-hijau-tua disabled:opacity-50"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Isian rupiah terkendali (jumlah otomatis = banyaknya × harga). Gema: "Rp 1.250.000". */
+function IsianUang({
+  name,
+  judul,
+  nilai,
+  onUbah,
+  onLepas,
+  besar,
+  wajib,
+  bantuan,
+}: {
+  name: string;
+  judul: string;
+  nilai: string;
+  onUbah: (v: string) => void;
+  onLepas?: () => void;
+  besar?: boolean;
+  wajib?: boolean;
+  bantuan?: ReactNode;
+}) {
+  const n = uraiRupiah(nilai);
+  const kosong = nilai.trim() === "";
+  const salah = !kosong && n === null;
+  const gema = kosong ? "" : salah ? "Isi angka rupiah bulat, misalnya 25.000." : formatRupiah(n);
+  return (
+    <Label
+      judul={judul}
+      wajib={wajib}
+      bantuan={
+        gema || bantuan ? (
+          <>
+            {gema && <span className={salah ? "text-merah" : undefined}>{gema}</span>}
+            {gema && bantuan ? " · " : null}
+            {bantuan}
+          </>
+        ) : undefined
+      }
+    >
+      <Isian
+        name={name}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="next"
+        value={nilai}
+        onChange={(e) => onUbah(e.target.value)}
+        onBlur={onLepas}
+        className={besar ? "min-h-14 border-2 border-hijau-tua text-2xl font-extrabold num" : "num"}
+      />
+    </Label>
+  );
+}
+
+/** Isian desimal terkendali. Gema: "= 1,5 kg". */
+function IsianAngka({ name, judul, nilai, onUbah, satuan }: { name: string; judul: string; nilai: string; onUbah: (v: string) => void; satuan?: string }) {
+  const n = uraiDesimal(nilai);
+  const kosong = nilai.trim() === "";
+  const salah = !kosong && n === null;
+  return (
+    <Label
+      judul={judul}
+      bantuan={kosong ? undefined : <span className={salah ? "text-merah" : undefined}>{salah ? "Isi angka, misalnya 1,5." : `= ${formatAngka(n, 3)}${satuan ? ` ${satuan}` : ""}`}</span>}
+    >
+      <Isian name={name} type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next" value={nilai} onChange={(e) => onUbah(e.target.value)} className="num" />
+    </Label>
+  );
+}
+
+/** Isian desimal tak terkendali (umur aset, isi kemasan). */
+function IsianAngkaBebas({ name, judul, awal = "", bantuan }: { name: string; judul: string; awal?: string; bantuan?: string }) {
+  const [nilai, setNilai] = useState(awal);
+  return (
+    <div className="flex flex-col gap-1">
+      <IsianAngka name={name} judul={judul} nilai={nilai} onUbah={setNilai} />
+      {bantuan && <span className="text-xs text-redup">{bantuan}</span>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Fungsi murni
+// ---------------------------------------------------------------------------
+
+/** round(banyaknya × harga), atau null bila salah satunya kosong/tak terbaca (TX-1). */
+function kali(q: string, h: string): number | null {
+  const a = uraiDesimal(q);
+  const b = uraiRupiah(h);
+  return a == null || b == null ? null : Math.round(a * b);
+}
+
+const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function tanggalPendek(t: string): string {
+  const [y, m, d] = t.split("-").map(Number);
+  return y && m && d ? `${d} ${BULAN_PENDEK[m - 1]} ${y}` : t;
+}
+
+/**
+ * Pemeriksaan ringan sebelum simpan (server tetap penentu). Hanya hal yang pasti ditolak server atau aturan formulir
+ * §7.2 ("rincian boleh dilewati kecuali upah HOK dan bahan stok"); peringatan tidak pernah menghalangi.
+ */
+export function periksaBelanja(fd: FormData, opsi: OpsiBelanja, ubah: boolean): string | null {
+  const g = (k: string) => String(fd.get(k) ?? "").trim();
+  const sub = opsi.sub.find((s) => s.id === g("sub_kategori_id"));
+  if (!sub) return "Pilih sub kategori dulu.";
+  const peran = opsi.kategori.find((k) => k.id === sub.kategori_id)?.peran ?? null;
+  const q = uraiDesimal(g("kuantitas"));
+  const h = uraiRupiah(g("harga_satuan"));
+  const j = uraiRupiah(g("jumlah"));
+  if (g("kuantitas") && q == null) return "Banyaknya harus berupa angka, misalnya 1,5.";
+  if (g("harga_satuan") && h == null) return "Harga satuan harus angka rupiah bulat, misalnya 25.000.";
+  if (g("jumlah") && j == null) return "Jumlah dibayar harus angka rupiah bulat, misalnya 25.000.";
+  if (j == null && (q == null || h == null) && opsi.peran !== "pemodal") return "Isi jumlah dibayar, atau banyaknya dan harga satuan.";
+  if (g("bahan_id")) {
+    if (q == null) return "Isi banyaknya bahan yang dibeli.";
+    if (!g("satuan_beli")) return "Pilih satuan beli bahan.";
+  } else {
+    const sat = opsi.satuan.find((s) => s.id === g("satuan_id"));
+    if (q != null && !sat) return "Pilih satuan untuk banyaknya.";
+    if (sat?.hok && peran === "tenaga_kerja" && q == null) return "Isi banyaknya HOK.";
+  }
+  if (peran === "sewa" && !g("tahun_usaha_id")) return "Pilih tahun usaha sewa.";
+  if (g("status") === "dp" && g("dp.harga_total") && !g("dibayar_ke")) return "Isi Dibayar ke: penerima DP menjadi pihak hutang.";
+  if (!ubah && (peran === "alat" || peran === "infrastruktur") && !g("aset.pilihan")) return "Jawab dulu: aset baru, tambahan aset yang ada, atau bukan aset.";
+  if (g("aset.pilihan") === "ada" && !g("aset.aset_id")) return "Pilih aset yang ditambah.";
+  return null;
+}
+
+/** Ringkasan satu baris untuk daftar draf di HP. */
+function ringkasBelanja(fd: FormData, opsi: OpsiBelanja): string {
+  const g = (k: string) => String(fd.get(k) ?? "").trim();
+  const sub = opsi.sub.find((s) => s.id === g("sub_kategori_id"));
+  const n = uraiRupiah(g("jumlah")) ?? kali(g("kuantitas"), g("harga_satuan"));
+  return ["Belanja", sub?.nama, g("dibayar_ke") || null, n != null ? formatRupiah(n) : null].filter(Boolean).join(" · ");
+}
+

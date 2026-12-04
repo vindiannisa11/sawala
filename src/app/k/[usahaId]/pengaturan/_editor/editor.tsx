@@ -103,6 +103,8 @@ export async function EditorDaftar({
           awal={nilaiBaru(k.kolom, rows)}
           aksi={aksiSimpanBaris.bind(null, k.kode, usahaId, null)}
           tombol="Tambah"
+          usahaId={kx.usaha_id}
+          penggunaId={kx.pengguna.id}
         />
       </Kartu>
 

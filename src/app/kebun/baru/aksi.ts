@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { buatUsaha } from "@/inti/akses";
+import { buatUsaha, POLA_KUNCI_KIRIM } from "@/inti/akses";
 import { db, wajibMasuk } from "../../_server/sesi";
 import { jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
 
@@ -17,14 +17,22 @@ export async function aksiBuatKebun(_: HasilAksi, fd: FormData): Promise<HasilAk
   const nilai = { nama: teks(fd, "nama"), lokasi: teks(fd, "lokasi"), isi_awal: teks(fd, "isi_awal") };
   const hasil = await jalankanAksi(async () => {
     const p = await wajibMasuk("/kebun/baru");
+    const kunci = teks(fd, "kunci_kirim");
+    if (!POLA_KUNCI_KIRIM.test(kunci)) return { galat: "Kunci kiriman tidak sah. Muat ulang halaman lalu coba lagi.", nilai };
     const isian = IsianKebun.safeParse(nilai);
     if (!isian.success) return { galat: isian.error.issues[0]?.message ?? "Isian belum benar.", nilai };
-    const id = await buatUsaha(await db(), p, {
-      nama: isian.data.nama,
-      lokasi: isian.data.lokasi || null,
-      modul: "tanaman",
-      isi_awal: isian.data.isi_awal === "kosong" ? null : isian.data.isi_awal,
-    });
+    // Kiriman ulang dengan kunci yang sama mengembalikan kebun yang sudah dibuat, bukan kebun kedua.
+    const id = await buatUsaha(
+      await db(),
+      p,
+      {
+        nama: isian.data.nama,
+        lokasi: isian.data.lokasi || null,
+        modul: "tanaman",
+        isi_awal: isian.data.isi_awal === "kosong" ? null : isian.data.isi_awal,
+      },
+      { kunci },
+    );
     return { ok: true, nilai: { id } };
   });
   if (hasil?.ok && hasil.nilai?.id) {

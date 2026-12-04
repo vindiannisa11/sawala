@@ -8,12 +8,14 @@
  * Kode di luar src/inti/akses tidak boleh membuat kueri sendiri.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { and, eq, isNull, getTableName, getTableColumns, sql, type SQL } from "drizzle-orm";
+import { and, eq, ne, isNull, getTableName, getTableColumns, sql, type SQL } from "drizzle-orm";
 import { getTableConfig, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { DbAtauTx } from "./db";
 import { riwayat } from "../skema/akun";
-import { pengaturan_usaha } from "../skema/induk";
+import { pengaturan_usaha, kategori, sub_kategori, pilihan } from "../skema/induk";
 import { PEMILIK_LAMPIRAN } from "../skema/pembukuan";
+import { kegiatan } from "../skema/operasional";
+import { buangBerkasTertunda, lupakanBerkasTertunda, pindahkanBerkasTertunda } from "./berkas";
 import { type Konteks, wajibBoleh } from "./konteks";
 import type { Tindakan } from "./izin";
 import { semuaTabelUsaha, tabelUsahaBernama, type TabelUsaha } from "./tabel";
@@ -161,9 +163,79 @@ function terjemahkanGalatDb(e: unknown): never {
   throw e;
 }
 
-/** Menjalankan fungsi dalam satu transaksi. Dipakai untuk menulis beberapa baris sekaligus. */
+/**
+ * Menjalankan fungsi dalam satu transaksi. Dipakai untuk menulis beberapa baris sekaligus.
+ * Bila `kx` sudah konteks transaksi, transaksi bersarang menjadi savepoint.
+ * Berkas lampiran yang ditulis di dalamnya (berkas.ts) dihapus lagi bila transaksi gagal.
+ */
 export async function dalamTransaksi<R>(kx: Konteks, fn: (tkx: Konteks & { db: any }) => Promise<R>): Promise<R> {
-  return kx.db.transaction(async (tx) => fn({ ...kx, db: tx as any }));
+  let txDipakai: object | null = null;
+  try {
+    const hasil = await kx.db.transaction(async (tx) => {
+      txDipakai = tx;
+      return fn({ ...kx, db: tx as any });
+    });
+    if (txDipakai) {
+      if (typeof (kx.db as any).rollback === "function") pindahkanBerkasTertunda(txDipakai, kx.db);
+      else lupakanBerkasTertunda(txDipakai);
+    }
+    return hasil;
+  } catch (e) {
+    if (txDipakai) await buangBerkasTertunda(txDipakai);
+    throw e;
+  }
+}
+
+/**
+ * Sub kategori jatah (K-3): bila baris hasil akhir bertanda jatah, sub harus berjenis piutang_pengelola, kategorinya
+ * berperan kasbon_pengelola, dan tidak ada baris hidup lain yang bertanda. Berlaku untuk semua jalur tulis
+ * (penyunting daftar, isi awal, perintah lain).
+ */
+async function periksaTandaJatah(kx: Konteks, db: DbAtauTx, tabel: TabelUsaha, isi: Record<string, unknown>, lama?: Record<string, unknown>) {
+  if ((tabel as unknown) !== (sub_kategori as unknown)) return;
+  const akhir = { ...(lama ?? {}), ...isi };
+  if (akhir.tanda_jatah !== true) return;
+  if (akhir.jenis !== "piutang_pengelola") {
+    throw new GalatData("Sub kategori jatah mingguan harus berjenis Piutang Pengelola.");
+  }
+  const [kat] = await db
+    .select({ peran: kategori.peran })
+    .from(kategori)
+    .where(and(eq(kategori.id, String(akhir.kategori_id)), eq(kategori.usaha_id, kx.usaha_id), isNull(kategori.dihapus_pada)))
+    .limit(1);
+  if (kat?.peran !== "kasbon_pengelola") {
+    throw new GalatData("Sub kategori jatah mingguan harus berada di kategori berperan Kasbon Pengelola.");
+  }
+  const lain = await db
+    .select({ id: sub_kategori.id, nama: sub_kategori.nama })
+    .from(sub_kategori)
+    .where(
+      and(
+        eq(sub_kategori.usaha_id, kx.usaha_id),
+        isNull(sub_kategori.dihapus_pada),
+        eq(sub_kategori.tanda_jatah, true),
+        lama?.id ? ne(sub_kategori.id, String(lama.id)) : undefined,
+      ),
+    )
+    .limit(1);
+  if (lain.length) {
+    throw new GalatData(`Sub kategori jatah mingguan sudah ditandai: ${lain[0].nama}. Lepas tandanya dulu.`);
+  }
+}
+
+/**
+ * Apakah sebuah pilihan dipakai sebagai nilai atribut kegiatan hidup (JSON `kegiatan.atribut`, Tahap 2 K-15).
+ * Mencari di semua nilai atribut, sehingga inti tidak perlu tahu kunci atribut yang dinyatakan modul.
+ */
+export async function pilihanDipakaiAtribut(kx: Konteks, pilihan_id: string, db: DbAtauTx = kx.db): Promise<boolean> {
+  const ada = await db.all<{ n: number }>(sql`
+    SELECT 1 AS n FROM ${kegiatan},
+      json_each(CASE WHEN json_valid(${kegiatan.atribut}) THEN ${kegiatan.atribut} ELSE '{}' END) AS isi
+    WHERE ${kegiatan.usaha_id} = ${kx.usaha_id}
+      AND ${kegiatan.dihapus_pada} IS NULL
+      AND isi.value = ${pilihan_id}
+    LIMIT 1`);
+  return ada.length > 0;
 }
 
 export async function buat<T extends TabelUsaha>(kx: Konteks, tindakan: Tindakan, tabel: T, nilai: Isian<T>): Promise<Baris<T>> {
@@ -172,6 +244,7 @@ export async function buat<T extends TabelUsaha>(kx: Konteks, tindakan: Tindakan
   const kerja = async (db: DbAtauTx) => {
     await periksaRujukan(kx, db, tabel, isi);
     await periksaPemilikLampiran(kx, db, tabel, isi);
+    await periksaTandaJatah(kx, db, tabel, isi);
     const [baru] = (await db
       .insert(tabel as any)
       .values({ ...isi, usaha_id: kx.usaha_id, dibuat_oleh: kx.pengguna.id } as any)
@@ -188,8 +261,12 @@ export async function buat<T extends TabelUsaha>(kx: Konteks, tindakan: Tindakan
 }
 
 export type OpsiUbah<T extends TabelUsaha> = {
-  /** Pemeriksaan tambahan atas baris lama, misalnya "hanya entri sendiri". Lempar galat untuk menolak. */
-  syarat?: (lama: Baris<T>) => void;
+  /**
+   * Pemeriksaan tambahan atas baris lama, misalnya "hanya entri sendiri" dan kunci musim. Lempar galat untuk menolak.
+   * Berjalan di dalam transaksi tulis. `baru` = nilai yang akan disimpan (sudah dibersihkan) pada `ubah`; kosong
+   * pada `hapus`.
+   */
+  syarat?: (lama: Baris<T>, baru?: Record<string, unknown>) => void | Promise<void>;
 };
 
 export async function ubah<T extends TabelUsaha>(
@@ -205,9 +282,10 @@ export async function ubah<T extends TabelUsaha>(
   const kerja = async (db: DbAtauTx) => {
     const lama = await ambil(kx, tabel, id, { db });
     if (!lama) throw new TidakDitemukan();
-    opsi.syarat?.(lama);
+    await opsi.syarat?.(lama, isi);
     await periksaRujukan(kx, db, tabel, isi);
     await periksaPemilikLampiran(kx, db, tabel, isi, lama as Record<string, unknown>);
+    await periksaTandaJatah(kx, db, tabel, isi, lama as Record<string, unknown>);
     const [baru] = (await db
       .update(tabel as any)
       .set({ ...isi, diubah_pada: waktuSekarang() } as any)
@@ -264,7 +342,10 @@ export async function hapus<T extends TabelUsaha>(
   await jalankan(kx, async (db) => {
     const lama = await ambil(kx, tabel, id, { db });
     if (!lama) throw new TidakDitemukan();
-    opsi.syarat?.(lama);
+    await opsi.syarat?.(lama);
+    if ((tabel as unknown) === (pilihan as unknown) && (await pilihanDipakaiAtribut(kx, id, db))) {
+      throw new GalatData("Pilihan ini dipakai di catatan kegiatan sehingga tidak bisa dihapus. Nonaktifkan saja.");
+    }
     if (await sudahDipakai(kx, tabel, id, db)) {
       throw new GalatData(
         "aktif" in getTableColumns(tabel)

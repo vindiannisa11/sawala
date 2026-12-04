@@ -5,7 +5,7 @@
 import type { PeranKategori, JenisAkuntansi } from "../skema/induk";
 import { daftarkanTabelUsaha, type TabelUsaha } from "../akses/tabel";
 import type { Konteks } from "../akses/konteks";
-import type { DataHitung, MasukanModul, KonteksHitung, HasilHitungInti } from "../hitung/jenis";
+import type { DataHitung, MasukanModul, KonteksHitung, HasilHitungInti, Tanggal } from "../hitung/jenis";
 
 /** Label istilah yang ditampilkan antarmuka (§4.2). */
 export type Istilah = {
@@ -26,7 +26,8 @@ export type Istilah = {
  */
 export type IsiAwalInti = {
   kategori: { nama: string; peran: PeranKategori | null }[];
-  sub_kategori: { nama: string; kategori: string; jenis: JenisAkuntansi }[];
+  /** `tanda_jatah`: sub kategori tombol "Ambil sisa jatah" (paling banyak satu; lihat skema sub_kategori). */
+  sub_kategori: { nama: string; kategori: string; jenis: JenisAkuntansi; tanda_jatah?: boolean }[];
   satuan: { nama: string; tanda_hok?: boolean }[];
   bahan: {
     nama: string;
@@ -59,6 +60,59 @@ export type Modul = {
   daftarPilihan: { kode: string; nama: string }[];
   /** Hitungan modul (ATURAN-HITUNG bagian bertanda [Modul]). Kosong: modul tidak menambah hitungan. */
   hitung?: HitungModul;
+  /** Layar dan panel tambahan (RANCANGAN §4.3 butir 4; Tahap 2 K-15). Kosong: modul tidak menambah apa pun di layar. */
+  layar?: LayarModul;
+};
+
+/** Isian tambahan catatan kegiatan yang disimpan di `kegiatan.atribut` (JSON { kunci: pilihan_id }). */
+export type AtributKegiatan = {
+  /** Kunci di JSON atribut, misalnya kode daftar. */
+  kunci: string;
+  /** Kode daftar pilihan (`pilihan.daftar`) yang menjadi isi sah atribut ini. */
+  daftar: string;
+  /** Label isian di formulir. */
+  label: string;
+};
+
+/** Satu lahan di panel modul layar Hari ini. Teks sudah jadi; inti hanya menampilkannya. */
+export type UnitPanelModul = {
+  unit_id: string;
+  /** Umur tanam dalam hari (misalnya HST), atau null bila belum diketahui. */
+  umur: number | null;
+  /** Label fase, atau null. */
+  fase: string | null;
+  /** Keterangan panen singkat, atau null. */
+  panen: string | null;
+};
+
+/** Satu baris jadwal hari ini di panel modul. */
+export type JadwalPanelModul = { unit_id: string | null; uraian: string; keterangan: string | null };
+
+/** DTO kecil panel modul layar Hari ini; tidak memuat hasil hitung mentah. */
+export type PanelModulHariIni = {
+  judul: string;
+  unit: UnitPanelModul[];
+  jadwal: JadwalPanelModul[];
+  /** Pesan bila data belum cukup (misalnya umur tanam belum diketahui), atau null. */
+  catatan: string | null;
+};
+
+/**
+ * Kait layar modul. `hasilModul` adalah `HasilHitungUsaha.modul` (bentuknya milik modul). Fungsi murni yang
+ * mengembalikan DTO kecil, sehingga hasil hitung mentah tidak pernah sampai ke komponen klien.
+ * Ditulis sebagai metode agar modul boleh memakai jenis hasilnya sendiri (parameter metode bivarian).
+ */
+export type LayarModul<H = unknown> = {
+  /** Isian atribut kegiatan yang dinyatakan modul (misalnya cuaca). Kunci lain di atribut dibuang inti. */
+  atributKegiatan: AtributKegiatan[];
+  /** Istilah umur tanam untuk formulir dan daftar (misalnya singkat "HST"). */
+  istilahUmur?: { singkat: string; panjang: string; belumDiketahui: string };
+  /** Kode daftar pilihan bentuk hasil yang dipakai catatan penjualan (`penjualan.bentuk_id`). */
+  daftarBentukHasil?: string;
+  /** Tanggal tanam per unit (unit_id → tanggal) untuk musim berjalan; dipakai menghitung umur langsung di formulir. */
+  tanggalTanamPerUnit(hasilModul: H, hariIni: Tanggal): Record<string, Tanggal>;
+  /** Panel modul layar Hari ini, atau null bila tidak ada yang ditampilkan. */
+  panelHariIni(hasilModul: H, hariIni: Tanggal): PanelModulHariIni | null;
 };
 
 /**

@@ -35,7 +35,9 @@ export type Tindakan =
    * untuk angka yang benar, termasuk angka yang tampil untuk Pengelola (dana operasional, stok, jadwal).
    * Bagian hasil yang dilihat tetap disaring dengan `bolehLihat` (Tampilan) oleh layar, bukan oleh pemuat.
    */
-  | "lihat_laporan";
+  | "lihat_laporan"
+  /** Menandai transaksi sudah diperiksa di Buku › Transaksi (Tahap 2, K-13). Hanya Pemodal. */
+  | "periksa_entri";
 
 const PENGELOLA: Record<Tindakan, boolean | keyof SakelarAkses> = {
   catat_kegiatan: true,
@@ -53,6 +55,7 @@ const PENGELOLA: Record<Tindakan, boolean | keyof SakelarAkses> = {
   kelola_anggota: false,
   lihat_riwayat: false,
   lihat_laporan: true,
+  periksa_entri: false,
 };
 
 export function boleh(peran: Peran, sakelar: SakelarAkses, tindakan: Tindakan): boolean {

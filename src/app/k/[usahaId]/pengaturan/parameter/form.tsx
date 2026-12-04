@@ -2,6 +2,8 @@
 import { useActionState, useState } from "react";
 import { Centang, Isian, Label, Pesan, Pilih } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { IsianRupiah } from "@/ui/angka";
+import { formatAngka, uraiDesimal } from "@/inti/angka";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
 
@@ -17,53 +19,10 @@ export type NilaiParameter = {
   siklus_berjalan_id: string;
 };
 
-const FORMAT_RUPIAH = new Intl.NumberFormat("id-ID");
-
-function bacaRupiah(s: string): number | null {
-  const bersih = s.replace(/rp/gi, "").replace(/[\s.]/g, "");
-  return /^\d+$/.test(bersih) ? Number(bersih) : null;
-}
-
+/** Persen 0–100 dari teks (koma desimal), atau null. Penguraian sama dengan server (src/inti/angka.ts). */
 function bacaPersen(s: string): number | null {
-  const bersih = s.replace(/%/g, "").trim().replace(",", ".");
-  if (!/^\d{1,3}(\.\d{1,2})?$/.test(bersih)) return null;
-  const n = Number(bersih);
-  return n >= 0 && n <= 100 ? n : null;
-}
-
-const FORMAT_PERSEN = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
-
-/** Isian rupiah dengan keterangan berformat Indonesia yang mengikuti ketikan. */
-function IsianRupiah({
-  name,
-  judul,
-  awal,
-  bantuan,
-  bolehKosong = false,
-}: {
-  name: string;
-  judul: string;
-  awal: string;
-  bantuan: string;
-  /** Isian boleh dikosongkan (disimpan sebagai belum diisi). */
-  bolehKosong?: boolean;
-}) {
-  const [teks, setTeks] = useState(awal);
-  const n = bacaRupiah(teks);
-  const kosong = teks.trim() === "";
-  return (
-    <Label
-      judul={judul}
-      wajib={!bolehKosong}
-      bantuan={
-        <>
-          {bolehKosong && kosong ? "Kosong: belum diisi." : n === null ? "Isi angka rupiah bulat, misalnya 100000." : `Rp${FORMAT_RUPIAH.format(n)}`} · {bantuan}
-        </>
-      }
-    >
-      <Isian name={name} inputMode="numeric" required={!bolehKosong} defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
-    </Label>
-  );
+  const n = uraiDesimal(s.replace(/%/g, ""));
+  return n !== null && n >= 0 && n <= 100 ? n : null;
 }
 
 function IsianPersen({ awal }: { awal: string }) {
@@ -73,7 +32,7 @@ function IsianPersen({ awal }: { awal: string }) {
     <Label
       judul="Porsi bagi hasil Pengelola (%)"
       wajib
-      bantuan={p === null ? "Isi angka 0 sampai 100, misalnya 50." : `Pengelola ${FORMAT_PERSEN.format(p)}%, Pemodal ${FORMAT_PERSEN.format(100 - p)}% dari laba yang dibagi.`}
+      bantuan={p === null ? "Isi angka 0 sampai 100, misalnya 50." : `Pengelola ${formatAngka(p)}%, Pemodal ${formatAngka(100 - p)}% dari laba yang dibagi.`}
     >
       <Isian name="porsi_pengelola" inputMode="decimal" required defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
     </Label>

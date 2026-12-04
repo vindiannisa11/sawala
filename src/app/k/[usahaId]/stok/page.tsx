@@ -1,0 +1,97 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { hitungKini } from "../../../_server/hitung";
+import { potongStok, type BarisStok } from "@/inti/tampil/stok";
+import { formatAngka } from "@/inti/angka";
+import { GAYA_STATUS } from "./gaya";
+import { Kartu, JudulHalaman } from "@/ui/dasar";
+
+export const metadata: Metadata = { title: "Stok" };
+
+/**
+ * Stok (RANCANGAN §7.2; rancangan Tahap 2 §5, alur S5): sisa tiap bahan, statusnya (Aman, Menipis, Minus, Belum
+ * dibeli, Isi kemasan belum diketahui), dan tautan ke riwayat beli-pakai. Hanya baca; bahan, isi kemasan, batas
+ * menipis, dan stok awal diatur Pemodal di Pengaturan. Halaman server: hanya DTO `potongStok` yang dirender.
+ */
+export default async function HalamanStok({ params }: { params: Promise<{ usahaId: string }> }) {
+  const { usahaId } = await params;
+  const { kx, hasil } = await hitungKini(usahaId);
+  const stok = potongStok(kx, hasil);
+  const pemodal = kx.peran === "pemodal";
+
+  return (
+    <>
+      <JudulHalaman judul="Stok bahan" keterangan={kx.usaha.nama} />
+      <Kartu judul="Ringkasan stok">
+        {stok.ringkas.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {stok.ringkas.map((r) => (
+              <span key={r.status} className={`inline-flex min-h-7 items-center rounded-full px-3 text-[13px] font-bold ${GAYA_STATUS[r.status]}`}>
+                {r.banyak} {r.label.toLowerCase()}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-[15px] text-redup">Belum ada bahan stok.</p>
+        )}
+        <p className="text-[13px] leading-snug text-redup">
+          Sisa = stok awal + dibeli − dipakai (kegiatan selesai).{" "}
+          {pemodal ? (
+            <>
+              Bahan, satuan, isi kemasan, dan batas menipis diatur di{" "}
+              <Link href={`/k/${usahaId}/pengaturan/daftar/bahan`} className="font-bold">
+                Pengaturan › Daftar › Bahan
+              </Link>
+              .
+            </>
+          ) : (
+            "Bahan, satuan, isi kemasan, dan batas menipis diatur Pemodal."
+          )}
+        </p>
+      </Kartu>
+
+      {stok.bahan.length > 0 && (
+        <section aria-label="Daftar bahan" className="flex flex-col rounded-kartu border border-garis bg-kartu px-4 py-1">
+          <ul className="flex flex-col">
+            {stok.bahan.map((b) => (
+              <li key={b.id} className="border-t border-[#E8EBE3] first:border-t-0">
+                <BarisBahan b={b} href={`/k/${usahaId}/stok/${b.id}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function BarisBahan({ b, href }: { b: BarisStok; href: string }) {
+  return (
+    <Link href={href} className="flex flex-col gap-2 py-3 text-tinta no-underline">
+      <span className="flex items-center gap-3">
+        <span className="flex min-w-0 grow flex-col gap-0.5">
+          <span className="text-[15px] font-extrabold">
+            {b.nama}
+            {!b.aktif && <span className="font-semibold text-redup"> (nonaktif)</span>}
+          </span>
+          <span className="text-[13px] text-redup">
+            dibeli {formatAngka(b.dibeli)} · dipakai {formatAngka(b.dipakai)} {b.satuan}
+          </span>
+        </span>
+        <span className="flex flex-col items-end gap-1">
+          <span className={`num whitespace-nowrap text-[17px] font-extrabold ${b.sisa < 0 ? "text-merah" : ""}`}>
+            {formatAngka(b.sisa)} {b.satuan}
+          </span>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${GAYA_STATUS[b.status]}`}>{b.label}</span>
+        </span>
+      </span>
+      <span
+        role="img"
+        aria-label={b.persen == null ? "Belum ada pembelian tercatat" : `Sisa ${b.persen} persen dari yang dibeli`}
+        className="block h-2 overflow-hidden rounded bg-[#E8EBE3]"
+      >
+        <span className={`block h-full rounded ${b.status === "menipis" ? "bg-oker" : "bg-hijau"}`} style={{ width: `${b.persen ?? 0}%` }} />
+      </span>
+    </Link>
+  );
+}

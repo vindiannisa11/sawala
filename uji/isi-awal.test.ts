@@ -68,6 +68,65 @@ describe("isi awal jagung manis", () => {
   });
 });
 
+describe("sub kategori jatah mingguan (Tahap 2 K-3)", () => {
+  it("templat menandai tepat satu sub, berjenis piutang_pengelola di kategori berperan kasbon_pengelola", () => {
+    const ia = isiAwalJagungManis.inti;
+    const tanda = ia.sub_kategori.filter((s) => s.tanda_jatah);
+    expect(tanda).toHaveLength(1);
+    expect(tanda[0].jenis).toBe("piutang_pengelola");
+    expect(ia.kategori.find((k) => k.nama === tanda[0].kategori)?.peran).toBe("kasbon_pengelola");
+  });
+
+  it("tanda ikut tersalin ke kebun; subKategoriJatah menemukannya dan siap dipakai", async () => {
+    const subs = await A.daftar(k.kxA, S.sub_kategori);
+    const tanda = subs.filter((s) => s.tanda_jatah);
+    expect(tanda).toHaveLength(1);
+    const j = await A.subKategoriJatah(k.kxA);
+    expect(j?.sub.id).toBe(tanda[0].id);
+    expect(j?.kategori?.peran).toBe("kasbon_pengelola");
+    expect(j?.siap).toBe(true);
+    // Kebun tanpa isi awal belum punya sub jatah: tombol mati.
+    expect(await A.subKategoriJatah(k.kxB)).toBeNull();
+  });
+
+  it("tanda kedua, tanda di kategori lain, dan tanda pada jenis lain ditolak lapisan akses (jalur penyunting umum)", async () => {
+    const subs = await A.daftar(k.kxA, S.sub_kategori);
+    const kat = await A.daftar(k.kxA, S.kategori);
+    const kasbon = kat.find((x) => x.peran === "kasbon_pengelola")!;
+    const pribadiLain = subs.find((s) => s.kategori_id === kasbon.id && !s.tanda_jatah)!;
+    // Tanda kedua
+    await expect(A.ubah(k.kxA, "atur_usaha", S.sub_kategori, pribadiLain.id, { tanda_jatah: true })).rejects.toThrow(/sudah ditandai/);
+    await expect(
+      A.buat(k.kxA, "atur_usaha", S.sub_kategori, { nama: "Jatah 2", kategori_id: kasbon.id, jenis: "piutang_pengelola", tanda_jatah: true }),
+    ).rejects.toBeInstanceOf(A.GalatData);
+    // Kategori bukan kasbon_pengelola
+    const lain = kat.find((x) => x.peran === "tenaga_kerja")!;
+    const subLain = subs.find((s) => s.kategori_id === lain.id)!;
+    await expect(A.ubah(k.kxA, "atur_usaha", S.sub_kategori, subLain.id, { tanda_jatah: true })).rejects.toBeInstanceOf(A.GalatData);
+    // Jenisnya benar (piutang_pengelola) tetapi kategorinya bukan kasbon_pengelola: ditolak karena peran kategori.
+    await expect(
+      A.buat(k.kxA, "atur_usaha", S.sub_kategori, { nama: "Jatah Salah Kategori", kategori_id: lain.id, jenis: "piutang_pengelola", tanda_jatah: true }),
+    ).rejects.toThrow(/Kasbon Pengelola/);
+    // Jenis bukan piutang_pengelola pada sub yang bertanda
+    const jatah = subs.find((s) => s.tanda_jatah)!;
+    await expect(A.ubah(k.kxA, "atur_usaha", S.sub_kategori, jatah.id, { jenis: "biaya_umum" })).rejects.toThrow(/Piutang Pengelola/);
+    // Memindahkan tanda: lepas dulu, lalu tandai yang lain
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, jatah.id, { tanda_jatah: false });
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, pribadiLain.id, { tanda_jatah: true });
+    expect((await A.subKategoriJatah(k.kxA))?.sub.id).toBe(pribadiLain.id);
+    // Kembalikan seperti semula
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, pribadiLain.id, { tanda_jatah: false });
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, jatah.id, { tanda_jatah: true });
+  });
+
+  it("sub bertanda yang nonaktif membuat tombol tidak siap", async () => {
+    const j = (await A.subKategoriJatah(k.kxA))!;
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, j.sub.id, { aktif: false });
+    expect((await A.subKategoriJatah(k.kxA))?.siap).toBe(false);
+    await A.ubah(k.kxA, "atur_usaha", S.sub_kategori, j.sub.id, { aktif: true });
+  });
+});
+
 describe("tidak ada nama isi awal yang tertanam di kode inti", () => {
   function semuaBerkas(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

@@ -63,7 +63,7 @@ export const isiAwalJagungManis: PilihanIsiAwal = {
       { nama: "Kopi & Rokok", kategori: "Kasbon Pengelola", jenis: "piutang_pengelola" },
       { nama: "Kuota Internet", kategori: "Kasbon Pengelola", jenis: "piutang_pengelola" },
       { nama: "Pribadi Lainnya", kategori: "Kasbon Pengelola", jenis: "piutang_pengelola" },
-      { nama: "Jatah Mingguan", kategori: "Kasbon Pengelola", jenis: "piutang_pengelola" },
+      { nama: "Jatah Mingguan", kategori: "Kasbon Pengelola", jenis: "piutang_pengelola", tanda_jatah: true },
     ],
     // Satuan yang dipakai di tab Daftar, Transaksi, Update Harian, dan Rencana Anggaran
     // (Kg dan kg menjadi satu, §9.1). HOK bertanda satuan upah harian.
