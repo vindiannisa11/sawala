@@ -1,0 +1,58 @@
+/**
+ * Wadah grafik (komponen server; catatan-grafik §2 "Wadah"): kartu → `<figure>` berisi judul, keterangan, legenda,
+ * plot, ringkasan, lalu tabel "Lihat sebagai tabel". Tinggi kartu tumbuh mengikuti isi; tinggi tetap hanya pada plot.
+ *
+ * Kelas `grafik` mengaktifkan aturan F0 di globals.css (outline fokus tinta). Aturan `forced-colors` pada
+ * `[data-tanda]`/`[data-jalur]` berlaku di mana pun, juga di luar kartu grafik.
+ * `@container` dipasang di sini sehingga semua kelas `@max-sm:`/`@xl:` di dalamnya mengikuti lebar kartu, bukan
+ * lebar layar (kartu bisa setengah lebar di laptop).
+ */
+import type { ReactNode } from "react";
+
+export function GrafikKartu({
+  id,
+  judul,
+  keterangan,
+  sisipan,
+  legenda,
+  ringkasan,
+  tabel,
+  children,
+}: {
+  /** Jangkar bagian (JANGKAR_DASHBOARD); null = tanpa id (pemanggil yang memasangnya). */
+  id?: string | null;
+  judul: ReactNode;
+  keterangan?: ReactNode;
+  /** Isi tambahan di bawah judul, sebelum legenda (mis. meter dari layar). */
+  sisipan?: ReactNode;
+  legenda?: ReactNode;
+  ringkasan?: ReactNode;
+  tabel?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section id={id ?? undefined} className="grafik @container flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4 sm:p-5">
+      <figure className="m-0 flex min-w-0 flex-col gap-3">
+        <figcaption className="flex flex-col gap-0.5">
+          <h2 className="text-base font-extrabold">{judul}</h2>
+          {keterangan && <div className="text-sm text-redup">{keterangan}</div>}
+        </figcaption>
+        {sisipan}
+        {legenda}
+        {children}
+        {ringkasan && <div className="flex flex-col gap-1.5 text-sm">{ringkasan}</div>}
+      </figure>
+      {tabel}
+    </section>
+  );
+}
+
+/** Judul panel kedua di dalam satu kartu (mis. "Biaya kumulatif dibanding rencana"). */
+export function JudulPanel({ children, keterangan }: { children: ReactNode; keterangan?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 pt-2">
+      <h3 className="text-sm font-extrabold">{children}</h3>
+      {keterangan && <p className="text-sm text-redup">{keterangan}</p>}
+    </div>
+  );
+}

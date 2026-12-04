@@ -233,7 +233,7 @@ function nilaiTx(t: Pick<TransaksiHitung, "jumlah" | "kuantitas" | "harga_satuan
   return null;
 }
 
-/** Bagian dana (hero), juga dipakai beranda Pemodal. */
+/** Bagian dana (hero), juga dipakai Dashboard Pemodal (`potongDashboard`, kartu "Dana operasional cukup"). */
 export function potongDanaHariIni(hasil: HasilHitungUsaha): DanaHariIni {
   const k = hasil.inti.kartu.sisa_dana_operasional;
   const d = hasil.inti.dana;
@@ -484,21 +484,4 @@ function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, u
     jadwal: p.jadwal.map((x) => ({ lahan: x.unit_id ? (unitKode.get(x.unit_id) ?? null) : null, uraian: x.uraian, keterangan: x.keterangan })),
     catatan: p.catatan,
   };
-}
-
-// ---------------------------------------------------------------------------
-// Beranda Pemodal (Dashboard penuh di Tahap 3)
-// ---------------------------------------------------------------------------
-
-export type DtoBerandaPemodal = {
-  hari_ini: Tanggal;
-  dana: DanaHariIni;
-  /** Transaksi yang belum diperiksa. */
-  belum_diperiksa: number;
-};
-
-export const KUNCI_DTO_BERANDA_PEMODAL = ["hari_ini", "dana", "belum_diperiksa"] as const;
-
-export function potongBerandaPemodal(hasil: HasilHitungUsaha, hariIni: Tanggal, belumDiperiksa: number): DtoBerandaPemodal {
-  return { hari_ini: hariIni, dana: potongDanaHariIni(hasil), belum_diperiksa: belumDiperiksa };
 }

@@ -23,6 +23,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
   if (!aksesBuku(kx).hutang) return <KartuTertutup tab="hutang" usahaId={usahaId} />;
   const t = potongHutang(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
   const d = `/k/${usahaId}/buku/hutang`;
+  const lebihBayar = t.hutang.reduce((s, h) => s + h.kelebihan_bayar, 0);
 
   let tambah = null;
   if (t.boleh_kelola) {
@@ -58,6 +59,20 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
           <Ubin key={g.golongan} judul={g.label} nilai={formatRupiah(g.nilai)} />
         ))}
       </div>
+      {/* HT-4 hanya menjumlah sisa positif, sedangkan per golongan bertanda (ATURAN 19 no. 26): selisihnya dijelaskan. */}
+      {lebihBayar > 0 && (
+        <p className="text-sm text-redup">
+          Kelebihan bayar {formatRupiah(lebihBayar)} tidak mengurangi hutang tersisa, tetapi mengurangi angka per golongan.
+          {kx.peran === "pemodal" && (
+            <>
+              {" "}
+              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks">
+                Betulkan lewat Lengkapi data
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       <Kartu judul="Daftar hutang">
         {t.hutang.length === 0 ? (

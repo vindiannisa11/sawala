@@ -135,7 +135,7 @@ export async function EditorDaftar({
               const alasan = k.terkunci?.(b);
               if (alasan) {
                 return (
-                  <li key={kunci} className="flex flex-col gap-2 rounded-[12px] border border-garis bg-latar p-3">
+                  <li key={kunci} id={`baris-${b.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-[12px] border border-garis bg-latar p-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[15px] font-bold">{nama}</span>
                       <Chip ragam="redup">Hanya dilihat</Chip>
@@ -155,6 +155,7 @@ export async function EditorDaftar({
               return (
                 <BarisDaftar
                   key={kunci}
+                  id={String(b.id)}
                   kolom={kolom}
                   awal={nilaiBaris(k.kolom, b)}
                   aksiSimpan={aksiSimpanBaris.bind(null, k.kode, usahaId, b.id)}

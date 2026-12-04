@@ -222,3 +222,28 @@ describe("bacaan dan kiriman Tahap 2 tidak menembus kebun lain", () => {
     expect(jatahB?.sub.usaha_id ?? k.usahaB).toBe(k.usahaB);
   });
 });
+
+// Rancangan Tahap 3 §2 dan Kritik no. 3: peran pembuat dibaca dari keanggotaan kebun konteks saja.
+describe("saringan pembuat_peran (Tahap 3) tidak menembus kebun lain", () => {
+  it("Pengelola di kebun A yang menjadi Pemodal di kebun B tidak dihitung sebagai Pengelola di B", async () => {
+    // Pengelola A juga Pemodal di B (langsung di basis data: yang diuji saringan, bukan jalur undangan).
+    await u.db.insert(S.anggota).values({ usaha_id: k.usahaB, pengguna_id: k.pengelolaA.id, peran: "pemodal" });
+    const kxPAdiB = await A.konteksUsaha(u.db, k.pengelolaA, k.usahaB);
+    const diA: any = await A.buat(k.kxPA, "catat_belanja_dana_operasional", S.transaksi, {
+      tanggal: "2026-12-04", no_bukti: "F0-A1", sumber_dana: "dana_operasional", lingkup_unit: "umum", jumlah: 1_111,
+    });
+    const diB: any = await A.buat(kxPAdiB, "catat_kas_pemodal", S.transaksi, {
+      tanggal: "2026-12-04", no_bukti: "F0-B1", sumber_dana: "kas_pemodal", lingkup_unit: "umum", jumlah: 2_222,
+    });
+
+    const idsA = (await A.daftarTransaksiTerlihat(k.kxA, { pembuat_peran: "pengelola", per_halaman: 500 })).baris.map((b) => b.id);
+    const hB = await A.daftarTransaksiTerlihat(k.kxB, { pembuat_peran: "pengelola", per_halaman: 500 });
+    expect(idsA).toContain(diA.id);
+    expect(idsA).not.toContain(diB.id);
+    // Di B orang itu Pemodal: barisnya tidak masuk saringan Pengelola, dan baris kebun A tidak pernah terlihat.
+    expect(hB.baris.map((b) => b.id)).not.toContain(diB.id);
+    expect(hB.baris.map((b) => b.id)).not.toContain(diA.id);
+    expect(hB.baris.every((b) => b.usaha_id === k.usahaB)).toBe(true);
+    expect(hB.banyak).toBe(0);
+  });
+});

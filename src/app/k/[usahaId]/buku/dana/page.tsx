@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { potongDana, type PemakaianKiriman } from "@/inti/tampil/dana";
+import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { Chip, Kartu } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
@@ -24,7 +25,9 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
   const t = potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
   const aksiKirim = aksiKirimDana.bind(null, usahaId);
   const aksiHapus = aksiHapusDana.bind(null, usahaId);
-  const cukup = t.laju_per_hari > 0 ? `${formatAngka(t.cukup_hari, 0)} hari` : "—";
+  // ROUND Excel lewat teksCukupHari (rancangan Tahap 3 D-10), sama dengan Hari ini dan KA-6; laju 0 → "—".
+  const hariCukup = teksCukupHari(t.cukup_hari, t.laju_per_hari);
+  const cukup = hariCukup == null ? "—" : `${hariCukup} hari`;
   const ringkas = `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`;
   const saranTalangan = t.saran.find((s) => s.kode === "hari_7")?.nilai ?? t.talangan;
   const kirimProps = { aksi: aksiKirim, usahaId, penggunaId: kx.pengguna.id, saran: t.saran, pratinjau: t.pratinjau, ringkas };

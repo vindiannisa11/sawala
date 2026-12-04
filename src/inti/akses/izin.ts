@@ -66,7 +66,12 @@ export function boleh(peran: Peran, sakelar: SakelarAkses, tindakan: Tindakan): 
 
 export type Tampilan = "semua_transaksi" | "laba_bagi_hasil" | "neraca_anggaran";
 
-export function bolehLihat(peran: Peran, sakelar: SakelarAkses, tampilan: Tampilan): boolean {
+/** Hanya tiga sakelar `lihat_*` yang dibaca, sehingga `Penonton.sakelar` dashboard juga bisa diteruskan. */
+export function bolehLihat(
+  peran: Peran,
+  sakelar: Pick<SakelarAkses, "lihat_semua_transaksi" | "lihat_laba_bagi_hasil" | "lihat_neraca_anggaran">,
+  tampilan: Tampilan,
+): boolean {
   if (peran === "pemodal") return true;
   switch (tampilan) {
     case "semua_transaksi":

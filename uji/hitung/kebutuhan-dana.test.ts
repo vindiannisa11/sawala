@@ -1,10 +1,11 @@
 /**
  * Uji keluarga DN (kebutuhan dana, ATURAN §12) dengan data buatan kecil, lewat keluarga HT, AG, dan DO yang asli.
  * Kode: DN-1, DN-2, DN-3, DN-4, DN-5, DN-6.
- * Kasus tepi: hutang lewat jatuh tempo, tepat hariIni + 30, sesudahnya, tanpa jatuh tempo, lunas, lebih bayar;
+ * Kasus tepi: hutang lewat jatuh tempo, tepat hariIni + 30, sesudahnya, tanpa jatuh tempo, lunas, lebih bayar
+ * (Sawala hanya sisa positif, setia bertanda: keputusan #25, ATURAN 19 no. 26);
  * sub kategori yang realisasinya melebihi rencana (maks per sub kategori), pos rencana belum diketahui, kategori
  * dikenali lewat peran (nama diganti); talangan (DN-5 = 0, bukan +talangan); belum ada kiriman; DN-6 tidak negatif;
- * mode setia sama dengan Sawala.
+ * tanpa lebih bayar, mode setia sama dengan Sawala.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -141,12 +142,23 @@ describe("DN-1 hutang jatuh tempo 30 hari", () => {
     expect(h.hutang_30_hari).toBe(300_000);
   });
 
-  it("lebih bayar memberi sisa negatif yang ikut dijumlah, seperti HT-4 dan Excel", () => {
-    const h = hitung({
+  it("lebih bayar: Sawala hanya menjumlah sisa positif seperti HT-4 (19 no. 26); setia ikut sisa negatif seperti Excel", () => {
+    const data: Partial<DataHitung> = {
       hutang: [hutang({ id: "h1", jumlah_awal: 100_000, jatuh_tempo: "2026-12-10" }), hutang({ id: "h2", jumlah_awal: 300_000, jatuh_tempo: "2026-12-10" })],
-      transaksi: [tr({ status: "cicilan_hutang", hutang_id: "h1", jumlah: 150_000 })],
-    });
-    expect(h.hutang_30_hari).toBe(250_000);
+      // dibayar_ke = pihak h1 dan tanggal ≥ tanggal hutang, sehingga mode setia juga mencocokkan cicilan hanya ke h1.
+      transaksi: [tr({ status: "cicilan_hutang", hutang_id: "h1", dibayar_ke: "Pihak h1", jumlah: 150_000 })],
+    };
+    expect(hitung(data).hutang_30_hari).toBe(300_000);
+    expect(hitung(data, true).hutang_30_hari).toBe(250_000);
+  });
+
+  it("lebih bayar tidak menurunkan DN-6 di mode Sawala", () => {
+    const data: Partial<DataHitung> = {
+      hutang: [hutang({ id: "h1", jumlah_awal: 100_000, jatuh_tempo: "2026-12-10" }), hutang({ id: "h2", jumlah_awal: 300_000, jatuh_tempo: "2026-12-10" })],
+      transaksi: [tr({ status: "cicilan_hutang", hutang_id: "h1", dibayar_ke: "Pihak h1", jumlah: 150_000 })],
+    };
+    expect(hitung(data).perlu_disiapkan).toBe(300_000);
+    expect(hitung(data, true).perlu_disiapkan).toBe(250_000);
   });
 
   it("mode setia: cicilan dicocokkan lewat pihak (HT-1 setia), DN-1 tetap Σ sisa ≤ hariIni + 30", () => {
@@ -256,7 +268,7 @@ describe("DN-6 perlu disiapkan Pemodal", () => {
     expect(h.perlu_disiapkan).toBe(0);
   });
 
-  it("mode setia memberi hasil yang sama dengan Sawala (DN tidak punya beda aturan)", () => {
+  it("tanpa hutang lebih bayar, mode setia memberi hasil yang sama dengan Sawala (satu-satunya beda aturan DN ada di DN-1)", () => {
     const o: Partial<DataHitung> = {
       hutang: [hutang({ id: "h1", jumlah_awal: 100_000, jatuh_tempo: "2026-11-30" })],
       anggaran_pos: [pos("sTk1", 200_000), pos("sSap1", 300_000)],

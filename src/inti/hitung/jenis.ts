@@ -567,7 +567,7 @@ export type RincianHutang = {
 
 export type HasilHutang = {
   hutang: RincianHutang[];
-  /** HT-4 */
+  /** HT-4: Σ sisa positif (Sawala, ATURAN 19 no. 26); setia: Σ sisa bertanda. */
   total_sisa: number;
   /** HT-5 */
   jatuh_tempo_terdekat: Tanggal | null;

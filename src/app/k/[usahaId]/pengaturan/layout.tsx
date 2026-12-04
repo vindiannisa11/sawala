@@ -3,7 +3,7 @@ import { konteksKini } from "../../../_server/sesi";
 import { Kartu } from "@/ui/dasar";
 import { MenuPengaturan } from "./menu";
 
-/** Pengaturan hanya untuk Pemodal (RANCANGAN §3.2: mengatur lahan, musim, kategori, parameter, anggota). */
+/** Pengaturan hanya untuk Pemodal (RANCANGAN §3.2: mengatur lahan, musim, kategori, parameter, ambang sorotan, anggota). */
 export default async function TataLetakPengaturan({ children, params }: { children: React.ReactNode; params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const kx = await konteksKini(usahaId);
@@ -25,6 +25,7 @@ export default async function TataLetakPengaturan({ children, params }: { childr
         { label: "Lahan", href: `${d}/lahan` },
         { label: "Tahun usaha dan musim", href: `${d}/musim` },
         { label: "Parameter", href: `${d}/parameter` },
+        { label: "Ambang sorotan", href: `${d}/ambang` },
       ],
     },
     {

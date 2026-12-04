@@ -15,6 +15,7 @@ import { bolehLihatKx } from "./konteks";
 import { ambil, daftar } from "./data";
 import type { TabelUsaha } from "./tabel";
 import { kategori, sub_kategori, type PeranKategori } from "../skema/induk";
+import { anggota } from "../skema/akun";
 import { transaksi, penjualan, lampiran, nota, hutang, STATUS_TRANSAKSI, SUMBER_DANA } from "../skema/pembukuan";
 import { kegiatan } from "../skema/operasional";
 
@@ -136,7 +137,23 @@ export type SaringTransaksi = {
   sampai?: string;
   /** id pengguna pembuat. */
   pembuat?: string;
+  /**
+   * Hanya baris yang dibuat akun berperan Pengelola di kebun ini (rancangan Tahap 3 D-9), termasuk anggota Pengelola
+   * yang sudah dikeluarkan. Peran dibaca dari keanggotaan kebun konteks saja, bukan kebun lain.
+   */
+  pembuat_peran?: "pengelola";
   diperiksa?: "semua" | "belum" | "sudah";
+  /** id pengguna yang menandai sudah diperiksa (panel Entri baru, D-9). */
+  diperiksa_oleh?: string;
+  /** Saat ISO UTC; ditandai diperiksa pada atau sesudah saat ini (D-9: awal hari ini WIB). */
+  diperiksa_sejak?: string;
+  /** Tanpa sub kategori (KD-1/KD-2/KD-3/KD-6, Lengkapi L-2). */
+  tanpa_sub?: boolean;
+  /**
+   * Transaksi belum lengkap: kembaran SQL `alasanBelumLengkap` (src/inti/hitung/transaksi.ts, D-17), jadi banyaknya
+   * sama dengan SR-10 `nilai` mode Sawala untuk Pemodal.
+   */
+  belum_lengkap?: boolean;
   /** Status DP yang belum punya hutang hidup (tawaran "Buat hutang sisa"). */
   dp_tanpa_hutang?: boolean;
   /** Kategori berperan alat/infrastruktur tetapi belum terkait aset. */
@@ -144,6 +161,12 @@ export type SaringTransaksi = {
   /** Kasbon upah terbuka: status kasbon di kategori berperan tenaga kerja. */
   kasbon_terbuka?: boolean;
   nota_id?: string;
+  /**
+   * Urutan baris. Bawaan "tanggal": tanggal transaksi terbaru dulu, lalu urutan pencatatan (Buku › Transaksi).
+   * "dicatat": saat dicatat terbaru dulu (`dibuat_pada`), sehingga catatan susulan bertanggal lama yang baru dibuat
+   * tetap di atas (panel Entri baru, D-9).
+   */
+  urut?: "tanggal" | "dicatat";
   /** Mulai 1. */
   halaman?: number;
   /** Bawaan 50, paling banyak 500. */
@@ -201,8 +224,33 @@ function syaratDaftar(kx: Konteks, o: SaringTransaksi): SQL {
   if (o.dari) s.push(gte(transaksi.tanggal, o.dari));
   if (o.sampai) s.push(lte(transaksi.tanggal, o.sampai));
   if (o.pembuat) s.push(eq(transaksi.dibuat_oleh, o.pembuat));
+  if (o.pembuat_peran === "pengelola") {
+    // Selalu tersaring usaha konteks: Pengelola di kebun lain tidak dihitung sebagai Pengelola di sini.
+    s.push(
+      inArray(
+        transaksi.dibuat_oleh,
+        kx.db
+          .select({ id: anggota.pengguna_id })
+          .from(anggota)
+          .where(and(eq(anggota.usaha_id, kx.usaha_id), eq(anggota.peran, "pengelola"))),
+      ),
+    );
+  }
   if (o.diperiksa === "belum") s.push(isNull(transaksi.diperiksa_pada));
   else if (o.diperiksa === "sudah") s.push(isNotNull(transaksi.diperiksa_pada));
+  if (o.diperiksa_oleh) s.push(eq(transaksi.diperiksa_oleh, o.diperiksa_oleh));
+  if (o.diperiksa_sejak) s.push(gte(transaksi.diperiksa_pada, o.diperiksa_sejak));
+  if (o.tanpa_sub) s.push(isNull(transaksi.sub_kategori_id));
+  if (o.belum_lengkap) {
+    s.push(
+      or(
+        sql`${NILAI_TX} IS NULL`,
+        isNull(transaksi.sub_kategori_id),
+        eq(transaksi.lingkup_unit, "belum"),
+        and(isNotNull(transaksi.kuantitas), isNull(transaksi.satuan_id)),
+      ),
+    );
+  }
   if (o.dp_tanpa_hutang) {
     s.push(eq(transaksi.status, "dp"));
     s.push(sql`NOT EXISTS (SELECT 1 FROM ${hutang} WHERE ${hutang.usaha_id} = ${kx.usaha_id}
@@ -224,7 +272,8 @@ function syaratDaftar(kx: Konteks, o: SaringTransaksi): SQL {
 const NILAI_TX = sql<number>`coalesce(${transaksi.jumlah}, CASE WHEN ${transaksi.kuantitas} IS NOT NULL AND ${transaksi.harga_satuan} IS NOT NULL THEN ${transaksi.kuantitas} * ${transaksi.harga_satuan} END)`;
 
 /**
- * Transaksi hidup yang terlihat, tersaring dan berhalaman (terbaru dulu: tanggal, lalu urutan pencatatan).
+ * Transaksi hidup yang terlihat, tersaring dan berhalaman (terbaru dulu: tanggal, lalu urutan pencatatan; atau
+ * menurut saat dicatat bila `urut: "dicatat"`).
  * `banyak` dan `total_jumlah` dihitung atas semua baris yang cocok, untuk kaki tabel.
  */
 export async function daftarTransaksiTerlihat(kx: Konteks, o: SaringTransaksi = {}): Promise<HalamanTransaksi> {
@@ -239,7 +288,7 @@ export async function daftarTransaksiTerlihat(kx: Konteks, o: SaringTransaksi = 
     .select()
     .from(transaksi)
     .where(syarat)
-    .orderBy(desc(transaksi.tanggal), desc(transaksi.dibuat_pada), desc(rowid))
+    .orderBy(...(o.urut === "dicatat" ? [desc(transaksi.dibuat_pada), desc(rowid)] : [desc(transaksi.tanggal), desc(transaksi.dibuat_pada), desc(rowid)]))
     .limit(per_halaman)
     .offset((halaman - 1) * per_halaman)) as BarisTransaksi[];
   return { baris, banyak: Number(ringkas?.banyak ?? 0), total_jumlah: Number(ringkas?.total ?? 0), halaman, per_halaman };

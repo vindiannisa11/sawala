@@ -31,6 +31,43 @@ export const SkemaAmbangSorotan = z
   .partial()
   .strict();
 
+/** Pesan bila urutan dua batas satu sorotan terbalik (rancangan Tahap 3 D-18). */
+export const PESAN_URUTAN_AMBANG = "Batas KRITIS harus lebih ketat dari batas PERHATIAN.";
+
+/** Batas atas tiap ambang (hari atau kali laju): satu tahun. Mencegah angka salah ketik yang mematikan sorotan. */
+export const AMBANG_MAKS = 365;
+
+const ambangBulat = z
+  .number("Ambang harus angka bulat.")
+  .int("Ambang harus angka bulat.")
+  .min(0, "Ambang tidak boleh negatif.")
+  .max(AMBANG_MAKS, `Ambang paling banyak ${AMBANG_MAKS}.`);
+
+/**
+ * Bentuk tulis `ambang_sorotan` (layar Pengaturan › Ambang sorotan; rancangan Tahap 3 D-18). Keenam kunci wajib dan
+ * berupa bilangan bulat ≥ 0. Urutan mengikuti cara mesin memakainya (src/inti/hitung/sorotan.ts):
+ * - SR-1 hutang: KRITIS bila sisa hari ≤ `hutang_kritis_hari`, PERHATIAN bila ≤ `hutang_perhatian_hari`, jadi kritis ≤ perhatian;
+ * - SR-2 dana: KRITIS bila sisa < `dana_kritis_kali_laju` × laju, PERHATIAN bila < `dana_perhatian_kali_laju` × laju, jadi kritis ≤ perhatian;
+ * - SR-8 update: KRITIS bila lebih dari `update_kritis_hari` hari lalu, PERHATIAN bila lebih dari `update_perhatian_hari`, jadi perhatian ≤ kritis.
+ * Pembaca (`SkemaAmbangSorotan`, `bacaAmbangSorotan`) tetap longgar agar isi lama yang sebagian tetap terbaca.
+ */
+export const SkemaAmbangSorotanTulis = z
+  .object({
+    hutang_kritis_hari: ambangBulat,
+    hutang_perhatian_hari: ambangBulat,
+    dana_kritis_kali_laju: ambangBulat,
+    dana_perhatian_kali_laju: ambangBulat,
+    update_perhatian_hari: ambangBulat,
+    update_kritis_hari: ambangBulat,
+  })
+  .strict()
+  .superRefine((a, ctx) => {
+    const salah = (jalur: keyof AmbangSorotan) => ctx.addIssue({ code: "custom", message: PESAN_URUTAN_AMBANG, path: [jalur] });
+    if (a.hutang_kritis_hari > a.hutang_perhatian_hari) salah("hutang_kritis_hari");
+    if (a.dana_kritis_kali_laju > a.dana_perhatian_kali_laju) salah("dana_kritis_kali_laju");
+    if (a.update_perhatian_hari > a.update_kritis_hari) salah("update_kritis_hari");
+  });
+
 function bacaJson(teks: string, nama: string): unknown {
   try {
     return JSON.parse(teks);

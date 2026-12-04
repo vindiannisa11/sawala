@@ -21,6 +21,18 @@
   --color-merah-muda: #fde7e4;
   --color-info-muda: #e6eaf2;
   --color-info-teks: #2a3b5c;
+  /* Netral (keping Kasbon/Piutang, status tanpa nilai). */
+  --color-netral-muda: #eef0ea;
+  --color-netral-teks: #3e4a38;
+  /* Grafik (rancangan Tahap 3 §5; palet lolos validator dataviz, mode terang, permukaan #ffffff).
+     Oker, merah, dan info khusus status, tidak pernah jadi warna seri. */
+  --color-seri-1: #2e6b37;
+  --color-seri-2: #3f6fb5;
+  --color-seri-3: #e0729f; /* cadangan, belum dipakai; 2,97:1, wajib label langsung */
+  --color-grafik-redam: #9aa393; /* baris pengurang; nilainya selalu dicetak */
+  --color-grafik-grid: #e8ebe3;
+  --color-grafik-sumbu: #c9cfc0;
+  --color-fokus: #3f6fb5;
   --radius-kartu: 16px;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -36,8 +48,37 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #3f6fb5;
+  outline: 3px solid var(--color-fokus);
   outline-offset: 2px;
+}
+
+/* Di dalam grafik, cincin fokus biru akan hilang di atas batang seri-2: pakai tinta. */
+.grafik :focus-visible {
+  outline-color: var(--color-tinta);
+}
+
+/* Baris tujuan tautan Lengkapi (#baris-{id}) diberi cincin agar terlihat (kritik ux W-3). */
+[id^="baris-"]:target {
+  outline: 3px solid var(--color-fokus);
+  outline-offset: 2px;
+}
+
+/*
+ * Mode kontras tinggi: tanda grafik dan meter (batang, isian meter, titik, garis acuan) berupa latar, yang bisa hilang;
+ * pertahankan warnanya (berlaku juga di luar `.grafik`, mis. meter ubin Angka utama). Latar kartu dan jalur dipaksa ke
+ * Canvas, jadi tanda bertinta gelap (garis jatah, rencana, 100 %, batang "= Perlu disiapkan") memakai CanvasText agar
+ * terlihat di tema terang maupun gelap, dan jalur meter diberi garis tepi CanvasText.
+ */
+@media (forced-colors: active) {
+  [data-tanda] {
+    forced-color-adjust: none;
+  }
+  [data-tanda].bg-tinta {
+    background-color: CanvasText;
+  }
+  [data-jalur] {
+    outline: 1px solid CanvasText;
+  }
 }
 
 .num {

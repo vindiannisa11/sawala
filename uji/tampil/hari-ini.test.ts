@@ -14,15 +14,8 @@ import { eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { tanggalWib } from "@/inti/waktu";
-import {
-  KUNCI_DTO_BERANDA_PEMODAL,
-  KUNCI_DTO_HARI_INI,
-  awalHariIso,
-  muatHariIni,
-  potongBerandaPemodal,
-  potongHariIni,
-  type DtoHariIni,
-} from "@/inti/tampil/hari-ini";
+import { KUNCI_DTO_HARI_INI, awalHariIso, muatHariIni, potongHariIni, type DtoHariIni } from "@/inti/tampil/hari-ini";
+import { muatDashboard, penontonDari, potongDashboard } from "@/inti/tampil/dashboard";
 import { panelHariIni } from "@/modul/tanaman/layar/hari-ini";
 import { tandaiSelesai } from "@/inti/catat/kegiatan/kegiatan";
 import { tandaiKasbonLunas } from "@/inti/catat/belanja/kasbon";
@@ -140,11 +133,6 @@ describe("potongHariIni: allowlist", () => {
     for (const p of d.perhatian) expect(Object.keys(p).sort()).toEqual(["berat", "kode", "teks"]);
     // Tidak ada id pengguna di DTO (pembuat rencana tidak dibocorkan).
     expect(JSON.stringify(d)).not.toContain(k.pemodal.id);
-  });
-
-  it("beranda Pemodal hanya memuat kunci allowlist", async () => {
-    const hasil = await A.hitungUsaha(P, { hariIni: HARI });
-    expect(Object.keys(potongBerandaPemodal(hasil, HARI, 3)).sort()).toEqual([...KUNCI_DTO_BERANDA_PEMODAL].sort());
   });
 });
 
@@ -334,14 +322,15 @@ describe("isian lembar Tandai selesai (kontrak FormData → tandaiSelesai)", () 
   });
 });
 
-describe("kebun baru tanpa isi awal (beranda Pemodal dan Hari ini tidak boleh jatuh)", () => {
+describe("kebun baru tanpa isi awal (Dashboard Pemodal dan Hari ini tidak boleh jatuh)", () => {
   it("projector berjalan atas kebun kosong untuk kedua peran", async () => {
     const u2 = await dbUji();
     const k2 = await siapkanKebunKosong(u2.db);
     const p2 = await A.konteksUsaha(u2.db, k2.pemodal, k2.usaha);
     const g2 = await A.konteksUsaha(u2.db, k2.pengelola, k2.usaha);
     const hasilP = await A.hitungUsaha(p2, { hariIni: HARI });
-    expect(potongBerandaPemodal(hasilP, HARI, 0).dana.nilai).toBe(0);
+    // Beranda Pemodal diganti Dashboard (Tahap 3): projector dashboard juga tidak jatuh pada kebun kosong.
+    expect(potongDashboard(penontonDari(p2), hasilP, HARI, await muatDashboard(p2, HARI)).dana.nilai).toBe(0);
     const hasilG = await A.hitungUsaha(g2, { hariIni: HARI });
     const d = potongHariIni(g2, hasilG, HARI, await muatHariIni(g2, HARI));
     expect(d.dana).toMatchObject({ nilai: 0, talangan: 0 });

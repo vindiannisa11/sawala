@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { daftar } from "@/inti/akses";
 import { siklus } from "@/inti/skema";
@@ -43,7 +44,13 @@ export default async function HalamanParameter({ params }: { params: Promise<{ u
           musim={musim.map((m) => ({ id: m.id, label: `${m.nama} (${STATUS_MUSIM[m.status] ?? m.status})` }))}
         />
       </Kartu>
-      <Pesan ragam="info">Ambang sorotan (batas KRITIS dan PERHATIAN di dashboard) diatur pada tahap berikutnya.</Pesan>
+      <Pesan ragam="info">
+        Batas KRITIS dan PERHATIAN sorotan dashboard diatur di{" "}
+        <Link href={`/k/${usahaId}/pengaturan/ambang`} className="font-bold underline">
+          Ambang sorotan
+        </Link>
+        .
+      </Pesan>
     </>
   );
 }

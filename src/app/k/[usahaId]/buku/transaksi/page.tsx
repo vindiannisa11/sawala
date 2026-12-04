@@ -28,8 +28,9 @@ const HARI_BAWAAN = 30;
 const PER_HALAMAN = 50;
 
 /**
- * Buku › Transaksi (RANCANGAN §7.3; alur S11): pencarian dan saringan (kategori, lahan, musim, sumber dana, status,
- * tanggal, pembuat, diperiksa, DP tanpa hutang, investasi tanpa aset, kasbon terbuka) lewat alamat (GET), kaki tabel
+ * Buku › Transaksi (RANCANGAN §7.3; alur S11): pencarian dan saringan (kategori, sub kategori `sub`, lahan, musim,
+ * sumber dana, status, tanggal, pembuat, peran pembuat `pembuat_peran=pengelola`, diperiksa, DP tanpa hutang, investasi
+ * tanpa aset, kasbon terbuka, tanpa sub kategori, belum lengkap) lewat alamat (GET), kaki tabel
  * banyak + Σ (TX-1), Tambah → Catat belanja, Ubah → formulir belanja, "Buat hutang sisa" untuk DP tanpa hutang.
  * Pengelola hanya dengan sakelar "lihat semua transaksi", baca saja (§6.0). Baris dibaca lewat
  * `daftarTransaksiTerlihat` (aturan terlihat di SQL), bukan lewat mesin hitung.
@@ -55,6 +56,9 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
     dari: sp.dari === undefined ? tambahHari(hariIni, -(HARI_BAWAAN - 1)) : satuParam(sp.dari),
     sampai: satuParam(sp.sampai),
     pembuat: satuParam(sp.pembuat),
+    // Tahap 3 (D-9, D-17, §4.1): hanya nilai "pengelola" yang dikenal; nilai lain dibuang agar tidak ikut di tautan halaman.
+    pembuat_peran: satuParam(sp.pembuat_peran) === "pengelola" ? "pengelola" : "",
+    sub: satuParam(sp.sub),
     diperiksa: satuParam(sp.diperiksa),
     cepat: satuParam(sp.cepat),
   };
@@ -68,6 +72,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
     A.daftarTransaksiTerlihat(kx, {
       cari: q.cari || undefined,
       kategori_id: q.kategori || undefined,
+      sub_kategori_id: q.sub || undefined,
       lahan: q.lahan || undefined,
       musim: q.musim || undefined,
       sumber_dana: sumber,
@@ -75,10 +80,13 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
       dari: tanggalBaik(q.dari),
       sampai: tanggalBaik(q.sampai),
       pembuat: q.pembuat || undefined,
+      pembuat_peran: q.pembuat_peran === "pengelola" ? "pengelola" : undefined,
       diperiksa,
       dp_tanpa_hutang: q.cepat === "dp_tanpa_hutang" || undefined,
       aset_kosong: q.cepat === "aset_kosong" || undefined,
       kasbon_terbuka: q.cepat === "kasbon_terbuka" || undefined,
+      tanpa_sub: q.cepat === "tanpa_sub" || undefined,
+      belum_lengkap: q.cepat === "belum_lengkap" || undefined,
       halaman,
       per_halaman: PER_HALAMAN,
     }),
@@ -97,6 +105,11 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
   const lahanPer = new Map(lahan.map((u) => [u.id, u]));
   const musimPer = new Map(musim.map((s) => [s.id, s]));
   const asalHutang = new Set(semuaHutang.map((h) => h.transaksi_asal_id).filter(Boolean));
+  // Pilihan sub kategori: urut kategori lalu sub; yang nonaktif ikut agar baris lama tetap bisa disaring.
+  const urutKat = new Map(kat.map((k, i) => [k.id, i]));
+  const opsiSub = [...sub]
+    .sort((a, b) => (urutKat.get(a.kategori_id) ?? 0) - (urutKat.get(b.kategori_id) ?? 0) || a.urutan - b.urutan || a.nama.localeCompare(b.nama, "id"))
+    .map((s) => ({ id: s.id, label: `${katPer.get(s.kategori_id)?.nama ?? "?"} › ${s.nama}` }));
 
   // "Buat hutang sisa" (Pemodal): bawaan untuk DP tanpa hutang di halaman ini saja.
   const dpTanpaHutang = hal.baris.filter((t) => t.status === "dp" && !asalHutang.has(t.id));
@@ -187,6 +200,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-hijau">Saringan</summary>
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
             <Saring nama="kategori" judul="Kategori" nilai={q.kategori} opsi={kat.map((k) => ({ id: k.id, label: k.nama }))} />
+            <Saring nama="sub" judul="Sub kategori" nilai={q.sub} opsi={opsiSub} />
             <Saring
               nama="lahan"
               judul="Lahan"
@@ -197,6 +211,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
             <Saring nama="sumber" judul="Sumber dana" nilai={q.sumber} opsi={SUMBER_DANA.map((s) => ({ id: s, label: label("sumber_dana", s) }))} />
             <Saring nama="status" judul="Status" nilai={q.status} opsi={STATUS_TRANSAKSI.map((s) => ({ id: s, label: label("status_transaksi", s) }))} />
             <Saring nama="pembuat" judul="Pembuat" nilai={q.pembuat} opsi={anggota.map((a) => ({ id: a.pengguna_id, label: `${a.nama} (${a.peran === "pemodal" ? "Pemodal" : "Pengelola"})` }))} />
+            <Saring nama="pembuat_peran" judul="Peran pembuat" nilai={q.pembuat_peran} opsi={[{ id: "pengelola", label: "Dari Pengelola" }]} />
             <Saring
               nama="diperiksa"
               judul="Diperiksa"
@@ -216,6 +231,8 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
                 { id: "dp_tanpa_hutang", label: "DP tanpa hutang" },
                 { id: "aset_kosong", label: "Investasi tanpa aset" },
                 { id: "kasbon_terbuka", label: "Kasbon terbuka" },
+                { id: "tanpa_sub", label: "Tanpa sub kategori" },
+                { id: "belum_lengkap", label: "Belum lengkap" },
               ]}
             />
             <label className="flex flex-col gap-1.5">

@@ -1,0 +1,107 @@
+/**
+ * Dashboard Pemodal di `/k/[usahaId]` (RANCANGAN §7.3, §11 Tahap 3; rancangan Tahap 3 D-1, §4; keputusan kritik:
+ * ux W-1, S-2, S-3, S-5; bocor S-2, S-3, S-5). Komponen server; `page.tsx` (slice D) memanggilnya untuk Pemodal.
+ *
+ * - Mesin hitung berjalan sekali per permintaan (`hitungKini`, di-cache). Satu `kx` dipakai untuk penonton, masukan
+ *   `muatDashboard`, dan izin kirim dana.
+ * - Berkas ini satu-satunya di `_dashboard` yang menyentuh `hasil`: `potongDashboard` dan `potongDana` memotongnya,
+ *   dan komponen lain hanya menerima bagian DTO. Komponen klien (`entri.tsx`, `LembarKirimDana`) hanya menerima
+ *   bagian DTO, id, dan aksi terikat; `Penonton` tidak pernah menjadi prop.
+ * - Urutan DOM (sama di HP dan laptop): persiapan, judul, keputusan, lalu satu grid: aside-A (sorotan, entri), angka
+ *   utama, kolom grafik, aside-B (lengkapi, kontrol). Di `lg` (ux W-1): angka utama selebar penuh di baris 1; aside-A
+ *   kolom 2 baris 2; grafik kolom 1 baris 2-3; aside-B kolom 2 baris 3. Baris ketiga `1fr` menyerap tinggi kolom
+ *   grafik sehingga aside-B menempel di bawah aside-A.
+ * - Jangkar (`JANGKAR_DASHBOARD`) masing-masing tepat sekali: `#sorotan`, `#entri`, `#lengkapi`, `#kontrol` di sini;
+ *   `#dana-operasional`, `#arus-kas`, `#anggaran`, `#kebutuhan` dipasang komposisi grafik (atau kartu kosong S-11).
+ */
+import { bolehKx } from "@/inti/akses";
+import { muatDashboard, penontonDari, potongDashboard } from "@/inti/tampil/dashboard";
+import { potongDana } from "@/inti/tampil/dana";
+import { formatRupiah } from "@/inti/angka";
+import { teksCukupHari } from "@/inti/tampil/teks-umum";
+import { hitungKini } from "../../../_server/hitung";
+import { aksiKirimDana } from "../buku/dana/aksi";
+import { LembarKirimDana } from "../buku/dana/lembar-kirim";
+import { AngkaUtama } from "./angka-utama";
+import { PanelEntriBaru } from "./entri";
+import { GrafikAnggaranKategori } from "./grafik-anggaran";
+import { GrafikArusKas } from "./grafik-arus";
+import { GrafikDanaMingguan } from "./grafik-dana-minggu";
+import { GrafikKebutuhanDana } from "./grafik-kebutuhan";
+import { GrafikKosongDashboard, semuaGrafikKosong } from "./grafik-kosong";
+import { JudulDashboard, propsKirimDashboard } from "./judul";
+import { KeputusanDashboard } from "./keputusan";
+import { KartuKontrol } from "./kontrol";
+import { DaftarLengkapi } from "./lengkapi";
+import { LangkahPersiapan } from "./persiapan";
+import { KartuSorotan } from "./sorotan";
+
+export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
+  const { kx, hariIni, hasil } = await hitungKini(usahaId);
+  const dto = potongDashboard(penontonDari(kx), hasil, hariIni, await muatDashboard(kx, hariIni));
+  const kirim = propsKirimDashboard(potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") }), {
+    aksi: aksiKirimDana.bind(null, usahaId),
+    usahaId,
+    penggunaId: kx.pengguna.id,
+  });
+  const dasar = `/k/${usahaId}`;
+  const d = dto.dana;
+  const cukup = teksCukupHari(d.cukup_hari, d.laju_per_hari);
+  const sisipanDana = (
+    <p className="text-sm text-redup">
+      Sisa di tangan Pengelola <b className="num text-tinta">{formatRupiah(d.nilai)}</b>
+      {d.talangan > 0
+        ? `, talangan Pengelola ${formatRupiah(d.talangan)}.`
+        : cukup != null
+          ? `, cukup ±${cukup} hari pada laju ${formatRupiah(d.laju_per_hari)} per hari.`
+          : "."}
+    </p>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <LangkahPersiapan usahaId={usahaId} />
+      <JudulDashboard
+        usahaId={usahaId}
+        hariIni={dto.hari_ini}
+        ringkasan={dto.ringkasan}
+        musim={dto.musim}
+        tombol={kirim ? <LembarKirimDana {...kirim} /> : null}
+      />
+      <KeputusanDashboard kebutuhan={dto.kebutuhan} dana={dto.dana} sorotan={dto.sorotan} />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_1fr]">
+        {/* aside-A: sorotan dan entri baru (di HP tetap dekat atas) */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+          <KartuSorotan sorotan={dto.sorotan} ringkasan={dto.ringkasan} />
+          {dto.entri && <PanelEntriBaru entri={dto.entri} usahaId={usahaId} penggunaId={kx.pengguna.id} />}
+        </div>
+
+        {/* angka utama: selebar penuh di laptop */}
+        <div className="min-w-0 lg:col-span-2 lg:row-start-1">
+          <AngkaUtama kartu={dto.kartu} ubin={dto.ubin} />
+        </div>
+
+        {/* kolom grafik */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+          {semuaGrafikKosong(dto) ? (
+            <GrafikKosongDashboard usahaId={usahaId} denganDanaOperasional />
+          ) : (
+            <>
+              <GrafikDanaMingguan data={dto.dana_minggu} hariIni={dto.hari_ini} sisipan={sisipanDana} hrefParameter={`${dasar}/pengaturan/parameter`} />
+              {dto.arus && <GrafikArusKas data={dto.arus} usahaId={usahaId} hariIni={dto.hari_ini} />}
+              {dto.anggaran && <GrafikAnggaranKategori data={dto.anggaran} />}
+              {dto.kebutuhan && <GrafikKebutuhanDana data={dto.kebutuhan} adaRencana={dto.kebutuhan.ada_rencana} adaHutang={dto.kebutuhan.ada_hutang} />}
+            </>
+          )}
+        </div>
+
+        {/* aside-B: lengkapi data dan kontrol data */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-3 lg:self-start">
+          {dto.lengkapi && <DaftarLengkapi data={dto.lengkapi} usahaId={usahaId} />}
+          {dto.kontrol && <KartuKontrol kontrol={dto.kontrol} />}
+        </div>
+      </div>
+    </div>
+  );
+}

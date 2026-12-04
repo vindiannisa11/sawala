@@ -141,6 +141,7 @@ export function FormTambah({
 }
 
 export function BarisDaftar({
+  id,
   kolom,
   awal,
   aksiSimpan,
@@ -148,6 +149,8 @@ export function BarisDaftar({
   nama,
   nonaktif,
 }: {
+  /** id baris; `<li id="baris-{id}">` menjadi tujuan tautan Lengkapi (rancangan Tahap 3 §6 "Anchors", kritik ux W-3). */
+  id: string;
   kolom: KolomTampil[];
   awal: NilaiAwal;
   aksiSimpan: Aksi;
@@ -173,7 +176,7 @@ export function BarisDaftar({
   }
 
   return (
-    <li className={`flex flex-col gap-2 rounded-[12px] border border-garis p-3 ${nonaktif ? "bg-latar opacity-70" : "bg-white"}`}>
+    <li id={`baris-${id}`} className={`flex scroll-mt-4 flex-col gap-2 rounded-[12px] border border-garis p-3 ${nonaktif ? "bg-latar opacity-70" : "bg-white"}`}>
       <form action={kirim} onSubmit={periksaKirim} className="flex flex-col gap-2" aria-label={`Ubah ${nama}`}>
         <div className="flex flex-wrap items-start gap-3">
           {kolom.map((k) => (

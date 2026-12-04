@@ -10,8 +10,10 @@ const diBawah = (jalur: string, href: string) => jalur === href || jalur.startsW
 
 export function NavKebun({ menu, gaya }: { menu: Butir[]; gaya: "atas" | "bawah" }) {
   const jalur = usePathname();
-  // Butir pertama (Hari ini / Dashboard) adalah akar kebun: hanya menyala tepat di akar.
-  const aktif = (b: Butir) => (b === menu[0] ? jalur === b.href : diBawah(jalur, b.href) || !!b.juga?.some((h) => diBawah(jalur, h)));
+  // Butir pertama (Hari ini / Dashboard) adalah akar kebun: menyala tepat di akar, atau di bawah salah satu `juga`
+  // (mis. Dashboard di /lengkapi; kritik ux W-2), tidak di setiap jalur di bawah akar.
+  const diJuga = (b: Butir) => !!b.juga?.some((h) => diBawah(jalur, h));
+  const aktif = (b: Butir) => (b === menu[0] ? jalur === b.href || diJuga(b) : diBawah(jalur, b.href) || diJuga(b));
   if (gaya === "atas") {
     return (
       <nav aria-label="Menu utama" className="order-last -mx-4 flex w-[calc(100%+2rem)] items-stretch gap-1 overflow-x-auto border-t border-garis px-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:px-0">

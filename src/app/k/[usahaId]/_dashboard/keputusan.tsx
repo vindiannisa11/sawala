@@ -1,0 +1,70 @@
+/**
+ * Dashboard › Dua angka keputusan (prototipe bagian 3; rancangan Tahap 3 §4.2, D-19, D-22; kritik ux S-1, W-7).
+ * Komponen server; hanya menerima bagian DTO `kebutuhan`, `dana`, dan sorotan SR-9.
+ *
+ * (a) "Dana perlu disiapkan · 30 hari": DN-6 besar, tautan ke `#kebutuhan`. Kalimat dan keping diambil dari sorotan
+ *     SR-9 yang sudah tergerbang sama dengan `kebutuhan` (N). Keadaan "belum bisa dihitung" memakai
+ *     `kebutuhanBelumBisaDihitung` atas `kebutuhan.ada_rencana/ada_hutang`, sama dengan kalimat SR-9 dan kartu DN, sehingga
+ *     kebun tanpa rencana dan tanpa hutang membaca "Belum ada rencana atau hutang untuk dihitung" (ux W-7) tanpa keping OK.
+ * (b) "Dana operasional cukup": `HeroDana` Hari ini dipakai ulang dengan salinan untuk Pemodal (ux S-1). Skala bilah
+ *     dan tanda batas aman dari `ambang_sorotan` (D-19), sudah ada di `dana.hari_*`.
+ * Proyeksi laba (kartu ketiga prototipe) menunggu Tahap 5 (D-22).
+ */
+import Link from "next/link";
+import { formatRupiah } from "@/inti/angka";
+import type { DtoDashboard, SorotanDash } from "@/inti/tampil/dashboard/jenis";
+import { kebutuhanBelumBisaDihitung, nadaSorotan } from "@/inti/tampil/dashboard/teks";
+import { jangkar } from "@/inti/tampil/dashboard/tujuan";
+import { ChipStatus } from "@/ui/dasar";
+import { HeroDana } from "../_hari-ini/tampilan";
+
+function KartuKebutuhan({ kebutuhan, sr9 }: { kebutuhan: NonNullable<DtoDashboard["kebutuhan"]>; sr9: SorotanDash | null }) {
+  // Aturan ux W-7 yang sama dengan kalimat SR-9 dan kartu DN: tanpa keping OK bila belum bisa dihitung.
+  const belumBisa = kebutuhanBelumBisaDihitung({ perlu_disiapkan: kebutuhan.perlu, ada_rencana: kebutuhan.ada_rencana, ada_hutang: kebutuhan.ada_hutang });
+  return (
+    <section aria-labelledby="judul-perlu" className="flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4">
+      <div className="flex flex-col gap-0.5">
+        <h2 id="judul-perlu" className="text-[13px] font-semibold text-redup">
+          Dana perlu disiapkan · 30 hari
+        </h2>
+        <p className="num text-[34px] font-extrabold leading-tight tracking-tight">{formatRupiah(Math.max(0, kebutuhan.perlu))}</p>
+        {sr9 && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {!belumBisa && <ChipStatus nada={nadaSorotan(sr9.status)} label={sr9.status_label} />}
+            <span className="text-sm text-redup">{sr9.keterangan}</span>
+          </div>
+        )}
+      </div>
+      <p className="text-xs leading-snug text-redup">Hutang jatuh tempo dan sisa rencana 30 hari ke depan, dikurangi sisa dana operasional di tangan Pengelola.</p>
+      <Link href={jangkar("kebutuhan")} className="mt-auto inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+        Lihat perhitungannya
+      </Link>
+    </section>
+  );
+}
+
+export function KeputusanDashboard({
+  kebutuhan,
+  dana,
+  sorotan,
+}: {
+  kebutuhan: DtoDashboard["kebutuhan"];
+  dana: DtoDashboard["dana"];
+  sorotan: SorotanDash[];
+}) {
+  const sr9 = sorotan.find((s) => s.kode === "SR-9") ?? null;
+  return (
+    <div className={`grid gap-4 ${kebutuhan ? "lg:grid-cols-2" : ""}`}>
+      {kebutuhan && <KartuKebutuhan kebutuhan={kebutuhan} sr9={sr9} />}
+      <HeroDana
+        dana={dana}
+        judul="Dana operasional cukup"
+        pesanTalangan={`Pengelola menalangi ${formatRupiah(dana.talangan)}. Kirim dana operasional sekarang.`}
+      >
+        <Link href={jangkar("dana-operasional")} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+          Lihat belanja per minggu
+        </Link>
+      </HeroDana>
+    </div>
+  );
+}

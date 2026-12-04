@@ -181,7 +181,8 @@ describe("potongHutang dan potongDetailHutang (Buku › Hutang)", () => {
     expect(sewa.golongan).toBe("sewa");
     expect(t.hutang[1].kelebihan_bayar).toBe(50_000);
     expect(t.hutang[1].status).toBe("lunas");
-    expect(t.total_sisa).toBe(1_200_000);
+    // HT-4 hanya sisa positif; kelebihan bayar 50.000 tidak mengurangi (ATURAN 19 no. 26).
+    expect(t.total_sisa).toBe(1_250_000);
   });
 
   it("Pengelola Operasional saja: cicilan Kas Pemodal tidak ada di DTO; Semua terbuka: ada", async () => {

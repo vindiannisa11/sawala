@@ -15,8 +15,31 @@
  *   berjenis. TX-6 membagi dengan TX-5 masing-masing mode.
  * - TX-6 dan DO-9 dengan penyebut 0: Excel IFERROR(...;0) memberi 0; Sawala memberi kosong.
  */
-import type { KonteksHitung, HasilTransaksi, HasilHitungInti, JenisAkuntansi } from "./jenis";
+import type { KonteksHitung, HasilTransaksi, HasilHitungInti, JenisAkuntansi, TransaksiTerklasifikasi } from "./jenis";
 import { bagiAman, bagiAtauNol, jumlahDari } from "./bantu";
+
+/** Alasan sebuah transaksi belum lengkap (ATURAN §16.2 SR-10, keputusan C1), urutan tetap. */
+export type AlasanBelumLengkap = "jumlah" | "sub_kategori" | "lahan" | "satuan";
+
+/**
+ * Satu definisi "transaksi belum lengkap" (rancangan Tahap 3 D-17), dipakai SR-10 mode Sawala, daftar Lengkapi
+ * L-1..L-4, dan kembarannya di SQL (`SaringTransaksi.belum_lengkap`, src/inti/akses/baca.ts):
+ * - "jumlah": jumlah tetap belum diketahui sesudah TX-1 (jumlah kosong dan kuantitas × harga tidak lengkap);
+ * - "sub_kategori": tanpa sub kategori;
+ * - "lahan": lahan belum ditentukan (lingkup 'belum');
+ * - "satuan": berkuantitas tanpa satuan.
+ * Larik kosong = lengkap. Mode setia SR-10 tidak memakai fungsi ini (Excel menghitung sel "?").
+ */
+export function alasanBelumLengkap(
+  t: Pick<TransaksiTerklasifikasi, "nilai_diketahui" | "sub_kategori_id" | "lingkup_unit" | "kuantitas" | "satuan_id">,
+): AlasanBelumLengkap[] {
+  const alasan: AlasanBelumLengkap[] = [];
+  if (!t.nilai_diketahui) alasan.push("jumlah");
+  if (t.sub_kategori_id == null) alasan.push("sub_kategori");
+  if (t.lingkup_unit === "belum") alasan.push("lahan");
+  if (t.kuantitas != null && t.satuan_id == null) alasan.push("satuan");
+  return alasan;
+}
 
 /** Empat jenis (TX-2), urutan Dashboard E42:E45. Peta Record memaksa daftar ini lengkap tanpa impor nilai dari skema. */
 const URUTAN_JENIS: Record<JenisAkuntansi, number> = { investasi: 0, biaya_usahatani: 1, biaya_umum: 2, piutang_pengelola: 3 };

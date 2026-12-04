@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { DanaHariIni, EntriHariIni, JatahHariIni, PanelHariIni } from "@/inti/tampil/hari-ini";
+import { teksCukupHari } from "@/inti/tampil/teks-umum";
 
 function batas(n: number, min: number, maks: number) {
   return Math.min(maks, Math.max(min, n));
@@ -14,13 +15,29 @@ function batas(n: number, min: number, maks: number) {
 
 const KARTU = "flex flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4";
 
-/** Kartu utama: sisa dana operasional (DO-5), perkiraan cukup hari (DO-8) dengan bilah berskala ambang SR-2. */
-export function HeroDana({ dana, children }: { dana: DanaHariIni; children?: ReactNode }) {
+/**
+ * Kartu utama: sisa dana operasional (DO-5), perkiraan cukup hari (DO-8) dengan bilah berskala ambang SR-2.
+ * "cukup ±N hari" dibulatkan ROUND Excel lewat `teksCukupHari` (rancangan Tahap 3 D-10), sama dengan KA-6 dan Buku › Dana.
+ * `judul` dan `pesanTalangan` opsional (kritik ux S-1): bawaannya salinan untuk Pengelola di Hari ini; dashboard
+ * Pemodal mengirim salinannya sendiri.
+ */
+export function HeroDana({
+  dana,
+  children,
+  judul = "Sisa dana operasional",
+  pesanTalangan = "Belanja melebihi kiriman. Minta Pemodal mengirim dana.",
+}: {
+  dana: DanaHariIni;
+  children?: ReactNode;
+  judul?: string;
+  pesanTalangan?: string;
+}) {
   const kritis = dana.status === "kritis";
   const skala = Math.max(1, dana.hari_perhatian * 2);
   const persen = batas((dana.cukup_hari / skala) * 100, 0, 100);
   const tandaPersen = batas((dana.hari_perhatian / skala) * 100, 0, 100);
   const warnaBar = kritis ? "bg-merah" : dana.status === "perhatian" ? "bg-oker" : "bg-hijau";
+  const cukup = teksCukupHari(dana.cukup_hari, dana.laju_per_hari);
   let keterangan: ReactNode;
   if (dana.talangan > 0) {
     keterangan = (
@@ -28,26 +45,26 @@ export function HeroDana({ dana, children }: { dana: DanaHariIni; children?: Rea
         <span className="inline-flex min-h-[26px] items-center self-start rounded-full bg-merah-muda px-2.5 text-sm font-extrabold text-merah">
           Talangan {formatRupiah(dana.talangan)}
         </span>
-        <span className="text-sm text-redup">Belanja melebihi kiriman. Minta Pemodal mengirim dana.</span>
+        <span className="text-sm text-redup">{pesanTalangan}</span>
       </div>
     );
-  } else if (dana.laju_per_hari <= 0) {
+  } else if (cukup == null) {
     keterangan = <span className="text-[15px] font-semibold text-redup">Perkiraan cukup berapa hari muncul sesudah ada kiriman dan belanja.</span>;
   } else if (kritis) {
     keterangan = (
       <span className="inline-flex min-h-[26px] items-center self-start rounded-full bg-merah-muda px-2.5 text-sm font-extrabold text-merah">
-        cukup ± {Math.floor(dana.cukup_hari)} hari
+        cukup ± {cukup} hari
       </span>
     );
   } else {
     keterangan = (
-      <span className={`text-[15px] font-bold ${dana.status === "perhatian" ? "text-oker-teks" : "text-hijau-teks"}`}>cukup ± {Math.floor(dana.cukup_hari)} hari</span>
+      <span className={`text-[15px] font-bold ${dana.status === "perhatian" ? "text-oker-teks" : "text-hijau-teks"}`}>cukup ± {cukup} hari</span>
     );
   }
   return (
     <section className={KARTU}>
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-[13px] font-semibold text-redup">Sisa dana operasional</h2>
+        <h2 className="text-[13px] font-semibold text-redup">{judul}</h2>
         <p className="num text-[34px] font-extrabold leading-tight tracking-tight">{formatRupiah(dana.nilai)}</p>
         {keterangan}
       </div>
@@ -56,10 +73,11 @@ export function HeroDana({ dana, children }: { dana: DanaHariIni; children?: Rea
           <div
             role="img"
             aria-label={`Dana cukup sekitar ${formatAngka(dana.cukup_hari, 1)} hari; batas aman ${dana.hari_perhatian} hari`}
+            data-jalur=""
             className="relative h-3 overflow-hidden rounded-md bg-[#e8ebe3]"
           >
-            <div className={`h-full rounded-md ${warnaBar}`} style={{ width: `${persen}%` }} />
-            <div className="absolute inset-y-0 w-0.5 bg-tinta" style={{ left: `${tandaPersen}%` }} />
+            <div data-tanda="" className={`h-full rounded-md ${warnaBar}`} style={{ width: `${persen}%` }} />
+            <div data-tanda="" className="absolute inset-y-0 w-0.5 bg-tinta" style={{ left: `${tandaPersen}%` }} />
           </div>
           <div className="flex justify-between text-xs font-semibold text-redup">
             <span>0 hari</span>

@@ -18,6 +18,7 @@ import {
   type AnggaranPosHitung,
   type OpsiHitung,
 } from "@/inti/hitung";
+import { alasanBelumLengkap } from "@/inti/hitung/transaksi";
 import { dataHitungUji, opsiUji } from "../bantu/data-hitung";
 
 const KATEGORI = [
@@ -217,5 +218,28 @@ describe("AG-9: belum diklasifikasi (diterapkan di anggaran.ts, ruas HasilAnggar
     expect(h).toEqual({ rencana: 240, realisasi: 120, selisih: 120, persen: 0.5, status: "perlu_diklasifikasi" });
     expect(label("status_belum_diklasifikasi", h.status, "sawala")).toBe("Perlu diklasifikasi");
     expect(hitung(data).tanpa_jenis).toBe(h.realisasi);
+  });
+});
+
+describe("alasanBelumLengkap (rancangan Tahap 3 D-17; ATURAN §16.2 SR-10, keputusan C1)", () => {
+  const indeks = (t: Partial<TransaksiHitung>) =>
+    buatIndeks(dataHitungUji({ kategori: KATEGORI, sub_kategori: SUB, transaksi: [tx(t)] })).transaksi[0];
+
+  it.each([
+    ["lengkap", { jumlah: 10_000 }, []],
+    ["jumlah kosong, kuantitas × harga terisi (TX-1) dengan satuan: lengkap", { jumlah: null, kuantitas: 2, harga_satuan: 500, satuan_id: "sat" }, []],
+    ["jumlah tetap belum diketahui", { jumlah: null, kuantitas: null, harga_satuan: null }, ["jumlah"]],
+    ["harga kosong: jumlah belum diketahui dan kuantitas tanpa satuan", { jumlah: null, kuantitas: 2, harga_satuan: null }, ["jumlah", "satuan"]],
+    ["tanpa sub kategori", { sub_kategori_id: null, jumlah: 1 }, ["sub_kategori"]],
+    ["sub kategori tak dikenal tetap punya id: bukan 'tanpa sub kategori'", { sub_kategori_id: "s-tidak-ada", jumlah: 1 }, []],
+    ["lahan belum ditentukan", { lingkup_unit: "belum", jumlah: 1 }, ["lahan"]],
+    ["kuantitas tanpa satuan", { jumlah: 1, kuantitas: 3, satuan_id: null }, ["satuan"]],
+    [
+      "semua alasan, urutan tetap",
+      { jumlah: null, kuantitas: 1, harga_satuan: null, satuan_id: null, sub_kategori_id: null, lingkup_unit: "belum" },
+      ["jumlah", "sub_kategori", "lahan", "satuan"],
+    ],
+  ] as [string, Partial<TransaksiHitung>, string[]][])("%s", (_n, t, harap) => {
+    expect(alasanBelumLengkap(indeks(t))).toEqual(harap);
   });
 });

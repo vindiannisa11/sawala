@@ -47,6 +47,7 @@
 import type { KonteksHitung, HasilSorotan, HasilHitungInti, Sorotan, KodeSorotan, StatusSorotan, Id, Tanggal } from "./jenis";
 import { jumlahDari, selisihHari, tanggalTerbesar } from "./bantu";
 import { bahanKartuStok } from "./stok";
+import { alasanBelumLengkap } from "./transaksi";
 
 function sorotan(
   kode: KodeSorotan,
@@ -202,10 +203,8 @@ export function hitungSorotan(
     for (const t of ix.transaksi) {
       // Keputusan C1, "jumlah kosong" = jumlah yang tetap belum diketahui sesudah TX-1 (transaksi.belum_diketahui di atas).
       // Jumlah kosong dengan kuantitas × harga terisi sudah diketahui (TX-1): ATURAN 18.10/18.11 memberi SR-10 OK pada
-      // workbook acuan, yang banyak barisnya berjumlah rumus kuantitas × harga.
-      if (t.sub_kategori_id == null || t.lingkup_unit === "belum" || (t.kuantitas != null && t.satuan_id == null)) {
-        belumDiketahui.add(t.id);
-      }
+      // workbook acuan, yang banyak barisnya berjumlah rumus kuantitas × harga. Satu definisi: alasanBelumLengkap (D-17).
+      if (alasanBelumLengkap(t).length > 0) belumDiketahui.add(t.id);
     }
     nilaiBelum = belumDiketahui.size;
   }

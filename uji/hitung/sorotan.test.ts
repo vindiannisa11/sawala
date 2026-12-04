@@ -19,6 +19,7 @@ import {
 } from "@/inti/hitung";
 import { dataHitungUji, opsiUji } from "../bantu/data-hitung";
 import { hitungInti } from "@/inti/hitung";
+import { alasanBelumLengkap } from "@/inti/hitung/transaksi";
 import { REFERENSI_TINJAU, txTinjau, type TxTinjau } from "../bantu/data-tinjau";
 import { kebunRingkas, hitungKebun, tx, hutang, kegiatan, bahan, pos } from "../bantu/kebun-ringkas";
 
@@ -365,5 +366,28 @@ describe("SR-10 Sawala: jumlah kosong menurut keputusan C1 = jumlah yang belum d
       hitungan: { nilai_belum_diketahui: 1 },
       rincian: ["t1"],
     });
+  });
+});
+
+// Rancangan Tahap 3 D-17: SR-10 Sawala memakai alasanBelumLengkap (satu definisi dengan Lengkapi L-1..L-4 dan SQL).
+describe("SR-10 Sawala = transaksi dengan alasanBelumLengkap tidak kosong", () => {
+  it("nilai dan rincian sama dengan saringan alasanBelumLengkap atas indeks; mode setia tetap menghitung sel", () => {
+    const d = kebunAman();
+    d.transaksi.push(
+      tx({ id: "a-jumlah", jumlah: null, kuantitas: null }),
+      tx({ id: "a-sub", sub_kategori_id: null, jumlah: 1_000 }),
+      tx({ id: "a-lahan", lingkup_unit: "belum", jumlah: 1_000 }),
+      tx({ id: "a-satuan", jumlah: 1_000, kuantitas: 2, satuan_id: null }),
+      tx({ id: "a-dua", lingkup_unit: "belum", jumlah: null, kuantitas: null }),
+      tx({ id: "a-tx1", jumlah: null, kuantitas: 2, harga_satuan: 500, satuan_id: "sat-x" }),
+    );
+    const k = buatKonteksHitung(d, opsiUji());
+    const harap = k.ix.transaksi.filter((t) => alasanBelumLengkap(t).length > 0).map((t) => t.id);
+    expect(harap).toEqual(["a-jumlah", "a-sub", "a-lahan", "a-satuan", "a-dua"]);
+    const s = sr(hitungKebun(d), "SR-10");
+    expect(s.rincian).toEqual(harap);
+    expect(s).toMatchObject({ nilai: 5, hitungan: { nilai_belum_diketahui: 5 } });
+    // Mode setia: sel "?" (lahan 'belum' + nilai tak diketahui), tidak berubah oleh fungsi ini.
+    expect(sr(hitungKebun(d, true), "SR-10")).toMatchObject({ nilai: 4 });
   });
 });

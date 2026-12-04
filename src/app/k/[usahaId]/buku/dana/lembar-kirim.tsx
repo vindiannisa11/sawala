@@ -9,7 +9,8 @@ import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { Isian, Label } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { formatAngka, formatRupiah } from "@/inti/angka";
+import { formatRupiah } from "@/inti/angka";
+import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { pratinjauKirim, type DasarPratinjau, type SaranKirim } from "@/inti/tampil/dana";
 import { FormLembar, PesanLembar, type AksiLembar } from "../_lembar/form-lembar";
 
@@ -48,6 +49,8 @@ export function LembarKirimDana({
     setVersi((v) => v + 1);
   };
   const p = pratinjauKirim(pratinjau, jumlah ?? 0, tanggal || pratinjau.hariIni);
+  // Satu pembulat "cukup N hari" untuk semua layar (rancangan Tahap 3 D-10); null bila laju 0.
+  const cukup = teksCukupHari(p.cukup_hari, p.laju_per_hari);
 
   return (
     <>
@@ -126,7 +129,7 @@ export function LembarKirimDana({
           <div className="flex flex-col gap-1.5 rounded-xl bg-latar px-4 py-3">
             <span className="text-xs font-bold uppercase tracking-wide text-redup">Sesudah dicatat</span>
             <Baris label="Sisa dana operasional" nilai={formatRupiah(p.sisa_bersih)} />
-            <Baris label="Cukup kira-kira" nilai={p.laju_per_hari > 0 ? `${formatAngka(p.cukup_hari, 0)} hari` : "—"} />
+            <Baris label="Cukup kira-kira" nilai={cukup != null ? `${cukup} hari` : "—"} />
             {p.talangan > 0 && <Baris label="Talangan Pengelola" nilai={formatRupiah(p.talangan)} />}
             <Baris label="Status" nilai={p.status_label} />
           </div>

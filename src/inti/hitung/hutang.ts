@@ -8,7 +8,10 @@
  * - HT-2 Sisa (ATURAN §3 HT-2; HDO G): jumlah awal − HT-1. Boleh negatif bila lebih bayar, seperti Excel.
  * - HT-3 Status (ATURAN §3 HT-3; HDO I): lunas bila sisa ≤ 0; dicicil (Excel "DP") bila HT-1 > 0; selain itu
  *   belum_bayar. Cicilan yang nilainya belum diketahui dihitung 0 (ATURAN §0), sehingga tidak membuat "dicicil".
- * - HT-4 Hutang tersisa (ATURAN §3 HT-4; Dash B10): Σ sisa semua hutang (SUMIFS Excel: sisa negatif ikut).
+ * - HT-4 Hutang tersisa (ATURAN §3 HT-4; Dash B10): Σ sisa positif semua hutang. Kelebihan bayar (sisa negatif) tidak
+ *   mengurangi hutang lain; ia tampil di Lengkapi data untuk dibetulkan (ATURAN 19 no. 26; RANCANGAN §14 no. 25).
+ *   Mode setia: Σ sisa apa adanya, sisa negatif ikut (SUMIFS Excel). HT-6 dan neraca tetap memakai sisa bertanda di
+ *   kedua mode, sehingga neraca tetap seimbang; akibatnya Σ golongan ≠ HT-4 bila ada kelebihan bayar.
  * - HT-5 Jatuh tempo terdekat (ATURAN §3 HT-5; Dash B11, B15): tanggal jatuh tempo terkecil di antara hutang yang
  *   sisanya > 0 dan punya jatuh tempo; tanggal yang sudah lewat tetap dihitung (SR-1 memberi hari negatif).
  *   Hutang bersisa tanpa jatuh tempo dihitung di banyak_tanpa_jatuh_tempo (keterangan KA-5).
@@ -60,21 +63,22 @@ export function hitungHutang(k: KonteksHitung): HasilHutang {
     };
   });
 
-  // HT-4
-  const total_sisa = jumlahDari(hutang, (r) => r.sisa);
+  // HT-4. Sawala: hanya sisa positif (ATURAN 19 no. 26). Setia: Σ sisa bertanda, seperti SUMIFS Excel.
+  const jumlah_bertanda = jumlahDari(hutang, (r) => r.sisa);
+  const total_sisa = setia ? jumlah_bertanda : jumlahDari(hutang, (r) => (r.sisa > 0 ? r.sisa : 0));
 
   // HT-5
   const bersisa = hutang.filter((r) => r.sisa > 0);
   const jatuh_tempo_terdekat = tanggalTerkecil(bersisa.map((r) => r.jatuh_tempo));
   const banyak_tanpa_jatuh_tempo = bersisa.filter((r) => !r.jatuh_tempo).length;
 
-  // HT-6: Σ sisa per golongan
+  // HT-6: Σ sisa per golongan, bertanda di kedua mode (neraca NR-3, NR-4.x). Mode setia: lainnya = Σ bertanda − tanah − sewa.
   let sisa_per_golongan: Record<TerkaitHutang, number>;
   if (setia) {
     const uraian = new Map(k.data.hutang.map((h) => [h.id, h.uraian]));
     const tanah = jumlahDari(hutang, (r) => (memuatTeksSetia(uraian.get(r.hutang_id), KATA_TANAH_SETIA) ? r.sisa : 0));
     const sewa = jumlahDari(hutang, (r) => (memuatTeksSetia(uraian.get(r.hutang_id), KATA_SEWA_SETIA) ? r.sisa : 0));
-    sisa_per_golongan = { tanah, sewa, lainnya: total_sisa - tanah - sewa };
+    sisa_per_golongan = { tanah, sewa, lainnya: jumlah_bertanda - tanah - sewa };
   } else {
     sisa_per_golongan = {
       tanah: jumlahDari(hutang, (r) => (r.golongan === "tanah" ? r.sisa : 0)),

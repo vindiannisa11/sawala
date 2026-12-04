@@ -9,7 +9,7 @@ export * from "./simpanan";
 export { buatIndeks, buatKonteksHitung, nilaiTransaksi, klasifikasiTransaksi, orangHok, penerimaanPenjualan, unitIkutSiklus, siklusDitutup } from "./indeks";
 export { hitungInti, hitungIntiDariKonteks } from "./mesin";
 export { hitungDana } from "./dana";
-export { hitungTransaksi } from "./transaksi";
+export { hitungTransaksi, alasanBelumLengkap, type AlasanBelumLengkap } from "./transaksi";
 export { hitungHutang } from "./hutang";
 export { hitungStok } from "./stok";
 export { hitungTenagaKerja } from "./tenaga-kerja";

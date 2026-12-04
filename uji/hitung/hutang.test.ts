@@ -2,10 +2,15 @@
  * Uji satuan keluarga HT (ATURAN §3): HT-1 sampai HT-6, cabang Sawala dan mode setia, dengan data kecil buatan tangan.
  * Kasus tepi: cicilan bernilai kosong, lebih bayar, hutang jatuh tempo sudah lewat, hutang tanpa jatuh tempo,
  * dua hutang kepada pihak yang sama (19 no. 2), uraian yang memuat dua kata kunci golongan (19 no. 3).
+ *
+ * Keputusan #25 (RANCANGAN §14; ATURAN 19 no. 26; rancang Tahap 3 D-14): di mode Sawala HT-4 dan DN-1 hanya menjumlah
+ * sisa positif, sedangkan HT-6 dan neraca tetap bertanda. Uji mesin penuh di akhir berkas memeriksa akibatnya pada KA-5,
+ * ubin Buku › Hutang, DN-1, dan neraca (kritik-cocok S-11).
  */
 import { describe, it, expect } from "vitest";
-import { buatKonteksHitung, hitungHutang, label, type HutangHitung, type TransaksiHitung } from "@/inti/hitung";
-import { dataHitungUji, opsiUji } from "../bantu/data-hitung";
+import { buatKonteksHitung, hitungHutang, hitungInti, label, type HutangHitung, type TransaksiHitung } from "@/inti/hitung";
+import { potongHutang } from "@/inti/tampil/hutang";
+import { dataHitungUji, opsiUji, HARI_INI_ACUAN } from "../bantu/data-hitung";
 
 function hutang(o: Partial<HutangHitung> & { id: string }): HutangHitung {
   return {
@@ -75,13 +80,20 @@ describe("HT-1 sudah dibayar, HT-2 sisa, HT-3 status", () => {
     expect(h.hutang[0]).toMatchObject({ dibayar: 0, sisa: 1_000_000, status: "belum_bayar" });
   });
 
-  it("HT-2 lebih bayar: sisa negatif, status lunas; HT-4 ikut menjumlahkan sisa negatif seperti SUMIFS Excel", () => {
-    const h = hitung({
-      hutang: [hutang({ id: "h1", jumlah_awal: 100_000 }), hutang({ id: "h2", jumlah_awal: 500_000 })],
+  it("HT-2 lebih bayar: sisa negatif, status lunas; HT-4 Sawala hanya sisa positif (19 no. 26), setia ikut sisa negatif seperti SUMIFS Excel", () => {
+    const data = {
+      hutang: [hutang({ id: "h1", jumlah_awal: 100_000 }), hutang({ id: "h2", pihak: "Bu B", jumlah_awal: 500_000 })],
       transaksi: [cicilan({ id: "t1", hutang_id: "h1", jumlah: 150_000 })],
-    });
+    };
+    const h = hitung(data);
     expect(h.hutang[0]).toMatchObject({ sisa: -50_000, status: "lunas" });
-    expect(h.total_sisa).toBe(450_000);
+    expect(h.total_sisa).toBe(500_000);
+    // HT-6 tetap bertanda (neraca).
+    expect(h.sisa_per_golongan.lainnya).toBe(450_000);
+
+    const setia = hitung(data, true);
+    expect(setia.hutang[0]).toMatchObject({ sisa: -50_000, status: "lunas" });
+    expect(setia.total_sisa).toBe(450_000);
   });
 
   it("mode setia (19 no. 2): cicilan dicocokkan lewat Dibayar ke = Pihak (huruf besar-kecil diabaikan) dan tanggal ≥ tanggal hutang", () => {
@@ -174,5 +186,62 @@ describe("HT-2/HT-3/HT-5 pecahan biner", () => {
     expect(h.hutang[0].status).toBe("lunas");
     expect(h.jatuh_tempo_terdekat).toBeNull();
     expect(h.total_sisa).toBe(0);
+  });
+});
+
+// Keputusan #25 lewat mesin penuh (kritik-cocok S-11): HT-4 menyebar ke KA-5, ubin Buku › Hutang, dan DN-1; neraca tidak.
+describe("keputusan #25: hutang lebih bayar di mesin penuh", () => {
+  // Satu hutang dibayar lebih 100.000 (jatuh tempo 10 Des), satu hutang terbuka 300.000 (jatuh tempo 20 Des).
+  // Keduanya golongan lainnya, jatuh tempo ≤ hariIni + 30. Pihak berbeda, sehingga cicilan setia juga hanya cocok ke h-lebih.
+  const data = dataHitungUji({
+    kategori: [{ id: "k-sapro", nama: "Kategori 1", peran: "saprodi", urutan: 1, aktif: true }],
+    sub_kategori: [{ id: "sub-bu", kategori_id: "k-sapro", nama: "Sub 1", jenis: "biaya_usahatani", urutan: 1, aktif: true }],
+    hutang: [
+      hutang({ id: "h-lebih", pihak: "Pak A", jumlah_awal: 500_000, jatuh_tempo: "2026-12-10" }),
+      hutang({ id: "h-buka", pihak: "Bu B", jumlah_awal: 300_000, jatuh_tempo: "2026-12-20" }),
+    ],
+    transaksi: [cicilan({ id: "t1", sub_kategori_id: "sub-bu", siklus_id: "s1", hutang_id: "h-lebih", dibayar_ke: "Pak A", jumlah: 600_000 })],
+  });
+
+  it("Sawala: HT-4 = KA-5 = ubin Buku › Hutang = hanya sisa positif; DN-1 tanpa kelebihan bayar; HT-6 bertanda dan neraca seimbang", () => {
+    const inti = hitungInti(data, opsiUji());
+    expect(inti.hutang.hutang.map((r) => [r.hutang_id, r.sisa, r.status])).toEqual([
+      ["h-lebih", -100_000, "lunas"],
+      ["h-buka", 300_000, "belum_bayar"],
+    ]);
+    // HT-4, KA-5, Buku › Hutang
+    expect(inti.hutang.total_sisa).toBe(300_000);
+    expect(inti.kartu.hutang_tersisa.nilai).toBe(inti.hutang.total_sisa);
+    expect(potongHutang({ data, inti }, HARI_INI_ACUAN, { bolehKelola: true }).total_sisa).toBe(inti.hutang.total_sisa);
+    // HT-5 tidak berubah: hutang lebih bayar sudah tidak bersisa.
+    expect(inti.hutang.jatuh_tempo_terdekat).toBe("2026-12-20");
+    // DN-1
+    expect(inti.kebutuhan_dana.hutang_30_hari).toBe(300_000);
+    // HT-6 bertanda: Σ golongan ≠ HT-4, dan neraca tetap seimbang dengan sisa bertanda.
+    const g = inti.hutang.sisa_per_golongan;
+    expect(g).toEqual({ tanah: 0, sewa: 0, lainnya: 200_000 });
+    expect(g.tanah + g.sewa + g.lainnya).not.toBe(inti.hutang.total_sisa);
+    expect(inti.neraca.hutang_lainnya).toBe(200_000);
+    expect(inti.neraca.status).toBe("seimbang");
+  });
+
+  it("mode setia: HT-4 dan DN-1 menjumlah sisa bertanda seperti Excel; lainnya = total − tanah − sewa", () => {
+    const inti = hitungInti(data, opsiUji({ setia: true }));
+    expect(inti.hutang.hutang.map((r) => r.sisa)).toEqual([-100_000, 300_000]);
+    expect(inti.hutang.total_sisa).toBe(200_000);
+    expect(inti.kartu.hutang_tersisa.nilai).toBe(200_000);
+    expect(inti.kebutuhan_dana.hutang_30_hari).toBe(200_000);
+    const g = inti.hutang.sisa_per_golongan;
+    expect(g.lainnya).toBe(inti.hutang.total_sisa - g.tanah - g.sewa);
+    expect(inti.hutang.jatuh_tempo_terdekat).toBe("2026-12-20");
+  });
+
+  it("tanpa lebih bayar kedua mode sama", () => {
+    const tanpaLebih = { ...data, transaksi: [{ ...data.transaksi[0], jumlah: 200_000 }] };
+    const sawala = hitungInti(tanpaLebih, opsiUji());
+    const setia = hitungInti(tanpaLebih, opsiUji({ setia: true }));
+    expect(sawala.hutang.total_sisa).toBe(600_000);
+    expect(setia.hutang.total_sisa).toBe(600_000);
+    expect(sawala.kebutuhan_dana.hutang_30_hari).toBe(setia.kebutuhan_dana.hutang_30_hari);
   });
 });

@@ -1,0 +1,77 @@
+/**
+ * Kembaran tabel tiap grafik (komponen server; catatan-grafik §2 "Tabel"): `<details>` "Lihat sebagai tabel" yang
+ * bekerja tanpa JS. `<caption>`, `<th scope="col">`, sel pertama tiap baris `<th scope="row">`, angka rata kanan
+ * dengan `.num` (tabular-nums hanya di kolom angka).
+ */
+import type { ReactNode } from "react";
+
+export type KolomTabel = { judul: string; angka?: boolean };
+export type BarisTabel = { kunci: string; sel: ReactNode[] };
+
+export function TabelGrafik({
+  caption,
+  kolom,
+  baris,
+  kaki,
+}: {
+  caption: string;
+  kolom: readonly KolomTabel[];
+  baris: readonly BarisTabel[];
+  /** Baris jumlah (tfoot), sel sejajar `kolom`. */
+  kaki?: ReactNode[] | null;
+}) {
+  const rata = (i: number) => (kolom[i]?.angka ? "num text-right" : "text-left");
+  return (
+    <details className="text-sm">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-hijau-teks">Lihat sebagai tabel</summary>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
+          <thead>
+            <tr className="border-b border-garis">
+              {kolom.map((k, i) => (
+                <th key={k.judul} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${rata(i)}`}>
+                  {k.judul}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {baris.map((b) => (
+              <tr key={b.kunci} className="border-b border-garis/60">
+                {b.sel.map((s, i) =>
+                  i === 0 ? (
+                    <th key={i} scope="row" className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">
+                      {s}
+                    </th>
+                  ) : (
+                    <td key={i} className={`whitespace-nowrap px-2 py-1.5 ${rata(i)}`}>
+                      {s}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+          {kaki && (
+            <tfoot>
+              <tr className="font-bold">
+                {kaki.map((s, i) =>
+                  i === 0 ? (
+                    <th key={i} scope="row" className="whitespace-nowrap px-2 py-1.5 text-left">
+                      {s}
+                    </th>
+                  ) : (
+                    <td key={i} className={`whitespace-nowrap px-2 py-1.5 ${rata(i)}`}>
+                      {s}
+                    </td>
+                  ),
+                )}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </details>
+  );
+}

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { daftar, daftarAnggota, daftarTransaksiTerlihat } from "@/inti/akses";
-import { unit, tahun_usaha, siklus, kategori, bahan } from "@/inti/skema";
-import { muatHariIni, potongBerandaPemodal, potongHariIni } from "@/inti/tampil/hari-ini";
+import { muatHariIni, potongHariIni } from "@/inti/tampil/hari-ini";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
 import { hitungKini } from "../../_server/hitung";
-import { Kartu, JudulHalaman, Chip, TautanTombol } from "@/ui/dasar";
+import { konteksKini } from "../../_server/sesi";
+import { JudulHalaman } from "@/ui/dasar";
+import { DashboardPemodal } from "./_dashboard/dashboard";
 import { aksiJatah, aksiTandaiLunas, aksiTandaiSelesai } from "./_hari-ini/aksi";
 import { PenyediaHariIni, PesanHariIni, KartuTawaranUpah } from "./_hari-ini/penyedia";
 import { TombolJatah } from "./_hari-ini/jatah";
@@ -15,21 +15,27 @@ import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
 import { BagianJatah, DaftarEntri, HeroDana, KartuPanelModul, PilLahan, TombolCatat } from "./_hari-ini/tampilan";
 
-export const metadata: Metadata = { title: "Hari ini" };
+type Params = Promise<{ usahaId: string }>;
+
+/** Judul tab menurut peran: menu Pemodal menamai halaman ini "Dashboard", menu Pengelola "Hari ini" (RANCANGAN §7.1). */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { usahaId } = await params;
+  const kx = await konteksKini(usahaId);
+  return { title: kx.peran === "pengelola" ? "Hari ini" : "Dashboard" };
+}
 
 /**
  * Halaman awal kebun.
  * - Pengelola: layar Hari ini (RANCANGAN §7.2; rancangan Tahap 2 §5, alur S1), urutan prototipe: dana dan jatah,
  *   dua tombol catat, tawaran upah, Perlu perhatian, panel modul, rencana belum selesai, kasbon upah terbuka, entri
  *   hari ini, tautan stok.
- * - Pemodal: beranda sementara (Dashboard penuh di Tahap 3): sisa dana operasional, tombol catat, pintasan Buku, dan
- *   langkah persiapan kebun selama belum lengkap.
+ * - Pemodal: Dashboard (RANCANGAN §7.3, §11 Tahap 3; rancangan Tahap 3 D-1), dibangun di `_dashboard/dashboard.tsx`.
  * Mesin hitung berjalan sekali per permintaan (hitungKini); yang diteruskan ke komponen klien hanya DTO projector.
  */
-export default async function BerandaKebun({ params }: { params: Promise<{ usahaId: string }> }) {
+export default async function BerandaKebun({ params }: { params: Params }) {
   const { usahaId } = await params;
-  const { kx } = await hitungKini(usahaId);
-  return kx.peran === "pengelola" ? <HariIniPengelola usahaId={usahaId} /> : <BerandaPemodal usahaId={usahaId} />;
+  const kx = await konteksKini(usahaId);
+  return kx.peran === "pengelola" ? <HariIniPengelola usahaId={usahaId} /> : <DashboardPemodal usahaId={usahaId} />;
 }
 
 async function HariIniPengelola({ usahaId }: { usahaId: string }) {
@@ -60,7 +66,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
         <section className="flex flex-col gap-3.5 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-extrabold">Rencana kerja belum selesai</h2>
-            <span className="inline-flex min-h-6 items-center rounded-full bg-[#eef0ea] px-2.5 text-[13px] font-extrabold text-[#3e4a38]">
+            <span className="inline-flex min-h-6 items-center rounded-full bg-netral-muda px-2.5 text-[13px] font-extrabold text-netral-teks">
               {dto.rencana.length + dto.rencana_lain}
             </span>
           </div>
@@ -133,93 +139,5 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
         </Link>
       </div>
     </PenyediaHariIni>
-  );
-}
-
-async function BerandaPemodal({ usahaId }: { usahaId: string }) {
-  const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  const d = `/k/${usahaId}/pengaturan`;
-  const b = `/k/${usahaId}/buku`;
-  const [lahan, th, musim, kat, bhn, anggota, belum] = await Promise.all([
-    daftar(kx, unit),
-    daftar(kx, tahun_usaha),
-    daftar(kx, siklus),
-    daftar(kx, kategori),
-    daftar(kx, bahan),
-    daftarAnggota(kx),
-    daftarTransaksiTerlihat(kx, { diperiksa: "belum", per_halaman: 1 }),
-  ]);
-  const dto = potongBerandaPemodal(hasil, hariIni, belum.banyak);
-  const langkah = [
-    { judul: "Daftar pilihan", ket: `${kat.length} kategori, ${bhn.length} bahan`, selesai: kat.length > 0, href: `${d}/daftar/kategori` },
-    { judul: "Lahan", ket: `${lahan.length} lahan`, selesai: lahan.length > 0, href: `${d}/lahan` },
-    { judul: "Tahun usaha dan musim", ket: `${th.length} tahun usaha, ${musim.length} musim`, selesai: th.length > 0 && musim.length > 0, href: `${d}/musim` },
-    {
-      judul: "Undang Pengelola",
-      ket: `${anggota.filter((a) => a.peran === "pengelola").length} Pengelola`,
-      selesai: anggota.some((a) => a.peran === "pengelola"),
-      href: `${d}/anggota`,
-    },
-  ];
-  const siap = langkah.every((l) => l.selesai);
-  const buku = [
-    { judul: "Transaksi", ket: dto.belum_diperiksa > 0 ? `${dto.belum_diperiksa} belum diperiksa` : "Semua sudah diperiksa", href: `${b}/transaksi` },
-    { judul: "Dana operasional", ket: "Kirim dana, riwayat kiriman", href: `${b}/dana` },
-    { judul: "Hutang", ket: "Tambah hutang, bayar cicilan", href: `${b}/hutang` },
-    { judul: "Penjualan", ket: "Hasil panen per musim", href: `${b}/penjualan` },
-    { judul: "Kegiatan", ket: "Catatan kerja lapangan", href: `${b}/kegiatan` },
-  ];
-
-  return (
-    <>
-      <JudulHalaman judul={kx.usaha.nama} keterangan={tanggalPanjang(dto.hari_ini) + (kx.usaha.lokasi ? ` · ${kx.usaha.lokasi}` : "")} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          <HeroDana dana={dto.dana}>
-            <p className="text-xs leading-snug text-redup">Dashboard keuangan lengkap menyusul. Kirim dana dari Buku › Dana operasional.</p>
-          </HeroDana>
-          <TombolCatat usahaId={usahaId} />
-        </div>
-        <Kartu judul="Buku" keterangan="Pencatatan dan pemeriksaan transaksi kebun.">
-          <ul className="flex flex-col divide-y divide-garis">
-            {buku.map((x) => (
-              <li key={x.href}>
-                <Link href={x.href} className="flex min-h-14 items-center justify-between gap-3 py-2 text-tinta no-underline">
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-bold">{x.judul}</span>
-                    <span className="text-sm text-redup">{x.ket}</span>
-                  </span>
-                  <span aria-hidden className="text-xl text-redup">
-                    ›
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Kartu>
-      </div>
-      {!siap && (
-        <Kartu judul="Langkah persiapan" keterangan="Lengkapi agar pencatatan harian berjalan.">
-          <ol className="flex flex-col divide-y divide-garis">
-            {langkah.map((l, i) => (
-              <li key={l.judul} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="flex items-center gap-3">
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold ${l.selesai ? "bg-hijau text-white" : "bg-latar text-redup"}`}>
-                    {l.selesai ? "✓" : i + 1}
-                  </span>
-                  <div className="flex flex-col">
-                    <Link href={l.href} className="text-[15px] font-bold text-tinta no-underline hover:underline">
-                      {l.judul}
-                    </Link>
-                    <span className="text-sm text-redup">{l.ket}</span>
-                  </div>
-                </div>
-                {l.selesai ? <Chip ragam="ok">Sudah</Chip> : <TautanTombol href={l.href}>Atur</TautanTombol>}
-              </li>
-            ))}
-          </ol>
-        </Kartu>
-      )}
-    </>
   );
 }

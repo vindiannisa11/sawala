@@ -3,6 +3,7 @@
  */
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import type { Nada } from "@/inti/tampil/dashboard/jenis";
 
 function gabung(...k: (string | false | null | undefined)[]) {
   return k.filter(Boolean).join(" ");
@@ -106,15 +107,63 @@ export function Pesan({ ragam = "info", children }: { ragam?: "info" | "ok" | "g
   );
 }
 
-export function Chip({ ragam = "info", children }: { ragam?: "info" | "ok" | "galat" | "perhatian" | "redup"; children: ReactNode }) {
+export function Chip({ ragam = "info", children }: { ragam?: "info" | "ok" | "galat" | "perhatian" | "redup" | "netral"; children: ReactNode }) {
   const gaya = {
     info: "bg-info-muda text-info-teks",
     ok: "bg-hijau-muda text-hijau-teks",
     galat: "bg-merah-muda text-merah",
     perhatian: "bg-oker-muda text-oker-teks",
     redup: "bg-latar text-redup",
+    netral: "bg-netral-muda text-netral-teks",
   }[ragam];
   return <span className={gabung("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold", gaya)}>{children}</span>;
+}
+
+const GAYA_NADA: Record<Nada, string> = {
+  ok: "bg-hijau-muda text-hijau-teks",
+  perhatian: "bg-oker-muda text-oker-teks",
+  kritis: "bg-merah-muda text-merah",
+  info: "bg-info-muda text-info-teks",
+  netral: "bg-netral-muda text-netral-teks",
+};
+
+/** Ikon status 12 px (✓ ok, ! perhatian, ✕ kritis, i info); netral tanpa ikon. Hiasan saja: label tetap berupa teks. */
+function IkonNada({ nada }: { nada: Nada }) {
+  if (nada === "netral") return null;
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12" className="shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {nada === "ok" && <path d="M2.5 6.5l2.3 2.3L9.5 3.6" />}
+      {nada === "perhatian" && (
+        <>
+          <path d="M6 2.2v4.6" />
+          <path d="M6 9.6v.1" />
+        </>
+      )}
+      {nada === "kritis" && <path d="M3.2 3.2l5.6 5.6M8.8 3.2l-5.6 5.6" />}
+      {nada === "info" && (
+        <>
+          <path d="M6 2.4v.1" />
+          <path d="M6 5.2v4.4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Keping status dengan ikon dan label (rancangan Tahap 3 §4.3, §5): warna tidak pernah satu-satunya pembawa arti.
+ * 12 px/800, tinggi minimal 24 px; `lebarMin` (px) menyeragamkan lebar di daftar (mis. 84 di sorotan).
+ */
+export function ChipStatus({ nada, label, lebarMin }: { nada: Nada; label: ReactNode; lebarMin?: number }) {
+  return (
+    <span
+      className={gabung("inline-flex min-h-6 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-extrabold", GAYA_NADA[nada])}
+      style={lebarMin ? { minWidth: lebarMin } : undefined}
+    >
+      <IkonNada nada={nada} />
+      <span>{label}</span>
+    </span>
+  );
 }
 
 /** Halaman sempit di tengah untuk masuk, undangan, dan atur ulang. */

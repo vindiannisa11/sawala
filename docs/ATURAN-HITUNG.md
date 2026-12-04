@@ -113,7 +113,7 @@ DO-4 mengurutkan kiriman menurut tanggal; bila tanggalnya sama, menurut urutan p
 | HT-1 | Sudah dibayar | Σ jumlah transaksi berstatus Cicilan Hutang untuk hutang itu. Di Excel: Dibayar ke = Pihak dan tanggal ≥ tanggal hutang | HDO F |
 | HT-2 | Sisa | Jumlah awal − HT-1 | HDO G |
 | HT-3 | Status | Lunas bila sisa ≤ 0; DP bila sudah ada pembayaran; selain itu Belum Bayar | HDO I |
-| HT-4 | Hutang tersisa | Σ sisa semua hutang | Dash B10 |
+| HT-4 | Hutang tersisa | Σ sisa positif semua hutang; kelebihan bayar satu hutang tidak mengurangi hutang lain dan ditampilkan di Lengkapi data (bagian 19, nomor 26). Golongan (HT-6) dan neraca tetap memakai sisa bertanda, sehingga bila ada kelebihan bayar jumlah golongan berbeda dari HT-4. Di Excel: Σ sisa semua hutang, sisa negatif ikut | Dash B10 |
 | HT-5 | Jatuh tempo terdekat | Tanggal jatuh tempo terkecil di antara hutang yang sisanya > 0 dan punya jatuh tempo | Dash B11, B15 |
 | HT-6 | Golongan | Tanah, sewa, atau lainnya (kolom `terkait` pada tabel hutang). Di Excel ditentukan dari teks Uraian yang memuat "pembayaran tanah" atau "sewa" | NS D9, D13, D19, D22:D24 |
 
@@ -364,7 +364,7 @@ Masukan: produktivitas (ton/ha) dan harga jual proyeksi (Rp/kg). Harga jual proy
 
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
-| DN-1 | Hutang jatuh tempo 30 hari | Σ sisa hutang dengan jatuh tempo ≤ hariIni + 30, termasuk yang sudah lewat | Dash F128 |
+| DN-1 | Hutang jatuh tempo 30 hari | Σ sisa positif hutang dengan jatuh tempo ≤ hariIni + 30, termasuk yang sudah lewat; kelebihan bayar tidak mengurangi (bagian 19, nomor 26). Di Excel: sisa negatif ikut | Dash F128 |
 | DN-2 | Sisa rencana Tenaga Kerja | Σ maks(0, rencana − realisasi) tiap sub kategori Tenaga Kerja | Dash F129 |
 | DN-3 | Sisa rencana Saprodi | Σ maks(0, rencana − realisasi) tiap sub kategori Saprodi | Dash F130 |
 | DN-4 | Operasional 30 hari | DO-7 × 30 | Dash F131 |
@@ -870,7 +870,7 @@ Rekap per jenis kegiatan (TK-9) dan SR-6 berubah seperti tertulis di bagian 19, 
 
 ## 19. Penyimpangan yang disengaja dari Excel
 
-Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026); nomor 24 dan 25 berasal dari keputusan pemilik 4 Desember 2026.
+Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026); nomor 24 dan 25 berasal dari keputusan pemilik 4 Desember 2026; nomor 26 menerapkan usulan bawaan RANCANGAN bagian 14, nomor 25 (Tahap 3).
 
 | No | Di Excel | Di Sawala | Akibat pada angka acuan |
 |---|---|---|---|
@@ -899,6 +899,7 @@ Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakh
 | 23 | Nama fase, jenis kerja (Kocor, Semprot, Tabur), satuan HOK, jenis kegiatan pertama, sembilan kategori, dan ambang sorotan tertulis di dalam rumus. | Semuanya data yang diatur pengguna; aturan mengenalinya lewat tanda pada data (bagian 0). Isi awalnya sama dengan Excel. | Tidak ada. |
 | 24 | Akumulasi penyusutan = penyusutan per musim × semua musim selesai, termasuk musim yang ditutup sebelum aset dibeli. | Tiap aset hanya disusutkan untuk musim yang ditutup pada atau sesudah tanggal perolehannya (AS-4). Aset tanpa transaksi tertaut belum punya tanggal perolehan dan dicatat belum lengkap. Penyusutan alat yang dipotong dari laba musim ditutup (BH-2) mengikuti aturan yang sama. | Tidak ada (belum ada musim selesai). |
 | 25 | Realisasi biaya musim per lahan (PL-24) membagi BU berlahan Umum musim berjalan menurut porsi luas semua lahan aktif. | Dibagi ke lahan yang ikut musim berjalan menurut luasnya, dengan porsi yang sama dengan PL-33 (catatan 13.6); lahan aktif yang tidak ikut musim tidak mendapat bagian. | Tidak ada (ketiga lahan ikut Musim Hujan). |
+| 26 | Hutang yang dibayar lebih memberi sisa negatif, dan sisa itu ikut mengurangi hutang tersisa (HT-4) serta hutang jatuh tempo 30 hari (DN-1). | HT-4 dan DN-1 hanya menjumlah sisa positif. Kelebihan bayar ditampilkan di Lengkapi data untuk dibetulkan. Golongan hutang (HT-6) dan neraca tetap memakai sisa bertanda, sehingga neraca tetap seimbang. | Tidak ada (workbook tidak punya hutang lebih bayar). |
 
 Angka menurut aturan Sawala untuk nomor 15, 18, 19, dan 21 ada di bagian 18.11.
 

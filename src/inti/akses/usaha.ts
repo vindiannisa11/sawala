@@ -6,6 +6,7 @@ import type { Db } from "./db";
 import { usaha, anggota, riwayat } from "../skema/akun";
 import { pengaturan_usaha, kategori, sub_kategori, satuan, bahan, jenis_kegiatan, pilihan, siklus } from "../skema/induk";
 import { ambilModul, type IsiAwalInti } from "../kontrak/modul";
+import { SkemaAmbangSorotanTulis } from "../hitung/simpanan";
 import { AksesDitolak, GalatData } from "./galat";
 import { bolehBuatUsaha } from "./akun";
 import { buat, daftar } from "./data";
@@ -141,7 +142,26 @@ export type IsianPengaturan = Partial<
   Omit<typeof pengaturan_usaha.$inferInsert, "id" | "usaha_id" | "dibuat_pada" | "diubah_pada" | "dibuat_oleh">
 >;
 
-/** Mengubah pengaturan usaha (parameter dan sakelar akses). Hanya Pemodal. */
+/**
+ * Isi `ambang_sorotan` yang akan ditulis (rancangan Tahap 3 D-18): null/kosong → null (semua nilai bawaan); teks JSON
+ * diperiksa dengan `SkemaAmbangSorotanTulis` lalu ditulis ulang dari hasil urainya, bukan dari teks masukan. Isi yang
+ * tidak sah ditolak sebagai GalatData, sehingga JSON rusak tidak pernah tersimpan dan mematikan semua halaman kebun.
+ */
+function ambangUntukDitulis(v: unknown): string | null {
+  if (v === null || (typeof v === "string" && v.trim() === "")) return null;
+  if (typeof v !== "string") throw new GalatData("Isian ambang sorotan tidak sah.");
+  let mentah: unknown;
+  try {
+    mentah = JSON.parse(v);
+  } catch {
+    throw new GalatData("Isian ambang sorotan bukan JSON yang sah.");
+  }
+  const cek = SkemaAmbangSorotanTulis.safeParse(mentah);
+  if (!cek.success) throw new GalatData(cek.error.issues[0]?.message ?? "Isian ambang sorotan tidak sah.");
+  return JSON.stringify(cek.data);
+}
+
+/** Mengubah pengaturan usaha (parameter, sakelar akses, ambang sorotan). Hanya Pemodal. */
 export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan) {
   wajibBoleh(kx, "atur_usaha");
   const isi: Record<string, unknown> = {};
@@ -149,6 +169,7 @@ export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan) {
     if (["id", "usaha_id", "dibuat_pada", "diubah_pada", "dibuat_oleh"].includes(k) || v === undefined) continue;
     isi[k] = v;
   }
+  if ("ambang_sorotan" in isi) isi.ambang_sorotan = ambangUntukDitulis(isi.ambang_sorotan);
   return kx.db.transaction(async (tx) => {
     // Diperiksa di dalam transaksi agar musim tidak terhapus di antara pemeriksaan dan penyimpanan.
     if (typeof isi.siklus_berjalan_id === "string") {

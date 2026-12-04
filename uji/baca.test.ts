@@ -5,7 +5,7 @@
  * dipakai di atribut kegiatan.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { dbUji } from "./bantu/db";
@@ -296,5 +296,106 @@ describe("nomor bukti melewati 999", () => {
       await A.buat(tkx, "catat_kas_pemodal", S.transaksi, { tanggal: "2026-12-06", no_bukti: no, sumber_dana: "kas_pemodal" });
     });
     expect(await A.nomorBuktiBerikut(P)).toBe("TR-1001");
+  });
+});
+
+// Rancangan Tahap 3 §2, D-9, D-17. Baris baru bertanggal 2027 dan blok ini di akhir berkas, sehingga uji di atas
+// (yang menegaskan daftar id persis) tidak terpengaruh.
+describe("saringan Tahap 3: pembuat_peran, diperiksa_oleh/sejak, tanpa_sub, belum_lengkap", () => {
+  const DARI = "2027-01-01";
+  const ids = (h: A.HalamanTransaksi) => h.baris.map((b) => b.id);
+  const cek = async (o: A.SaringTransaksi, harap: string[], kx = P) =>
+    expect(ids(await A.daftarTransaksiTerlihat(kx, { dari: DARI, ...o })), JSON.stringify(o)).toEqual(harap);
+  const b = async (kx: A.Konteks, t: A.Tindakan, nilai: Record<string, unknown>) =>
+    ((await A.buat(kx, t, S.transaksi, nilai as any)) as any).id as string;
+  let mantan: { id: string };
+
+  beforeAll(async () => {
+    // Mantan Pengelola: masuk lewat undangan, mencatat, lalu dikeluarkan (anggota.aktif = false).
+    const und = await A.buatUndanganAnggota(P, { peran: "pengelola" });
+    const sesi = await A.terimaUndanganAkunBaru(u.db, und.token, {
+      nama: "Mantan Pengelola", pengenal: "mantan.pengelola@contoh.test", sandi: "sandi-rahasia-3",
+    });
+    mantan = (await A.penggunaDariToken(u.db, sesi.token))!;
+    const kxMantan = await A.konteksUsaha(u.db, mantan as any, k.usaha);
+    id.tMantan = await b(kxMantan, "catat_belanja_dana_operasional", {
+      tanggal: "2027-01-02", no_bukti: "F0-1", sumber_dana: "dana_operasional", sub_kategori_id: id.subHarian, lingkup_unit: "umum", jumlah: 20_000,
+    });
+    const [a] = await u.db
+      .select({ id: S.anggota.id })
+      .from(S.anggota)
+      .where(and(eq(S.anggota.usaha_id, k.usaha), eq(S.anggota.pengguna_id, mantan.id)));
+    await A.keluarkanAnggota(P, a.id);
+
+    // Pengelola aktif: kuantitas tanpa satuan (belum lengkap: satuan).
+    id.tG = await b(G, "catat_belanja_pribadi", {
+      tanggal: "2027-01-03", no_bukti: "F0-2", sumber_dana: "kas_pemodal", sub_kategori_id: id.subCangkul, lingkup_unit: "umum",
+      jumlah: null, kuantitas: 2, harga_satuan: 5_000, satuan_id: null,
+    });
+    // Pemodal: tanpa sub kategori; lahan belum ditentukan; jumlah belum diketahui.
+    id.tP = await b(P, "catat_kas_pemodal", { tanggal: "2027-01-04", no_bukti: "F0-3", sumber_dana: "kas_pemodal", lingkup_unit: "umum", jumlah: 1_000 });
+    id.tQ = await b(P, "catat_kas_pemodal", {
+      tanggal: "2027-01-05", no_bukti: "F0-4", sumber_dana: "kas_pemodal", sub_kategori_id: id.subHarian, lingkup_unit: "belum", jumlah: 1_000,
+    });
+    id.tR = await b(P, "catat_kas_pemodal", {
+      tanggal: "2027-01-06", no_bukti: "F0-5", sumber_dana: "kas_pemodal", sub_kategori_id: id.subHarian, lingkup_unit: "umum", jumlah: null,
+    });
+  });
+
+  it("pembuat_peran: hanya akun berperan Pengelola di kebun ini, termasuk mantan Pengelola; baris Pemodal tidak", async () => {
+    await cek({ pembuat_peran: "pengelola" }, [id.tG, id.tMantan]);
+    const semua = ids(await A.daftarTransaksiTerlihat(P, { pembuat_peran: "pengelola", per_halaman: 500 }));
+    expect(semua).toContain(id.t3);
+    for (const x of [id.t1, id.t2, id.t5, id.tP, id.tQ, id.tR]) expect(semua).not.toContain(x);
+    // Aturan terlihat tetap berlaku: Pengelola tanpa sakelar melihat entri sendiri dan dana operasional saja.
+    await cek({ pembuat_peran: "pengelola" }, [id.tG, id.tMantan], G);
+    // Kebun lain tidak melihat apa pun dari kebun ini.
+    expect(ids(await A.daftarTransaksiTerlihat(d.kxB, { pembuat_peran: "pengelola" }))).toEqual([]);
+  });
+
+  it("diperiksa_oleh dan diperiksa_sejak (panel Entri baru D-9)", async () => {
+    await A.ubah(P, "catat_kas_pemodal", S.transaksi, id.tG, { diperiksa_pada: "2027-01-05T10:00:00.000Z", diperiksa_oleh: k.pemodal.id });
+    await A.ubah(P, "catat_kas_pemodal", S.transaksi, id.tMantan, { diperiksa_pada: "2027-01-04T10:00:00.000Z", diperiksa_oleh: mantan.id });
+    await cek({ diperiksa: "sudah", diperiksa_oleh: k.pemodal.id }, [id.tG]);
+    await cek({ diperiksa_oleh: mantan.id }, [id.tMantan]);
+    await cek({ diperiksa_sejak: "2027-01-05T00:00:00.000Z" }, [id.tG]);
+    await cek({ diperiksa_sejak: "2027-01-04T00:00:00.000Z" }, [id.tG, id.tMantan]);
+    await cek({ diperiksa_oleh: k.pemodal.id, diperiksa_sejak: "2027-01-06T00:00:00.000Z" }, []);
+    await cek({ pembuat_peran: "pengelola", diperiksa: "belum" }, []);
+    await cek({ pembuat_peran: "pengelola", diperiksa: "sudah", diperiksa_oleh: k.pemodal.id, diperiksa_sejak: "2027-01-05T00:00:00.000Z" }, [id.tG]);
+  });
+
+  it("tanpa_sub", async () => {
+    await cek({ tanpa_sub: true }, [id.tP]);
+    const semua = ids(await A.daftarTransaksiTerlihat(P, { tanpa_sub: true, per_halaman: 500 }));
+    expect(semua).toContain(id.t5);
+    expect(semua).not.toContain(id.t1);
+  });
+
+  it("belum_lengkap: tiap alasan, dan banyaknya = SR-10 nilai (Sawala) pada kebun yang sama", async () => {
+    await cek({ belum_lengkap: true }, [id.tR, id.tQ, id.tP, id.tG]);
+    const h = await A.daftarTransaksiTerlihat(P, { belum_lengkap: true, per_halaman: 500 });
+    const hasil = await A.hitungUsaha(P, { hariIni: "2027-01-10" });
+    const sr10 = hasil.inti.sorotan.sorotan.find((s) => s.kode === "SR-10")!;
+    expect(h.banyak).toBeGreaterThan(4);
+    expect(h.banyak).toBe(sr10.nilai);
+    expect([...ids(h)].sort()).toEqual([...sr10.rincian].sort());
+  });
+});
+
+// Temuan tinjauan Tahap 3: panel Entri baru butuh urutan menurut saat dicatat di SQL, bukan tanggal transaksi.
+describe("urut: \"dicatat\" (panel Entri baru D-9)", () => {
+  it("catatan susulan bertanggal lama yang dicatat belakangan: pertama bila urut dicatat, terakhir bila bawaan", async () => {
+    const baris = (tanggal: string, no: string) =>
+      A.buat(P, "catat_kas_pemodal", S.transaksi, {
+        tanggal, no_bukti: no, sumber_dana: "kas_pemodal", sub_kategori_id: id.subHarian, lingkup_unit: "umum", jumlah: 1_000,
+      } as any).then((r: any) => r.id as string);
+    const baru = await baris("2028-02-02", "UR-1");
+    const susulan = await baris("2028-01-01", "UR-2");
+    const o = { dari: "2028-01-01" } as const;
+    expect((await A.daftarTransaksiTerlihat(P, o)).baris.map((b) => b.id)).toEqual([baru, susulan]);
+    expect((await A.daftarTransaksiTerlihat(P, { ...o, urut: "dicatat" })).baris.map((b) => b.id)).toEqual([susulan, baru]);
+    // Batas per halaman berlaku sesudah urutan: satu baris teratas = yang terakhir dicatat.
+    expect((await A.daftarTransaksiTerlihat(P, { ...o, urut: "dicatat", per_halaman: 1 })).baris.map((b) => b.id)).toEqual([susulan]);
   });
 });

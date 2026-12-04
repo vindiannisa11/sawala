@@ -10,13 +10,15 @@
  * - `acuanSampai`: salinan DataHitung acuan yang dipotong sampai tanggal tertentu (oracle 1).
  * - `pilihHariUji`: hari D (SAWALA_HARI_UJI, atau tanggal terakhir ≤ HARI_INI_WORKBOOK dengan transaksi dana
  *   operasional DAN kegiatan selesai berbahan).
- * - `siapkanKebunAcuan`: kebun kosong (siapkanKebunKosong) + daftar induk dan pengaturan lewat lapisan akses.
+ * - `siapkanKebunAcuan`: kebun kosong (siapkanKebunKosong) + daftar induk, pengaturan, rencana anggaran, dan data
+ *   Modul Tanaman (tanam, parameter, fase, jenis kerja, timeline) lewat lapisan akses.
  * - `semaiRiwayat`: baris sebelum D lewat `A.buat` dengan nomor bukti workbook (K-2 menjaga nomor berikutnya).
  * - `ulangHari`: baris satu tanggal lewat PERINTAH yang sama dengan Server Action formulir: FormData →
  *   `periksaKiriman` → `uraiFormData` → perintah (rancangan §3.5). Baris dana operasional dan kegiatan dicatat
  *   Pengelola; kiriman dana, hutang, pembayaran hutang, dan Kas Pemodal dicatat Pemodal.
  * - `bedaOracle1`: selisih hitungUsaha (basis data) dengan hitungInti (acuan) untuk DO, stok, dan kasbon upah.
  * - `eksporJalan`: berkas "sebelum D" dan daftar periksa untuk uji jalan di HP (hanya ke folder di luar repo).
+ * - `eksporDashboard`: basis data walkthrough Dashboard (riwayat penuh) dan angka DTO yang diharapkan (Tahap 3 §7.5).
  *
  * Pengelompokan nota: baris berurutan di satu tanggal yang dicatat orang yang sama lewat Catat belanja, dengan
  * sumber dana, penerima (dibayar ke), dan golongan (pribadi/kebun) yang sama, dicatat sebagai "Tambah barang dari
@@ -27,10 +29,13 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
+import * as T from "@/modul/tanaman/skema";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { label, samaTeksSetia, type DataHitung, type HasilHitungInti, type Id, type Tanggal, type TransaksiHitung } from "@/inti/hitung";
-import { seninDari } from "@/inti/hitung/bantu";
+import { seninDari, tambahHari } from "@/inti/hitung/bantu";
+import { muatDashboard, penontonDari, potongDashboard, type DtoDashboard } from "@/inti/tampil/dashboard";
+import { teksCukupHari, teksPersen } from "@/inti/tampil/teks-umum";
 import { uraiFormData } from "@/inti/catat/bersama/form";
 import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import type { HasilCatat, OpsiCatat } from "@/inti/catat/bersama/hasil";
@@ -267,6 +272,83 @@ export async function siapkanKebunAcuan(db: A.Db, acuan: Acuan): Promise<KebunAc
   }
   for (const j of d.jenis_kegiatan) {
     await buat("atur_usaha", S.jenis_kegiatan, j.id, { nama: j.nama, tanda_olah_lahan: j.tanda_olah_lahan, urutan: j.urutan, aktif: j.aktif });
+  }
+
+  // Rencana anggaran dan data Modul Tanaman (Tahap 3, uji alur dashboard): tanpa keduanya AG, DN-2/DN-3, SR-5, SR-7
+  // dan SR-9 dari basis data tidak bisa sama dengan workbook. Angka DO, stok, kasbon dan hutang (oracle Tahap 2) tidak
+  // bergantung padanya.
+  for (const p of d.anggaran_pos) {
+    await buat("atur_usaha", S.anggaran_pos, p.id, {
+      kelompok: p.kelompok,
+      uraian: p.uraian,
+      satuan_id: petaWajib(peta, p.satuan_id, "satuan"),
+      harga_satuan: p.harga_satuan,
+      cara_kuantitas: p.cara_kuantitas,
+      kebutuhan_per_1000: p.kebutuhan_per_1000,
+      cara_pembulatan: p.cara_pembulatan,
+      kuantitas_total: p.kuantitas_total,
+      jumlah: p.jumlah,
+      sub_kategori_id: petaWajib(peta, p.sub_kategori_id, "sub kategori"),
+      siklus_id: petaWajib(peta, p.siklus_id, "musim"),
+      urutan: p.urutan,
+    });
+  }
+  for (const x of d.anggaran_pos_unit) {
+    await buat("atur_usaha", S.anggaran_pos_unit, x.id, { pos_id: petaWajib(peta, x.pos_id, "pos anggaran"), unit_id: petaWajib(peta, x.unit_id, "lahan"), kuantitas: x.kuantitas });
+  }
+  const tn = acuan.data.tanaman;
+  const buatModul = async (tabel: unknown, idAcuan: Id, nilai: Record<string, unknown>) => buat("atur_usaha", tabel as A.TabelUsaha, idAcuan, nilai);
+  for (const t of tn.tanam) {
+    await buatModul(T.tanam, t.id, {
+      siklus_id: petaWajib(peta, t.siklus_id, "musim"),
+      unit_id: petaWajib(peta, t.unit_id, "lahan"),
+      tanggal_tanam: t.tanggal_tanam,
+      tanggal_keluar_rambut: t.tanggal_keluar_rambut,
+    });
+  }
+  for (const p of tn.parameter_tanam) {
+    await buatModul(T.parameter_tanam, p.id, {
+      siklus_id: petaWajib(peta, p.siklus_id, "musim"),
+      umur_panen_awal_hst: p.umur_panen_awal_hst,
+      umur_panen_akhir_hst: p.umur_panen_akhir_hst,
+      hari_rambut_ke_panen_awal: p.hari_rambut_ke_panen_awal,
+      hari_rambut_ke_panen_akhir: p.hari_rambut_ke_panen_akhir,
+      potensi_hasil_min_ton_ha: p.potensi_hasil_min_ton_ha,
+      potensi_hasil_maks_ton_ha: p.potensi_hasil_maks_ton_ha,
+      produktivitas_acuan_ton_ha: p.produktivitas_acuan_ton_ha,
+      harga_jual_acuan_per_kg: p.harga_jual_acuan_per_kg,
+      harga_jual_proyeksi_per_kg: p.harga_jual_proyeksi_per_kg,
+      sensitivitas_produktivitas: JSON.stringify(p.sensitivitas_produktivitas),
+      sensitivitas_harga: JSON.stringify(p.sensitivitas_harga),
+    });
+  }
+  for (const f of tn.fase_tanam) {
+    await buatModul(T.fase_tanam, f.id, { siklus_id: petaWajib(peta, f.siklus_id, "musim"), nama: f.nama, hst_mulai: f.hst_mulai, tanda_panen: f.tanda_panen, urutan: f.urutan });
+  }
+  for (const j of tn.jenis_kerja) {
+    await buatModul(T.jenis_kerja, j.id, {
+      nama: j.nama,
+      cara_hok: j.cara_hok,
+      tangki_per_orang_per_hok: j.tangki_per_orang_per_hok,
+      tangki_per_1000: j.tangki_per_1000,
+      hok_per_1000: j.hok_per_1000,
+      urutan: j.urutan,
+      aktif: j.aktif,
+    });
+  }
+  for (const x of tn.timeline) {
+    await buatModul(T.timeline, x.id, {
+      siklus_id: petaWajib(peta, x.siklus_id, "musim"),
+      urutan: x.urutan,
+      hst: x.hst,
+      fase_id: petaWajib(peta, x.fase_id, "fase"),
+      kegiatan: x.kegiatan,
+      bahan_id: petaWajib(peta, x.bahan_id, "bahan"),
+      dosis_per_1000: x.dosis_per_1000,
+      satuan_dosis: x.satuan_dosis,
+      tangki_per_1000: x.tangki_per_1000,
+      jenis_kerja_id: petaWajib(peta, x.jenis_kerja_id, "jenis kerja"),
+    });
   }
 
   const p = d.pengaturan;
@@ -895,35 +977,48 @@ function daftarIsianHari(acuan: Acuan, tanggal: Tanggal, kebun: KebunAcuan): str
   return baris;
 }
 
-/**
- * Menulis `sebelum-<D>.db` (kebun acuan dengan riwayat sebelum D, akun uji dengan sandi acak) dan `hari-<D>.md`
- * (daftar isian hari D, angka sebelum dan sesudah) ke `folder`. Menolak folder di dalam repo.
- */
-export async function eksporJalan(folder: string, acuan: Acuan, hari: Tanggal, sebelum: AngkaHariIni, sesudah: AngkaHariIni): Promise<string[]> {
+/** Folder ekspor uji jalan: harus di luar repo (data kebun dan sandi uji tidak boleh masuk repo). Dibuat bila belum ada. */
+function folderUjiJalan(folder: string): string {
   const repo = path.resolve(import.meta.dirname, "..", "..");
   const tujuan = path.resolve(folder);
   const relatif = path.relative(repo, tujuan);
   const diLuar = relatif === ".." || relatif.startsWith(".." + path.sep) || path.isAbsolute(relatif);
   if (!diLuar) throw new Error(`SAWALA_ALUR_KELUAR tidak boleh di dalam repo (${tujuan}).`);
   fs.mkdirSync(tujuan, { recursive: true });
+  return tujuan;
+}
+
+/** Sandi acak untuk akun Pemodal dan Pengelola kebun ekspor (lewat tautan atur ulang admin, seperti alur nyata). */
+async function akunUjiJalan(db: A.Db, kb: KebunAcuan): Promise<{ peran: string; pengenal: string; sandi: string }[]> {
+  const akun: { peran: string; pengenal: string; sandi: string }[] = [];
+  for (const [peran, p] of [
+    ["Pemodal", kb.pemodal],
+    ["Pengelola", kb.pengelola],
+  ] as const) {
+    const sandi = `uji-${randomBytes(9).toString("base64url")}`;
+    const { token } = await A.buatTautanAturUlangAdmin(db, kb.admin, p.id);
+    await A.aturUlangSandi(db, token, sandi);
+    akun.push({ peran, pengenal: p.pengenal_masuk, sandi });
+  }
+  return akun;
+}
+
+/**
+ * Menulis `sebelum-<D>.db` (kebun acuan dengan riwayat sebelum D, akun uji dengan sandi acak) dan `hari-<D>.md`
+ * (daftar isian hari D, angka sebelum dan sesudah) ke `folder`. Menolak folder di dalam repo.
+ */
+export async function eksporJalan(folder: string, acuan: Acuan, hari: Tanggal, sebelum: AngkaHariIni, sesudah: AngkaHariIni): Promise<string[]> {
+  const tujuan = folderUjiJalan(folder);
   const berkasDb = path.join(tujuan, `sebelum-${hari}.db`);
   for (const akhiran of ["", "-wal", "-shm"]) fs.rmSync(berkasDb + akhiran, { force: true });
 
   const { client, db } = await A.bukaDb("file:" + berkasDb.split(path.sep).join("/"));
-  const akun: { peran: string; pengenal: string; sandi: string }[] = [];
+  let akun: { peran: string; pengenal: string; sandi: string }[] = [];
   const kebun = await (async () => {
     try {
       const kb = await siapkanKebunAcuan(db, acuan);
       await semaiRiwayat(kb, acuan, hari);
-      for (const [peran, p] of [
-        ["Pemodal", kb.pemodal],
-        ["Pengelola", kb.pengelola],
-      ] as const) {
-        const sandi = `uji-${randomBytes(9).toString("base64url")}`;
-        const { token } = await A.buatTautanAturUlangAdmin(db, kb.admin, p.id);
-        await A.aturUlangSandi(db, token, sandi);
-        akun.push({ peran, pengenal: p.pengenal_masuk, sandi });
-      }
+      akun = await akunUjiJalan(db, kb);
       return kb;
     } finally {
       client.close();
@@ -951,4 +1046,166 @@ export async function eksporJalan(folder: string, acuan: Acuan, hari: Tanggal, s
   const berkasMd = path.join(tujuan, `hari-${hari}.md`);
   fs.writeFileSync(berkasMd, md, "utf8");
   return [berkasDb, berkasMd];
+}
+
+// ===========================================================================
+// Ekspor untuk walkthrough Dashboard (rancangan Tahap 3 §7.5 langkah 1-3)
+// ===========================================================================
+
+/** Daftar periksa walkthrough §7.5 langkah 4-6, ditambah pemeriksaan yang diminta slice G, U dan kritik ux. */
+const PERIKSA_WALKTHROUGH = [
+  "## Daftar periksa (rancangan Tahap 3 §7.5)",
+  "",
+  "Preset HP (375×812):",
+  "- [ ] Urutan bagian: (persiapan bila belum siap), judul, dua kartu keputusan, sorotan, entri baru, angka utama, grafik (dana operasional, arus kas, anggaran, kebutuhan), lengkapi data, kontrol data.",
+  "- [ ] Tidak ada gulir mendatar di halaman mana pun yang dibuka di bawah.",
+  "- [ ] Sorotan OK terlipat di \"{n} indikator OK\"; di desktop semua terbuka (ux S-5).",
+  "- [ ] Setiap baris sorotan dan setiap ubin angka membuka halaman tersaring yang benar; baris lama (sebelum 30 hari terakhir) tetap terlihat (href memuat `dari=`).",
+  "- [ ] Tautan Lengkapi data mendarat di baris `#baris-…` (cincin `:target`); baris nonaktif membuka `?nonaktif=1`.",
+  "- [ ] \"Buka daftar lengkap\" membuka /lengkapi, dan menu Dashboard tetap bergaris bawah di sana (ux W-2).",
+  "- [ ] Lembar Kirim dana: tombol selebar penuh di HP, keping jumlah, pratinjau \"Sesudah dicatat\", simpan berhasil.",
+  "- [ ] Entri baru: centang, batal centang, \"Tandai semua sudah diperiksa\" (menandai baris yang tampil saja; jumlah \"belum diperiksa\" turun sebanyak itu). Kalimat \"Semua entri sudah diperiksa…\" hanya muncul bila tidak ada lagi yang belum diperiksa; riwayat workbook dicatat Pengelola, jadi kalimat itu tidak muncul di sini kecuali semua baris ditandai di Buku › Transaksi.",
+  "- [ ] `#kontrol` terbuka sendiri bila ada CEK, tertutup bila \"Kesepuluh kontrol OK\".",
+  "- [ ] Angka ubin panjang tidak meluap di dua kolom.",
+  "- [ ] Grafik terbaca; \"Lihat sebagai tabel\" bekerja tanpa JS. Label minggu ganjil tersembunyi, label genap membawa tahun; label ujung kumulatif pindah ke bawah panel (G).",
+  "- [ ] Tooltip grafik tidak keluar dari kartu; keyboard: Tab ke grafik, panah/Home/End/Escape (G).",
+  "",
+  "Preset desktop:",
+  "- [ ] Dua kolom, aside kanan; angka utama selebar penuh di baris pertama (ux W-1).",
+  "- [ ] Tidak ada celah kosong > 16 px antara Entri baru dan Lengkapi data pada lebar 1024 dan 1280 px (ux W-1).",
+  "- [ ] Mode kontras tinggi Windows (forced-colors): batang dan isian meter tetap terlihat (G).",
+  "",
+  "Terakhir: bandingkan angka layar dengan tabel di atas, catat gesekan, kembalikan preset ke desktop.",
+  "",
+];
+
+/**
+ * Menulis `dashboard-<hariIni>.db` (kebun acuan dengan seluruh riwayat ≤ HARI_INI_WORKBOOK), folder `berkas`,
+ * `dashboard-<hariIni>.md` (angka DTO Dashboard yang diharapkan untuk hariIni walkthrough, tanpa sandi) dan
+ * `akun-dashboard-<hariIni>.md` (akun uji dengan sandi acak) ke `folder` di luar repo.
+ * Angka dihitung dengan `hariIni` yang sama dengan server dev (`tanggalWib()` saat ekspor): bila walkthrough berjalan
+ * di hari lain, ekspor ulang.
+ */
+export async function eksporDashboard(folder: string, acuan: Acuan, hariIni: Tanggal): Promise<string[]> {
+  const tujuan = folderUjiJalan(folder);
+  const berkasDb = path.join(tujuan, `dashboard-${hariIni}.db`);
+  for (const akhiran of ["", "-wal", "-shm"]) fs.rmSync(berkasDb + akhiran, { force: true });
+  const folderBerkas = path.join(tujuan, "berkas");
+  fs.mkdirSync(folderBerkas, { recursive: true });
+
+  const { client, db } = await A.bukaDb("file:" + berkasDb.split(path.sep).join("/"));
+  let akun: { peran: string; pengenal: string; sandi: string }[] = [];
+  let dto: DtoDashboard;
+  try {
+    const kb = await siapkanKebunAcuan(db, acuan);
+    await semaiRiwayat(kb, acuan, tambahHari(HARI_INI_WORKBOOK, 1));
+    akun = await akunUjiJalan(db, kb);
+    const h = await A.hitungUsaha(kb.kxPemodal, { hariIni });
+    dto = potongDashboard(penontonDari(kb.kxPemodal), h, hariIni, await muatDashboard(kb.kxPemodal, hariIni));
+  } finally {
+    client.close();
+  }
+
+  const rp = (v: number | null | undefined) => (v == null ? "—" : formatRupiah(v));
+  const persen = (v: number | null | undefined) => (v == null ? "—" : teksPersen(v));
+  const sel = (t: string | null | undefined) => (t ?? "—").replace(/\|/g, "\\|");
+  const delapan = <T>(xs: T[]) => xs.slice(-8);
+  const md = [
+    `# Walkthrough Dashboard, hariIni ${hariIni} (dibuat uji/alur/dashboard.test.ts)`,
+    "",
+    "Berkas ini berisi angka kebun. Jangan disalin ke repo. Sandi uji ada di berkas akun terpisah.",
+    "",
+    `- Basis data: \`${berkasDb}\` (seluruh riwayat sampai ${HARI_INI_WORKBOOK}).`,
+    `- Folder berkas (SAWALA_BERKAS_DIR): \`${folderBerkas}\`.`,
+    `- Akun uji: \`${path.join(tujuan, `akun-dashboard-${hariIni}.md`)}\` (Pemodal dan Pengelola).`,
+    "- Server: konfigurasi `sawala-dasbor` di `.claude/launch.json` (port 3102).",
+    `- Angka di bawah dihitung untuk hariIni = ${hariIni}. Bila walkthrough dijalankan pada hari lain, ekspor ulang:`,
+    "  `SAWALA_ALUR_KELUAR=<folder ini> npx vitest run uji/alur/dashboard.test.ts`, lalu sesuaikan nama berkas di launch.json.",
+    "",
+    "## Judul dan keputusan",
+    "",
+    `- Ringkasan: ${dto.ringkasan.teks} (KRITIS ${dto.ringkasan.kritis}, PERHATIAN ${dto.ringkasan.perhatian})`,
+    `- Musim terbuka: ${dto.musim.terbuka.map((m) => `${m.nama} · dibuka ${m.tanggal_buka ?? "—"} · hari ke-${m.hari_ke ?? "—"}`).join("; ") || "Belum ada musim terbuka"}`,
+    `- Saldo rugi dibawa: ${dto.musim.saldo_rugi_dibawa == null ? "tidak tampil" : rp(dto.musim.saldo_rugi_dibawa)}`,
+    `- Dana perlu disiapkan · 30 hari (DN-6): ${rp(dto.kebutuhan ? Math.max(0, dto.kebutuhan.perlu) : null)}`,
+    `- Dana operasional cukup: sisa ${rp(dto.dana.nilai)}, talangan ${rp(dto.dana.talangan)}, laju ${rp(dto.dana.laju_per_hari)}/hari, ` +
+      `cukup ±${teksCukupHari(dto.dana.cukup_hari, dto.dana.laju_per_hari) ?? "—"} hari, status SR-2 ${dto.dana.status}, ` +
+      `ambang ${dto.dana.hari_kritis}/${dto.dana.hari_perhatian} hari`,
+    "",
+    "## Angka utama",
+    "",
+    "| Kode | Judul | Nilai | Keterangan | Tujuan |",
+    "|---|---|---|---|---|",
+    ...dto.kartu.map((k) => `| ${k.kode} | ${sel(k.judul)} | ${rp(k.nilai)} | ${sel(k.keterangan)} | ${sel(k.href)} |`),
+    `| — | Belanja pribadi minggu ini | ${rp(dto.ubin.jatah.pribadi)} | jatah ${rp(dto.ubin.jatah.per_minggu)} · ${sel(dto.ubin.jatah.status_label)} | #dana-operasional |`,
+    `| — | Entri belum diperiksa | ${dto.ubin.belum_diperiksa?.banyak ?? "—"} | ${rp(dto.ubin.belum_diperiksa?.total)} | ${sel(dto.ubin.belum_diperiksa?.href)} |`,
+    "",
+    "## Sorotan (urutan layar)",
+    "",
+    "| Kode | Judul | Status | Keterangan | Tujuan |",
+    "|---|---|---|---|---|",
+    ...dto.sorotan.map((s) => `| ${s.kode} | ${sel(s.judul)} | ${s.status_label} | ${sel(s.keterangan)} | ${sel(s.href)} |`),
+    "",
+    "## Kontrol data",
+    "",
+    "| Kode | Judul | Status | Keterangan |",
+    "|---|---|---|---|",
+    ...(dto.kontrol ?? []).map((k) => `| ${k.kode} | ${sel(k.judul)} | ${k.status_label} | ${sel(k.keterangan)} |`),
+    "",
+    `## Entri baru dari Pengelola: ${dto.entri?.banyak ?? 0} belum diperiksa, ${dto.entri?.baris.length ?? 0} baris tampil`,
+    "",
+    ...(dto.entri?.baris ?? []).map((e) => `- ${sel(e.no_bukti)} · ${e.tanggal} · ${sel(e.judul)} · ${rp(e.nilai)}${e.diperiksa ? " (diperiksa)" : ""}`),
+    "",
+    `## Dana operasional per minggu (8 minggu terakhir; jatah ${rp(dto.dana_minggu.jatah)})`,
+    "",
+    "| Minggu | Kebun | Pribadi | % pribadi | Status |",
+    "|---|---|---|---|---|",
+    ...delapan(dto.dana_minggu.minggu).map(
+      (m) => `| ${m.minggu}${m.berjalan ? " (berjalan)" : ""} | ${rp(m.kebun)} | ${rp(m.pribadi)} | ${persen(m.persen_pribadi)} | ${sel(m.status_label)} |`,
+    ),
+    `| Total | ${rp(dto.dana_minggu.total.kebun)} | ${rp(dto.dana_minggu.total.pribadi)} | ${persen(dto.dana_minggu.total.persen_pribadi)} | |`,
+    "",
+    `## Arus kas per minggu (8 minggu terakhir; rencana ${rp(dto.arus?.total_rencana)})`,
+    "",
+    "| Minggu | Keluar | Masuk | Kumulatif | % rencana |",
+    "|---|---|---|---|---|",
+    ...delapan(dto.arus?.minggu ?? []).map(
+      (m) => `| ${m.minggu}${m.berjalan ? " (berjalan)" : ""} | ${rp(m.keluar)} | ${rp(m.masuk)} | ${rp(m.kumulatif)} | ${persen(m.persen_rencana)} |`,
+    ),
+    "",
+    "## Realisasi dibanding rencana, per kategori",
+    "",
+    "| Kategori | Rencana | Realisasi | % | Status |",
+    "|---|---|---|---|---|",
+    ...(dto.anggaran?.baris ?? []).map((b) => `| ${sel(b.nama)}${b.bertanda ? " *" : ""} | ${rp(b.rencana)} | ${rp(b.realisasi)} | ${persen(b.rasio)} | ${b.status_label} |`),
+    dto.anggaran
+      ? `| Total | ${rp(dto.anggaran.total.rencana)} | ${rp(dto.anggaran.total.realisasi)} | ${persen(dto.anggaran.total.rasio)} | ${dto.anggaran.total_melebihi ? "Melebihi" : ""} |`
+      : "",
+    "",
+    "## Dana yang perlu disiapkan, 30 hari",
+    "",
+    ...(dto.kebutuhan?.baris ?? []).map((b) => `- ${b.kode} ${b.tanda} ${sel(b.label)}: ${rp(Math.abs(b.nilai))}`),
+    "",
+    `## Lengkapi data: ${dto.lengkapi?.banyak_lengkapi ?? 0} hal perlu dilengkapi, ${dto.lengkapi?.banyak_info ?? 0} catatan lain`,
+    "",
+    ...(dto.lengkapi?.butir ?? []).map((b) => `- ${b.kode} (${b.tingkat}) ${sel(b.judul)}: ${b.banyak}`),
+    "",
+    ...PERIKSA_WALKTHROUGH,
+  ].join("\n");
+  const berkasMd = path.join(tujuan, `dashboard-${hariIni}.md`);
+  fs.writeFileSync(berkasMd, md, "utf8");
+
+  const mdAkun = [
+    `# Akun uji walkthrough Dashboard ${hariIni}`,
+    "",
+    "Sandi uji acak untuk basis data uji di folder ini saja. Jangan disalin ke repo.",
+    "",
+    "| Akun | Pengenal | Sandi uji |",
+    "|---|---|---|",
+    ...akun.map((a) => `| ${a.peran} | ${a.pengenal} | ${a.sandi} |`),
+    "",
+  ].join("\n");
+  const berkasAkun = path.join(tujuan, `akun-dashboard-${hariIni}.md`);
+  fs.writeFileSync(berkasAkun, mdAkun, "utf8");
+  return [berkasDb, berkasMd, berkasAkun];
 }

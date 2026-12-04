@@ -13,6 +13,7 @@ import { aksiJatah } from "./_hari-ini/aksi";
  * Kerangka kebun. Pemodal: topbar (Dashboard · Buku · Laporan · Lahan · Pengaturan).
  * Pengelola: menu bawah (Hari ini · Catatan · Stok · Jadwal · Lainnya). RANCANGAN §7.1.
  * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik (Jadwal, Laporan, Lahan: tahap berikutnya).
+ * Pemodal: Dashboard juga menyala di `/lengkapi` (daftar lengkap Lengkapi data, rancangan Tahap 3 D-1).
  *
  * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
  * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
@@ -32,7 +33,8 @@ export default async function TataLetakKebun({ children, params }: { children: R
         { label: "Lainnya", href: `${dasar}/lainnya`, siap: true, juga: [`${dasar}/buku`] },
       ]
     : [
-        { label: "Dashboard", href: dasar, siap: true },
+        // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
+        { label: "Dashboard", href: dasar, siap: true, juga: [`${dasar}/lengkapi`] },
         { label: "Buku", href: `${dasar}/buku`, siap: true },
         { label: "Laporan", href: `${dasar}/laporan`, siap: false },
         { label: "Lahan", href: `${dasar}/lahan`, siap: false },

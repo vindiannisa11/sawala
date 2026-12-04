@@ -11,6 +11,11 @@
  * Yang sengaja tidak diperiksa (angka agregat mesin yang memang ikut menghitung baris tersembunyi, keputusan §3.3 dan
  * §6.0): KA-7 saldo piutang, HT-2/HT-3 dibayar/sisa hutang, ST-1 dibeli dan baris gabungan "Pembelian lain".
  * Kontrol positif: sapuan yang sama sebagai Pemodal HARUS memuat penandanya, agar uji ini tidak lulus karena kosong.
+ *
+ * Tahap 3 (rancangan §7.2, slice P): sapuan juga menjalankan Dashboard (`muatDashboard` + `potongDashboard`) dan
+ * Lengkapi data (`potongLengkapi`). Satu baris Kas Pemodal berjumlah kosong membawa penanda di uraiannya, sehingga
+ * Lengkapi L-1 milik Pemodal mencantumkannya (kontrol positif khusus `lengkapi` dan `dashboard`), dan sapuan Pengelola
+ * membuktikan penanda itu tidak ada.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import crypto from "node:crypto";
@@ -29,6 +34,7 @@ import { potongKasbonPribadi } from "@/inti/tampil/kasbon";
 import { potongDana } from "@/inti/tampil/dana";
 import { potongDetailHutang, potongHutang } from "@/inti/tampil/hutang";
 import { muatCatatan, uraiSaringCatatan } from "@/inti/tampil/catatan";
+import { muatDashboard, potongDashboard, potongLengkapi, penontonDari } from "@/inti/tampil/dashboard";
 import { muatIsianBaru, muatOpsiBelanja, muatUbahBelanja } from "@/app/k/[usahaId]/catatan/belanja/muat";
 import { muatOpsiKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
 import { muatOpsiPenjualan } from "@/app/k/[usahaId]/catatan/penjualan/opsi";
@@ -50,6 +56,8 @@ const PENANDA = {
   cicilan: "Cicilan-Rahasia-QZ6",
   nota: "Nota-Rahasia-QZ7",
   pembeli: "Pembeli-Rahasia-QZ8",
+  /** Kas Pemodal berjumlah kosong (Lengkapi L-1, Tahap 3). */
+  kosong: "Kosong-Rahasia-QZ9",
 };
 
 let u: Awaited<ReturnType<typeof dbUji>>;
@@ -119,6 +127,8 @@ beforeAll(async () => {
   const cicil = await bayarHutang(P, { hutang_id: id.hutang, tanggal: "2026-12-03", jumlah: "200000", sumber_dana: "kas_pemodal", dibayar_ke: PENANDA.cicilan, uraian: PENANDA.cicilan, sub_kategori_id: id.subAlat }, o());
   noBukti.push(cicil.no_bukti!);
   id.kNota = (await kas({ sub_kategori_id: id.subPupuk, jumlah: "45000", nota_id: notaId, uraian: PENANDA.nota })).id;
+  // Jumlah kosong (hanya Pemodal yang boleh): masuk Lengkapi L-1 dan SR-10 Pemodal.
+  id.kKosong = (await kas({ sub_kategori_id: id.subPupuk, jumlah: "", uraian: PENANDA.kosong })).id;
   await catatPenjualan(P, { tanggal: "2026-12-02", unit_id: id.unit, siklus_id: id.musim, berat_kg: "100", harga_per_kg: "5000", pembeli: PENANDA.pembeli }, o());
 });
 
@@ -138,7 +148,10 @@ async function sapu(kx: A.Konteks): Promise<Record<string, unknown>> {
   const saran: Record<string, string[]> = {};
   for (const s of ["transaksi.dibayar_ke", "transaksi.uraian", "penjualan.pembeli", "kegiatan.uraian"] as const) saran[s] = await A.saranTeks(kx, s);
   const bolehKelola = A.bolehKx(kx, "kelola_dana_hutang");
+  const masukanDashboard = await muatDashboard(kx, HARI);
   return {
+    dashboard: potongDashboard(penontonDari(kx), hasil, HARI, masukanDashboard),
+    lengkapi: potongLengkapi(penontonDari(kx), hasil, masukanDashboard, { batasContoh: 500 }),
     hariIni: potongHariIni(kx, hasil, HARI, await muatHariIni(kx, HARI)),
     stok: potongStok(kx, hasil),
     riwayat: riwayatBahan(kx, hasil, id.urea, pembelian),
@@ -165,8 +178,14 @@ function penandaDi(teks: string): string[] {
 
 describe("sapuan kebocoran Kas Pemodal ke Pengelola Operasional saja (D4)", () => {
   it("kontrol positif: Pemodal melihat semua penanda", async () => {
-    const teks = JSON.stringify(await sapu(P));
+    const keluar = await sapu(P);
+    const teks = JSON.stringify(keluar);
     expect(penandaDi(teks).sort()).toEqual([...Object.values(PENANDA), ...noBukti, "987653", "987.653"].sort());
+    // Khusus Tahap 3: penanda jumlah kosong sampai ke Lengkapi L-1, baik daftar penuh maupun kartu dashboard.
+    const l1 = (x: any) => x.butir.find((b: any) => b.kode === "L-1");
+    expect(JSON.stringify(l1(keluar.lengkapi))).toContain(PENANDA.kosong);
+    expect(JSON.stringify(l1((keluar.dashboard as any).lengkapi))).toContain(PENANDA.kosong);
+    expect(l1(keluar.lengkapi).contoh.map((c: any) => c.id)).toContain(id.kKosong);
   });
 
   it("Pengelola tanpa sakelar: tidak satu pun penanda muncul di keluaran pemuat dan projector", async () => {
@@ -187,6 +206,11 @@ describe("sapuan kebocoran Kas Pemodal ke Pengelola Operasional saja (D4)", () =
     expect(keluar.hutangAsal).toBeNull();
     expect(keluar.isianNota).toBeNull();
     expect(keluar.ubahNotaMilikPengelola).not.toBeNull();
+    // Dashboard Pemodal saja: bagian Pemodal kosong, Lengkapi null, muatDashboard tidak memuat apa pun.
+    const dash = keluar.dashboard as any;
+    expect(keluar.lengkapi).toBeNull();
+    expect([dash.lengkapi, dash.entri, dash.kontrol, dash.ubin.belum_diperiksa]).toEqual([null, null, null, null]);
+    expect(JSON.stringify(dash)).not.toContain(id.kKosong);
   });
 
   it("foto nota yang memuat baris Kas Pemodal: 404 bagi Pengelola, tersaji bagi Pemodal", async () => {
