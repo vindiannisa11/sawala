@@ -14,7 +14,7 @@ import type { Konteks } from "./konteks";
 import { bolehLihatKx } from "./konteks";
 import { ambil, daftar } from "./data";
 import type { TabelUsaha } from "./tabel";
-import { kategori, sub_kategori, type PeranKategori } from "../skema/induk";
+import { kategori, sub_kategori, type JenisAkuntansi, type PeranKategori } from "../skema/induk";
 import { anggota } from "../skema/akun";
 import { transaksi, penjualan, lampiran, nota, hutang, STATUS_TRANSAKSI, SUMBER_DANA } from "../skema/pembukuan";
 import { kegiatan } from "../skema/operasional";
@@ -126,6 +126,8 @@ export type SaringTransaksi = {
   cari?: string;
   kategori_id?: string;
   sub_kategori_id?: string;
+  /** Jenis akuntansi sub kategori (TX-2), mis. "biaya_umum" untuk ubin KA-4 Dashboard. */
+  jenis?: JenisAkuntansi;
   /** "umum" (lingkup umum), "belum" (lahan belum ditentukan), atau id lahan. */
   lahan?: string;
   /** "umum" (tanpa musim) atau id musim. */
@@ -214,6 +216,18 @@ function syaratDaftar(kx: Konteks, o: SaringTransaksi): SQL {
     );
   }
   if (o.sub_kategori_id) s.push(eq(transaksi.sub_kategori_id, o.sub_kategori_id));
+  if (o.jenis) {
+    // TX-2: jenis diturunkan dari sub kategori, jadi banyaknya sama dengan TX-3 mesin untuk jenis itu.
+    s.push(
+      inArray(
+        transaksi.sub_kategori_id,
+        kx.db
+          .select({ id: sub_kategori.id })
+          .from(sub_kategori)
+          .where(and(eq(sub_kategori.usaha_id, kx.usaha_id), eq(sub_kategori.jenis, o.jenis))),
+      ),
+    );
+  }
   if (o.lahan === "umum") s.push(eq(transaksi.lingkup_unit, "umum"));
   else if (o.lahan === "belum") s.push(eq(transaksi.lingkup_unit, "belum"));
   else if (o.lahan) s.push(eq(transaksi.unit_id, o.lahan));

@@ -61,8 +61,10 @@ export type MasukanTujuanKartu = {
 export function tujuanKartu(dasar: string, kode: KodeKartu, m: MasukanTujuanKartu = {}): string | null {
   switch (kode) {
     case "KA-1":
-    case "KA-4":
       return hrefBuku(dasar, "transaksi");
+    case "KA-4":
+      // Hanya transaksi berjenis Biaya Umum (TX-2/TX-3), sama dengan angka ubinnya.
+      return hrefBuku(dasar, "transaksi", { jenis: "biaya_umum" });
     case "KA-2":
       // Laporan › Neraca menunggu Tahap 4.
       return null;

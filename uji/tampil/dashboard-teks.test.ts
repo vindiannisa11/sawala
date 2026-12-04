@@ -396,7 +396,7 @@ describe("sasaran ketuk (§3.6, D-25, cocok S-1/S-2, ux W-7/S-10)", () => {
     expect(tujuanKartu(U, "KA-1")).toBe(`${U}/buku/transaksi?dari=`);
     expect(tujuanKartu(U, "KA-2")).toBeNull();
     expect(tujuanKartu(U, "KA-3")).toBe("#anggaran");
-    expect(tujuanKartu(U, "KA-4")).toBe(`${U}/buku/transaksi?dari=`);
+    expect(tujuanKartu(U, "KA-4")).toBe(`${U}/buku/transaksi?jenis=biaya_umum&dari=`);
     expect(tujuanKartu(U, "KA-5", { hutang_ids: ["h1"] })).toBe(`${U}/buku/hutang/h1`);
     expect(tujuanKartu(U, "KA-5", { hutang_ids: ["h1", "h2"] })).toBe(`${U}/buku/hutang`);
     expect(tujuanKartu(U, "KA-5")).toBe(`${U}/buku/hutang`);

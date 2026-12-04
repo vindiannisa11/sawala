@@ -8,6 +8,7 @@
  *   topbar).
  * - "Saldo rugi dibawa" hanya bila > 0 (D-13; proyektor sudah memberi null untuk 0 atau tergerbang).
  * - `tombol`: tombol Kirim dana operasional (dirakit `dashboard.tsx`, hanya bila boleh kirim); lebar penuh di HP.
+ *   Di bawahnya dua pintasan Catat belanja / Catat kegiatan (keputusan pemilik 4 Des 2026).
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -17,7 +18,7 @@ import type { DtoDashboard, Nada } from "@/inti/tampil/dashboard/jenis";
 import { jangkar } from "@/inti/tampil/dashboard/tujuan";
 import { tanggalPendek, teksCukupHari } from "@/inti/tampil/teks-umum";
 import { tanggalPanjang } from "@/inti/waktu";
-import { ChipStatus } from "@/ui/dasar";
+import { ChipStatus, TautanTombol } from "@/ui/dasar";
 import type { AksiLembar } from "../buku/_lembar/form-lembar";
 
 /** Kunci props `LembarKirimDana` yang boleh menyeberang dari dashboard (kritik ux S-2, bocor S-5). */
@@ -106,7 +107,14 @@ export function JudulDashboard({
           </span>
         )}
       </div>
-      {tombol && <div className="flex w-full flex-col sm:w-auto [&>button]:min-h-11 [&>button]:w-full sm:[&>button]:w-auto">{tombol}</div>}
+      <div className="flex w-full flex-col gap-2 sm:w-auto">
+        {tombol && <div className="flex flex-col [&>button]:min-h-11 [&>button]:w-full">{tombol}</div>}
+        {/* Pintasan catat dari beranda Tahap 2, dipertahankan atas keputusan pemilik (4 Des 2026). */}
+        <div className="grid grid-cols-2 gap-2">
+          <TautanTombol href={`/k/${usahaId}/catatan/belanja`}>Catat belanja</TautanTombol>
+          <TautanTombol href={`/k/${usahaId}/catatan/kegiatan`}>Catat kegiatan</TautanTombol>
+        </div>
+      </div>
     </div>
   );
 }

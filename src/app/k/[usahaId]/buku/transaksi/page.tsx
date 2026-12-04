@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import * as A from "@/inti/akses";
-import { hutang, kategori, siklus, sub_kategori, unit, STATUS_TRANSAKSI, SUMBER_DANA } from "@/inti/skema";
+import { hutang, kategori, siklus, sub_kategori, unit, JENIS_AKUNTANSI, STATUS_TRANSAKSI, SUMBER_DANA } from "@/inti/skema";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { label } from "@/inti/hitung/label";
 import { nilaiTransaksi } from "@/inti/hitung/indeks";
@@ -59,6 +59,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
     // Tahap 3 (D-9, D-17, §4.1): hanya nilai "pengelola" yang dikenal; nilai lain dibuang agar tidak ikut di tautan halaman.
     pembuat_peran: satuParam(sp.pembuat_peran) === "pengelola" ? "pengelola" : "",
     sub: satuParam(sp.sub),
+    jenis: satuParam(sp.jenis),
     diperiksa: satuParam(sp.diperiksa),
     cepat: satuParam(sp.cepat),
   };
@@ -67,12 +68,14 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
   const sumber = (SUMBER_DANA as readonly string[]).includes(q.sumber) ? (q.sumber as (typeof SUMBER_DANA)[number]) : undefined;
   const status = (STATUS_TRANSAKSI as readonly string[]).includes(q.status) ? (q.status as (typeof STATUS_TRANSAKSI)[number]) : undefined;
   const diperiksa = q.diperiksa === "belum" || q.diperiksa === "sudah" ? q.diperiksa : undefined;
+  const jenis = (JENIS_AKUNTANSI as readonly string[]).includes(q.jenis) ? (q.jenis as (typeof JENIS_AKUNTANSI)[number]) : undefined;
 
   const [hal, kat, sub, lahan, musim, namaOrang, anggota, semuaHutang, ctxKunci] = await Promise.all([
     A.daftarTransaksiTerlihat(kx, {
       cari: q.cari || undefined,
       kategori_id: q.kategori || undefined,
       sub_kategori_id: q.sub || undefined,
+      jenis,
       lahan: q.lahan || undefined,
       musim: q.musim || undefined,
       sumber_dana: sumber,
@@ -201,6 +204,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
             <Saring nama="kategori" judul="Kategori" nilai={q.kategori} opsi={kat.map((k) => ({ id: k.id, label: k.nama }))} />
             <Saring nama="sub" judul="Sub kategori" nilai={q.sub} opsi={opsiSub} />
+            <Saring nama="jenis" judul="Jenis" nilai={q.jenis} opsi={JENIS_AKUNTANSI.map((j) => ({ id: j, label: label("jenis_akuntansi", j) }))} />
             <Saring
               nama="lahan"
               judul="Lahan"

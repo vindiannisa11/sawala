@@ -381,6 +381,20 @@ describe("saringan Tahap 3: pembuat_peran, diperiksa_oleh/sejak, tanpa_sub, belu
     expect(h.banyak).toBe(sr10.nilai);
     expect([...ids(h)].sort()).toEqual([...sr10.rincian].sort());
   });
+
+  it("jenis: Σ per jenis = TX-3 mesin (ubin KA-4 Biaya umum), tanpa sub kategori tidak ikut, per kebun", async () => {
+    const hasil = await A.hitungUsaha(P, { hariIni: "2027-01-10" });
+    let banyakBerjenis = 0;
+    for (const j of S.JENIS_AKUNTANSI) {
+      const h = await A.daftarTransaksiTerlihat(P, { jenis: j, per_halaman: 500 });
+      expect(h.total_jumlah, j).toBeCloseTo(hasil.inti.transaksi.per_jenis[j], 6);
+      expect(ids(h), j).not.toContain(id.tP);
+      banyakBerjenis += h.banyak;
+    }
+    const tanpaSub = (await A.daftarTransaksiTerlihat(P, { tanpa_sub: true, per_halaman: 500 })).banyak;
+    expect(banyakBerjenis + tanpaSub).toBe((await A.daftarTransaksiTerlihat(P, { per_halaman: 500 })).banyak);
+    expect(ids(await A.daftarTransaksiTerlihat(d.kxB, { jenis: "biaya_umum" }))).toEqual([]);
+  });
 });
 
 // Temuan tinjauan Tahap 3: panel Entri baru butuh urutan menurut saat dicatat di SQL, bukan tanggal transaksi.
