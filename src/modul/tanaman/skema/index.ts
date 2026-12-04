@@ -6,6 +6,7 @@ import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-or
 import { kunciUsaha, rujukSatuUsaha, tanggal } from "../../../inti/skema/kolom";
 import { kolomUsaha } from "../../../inti/skema/kolom-usaha";
 import { unit, siklus, bahan } from "../../../inti/skema/induk";
+import { SATUAN_BELI } from "../../../inti/skema/pembukuan";
 
 export const CARA_HOK = ["per_tangki", "per_luas", "tidak_dihitung"] as const;
 
@@ -43,6 +44,10 @@ export const parameter_tanam = sqliteTable(
     produktivitas_acuan_ton_ha: real("produktivitas_acuan_ton_ha"),
     harga_jual_acuan_per_kg: integer("harga_jual_acuan_per_kg"),
     harga_jual_proyeksi_per_kg: integer("harga_jual_proyeksi_per_kg"),
+    /** JSON number[]: daftar produktivitas (ton/ha) tabel sensitivitas PR-11. Kosong: 4, 6, 8, ..., 24, 25. */
+    sensitivitas_produktivitas: text("sensitivitas_produktivitas"),
+    /** JSON number[]: daftar harga jual (Rp/kg) tabel sensitivitas PR-11. Kosong: 3.000 sampai 7.000. */
+    sensitivitas_harga: text("sensitivitas_harga"),
   },
   (t) => [
     kunciUsaha("parameter_tanam", t),
@@ -95,6 +100,8 @@ export const timeline = sqliteTable(
     kegiatan: text("kegiatan"),
     bahan_id: text("bahan_id"),
     dosis_per_1000: real("dosis_per_1000"),
+    /** Satuan dosis: satuan pakai bahan, atau kemasan beli (dikalikan isi per kemasan, TL-7). */
+    satuan_dosis: text("satuan_dosis", { enum: SATUAN_BELI }).notNull().default("pakai"),
     tangki_per_1000: real("tangki_per_1000"),
     jenis_kerja_id: text("jenis_kerja_id"),
     cara_aplikasi: text("cara_aplikasi"),
@@ -132,6 +139,7 @@ export const templat_timeline_baris = sqliteTable(
     kegiatan: text("kegiatan"),
     bahan_id: text("bahan_id"),
     dosis_per_1000: real("dosis_per_1000"),
+    satuan_dosis: text("satuan_dosis", { enum: SATUAN_BELI }).notNull().default("pakai"),
     tangki_per_1000: real("tangki_per_1000"),
     jenis_kerja_id: text("jenis_kerja_id"),
     cara_aplikasi: text("cara_aplikasi"),

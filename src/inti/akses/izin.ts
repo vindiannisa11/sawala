@@ -29,7 +29,13 @@ export type Tindakan =
   | "kelola_musim"
   | "catat_bagi_hasil"
   | "kelola_anggota"
-  | "lihat_riwayat";
+  | "lihat_riwayat"
+  /**
+   * Memuat data hitung (src/inti/akses/muat.ts): semua anggota aktif. Mesin hitung butuh seluruh data usaha
+   * untuk angka yang benar, termasuk angka yang tampil untuk Pengelola (dana operasional, stok, jadwal).
+   * Bagian hasil yang dilihat tetap disaring dengan `bolehLihat` (Tampilan) oleh layar, bukan oleh pemuat.
+   */
+  | "lihat_laporan";
 
 const PENGELOLA: Record<Tindakan, boolean | keyof SakelarAkses> = {
   catat_kegiatan: true,
@@ -46,6 +52,7 @@ const PENGELOLA: Record<Tindakan, boolean | keyof SakelarAkses> = {
   catat_bagi_hasil: false,
   kelola_anggota: false,
   lihat_riwayat: false,
+  lihat_laporan: true,
 };
 
 export function boleh(peran: Peran, sakelar: SakelarAkses, tindakan: Tindakan): boolean {

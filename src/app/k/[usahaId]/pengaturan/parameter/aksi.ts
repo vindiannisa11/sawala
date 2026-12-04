@@ -16,6 +16,11 @@ function rupiah(label: string) {
     .pipe(z.number().int().min(0).max(1_000_000_000_000, `${label} terlalu besar.`));
 }
 
+/** Rupiah bulat >= 0, atau kosong (null) bila isian dikosongkan. */
+function rupiahBolehKosong(label: string) {
+  return z.union([z.string().trim().length(0).transform(() => null), rupiah(label)]);
+}
+
 /** Bilangan bulat dalam rentang. */
 function bulat(label: string, min: number, maks: number) {
   return z
@@ -46,7 +51,8 @@ const SkemaParameter = z.object({
   potong_biaya_umum: z.boolean(),
   potong_penyusutan: z.boolean(),
   perlakuan_rugi: z.enum(PERLAKUAN_RUGI, "Pilih perlakuan rugi."),
-  jatah_pribadi_per_minggu: rupiah("Jatah pribadi per minggu"),
+  // Kosong berarti jatah belum diisi (DO-10 "Jatah belum diisi", tombol jatah DO-11 tidak aktif).
+  jatah_pribadi_per_minggu: rupiahBolehKosong("Jatah pribadi per minggu"),
   siklus_per_tahun: bulat("Musim per tahun", 1, 12),
   masa_manfaat_persiapan_milik_tahun: bulat("Masa manfaat persiapan lahan milik", 1, 50),
   siklus_berjalan_id: z

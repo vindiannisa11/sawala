@@ -27,7 +27,7 @@ export default async function HalamanParameter({ params }: { params: Promise<{ u
     potong_biaya_umum: p.potong_biaya_umum ? "1" : "0",
     potong_penyusutan: p.potong_penyusutan ? "1" : "0",
     perlakuan_rugi: p.perlakuan_rugi,
-    jatah_pribadi_per_minggu: String(p.jatah_pribadi_per_minggu),
+    jatah_pribadi_per_minggu: p.jatah_pribadi_per_minggu == null ? "" : String(p.jatah_pribadi_per_minggu),
     siklus_per_tahun: String(p.siklus_per_tahun),
     masa_manfaat_persiapan_milik_tahun: String(p.masa_manfaat_persiapan_milik_tahun),
     siklus_berjalan_id: p.siklus_berjalan_id ?? "",

@@ -55,12 +55,13 @@ Dokumen ini memuat setiap aturan hitung mesin hitung Sawala. Sebagian besar dipi
 - Nilai kosong (belum diketahui) dihitung 0 dalam penjumlahan dan dicatat sebagai belum lengkap. Ini sama dengan perlakuan tanda `?` di Excel.
 - Pembagian dengan penyebut 0 menghasilkan kosong atau 0, sesuai yang tertulis pada aturannya.
 - Mesin hitung tidak membulatkan hasil. Pembulatan yang tertulis di sebuah aturan adalah bagian dari aturan itu.
+- Seperti Excel, mesin memakai presisi 15 angka bermakna di tempat yang peka terhadap galat pecahan biner. Pembulatan (bulat, bulat-atas) dan perbandingan status AG-7 memakai nilai yang lebih dulu dirapikan ke 15 angka bermakna, sehingga 2,675 × 100 dibulatkan sebagai 267,5 dan 12,000000000000002 dibulatkan ke atas menjadi 12. Pengurangan pada ST-3 (sisa stok), HT-2 (sisa hutang), dan TK-7 (kerja tercatat belum dibayar) menghasilkan 0 bila selisihnya hanya galat biner, misalnya 0,3 − (0,1 + 0,2). Perbandingan lain memakai nilai apa adanya.
 - Kolom **Sumber** merujuk tab dan sel Excel. Singkatan tab: Dash = Dashboard, AL = Analisis Lahan, HDO = Hutang & Dana Operasional, NS = Neraca & Stok Saprodi, AvR = Anggaran vs Realisasi, RA = Rencana Anggaran, UH = Update Harian, PP = Panen & Penjualan, TT = Timeline Tanam.
 - Aturan bertanda **[Modul Tanaman]** berada di modul, bukan di inti.
 - Aturan tidak pernah bergantung pada nama bahan, satuan, fase, jenis kegiatan, atau jenis kerja tertentu. Bila sebuah aturan memerlukan pembeda, pembedanya adalah tanda pada data yang diatur pengguna: peran kategori, tanda HOK pada satuan, tanda olah lahan pada jenis kegiatan, tanda panen pada fase, dan cara hitung HOK pada jenis kerja. Nama yang muncul di dokumen ini (Olah lahan, Kocor, Semprot, Tabur, Vegetatif) adalah isi awal Kebun Gantar.
 - Kategori yang disebut namanya dalam aturan (Tanah, Tenaga Kerja, Saprodi, Alat, Infrastruktur, Sewa, Kasbon Pengelola) dikenali dari peran kategori, bukan dari namanya. "Sembilan kategori" berarti semua kategori kebun itu.
 - Tabel aturan memuat aturan Sawala. Bila aturan Sawala berbeda dari rumus Excel, rumus Excel ditulis pada baris **Mode setia** di bawah tabelnya. Mode setia hanya dipakai untuk uji kecocokan dengan angka Excel (bagian 18.1 sampai 18.10). Aturan tanpa baris Mode setia sama dengan Excel, kecuali yang didaftar di bagian 19.
-- Excel mencocokkan teks tanpa membedakan huruf besar dan kecil; misalnya satuan `Kg` pada transaksi dianggap sama dengan `kg` pada daftar bahan. Impor dan mode setia mengikuti hal ini. Sesudah impor, Sawala mencocokkan lewat pilihan dari daftar, bukan lewat teks.
+- Excel mencocokkan teks tanpa membedakan huruf besar dan kecil; misalnya satuan `Kg` pada transaksi dianggap sama dengan `kg` pada daftar bahan. Alat uji dan mode setia mengikuti hal ini. Di aplikasi, Sawala mencocokkan lewat pilihan dari daftar, bukan lewat teks.
 
 ---
 
@@ -74,6 +75,10 @@ Dokumen ini memuat setiap aturan hitung mesin hitung Sawala. Sebagian besar dipi
 | TX-4 | Total transaksi | Σ jumlah semua transaksi | — |
 | TX-5 | Dana tertanam | TX-4 + Σ sisa tiap kiriman dana operasional (DO-4) | Dash E47, B6 |
 | TX-6 | Porsi per Jenis | Tiap baris TX-3, dan sisa dana operasional, dibagi TX-5 | Dash F42:F46 |
+
+Pembagian dengan penyebut 0 (TX-6, dan juga DO-9, TK-9 sampai TK-11, KL-3 sampai KL-6) memberi kosong ("tidak dapat dihitung"), bukan 0.
+
+**Mode setia:** TX-5 = Σ empat baris TX-3 + Σ sisa tiap kiriman (Dash E47 = SUM(E42:E46)), sehingga transaksi tanpa Jenis tidak ikut. Penyebut 0 memberi 0 (IFERROR).
 
 ---
 
@@ -95,6 +100,10 @@ Dokumen ini memuat setiap aturan hitung mesin hitung Sawala. Sebagian besar dipi
 
 Belanja pribadi Pengelola, termasuk jatah mingguan, selalu tercatat sebagai Piutang Pengelola dan dipotong saat bagi hasil (BH-7). Jatah mingguan adalah batas pembanding, bukan hak yang hangus bila tidak diambil.
 
+DO-4 mengurutkan kiriman menurut tanggal; bila tanggalnya sama, menurut urutan pencatatan.
+
+**Mode setia:** DO-4 memakai urutan baris kiriman apa adanya. DO-10 memakai 8 minggu (bagian 15).
+
 ---
 
 ## 3. Hutang (HT)
@@ -115,7 +124,7 @@ Belanja pribadi Pengelola, termasuk jatah mingguan, selalu tercatat sebagai Piut
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
 | ST-1 | Total dibeli | Stok awal + Σ kuantitas pembelian dalam satuan pakai + Σ kuantitas pembelian dalam kemasan × isi per kemasan | NS D59:D64 |
-| ST-2 | Total dipakai | Σ jumlah bahan pada kegiatan terhitung | NS E59:E64 |
+| ST-2 | Total dipakai | Σ jumlah bahan pada kegiatan terhitung (tidak terhapus, berstatus Selesai) | NS E59:E64 |
 | ST-3 | Sisa | ST-1 − ST-2 | NS F59:F64 |
 | ST-4 | Status | Diperiksa berurutan: (1) ada pembelian dalam kemasan dan isi per kemasan belum diketahui → "Isi kemasan ?"; (2) ST-1 = 0 → "Belum dibeli"; (3) sisa < 0 → "Minus"; (4) sisa ≤ batas menipis → "Menipis"; (5) selain itu "Aman" | NS G59:G64 |
 | ST-5 | Pemakaian per lahan | Σ jumlah bahan pada kegiatan terhitung di lahan itu | AL C37:H51 |
@@ -144,6 +153,8 @@ Daftar bahan, satuan pakai, kemasan beli, isi per kemasan, batas menipis, dan st
 | TK-12 | Kasbon upah terbuka | Transaksi kategori Tenaga Kerja berstatus Kasbon: jumlah rupiah, banyaknya, dan tanggal tertua | Dash G18:J18 |
 | TK-13 | Hari kerja | Banyaknya tanggal berbeda pada kegiatan terhitung | Dash J22 |
 
+**Mode setia:** TK-11 memakai jenis kegiatan pertama dalam daftar (Dash K139 merujuk K128), apa pun tandanya. TK-9 hanya merekap jenis yang ada di daftar (bagian 19, nomor 4).
+
 ---
 
 ## 6. Laba per musim (LB)
@@ -168,8 +179,15 @@ Catatan:
 - "Dibebankan merata" (bagian 0) membuat sisa otomatis berpindah ke musim yang masih terbuka bila sebuah musim penanggung batal, atau bila ada sewa yang dicatat sesudah musim pertama ditutup.
 - Biaya umum sebelum musim pertama dibuka, atau di antara dua musim, menjadi beban musim berikutnya. Biaya umum yang belum punya musim tujuan (belum ada musim yang dibuka sesudahnya) dilaporkan kontrol KD-4.
 - Transaksi berjenis BU yang musimnya Umum dan kategorinya bukan Sewa tidak terbebankan ke musim mana pun. Keadaan ini ditangkap oleh kontrol KD-4.
+- LB-8: transaksi Biaya Umum yang musimnya sebuah siklus persiapan diperlakukan seperti transaksi tanpa musim (dibebankan menurut tanggalnya).
+- LB-2 tidak memuat transaksi berkategori Sewa walau musimnya terisi; sewa hanya masuk lewat LB-4.
+- LB-8: musim tujuan boleh musim produksi mana pun, bukan hanya musim penanggung. Musim dianggap sudah dibuka bila tanggal bukanya terisi. Bila sebagian transaksi sudah tercakup tutup buku, hanya bagian yang belum dibebankan yang diteruskan ke musim tujuan yang masih terbuka.
+- LB-3 lahan milik: banyaknya musim penanggung = masa manfaat × siklus per tahun, dibulatkan ke bilangan bulat terdekat.
+- LB-3: lahan yang menjadi dasar = semua lahan aktif, ditambah lahan tidak aktif yang punya BU langsung pada siklus persiapan itu. Bila sebuah lahan menerima bagian di musim yang sudah ditutup tetapi kini bukan dasar lagi (dinonaktifkan sesudah tutup buku dan tanpa BU langsung), bagian tersimpannya dikurangkan dari BU siklus persiapan berlahan Umum sebelum dikali porsi luas lahan dasar sekarang. Dengan begitu Σ yang dibebankan ke semua musim tetap sama dengan nilainya.
+- Sisa LB-4, dan sisa LB-3 lahan sewa, pada tahun usaha yang belum punya musim penanggung sama sekali tetapi belum berakhir (tanggal akhirnya ≥ hariIni) dicatat menunggu musim, bukan dilaporkan KD-4. Contohnya sewa tahun depan yang dibayar di muka sebelum musimnya dibuat. Bila tahun usaha itu berakhir tanpa musim penanggung, sisanya dilaporkan KD-4.
+- LB-1: penjualan yang berat atau harganya belum diketahui dihitung 0 dan dimasukkan ke daftar penjualan belum lengkap. BH-9 memakai daftar ini: tutup buku ditolak selama musim itu masih punya penjualan belum lengkap (keputusan pemilik 4 Desember 2026, RANCANGAN bagian 14, nomor 24).
 
-**Mode setia:** LB-3 = Σ jumlah transaksi berjenis BU pada siklus persiapan ÷ n. LB-4 = (Σ jumlah transaksi berjenis BU berkategori Sewa + Σ sisa hutang sewa) ÷ n. LB-8 tidak ada di Excel.
+**Mode setia:** LB-2 ikut memuat transaksi berkategori Sewa yang musimnya musim itu (Dash H65). LB-3 = Σ jumlah transaksi berjenis BU pada siklus persiapan ÷ n; Excel I65 mengenali siklus persiapan dari teks namanya, mesin dari jenisnya (sama selama hanya ada satu siklus persiapan). LB-4 = (Σ jumlah transaksi berjenis BU berkategori Sewa + Σ sisa hutang sewa) ÷ n. LB-8 tidak ada di Excel.
 
 ---
 
@@ -180,25 +198,26 @@ Dihitung per musim, berurutan menurut tanggal tutup. Untuk musim yang belum ditu
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
 | BH-1 | Bagian biaya umum | Bila "potong biaya umum" = Ya: LB-8 musim itu. Selain itu 0 | Dash F76 |
-| BH-2 | Penyusutan alat | Bila "potong penyusutan" = Ya dan musim penanggung: AS-3. Selain itu 0 | Dash G76 |
+| BH-2 | Penyusutan alat | Bila "potong penyusutan" = Ya dan musim penanggung. Musim yang belum ditutup: AS-3. Musim ditutup: Σ AS-2 aset yang tanggal perolehannya sama dengan atau sebelum tanggal tutup musim itu. Selain itu 0 | Dash G76 |
 | BH-3 | Laba musim | LB-5 − BH-1 − BH-2 | Dash H76 |
 | BH-4 | Bagian Pengelola | Perlakuan rugi "Dibawa" atau "Ditanggung Pemodal": maks(0, dasar bagi) × porsi Pengelola. "Dibagi sesuai porsi": dasar bagi × porsi Pengelola. Dasar bagi dari BH-8 | Dash I76 |
 | BH-5 | Bagian Pemodal | Perlakuan rugi "Dibawa": maks(0, dasar bagi) − BH-4. Selain itu: dasar bagi − BH-4 | Dash J76 |
 | BH-6 | Keterangan | "Musim belum ditutup"; bila dasar bagi < 0: "Rugi dibawa ke musim berikutnya", "Rugi ditanggung Pemodal", atau "Rugi dibagi sesuai porsi" sesuai perlakuan rugi; bila saldo rugi awal > 0: "Laba sesudah menutup rugi sebelumnya"; selain itu "Siap dibagi" | Dash K76 |
 | BH-7 | Dibayarkan ke Pengelola | Per musim ditutup. Piutang dipotong = min(BH-4, saldo piutang Pengelola pada tanggal tutup). Dibayarkan = BH-4 − piutang dipotong. Saldo piutang sesudahnya = saldo − piutang dipotong, dibawa ke musim berikutnya | Dash I80:J82 |
 | BH-8 | Rugi dibawa dan dasar bagi | Saldo rugi awal musim pertama = 0. Dasar bagi = BH-3 − saldo rugi awal. Saldo rugi akhir = maks(0, −dasar bagi), menjadi saldo rugi awal musim berikutnya. Pada perlakuan rugi selain "Dibawa", saldo rugi selalu 0 | (baru) |
-| BH-9 | Tutup buku musim | Syarat: musim sudah punya penjualan, atau ditandai gagal panen oleh Pemodal. Saat ditutup, LB-1 sampai LB-6, LB-8, BH-1 sampai BH-8, dan saldo piutang disimpan beserta daftar transaksi yang dicakup. Sesudah itu angka musim tersebut tidak dihitung ulang dan entrinya terkunci | (baru) |
+| BH-9 | Tutup buku musim | Syarat: musim sudah punya penjualan, atau ditandai gagal panen oleh Pemodal; dan tidak ada penjualan musim itu yang berat atau harganya kosong (daftar penjualan belum lengkap LB-1; berlaku juga untuk musim gagal panen; penjualan musim lain tidak menghalangi). Saat ditutup, LB-1 sampai LB-6, LB-8, BH-1 sampai BH-8, dan saldo piutang disimpan beserta daftar transaksi yang dicakup. Sesudah itu angka musim tersebut tidak dihitung ulang dan entrinya terkunci | (baru) |
 
 Catatan:
 
 - Contoh rugi dibawa: musim pertama rugi 4 juta, sehingga tidak ada pembagian dan saldo rugi menjadi 4 juta. Musim kedua laba 10 juta: dasar bagi 6 juta, Pengelola dan Pemodal masing-masing 3 juta pada porsi 50%.
 - Selama saldo rugi belum tertutup, Pemodal yang menalangi rugi itu. Pengelola tidak menerima bagian sampai laba musim-musim berikutnya menutupnya.
 - Saldo piutang Pengelola pada tanggal tutup = Σ transaksi berjenis Piutang Pengelola sampai tanggal itu − Σ piutang yang sudah dipotong pada musim sebelumnya. Belanja pribadi sesudah tanggal tutup masuk hitungan musim berikutnya.
+- BH-2 musim ditutup mengikuti aturan AS-4 per aset (bagian 19, nomor 24): aset yang dibeli sesudah musim ditutup tidak dipotongkan ke musim itu, dan aset tanpa tanggal perolehan tidak ikut. Tanggal tutup sama dengan AS-4. Saat tutup buku, BH-2 disimpan menurut tanggal tutup yang dipilih, bukan AS-3 musim yang masih terbuka. Bila semua musim ditutup adalah musim penanggung dan "potong penyusutan" = Ya, Σ BH-2 musim ditutup = AS-4, kecuali bila batas nilai perolehan sebuah aset sudah tercapai (BH-2 tetap memotong AS-2 penuh, sehingga Σ BH-2 lebih besar dari AS-4) atau angka tersimpan sudah berbeda dari data sesudah tutup buku.
 - Bila BH-4 negatif (hanya mungkin pada "Dibagi sesuai porsi"), piutang dipotong = BH-4, sehingga bagian rugi Pengelola menambah saldo piutangnya dan tidak ada yang dibayarkan.
 - Pembayaran tunai kepada Pengelola dicatat tersendiri (tabel pembayaran bagi hasil). Selisih antara "Dibayarkan" dan yang sudah dibayar tunai tampil di neraca sebagai hutang bagi hasil (NR-4.4).
 - Tutup buku hanya bisa dibatalkan oleh Pemodal, hanya untuk musim yang ditutup paling akhir, dan tercatat di riwayat.
 
-**Mode setia:** BH-1 = Σ Biaya Umum sampai hari ini ÷ n, bila "potong biaya umum" = Ya dan musim penanggung. BH-4 = BH-3 × porsi bila BH-3 > 0 atau Pengelola ikut menanggung rugi; selain itu 0. BH-5 = BH-3 − BH-4. BH-7 = Σ BH-4 semua musim selesai − seluruh piutang Pengelola. BH-8 dan BH-9 tidak ada di Excel; musim cukup ditandai Selesai.
+**Mode setia:** BH-1 = Σ semua transaksi Biaya Umum ÷ n (Dash F76 tanpa saringan tanggal), bila "potong biaya umum" = Ya dan musim penanggung. BH-2 = AS-3 untuk semua musim penanggung, tanpa melihat tanggal perolehan. BH-4 = BH-3 × porsi bila BH-3 > 0 atau Pengelola ikut menanggung rugi; selain itu 0. BH-5 = BH-3 − BH-4. BH-7 = Σ BH-4 semua musim selesai − seluruh piutang Pengelola. BH-8 dan BH-9 tidak ada di Excel; musim cukup ditandai Selesai. Untuk musim yang belum selesai Excel mengosongkan I76:J78 (BH-4, BH-5), dan uji kecocokan membandingkan sel itu sebagai kosong.
 
 ---
 
@@ -209,9 +228,17 @@ Catatan:
 | AS-1 | Nilai perolehan | Σ jumlah transaksi yang tertaut ke aset itu | NS D39:D42 |
 | AS-2 | Penyusutan per musim | Nilai perolehan ÷ (umur dalam tahun × siklus per tahun) | NS F39:G42 |
 | AS-3 | Total penyusutan per musim | Σ AS-2 semua aset | NS G43 |
-| AS-4 | Akumulasi penyusutan | AS-3 × banyaknya musim selesai | NS D37, G44 |
+| AS-4 | Akumulasi penyusutan | Σ akumulasi tiap aset. Akumulasi sebuah aset = AS-2 aset itu × banyaknya musim selesai yang tanggal tutupnya sama dengan atau sesudah tanggal perolehan aset itu, paling banyak sebesar nilai perolehannya | NS D37, G44 |
 
 Metode garis lurus dengan 3 musim per tahun. Tanah tidak disusutkan.
+
+Catatan:
+
+- Tanggal perolehan = tanggal paling awal transaksi yang tertaut ke aset itu. Aset tanpa transaksi tertaut belum punya tanggal perolehan: akumulasinya 0 dan aset itu dicatat sebagai belum lengkap (nilai perolehannya juga 0).
+- Tanggal tutup musim = tanggal tutup buku; bila tidak ada, tanggal tutup musim; bila kosong juga, hariIni (sama dengan BH-7).
+- Musim yang ditutup sebelum aset dibeli tidak ikut menyusutkan aset itu (bagian 19, nomor 24). Batas sebesar nilai perolehan: bagian 19, nomor 9.
+
+**Mode setia:** AS-4 = AS-3 × banyaknya musim selesai, tanpa melihat tanggal perolehan dan tanpa batas nilai perolehan.
 
 ---
 
@@ -255,7 +282,7 @@ Catatan:
 - Bagian laba Pengelola (NR-5.6) mengurangi ekuitas saat musim ditutup dan menjadi hutang bagi hasil (NR-4.4). Hutang itu berkurang lewat pemotongan piutang (yang juga mengurangi NR-1.2) dan lewat pembayaran tunai. Pembayaran tunai berasal dari kantong Pemodal, sehingga menambah modal disetor (NR-5.1). Dengan demikian neraca tetap seimbang sebelum dan sesudah pembayaran.
 - NR-1.4 kini juga memuat biaya persiapan lahan milik yang belum dibebankan (LB-3).
 
-**Mode setia:** NR-1.2 dan NR-5.1 tanpa suku pemotongan piutang dan pembayaran tunai; NR-4.4 dan NR-5.6 bernilai 0 (lihat bagian 19, nomor 12).
+**Mode setia:** NR-1.2 dan NR-5.1 tanpa suku pemotongan piutang dan pembayaran tunai; NR-4.4 dan NR-5.6 bernilai 0 (lihat bagian 19, nomor 12). NR-5.2 = Σ penerimaan bersih semua penjualan (NS D28 menjumlah seluruh kolom), termasuk yang musimnya kosong atau bukan musim produksi. LB-2 Excel memuat BU berkategori Sewa yang bermusim, sehingga NR-1.4 mengurangkan sewa itu dua kali bila musimnya selesai.
 
 ---
 
@@ -288,6 +315,8 @@ Pada ringkasan per kategori, nama kategori diberi tanda `*` bila rencananya masi
 
 Pos anggaran berjenis Biaya Umum diberi musim seperti pos lain, agar perkiraan biaya umum musim (PR-3) punya rencana pembandingnya.
 
+**Mode setia:** AG-11 memakai 8 minggu (bagian 15), dan persennya 0 bila total rencana 0. Excel (AvR I54) juga memeringkat baris "Belum diklasifikasi" pada AG-8 bila ada realisasinya; mesin mengikuti AG-8 (sub kategori saja). Workbook acuan tidak punya realisasi belum diklasifikasi, sehingga hasilnya sama.
+
 ---
 
 ## 11. Kelayakan dan proyeksi (KL, PR)
@@ -298,12 +327,14 @@ Pos anggaran berjenis Biaya Umum diberi musim seperti pos lain, agar perkiraan b
 
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
-| KL-1 | Luas musim (ha) | Σ luas lahan yang ikut musim berjalan ÷ 10.000. Lahan ikut musim bila punya catatan tanam pada musim itu, walau tanggal tanamnya belum diisi. Luas yang sudah ditanam ditampilkan terpisah | Dash F86 |
+| KL-1 | Luas musim (ha) | Σ luas lahan yang ikut musim berjalan ÷ 10.000. Lahan ikut musim bila punya catatan tanam pada musim itu, walau tanggal tanamnya belum diisi, aktif atau tidak. Luas yang sudah ditanam (catatan tanam bertanggal) ditampilkan terpisah | Dash F86 |
 | KL-2 | Perkiraan biaya musim | Σ perkiraan biaya akhir musim (PL-32) lahan yang ikut musim berjalan | Dash F87 |
 | KL-3 | Estimasi biaya per hektar | KL-2 ÷ KL-1 | Dash F88 |
 | KL-4 | Titik impas volume (kg) | KL-2 ÷ harga jual bersih acuan | Dash F90 |
 | KL-5 | Titik impas produktivitas (ton/ha) | KL-4 ÷ 1.000 ÷ KL-1 | Dash F91 |
 | KL-6 | R/C realisasi | LB-1 ÷ (LB-2 + LB-3 + LB-4) musim berjalan | Dash F92 |
+
+Akibat KL-1: musim berjalan yang belum punya catatan tanam sama sekali berluas 0 ha. KL-1, luas yang sudah ditanam, dan KL-2 bernilai 0; KL-3 dan KL-5 kosong. Pada proyeksi, PR-1 bernilai 0, PR-8 kosong, dan setiap sel PR-11 sama dengan −PR-3. Cadangan "semua lahan aktif" bila belum ada catatan tanam hanya dipakai untuk membagi pos rencana dan realisasi berlahan Umum per lahan (PL-33, lalu PL-32; juga bagian BU berlahan Umum musim berjalan pada PL-24) dan untuk daftar lahan timeline (bagian 14; tanggalnya kosong karena belum ada tanggal tanam), tidak untuk KL-1 dan KL-2.
 
 **Mode setia:** KL-1 = luas total ÷ 10.000. KL-2 = Σ rencana pos musim berjalan + Σ rencana pos siklus persiapan di luar kategori Tanah ÷ n + bagian sewa musim berjalan (LB-4 mode setia).
 
@@ -325,7 +356,7 @@ Masukan: produktivitas (ton/ha) dan harga jual proyeksi (Rp/kg). Harga jual proy
 | PR-10 | Balik modal investasi (musim) | Σ Investasi ÷ bagian Pemodal, bila bagian Pemodal > 0 | Dash F124 |
 | PR-11 | Sensitivitas | Untuk tiap pasangan produktivitas dan harga: KL-1 × produktivitas × 1.000 × harga − PR-3. Daftar produktivitas dan harga dapat diubah | Dash H107:M119 |
 
-**Mode setia:** PR-3 = KL-2 mode setia + (Σ Biaya Umum ÷ n) + AS-3. PR-9 memakai BH-4 mode setia.
+**Mode setia:** PR-3 = KL-2 mode setia + (Σ semua transaksi Biaya Umum ÷ n) + AS-3; suku tengahnya 0 bila tidak ada musim penanggung (IFERROR Dash F115). PR-9 memakai BH-4 mode setia.
 
 ---
 
@@ -357,9 +388,11 @@ Masukan: produktivitas (ton/ha) dan harga jual proyeksi (Rp/kg). Harga jual proy
 | PL-7 | Orang-HOK lahan | Σ TK-1 kegiatan terhitung di lahan itu; dan per 1.000 m² = hasilnya ÷ luas × 1.000 | AL C31, C32 |
 | PL-8 | Rencana kerja belum selesai | Banyaknya kegiatan berstatus Rencana di lahan itu | AL C33 |
 
-Parameter umur panen bawaan 68 dan 78 HST (keputusan pemilik; Excel memakai 66 dan 78). Parameter hari rambut ke panen bawaan 18 dan 24 hari. Jagung manis dipanen saat masak susu, sehingga perkiraan dari tanggal keluar rambut lebih tepat daripada perkiraan dari tanggal tanam.
+Parameter umur panen bawaan 68 dan 78 HST (keputusan pemilik; Excel memakai 66 dan 78). Parameter hari rambut ke panen bawaan 18 dan 24 hari. Nilai bawaan ini dipakai PL-3 dan PL-5 bila parameter tanam musim itu belum ada atau kolomnya belum diisi; parameter yang sudah diisi selalu didahulukan. Jagung manis dipanen saat masak susu, sehingga perkiraan dari tanggal keluar rambut lebih tepat daripada perkiraan dari tanggal tanam.
 
-**Mode setia:** PL-5 tanpa tanggal keluar rambut; umur panen 66 dan 78 HST.
+PL-2 per kegiatan memakai tanggal tanam lahan itu pada musim yang rentang tanggalnya memuat tanggal kegiatan (tanggal buka ≤ tanggal, dan ≤ tanggal tutup bila ada); bila tidak ada, musim berjalan. PL-6, PL-7, dan PL-8 hanya menghitung kegiatan bertanggal dalam musim berjalan (tanggal buka ≤ tanggal, dan ≤ tanggal tutup bila ada); bila musim berjalan belum punya tanggal buka, semua kegiatan lahan itu. Pada PL-4, fase bertanda panen hanya dipilih lewat umur panen, tidak lewat HST mulai fase.
+
+**Mode setia:** PL-5 tanpa tanggal keluar rambut. Tidak ada nilai bawaan: parameter dipakai apa adanya (workbook berisi 66 dan 78 HST), dan parameter yang kosong tetap kosong, sehingga bagian PL-3 dan PL-5 yang memerlukannya ikut kosong. PL-2 per kegiatan memakai tanggal tanam musim berjalan saja. PL-6, PL-7, dan PL-8 memakai semua kegiatan lahan itu; PL-6 = baris paling bawah (bagian 19, nomor 8). Excel (AL C25) memeriksa ambang fase sebelum umur panen; hasilnya sama selama umur panen awal tidak lebih kecil dari HST mulai fase mana pun. Excel menulis status PL-5 "sedang panen" dan "lewat" dengan huruf kecil.
 
 ### 13.2 Biaya per lahan
 
@@ -390,12 +423,12 @@ Parameter umur panen bawaan 68 dan 78 HST (keputusan pemilik; Excel memakai 66 d
 | PL-21 | Bagian rencana persiapan | Σ (kuantitas lahan × harga satuan) pos siklus persiapan di luar kategori Tanah yang kuantitas totalnya diketahui ÷ pembagi lahan itu pada LB-3 (banyaknya musim penanggung setahun untuk lahan sewa; masa manfaat × siklus per tahun untuk lahan milik) | AL C106 |
 | PL-22 | Bagian sewa lahan | LB-4 untuk lahan itu | AL C107 |
 | PL-23 | Rencana biaya musim | PL-20 + PL-21 + PL-22. Dihitung juga banyaknya pos musim berjalan dan siklus persiapan yang dilewati karena kuantitas totalnya belum diketahui | AL C108, C109 |
-| PL-24 | Realisasi biaya musim | BU langsung lahan pada musim berjalan + BU berlahan Umum pada musim berjalan × porsi luas + LB-3 untuk lahan itu + PL-22. Realisasi terhadap rencana = hasilnya ÷ PL-23 | AL C110, C111 |
+| PL-24 | Realisasi biaya musim | BU langsung lahan pada musim berjalan + BU berlahan Umum pada musim berjalan × porsi lahan ikut musim + LB-3 untuk lahan itu + PL-22. Porsi lahan ikut musim sama dengan PL-33: luas lahan ÷ Σ luas lahan yang ikut musim berjalan; lahan yang tidak ikut tidak mendapat bagian (catatan 13.6). Realisasi terhadap rencana = hasilnya ÷ PL-23 | AL C110, C111 |
 | PL-25 | Estimasi hasil (kg) | Luas ÷ 10.000 × produktivitas acuan × 1.000 | AL C112 |
 | PL-26 | Titik impas | Volume (kg) = PL-32 ÷ harga jual acuan. Produktivitas (ton/ha) = volume ÷ 1.000 ÷ (luas ÷ 10.000). Rasio aman = PL-25 ÷ volume | AL C113:C115 |
 | PL-27 | Estimasi penerimaan dan laba | Penerimaan = PL-25 × harga jual proyeksi. Laba = penerimaan − PL-32. Biaya pokok per kg = PL-32 ÷ PL-25. R/C = penerimaan ÷ PL-32 | AL C116:C119 |
 
-**Mode setia:** PL-21 dibagi maks(1, n). PL-22 = Σ jumlah transaksi berkategori Sewa di lahan itu ÷ maks(1, n), tanpa sisa hutang sewa. PL-24 memakai (BU langsung lahan pada siklus persiapan + BU berlahan Umum pada siklus persiapan × porsi luas) ÷ maks(1, n) sebagai pengganti LB-3. PL-26 dan PL-27 memakai PL-23 sebagai pengganti PL-32.
+**Mode setia:** PL-21 dibagi maks(1, n). PL-22 = Σ jumlah transaksi berkategori Sewa di lahan itu ÷ maks(1, n), tanpa sisa hutang sewa. PL-24 membagi BU berlahan Umum pada musim berjalan menurut porsi luas semua lahan aktif, dan memakai (BU langsung lahan pada siklus persiapan + BU berlahan Umum pada siklus persiapan × porsi luas) ÷ maks(1, n) sebagai pengganti LB-3. PL-26 dan PL-27 memakai PL-23 sebagai pengganti PL-32.
 
 ### 13.5 Kartu lahan
 
@@ -408,20 +441,27 @@ Untuk satu lahan terpilih, per sub kategori berjenis BU.
 | PL-30 | Selisih, persen, status | Selisih = rencana − total. Persen = total ÷ rencana. Status seperti PL-19 | AL G126:I138 |
 | PL-31 | Kontrol | Jumlah realisasi total kartu harus sama dengan PL-13 lahan itu | AL J139 |
 
+Kartu lahan Excel (AL I126) memeriksa butir (3) dan (4) status dengan urutan lain; hasilnya sama kecuali bila realisasi negatif.
+
 ### 13.6 Rencana dan realisasi per lahan per musim
 
 Aturan baru, tidak ada di Excel. Kartu lahan Excel menjumlahkan semua musim; di Sawala setiap lahan punya rencana dan realisasi untuk tiap musim.
 
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
-| PL-32 | Perkiraan biaya akhir musim per lahan | Σ, per sub kategori berjenis BU, maks(rencana lahan untuk musim berjalan, realisasi lahan pada musim berjalan) + LB-3 untuk lahan itu + LB-4 untuk lahan itu. Realisasi lahan = langsung + BU berlahan Umum pada musim itu × porsi luas | (baru) |
-| PL-33 | Rencana dan realisasi per lahan per musim | Untuk tiap lahan, tiap musim (termasuk siklus persiapan), dan tiap sub kategori berjenis BU: rencana = Σ (kuantitas lahan × harga satuan) pos musim itu; realisasi = langsung + bagian bersama pada musim itu; selisih, persen, dan status seperti PL-19 | (baru) |
+| PL-32 | Perkiraan biaya akhir musim per lahan | Σ, per sub kategori berjenis BU, maks(rencana lahan untuk musim berjalan, realisasi lahan pada musim berjalan) + LB-3 untuk lahan itu + LB-4 untuk lahan itu. Rencana dan realisasi lahan diambil dari PL-33 | (baru) |
+| PL-33 | Rencana dan realisasi per lahan per musim | Untuk tiap lahan, tiap musim (termasuk siklus persiapan), dan tiap sub kategori berjenis BU: rencana = Σ (kuantitas lahan × harga satuan) pos musim itu; realisasi = langsung + bagian bersama pada musim itu. Bagian bersama = BU berlahan Umum pada musim itu × luas lahan ÷ Σ luas lahan yang ikut musim itu; lahan yang tidak ikut musim itu tidak mendapat bagian. Selisih, persen, dan status seperti PL-19 | (baru) |
 
 Catatan:
 
 - PL-32 menjawab pertanyaan "berapa biaya lahan ini sampai panen". Sub kategori yang realisasinya sudah melewati rencana dihitung sebesar realisasinya; yang belum, sebesar rencananya.
-- Pos anggaran tanpa rincian per lahan (cara "total" atau "lumpsum") dibagi ke lahan yang ikut musim itu menurut luasnya.
+- Pos anggaran tanpa rincian per lahan (cara "total" atau "lumpsum") dan realisasi BU berlahan Umum dibagi ke lahan yang sama, yaitu lahan yang ikut musim itu, menurut luasnya: porsi = luas lahan ÷ Σ luas lahan yang ikut musim itu (keputusan pemilik 4 Desember 2026). Lahan ikut musim bila punya catatan tanam pada musim itu (KL-1); musim yang belum punya catatan tanam sama sekali, dan siklus persiapan, diikuti semua lahan aktif. Bila Σ luas lahan yang ikut 0, pos tanpa rincian dicatat belum diketahui dan realisasi berlahan Umum tidak terbagi.
+- Pembagian ini hanya untuk PL-32 dan PL-33 (dan KL-2, PR-3, PL-26, PL-27 yang memakai PL-32), serta bagian BU berlahan Umum musim berjalan pada PL-24, yang memakai lahan dan porsi yang sama dengan PL-33 (keputusan pemilik 4 Desember 2026), sehingga panel kelayakan per lahan tidak memberi bagian Umum kepada lahan yang tidak ikut musim. PL-9 sampai PL-14, PL-29, dan KD-3 tetap membagi transaksi berlahan Umum menurut porsi luas semua lahan aktif.
 - Kuantitas rencana yang belum diketahui dihitung 0 dan banyaknya ditampilkan, seperti PL-17.
+- PL-32: sub kategori berkategori Sewa tidak ikut Σ maks, karena sewa sudah masuk lewat LB-4. Begitu juga BU pada PL-24, karena sewa sudah masuk lewat PL-22 (mode setia tetap seperti Excel).
+- Pos yang kuantitasnya diketahui tetapi harga satuannya kosong juga dihitung sebagai pos belum diketahui (PL-17, PL-28, PL-33), sesuai bagian 0. Mode setia menghitungnya 0.
+
+**Mode setia:** PL-32 dan PL-33 tidak ada di Excel. Di mode setia, realisasi BU berlahan Umum pada PL-33 dibagi menurut porsi luas semua lahan aktif, seperti sebelum keputusan 4 Desember 2026.
 
 ---
 
@@ -444,15 +484,19 @@ Isi awal jenis kerja mengikuti Excel: Kocor dan Semprot dihitung per tangki (han
 
 Timeline sebuah musim seluruhnya isian pengguna: dapat diisi dari templat (RANCANGAN bagian 5.6), disalin dari musim lain, atau disusun sendiri. Pos anggaran saprodi dapat disusun dari timeline: kebutuhan per 1.000 m² sebuah bahan = Σ dosis per 1.000 m² bahan itu pada timeline musim tersebut.
 
+**Mode setia:** lahan yang luasnya kosong tidak ikut timeline (tanpa tanggal, tanpa jadwal). Excel mencocokkan bahan lewat pencarian teks (SEARCH, bagian 19 nomor 10) dan memberi faktor 0 bila satuan dosis bukan satuan pakai maupun kemasan; timeline workbook acuan kosong, sehingga keduanya belum teruji.
+
 ---
 
 ## 15. Arus kas dan harga jual (AK)
 
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
-| AK-1 | Minggu | Minggu dimulai hari Senin. Minggu pertama adalah minggu yang memuat transaksi paling awal | Dash B53:B60 |
+| AK-1 | Minggu | Minggu dimulai hari Senin. Minggu pertama adalah minggu yang memuat transaksi paling awal. Minggu terakhir adalah minggu yang memuat tanggal terbesar di antara hariIni dan tanggal transaksi atau penjualan terakhir | Dash B53:B60 |
 | AK-2 | Arus kas mingguan | Keluar = Σ jumlah transaksi pada minggu itu. Masuk = Σ penerimaan bersih penjualan pada minggu itu. Kumulatif = Σ keluar sampai minggu itu | Dash D53:F60 |
 | AK-3 | Riwayat harga jual per musim | Berat = Σ berat. Rata-rata = Σ penerimaan kotor ÷ berat. Tertinggi dan terendah = harga per kg terbesar dan terkecil. Bersih per kg = Σ penerimaan bersih ÷ berat | Dash H195:M197 |
+
+**Mode setia:** tepat 8 minggu mulai minggu pertama (juga untuk DO-10 dan AG-11), walau melewati hariIni.
 
 ---
 
@@ -492,6 +536,10 @@ Urutan pemeriksaan SR-2 di Excel: talangan → laju 0 (INFO) → sisa < 3 × laj
 
 Baris ringkasan di atas dashboard menyebut banyaknya indikator KRITIS dan PERHATIAN, atau "Semua indikator aman".
 
+SR-6 memantau semua bahan, dan status "Isi kemasan belum diketahui" juga memunculkan PERHATIAN (bagian 19, nomor 1). "Nilai yang belum diketahui pada transaksi" (SR-10) = transaksi yang jumlahnya tetap belum diketahui sesudah TX-1, tanpa sub kategori, lahannya belum ditentukan, atau berkuantitas tanpa satuan. Jumlah yang dikosongkan sementara kuantitas dan harga satuannya terisi sudah diketahui lewat TX-1, sehingga tidak dihitung. SR-7 "lahan aktif tanpa tanggal tanam" = lahan aktif yang belum punya catatan tanam bertanggal pada musim berjalan, baik karena catatannya belum ada maupun tanggalnya kosong (sama dengan PL-4 "Belum ada tanggal tanam").
+
+**Mode setia:** SR-5 menghitung status baris "Seluruh pengeluaran" (AvR baris 55) bersama status sub kategori. SR-10 menghitung sel "?" di Transaksi A:O (COUNTIF); alat uji hanya mengenali "?" pada lahan belum ditentukan dan jumlah yang belum diketahui.
+
 ---
 
 ## 17. Kontrol data (KD)
@@ -501,7 +549,7 @@ Baris ringkasan di atas dashboard menyebut banyaknya indikator KRITIS dan PERHAT
 | KD-1 | Total transaksi = total per Jenis | Selisih TX-4 dan Σ TX-3 kurang dari 1 | Tetap diperiksa |
 | KD-2 | Total transaksi = total per Kategori | Selisih TX-4 dan Σ realisasi sembilan kategori kurang dari 1 | Tetap diperiksa |
 | KD-3 | Total transaksi = total per Lahan | Selisih TX-4 dan Σ PL-9 (lahan, Umum, belum ditentukan) kurang dari 1 | Tetap diperiksa |
-| KD-4 | Biaya terbebankan ke musim | Semua hal berikut tidak ada: transaksi berjenis BU tanpa musim yang bukan Sewa; transaksi atau hutang sewa tanpa tahun usaha; sisa sewa atau sisa biaya persiapan lahan sewa pada tahun usaha yang semua musim penanggungnya sudah ditutup; Biaya Umum yang belum punya musim tujuan (LB-8) | Tetap diperiksa |
+| KD-4 | Biaya terbebankan ke musim | Semua hal berikut tidak ada: transaksi berjenis BU tanpa musim yang bukan Sewa; transaksi atau hutang sewa tanpa tahun usaha; sisa sewa atau sisa biaya persiapan lahan sewa pada tahun usaha yang semua musim penanggungnya sudah ditutup, atau yang sudah berakhir tanpa musim penanggung; sisa biaya persiapan lahan milik yang semua musim penanggung dalam masa manfaatnya sudah ditutup; Biaya Umum yang belum punya musim tujuan (LB-8). Tahun usaha yang belum punya musim penanggung dan belum berakhir (akhir ≥ hariIni) tidak membuat CEK: sisanya menunggu musim (catatan bagian 6) | Tetap diperiksa |
 | KD-5 | Neraca seimbang | NR-6 | Tetap diperiksa |
 | KD-6 | Semua transaksi punya Sub Kategori | Tidak ada transaksi tanpa sub kategori | Dicegah saat mengisi |
 | KD-7 | Sub Kategori sesuai Kategori | Tidak ada pasangan yang tidak cocok | Tidak mungkin terjadi |
@@ -509,9 +557,11 @@ Baris ringkasan di atas dashboard menyebut banyaknya indikator KRITIS dan PERHAT
 | KD-9 | Tidak ada nomor bukti ganda | Semua nomor bukti unik | Tidak mungkin terjadi |
 | KD-10 | Total rencana = jumlah per kategori | Rencana "Belum diklasifikasi" (AG-9) kurang dari 1 | Dicegah saat mengisi |
 
-Kontrol yang tidak mungkin gagal di Sawala tetap dihitung, sebagai pengaman bila data dimasukkan lewat impor.
+Kontrol yang tidak mungkin gagal di Sawala tetap dihitung, sebagai pengaman bila data berasal dari workbook yang dibaca alat uji.
 
-**Mode setia:** KD-4 OK bila Σ BU + sisa hutang sewa = Σ (LB-2 + LB-3 + LB-4) semua musim.
+KD-7 selalu OK di Sawala: kategori transaksi diturunkan dari sub kategorinya (TX-2).
+
+**Mode setia:** KD-4 OK bila Σ BU + sisa hutang sewa = Σ (LB-2 + LB-3 + LB-4) semua musim. KD-3 tidak menjumlah kolom lahan yang tidak aktif (AL C67:H67 kosong bila luas lahan kosong). KD-9 membandingkan nomor bukti tanpa membedakan huruf besar dan kecil.
 
 ---
 
@@ -742,7 +792,7 @@ Ringkasan: "6 hal perlu perhatian". Kesepuluh kontrol data berstatus OK.
 
 ### 18.11 Angka menurut aturan Sawala
 
-Angka berikut dihitung dari data yang sama (data mentah Excel, hariIni = 2 Desember 2026) dengan aturan Sawala, di luar mode setia. Angka ini menjadi acuan uji aturan yang diperbaiki. Yang tidak disebut di sini sama dengan 18.1 sampai 18.10.
+Angka berikut dihitung dari data yang sama (data mentah Excel, hariIni = 2 Desember 2026) dengan aturan Sawala, di luar mode setia. Angka ini menjadi acuan uji aturan yang diperbaiki. Yang tidak disebut di sini sama dengan 18.1 sampai 18.10, kecuali yang tercantum di tabel "Angka lain yang berubah" di akhir bagian ini.
 
 Andaian: satu tahun usaha (Desember 2026 sampai November 2027) memuat ketiga musim; masa manfaat persiapan lahan milik 5 tahun; ketiga lahan ikut Musim Hujan 2026/27; tujuh pos anggaran Operasional dipindahkan dari Umum ke Musim Hujan 2026/27; umur panen 68 sampai 78 HST.
 
@@ -769,7 +819,7 @@ Per lahan, Musim Hujan 2026/27:
 
 | Angka | L1 | L2 | L3 |
 |---|---|---|---|
-| Rencana BU musim (PL-20) | 6.145.170 | 7.619.550 | 6.145.140 |
+| Rencana biaya musim (PL-20) | 6.145.170 | 7.619.550 | 6.145.140 |
 | Realisasi BU musim, langsung + bersama | 656.443,08 | 4.449.498,46 | 856.060,46 |
 | Σ maks(rencana, realisasi) per sub kategori | 6.145.170 | 7.749.552 | 6.145.140 |
 | Beban persiapan (LB-3) | 215.176,11 | 654.930,33 | 689.189,10 |
@@ -801,11 +851,26 @@ Perkiraan biaya umum musim 3.750.000 = rencana tujuh pos Operasional 3.206.000, 
 
 L2: perkiraan panen 7 sampai 17 Februari 2027, 67 hari menuju panen.
 
+Angka lain yang berubah:
+
+| Angka | Aturan Sawala | Mode setia (Excel) | Sebab |
+|---|---|---|---|
+| Jumlah beban persiapan tiga musim (Dash I69) | 4.677.886,63 | 7.260.000 | 19 no. 18 |
+| Σ laba usahatani; laba bersih kebun (LB-7, Dash K69, K71) | −15.139.888,63; −18.338.887,13 | −17.722.002; −20.921.000,5 | 19 no. 18 |
+| L1: realisasi biaya musim (PL-24); terhadap rencana | 871.619,19; 14,18% | 1.732.323,65; 28,19% | 19 no. 18 |
+| Musim Hujan 2026/27 (AG-5): pos; rencana; persen terpakai | 21; 23.146.500; 25,76% | 14; 19.940.500; 29,90% | andaian pos Operasional |
+| Umum (AG-5): pos; rencana; persen terpakai | 6; 9.100.000; 379,70% | 13; 12.306.000; 280,78% | andaian pos Operasional |
+| Minggu arus kas (AK-1, AK-2), DO-10, AG-11 | 4 minggu, sampai minggu hari ini | 8 minggu | 19 no. 11 |
+
+Rekap per jenis kegiatan (TK-9) dan SR-6 berubah seperti tertulis di bagian 19, nomor 4 dan 1.
+
+(diperbaiki Tahap 1: kalimat pembuka 18.11 menyatakan semua angka lain sama dengan 18.1 sampai 18.10; uji laporan Tahap 1 menunjukkan angka-angka di atas berbeda. Label PL-20 "Rencana BU musim" diganti, karena PL-20 tidak menyaring jenis BU.)
+
 ---
 
 ## 19. Penyimpangan yang disengaja dari Excel
 
-Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026).
+Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026); nomor 24 dan 25 berasal dari keputusan pemilik 4 Desember 2026.
 
 | No | Di Excel | Di Sawala | Akibat pada angka acuan |
 |---|---|---|---|
@@ -819,11 +884,11 @@ Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakh
 | 8 | Kegiatan terakhir per lahan adalah baris paling bawah. | Kegiatan bertanggal paling akhir; bila sama, yang dicatat paling akhir. | Tidak ada. |
 | 9 | Akumulasi penyusutan terus bertambah walau umur aset sudah habis. | Akumulasi dibatasi sebesar nilai perolehan. | Tidak ada (belum ada musim selesai). |
 | 10 | Bahan pada timeline dicocokkan lewat pencarian teks nama. | Bahan dipilih dari daftar. | Tidak ada (timeline masih kosong). |
-| 11 | Batas tetap: 6 lahan, 50 baris timeline, 12 baris jadwal, 8 minggu arus kas, 3 musim, 60 sub kategori, 30 bahan. | Tanpa batas. | Tidak ada. |
+| 11 | Batas tetap: 6 lahan, 50 baris timeline, 12 baris jadwal, 8 minggu arus kas, 3 musim, 60 sub kategori, 30 bahan. | Tanpa batas. Minggu arus kas berakhir di minggu hari ini atau transaksi terakhir (AK-1). | Arus kas, DO-10, dan AG-11 memuat 4 minggu, bukan 8 (diperbaiki Tahap 1: sebelumnya "Tidak ada"). |
 | 12 | Tidak ada catatan pembayaran bagi hasil. BH-7 menjumlahkan semua musim selesai dan memotong seluruh piutang setiap kali. Neraca tidak mencatat bagian laba Pengelola. | Bagi hasil dihitung per musim (BH-7). Pemotongan piutang dan pembayaran tunai dicatat dan tampil di neraca (NR-1.2, NR-4.4, NR-5.1, NR-5.6). | Tidak ada (belum ada musim selesai). |
 | 13 | Beberapa label: status hutang yang sudah dicicil disebut "DP"; status bertanda `?` ("Isi kemasan ?", "Rencana ?"); sumber dana "Kas"; "Dalam batas" dan "Melebihi batas"; "Musim belum selesai". | Ditampilkan sebagai "Dicicil", "Isi kemasan belum diketahui", "Rencana belum lengkap", "Kas Pemodal", "Dalam jatah" dan "Melebihi jatah", dan "Musim belum ditutup". | Hanya label. |
 | 14 | Musim cukup ditandai Selesai. Angka musim lama tetap ikut berubah bila data berubah. | Tutup buku per musim (BH-9): musim dibuka saat persiapan tanam, ditutup sesudah panen; angkanya disimpan dan entrinya terkunci. | Tidak ada (belum ada musim selesai). |
-| 15 | Bagian biaya umum sebuah musim = seluruh Biaya Umum sampai hari ini ÷ n. | Biaya umum dibebankan ke musim yang terbuka saat biaya itu terjadi (LB-8, BH-1). | Musim Hujan menanggung 3.198.998,5, bukan 1.066.332,83. |
+| 15 | Bagian biaya umum sebuah musim = seluruh Biaya Umum ÷ n, tanpa saringan tanggal. | Biaya umum dibebankan ke musim yang terbuka saat biaya itu terjadi (LB-8, BH-1). | Musim Hujan menanggung 3.198.998,5, bukan 1.066.332,83. |
 | 16 | Rugi ditanggung Pemodal, atau dibagi sesuai porsi. | Bawaan: rugi dibawa ke musim berikutnya dan ditutup dari laba berikutnya sebelum dibagi (BH-8). Dua pilihan Excel tetap tersedia. | Tidak ada (belum ada musim selesai). |
 | 17 | Sewa dibagi rata ke semua musim penanggung, tanpa mengenal tahun. | Sewa dibagi ke musim penanggung pada tahun usahanya saja (LB-4). | Tidak ada selama hanya ada satu tahun usaha: 1.500.000 per musim. |
 | 18 | Biaya persiapan dibagi rata ke semua musim penanggung. | Dihitung per lahan (LB-3): lahan sewa dalam tahun usahanya; lahan milik selama masa manfaat (usul 5 tahun). | Beban persiapan per musim 1.559.295,54, bukan 2.420.000. |
@@ -832,6 +897,8 @@ Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakh
 | 21 | Umur panen 66 sampai 78 HST, dihitung dari tanggal tanam saja. | 68 sampai 78 HST; bila tanggal keluar rambut dicatat, perkiraan dihitung dari tanggal itu (PL-5). | L2: 7 sampai 17 Februari 2027, bukan 5 sampai 17 Februari. |
 | 22 | Kelayakan dan proyeksi memakai luas semua lahan aktif. | Memakai luas lahan yang ikut musim berjalan (KL-1). | Tidak ada (ketiga lahan ikut Musim Hujan). |
 | 23 | Nama fase, jenis kerja (Kocor, Semprot, Tabur), satuan HOK, jenis kegiatan pertama, sembilan kategori, dan ambang sorotan tertulis di dalam rumus. | Semuanya data yang diatur pengguna; aturan mengenalinya lewat tanda pada data (bagian 0). Isi awalnya sama dengan Excel. | Tidak ada. |
+| 24 | Akumulasi penyusutan = penyusutan per musim × semua musim selesai, termasuk musim yang ditutup sebelum aset dibeli. | Tiap aset hanya disusutkan untuk musim yang ditutup pada atau sesudah tanggal perolehannya (AS-4). Aset tanpa transaksi tertaut belum punya tanggal perolehan dan dicatat belum lengkap. Penyusutan alat yang dipotong dari laba musim ditutup (BH-2) mengikuti aturan yang sama. | Tidak ada (belum ada musim selesai). |
+| 25 | Realisasi biaya musim per lahan (PL-24) membagi BU berlahan Umum musim berjalan menurut porsi luas semua lahan aktif. | Dibagi ke lahan yang ikut musim berjalan menurut luasnya, dengan porsi yang sama dengan PL-33 (catatan 13.6); lahan aktif yang tidak ikut musim tidak mendapat bagian. | Tidak ada (ketiga lahan ikut Musim Hujan). |
 
 Angka menurut aturan Sawala untuk nomor 15, 18, 19, dan 21 ada di bagian 18.11.
 

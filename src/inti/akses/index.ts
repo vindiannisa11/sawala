@@ -8,5 +8,6 @@ export * from "./konteks";
 export * from "./data";
 export * from "./akun";
 export * from "./usaha";
+export * from "./muat";
 export { semuaTabelUsaha, tabelUsahaBernama, type TabelUsaha } from "./tabel";
 export { bakukanPengenal, tampilkanPengenal, SANDI_MIN } from "./sandi";

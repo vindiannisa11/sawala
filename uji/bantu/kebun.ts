@@ -4,6 +4,40 @@ import type { Db } from "@/inti/akses/db";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import * as T from "@/modul/tanaman/skema";
+import { tulisAngkaTutupBuku, type AngkaTutupBuku } from "@/inti/hitung";
+
+/** Angka tutup buku yang sah (BH-9) dengan semua nilai 0, untuk baris uji. */
+export const ANGKA_TUTUP_BUKU_NOL: AngkaTutupBuku = {
+  versi: 1,
+  laba: {
+    penerimaan_bersih: 0,
+    bu_langsung: 0,
+    beban_persiapan: 0,
+    bagian_sewa: 0,
+    laba_usahatani: 0,
+    panen_kg: 0,
+    biaya_pokok_per_kg: null,
+    biaya_umum_musim: 0,
+    beban_persiapan_rinci: [],
+    bagian_sewa_rinci: [],
+    biaya_umum_rinci: [],
+  },
+  bagi_hasil: {
+    bagian_biaya_umum: 0,
+    penyusutan: 0,
+    laba_musim: 0,
+    saldo_rugi_awal: 0,
+    dasar_bagi: 0,
+    saldo_rugi_akhir: 0,
+    bagian_pengelola: 0,
+    bagian_pemodal: 0,
+    keterangan: "siap_dibagi",
+    saldo_piutang: null,
+    piutang_dipotong: null,
+    dibayarkan: null,
+    saldo_piutang_sesudah: null,
+  },
+};
 
 /** Dua kebun, masing-masing dengan Pemodal dan Pengelola yang masuk lewat undangan. */
 export async function siapkanDuaKebun(db: Db) {
@@ -64,7 +98,7 @@ export async function isiSemuaTabel(kx: A.Konteks) {
   await b(S.penjualan, { tanggal: "2026-12-03", unit_id: unit, siklus_id: sik, bentuk_id: pil });
   const pos = await b(S.anggaran_pos, { uraian: "Pos", cara_kuantitas: "total", siklus_id: sik, sub_kategori_id: sub, satuan_id: sat });
   await b(S.anggaran_pos_unit, { pos_id: pos, unit_id: unit, kuantitas: 1 });
-  await b(S.tutup_buku, { siklus_id: sik, tanggal_tutup: "2027-03-01", angka: "{}", transaksi_dicakup: "[]" });
+  await b(S.tutup_buku, { siklus_id: sik, tanggal_tutup: "2027-03-01", angka: tulisAngkaTutupBuku(ANGKA_TUTUP_BUKU_NOL), transaksi_dicakup: "[]" });
   await b(S.pembayaran_bagi_hasil, { tanggal: "2027-03-02", siklus_id: sik, jumlah_dibayar: 1 });
   const keg = await b(S.kegiatan, { tanggal: "2026-12-03", unit_id: unit, jenis_kegiatan_id: jk });
   await b(S.pemakaian_bahan, { kegiatan_id: keg, bahan_id: bhn, jumlah: 1 });

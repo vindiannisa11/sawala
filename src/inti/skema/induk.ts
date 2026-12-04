@@ -51,7 +51,8 @@ export const pengaturan_usaha = sqliteTable(
     potong_biaya_umum: integer("potong_biaya_umum", { mode: "boolean" }).notNull().default(true),
     potong_penyusutan: integer("potong_penyusutan", { mode: "boolean" }).notNull().default(true),
     perlakuan_rugi: text("perlakuan_rugi", { enum: PERLAKUAN_RUGI }).notNull().default("dibawa"),
-    jatah_pribadi_per_minggu: integer("jatah_pribadi_per_minggu").notNull().default(400000),
+    /** Kosong berarti jatah belum diisi: DO-10 berstatus "Jatah belum diisi" dan tombol jatah (DO-11) tidak aktif. */
+    jatah_pribadi_per_minggu: integer("jatah_pribadi_per_minggu").default(400000),
     siklus_per_tahun: integer("siklus_per_tahun").notNull().default(3),
     masa_manfaat_persiapan_milik_tahun: integer("masa_manfaat_persiapan_milik_tahun").notNull().default(5),
     siklus_berjalan_id: text("siklus_berjalan_id"),

@@ -34,20 +34,34 @@ function bacaPersen(s: string): number | null {
 const FORMAT_PERSEN = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 
 /** Isian rupiah dengan keterangan berformat Indonesia yang mengikuti ketikan. */
-function IsianRupiah({ name, judul, awal, bantuan }: { name: string; judul: string; awal: string; bantuan: string }) {
+function IsianRupiah({
+  name,
+  judul,
+  awal,
+  bantuan,
+  bolehKosong = false,
+}: {
+  name: string;
+  judul: string;
+  awal: string;
+  bantuan: string;
+  /** Isian boleh dikosongkan (disimpan sebagai belum diisi). */
+  bolehKosong?: boolean;
+}) {
   const [teks, setTeks] = useState(awal);
   const n = bacaRupiah(teks);
+  const kosong = teks.trim() === "";
   return (
     <Label
       judul={judul}
-      wajib
+      wajib={!bolehKosong}
       bantuan={
         <>
-          {n === null ? "Isi angka rupiah bulat, misalnya 100000." : `Rp${FORMAT_RUPIAH.format(n)}`} · {bantuan}
+          {bolehKosong && kosong ? "Kosong: belum diisi." : n === null ? "Isi angka rupiah bulat, misalnya 100000." : `Rp${FORMAT_RUPIAH.format(n)}`} · {bantuan}
         </>
       }
     >
-      <Isian name={name} inputMode="numeric" required defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
+      <Isian name={name} inputMode="numeric" required={!bolehKosong} defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
     </Label>
   );
 }
@@ -82,7 +96,8 @@ export function FormParameter({ aksi, awal, musim }: { aksi: Aksi; awal: NilaiPa
             name="jatah_pribadi_per_minggu"
             judul="Jatah belanja pribadi Pengelola per minggu"
             awal={v.jatah_pribadi_per_minggu}
-            bantuan="Dicatat sebagai piutang Pengelola."
+            bantuan="Dicatat sebagai piutang Pengelola. Kosongkan bila belum ada jatah."
+            bolehKosong
           />
         </div>
       </fieldset>

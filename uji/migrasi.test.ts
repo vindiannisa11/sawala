@@ -1,0 +1,127 @@
+/**
+ * Migrasi 0001 (Tahap 1) membangun ulang tabel pengaturan_usaha, kegiatan, dan hutang. Uji ini memastikan
+ * data yang sudah ada sebelum 0001 tetap utuh: basis data dimigrasi sampai 0000, diisi, lalu dimigrasi penuh.
+ * Migrator libsql mematikan foreign_keys selama migrasi, jadi kesalahan pemetaan kolom hanya terlihat lewat
+ * PRAGMA foreign_key_check dan pemeriksaan nilai di sini.
+ */
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createClient, type Client } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { migrate } from "drizzle-orm/libsql/migrator";
+
+const FOLDER_ASLI = path.join(process.cwd(), "drizzle");
+let folder: string;
+let client: Client;
+
+async function satu(sql: string) {
+  return (await client.execute(sql)).rows;
+}
+
+beforeAll(async () => {
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), "sawala-migrasi-"));
+  // Salinan folder migrasi yang hanya berisi 0000.
+  const lama = path.join(folder, "drizzle-0000");
+  fs.mkdirSync(path.join(lama, "meta"), { recursive: true });
+  fs.copyFileSync(path.join(FOLDER_ASLI, "0000_awal.sql"), path.join(lama, "0000_awal.sql"));
+  const jurnal = JSON.parse(fs.readFileSync(path.join(FOLDER_ASLI, "meta", "_journal.json"), "utf8"));
+  jurnal.entries = jurnal.entries.filter((e: { tag: string }) => e.tag === "0000_awal");
+  fs.writeFileSync(path.join(lama, "meta", "_journal.json"), JSON.stringify(jurnal));
+
+  client = createClient({ url: "file:" + path.join(folder, "uji.db").split(path.sep).join("/") });
+  await client.execute("PRAGMA foreign_keys = ON");
+  await migrate(drizzle(client), { migrationsFolder: lama });
+
+  const w = "'2026-12-01T00:00:00.000Z'";
+  const dasar = `${w}, ${w}`;
+  await client.batch(
+    [
+      `INSERT INTO usaha (id, dibuat_pada, diubah_pada, nama, modul) VALUES ('u1', ${dasar}, 'Kebun', 'tanaman')`,
+      `INSERT INTO pengaturan_usaha (id, dibuat_pada, diubah_pada, usaha_id, jatah_pribadi_per_minggu, upah_per_hok) VALUES ('p1', ${dasar}, 'u1', 350000, 90000)`,
+      `INSERT INTO unit (id, dibuat_pada, diubah_pada, usaha_id, kode, ukuran) VALUES ('l1', ${dasar}, 'u1', 'L1', 5147)`,
+      `INSERT INTO tahun_usaha (id, dibuat_pada, diubah_pada, usaha_id, nama, mulai, akhir) VALUES ('t1', ${dasar}, 'u1', '2026/27', '2026-12-01', '2027-11-30')`,
+      `INSERT INTO satuan (id, dibuat_pada, diubah_pada, usaha_id, nama) VALUES ('s1', ${dasar}, 'u1', 'kg')`,
+      `INSERT INTO bahan (id, dibuat_pada, diubah_pada, usaha_id, nama, satuan_pakai_id) VALUES ('b1', ${dasar}, 'u1', 'Urea', 's1')`,
+      `INSERT INTO hutang (id, dibuat_pada, diubah_pada, usaha_id, tanggal, pihak, uraian, jumlah_awal, jatuh_tempo, terkait, tahun_usaha_id) VALUES ('h1', ${dasar}, 'u1', '2026-11-26', 'Pak S', 'Sisa sewa', 500000, '2027-01-01', 'sewa', 't1')`,
+      `INSERT INTO transaksi (id, dibuat_pada, diubah_pada, usaha_id, tanggal, no_bukti, jumlah, status, sumber_dana, hutang_id) VALUES ('x1', ${dasar}, 'u1', '2026-12-01', 'TR-001', 500000, 'cicilan_hutang', 'kas_pemodal', 'h1')`,
+      `INSERT INTO kegiatan (id, dibuat_pada, diubah_pada, usaha_id, tanggal, unit_id, jumlah_pekerja, pekerja_harian) VALUES ('k1', ${dasar}, 'u1', '2026-11-14', 'l1', 5, NULL)`,
+      `INSERT INTO kegiatan (id, dibuat_pada, diubah_pada, usaha_id, tanggal, unit_id, jumlah_pekerja, pekerja_harian) VALUES ('k2', ${dasar}, 'u1', '2026-11-15', 'l1', 3, 1)`,
+      `INSERT INTO pemakaian_bahan (id, dibuat_pada, diubah_pada, usaha_id, kegiatan_id, bahan_id, jumlah) VALUES ('pb1', ${dasar}, 'u1', 'k1', 'b1', 25)`,
+      `INSERT INTO anggaran_pos (id, dibuat_pada, diubah_pada, usaha_id, uraian, cara_kuantitas, kebutuhan_per_1000, pembulatan) VALUES ('a1', ${dasar}, 'u1', 'Urea', 'per_ukuran', 20, 50)`,
+    ],
+    "write",
+  );
+
+  await migrate(drizzle(client), { migrationsFolder: FOLDER_ASLI });
+});
+
+afterAll(() => {
+  client?.close();
+  try {
+    fs.rmSync(folder, { recursive: true, force: true });
+  } catch {
+    /* Windows kadang masih mengunci berkas WAL */
+  }
+});
+
+describe("migrasi 0001 mempertahankan data lama", () => {
+  it("integritas dan kunci tamu tetap sah", async () => {
+    expect(await satu("PRAGMA foreign_key_check")).toEqual([]);
+    const cek = await satu("PRAGMA integrity_check");
+    expect(cek[0][0]).toBe("ok");
+  });
+
+  it("pengaturan usaha: nilai tetap, jatah boleh kosong", async () => {
+    const [p] = await satu("SELECT jatah_pribadi_per_minggu, upah_per_hok FROM pengaturan_usaha WHERE id = 'p1'");
+    expect(p.jatah_pribadi_per_minggu).toBe(350000);
+    expect(p.upah_per_hok).toBe(90000);
+    await client.execute("UPDATE pengaturan_usaha SET jatah_pribadi_per_minggu = NULL WHERE id = 'p1'");
+    const [q] = await satu("SELECT jatah_pribadi_per_minggu FROM pengaturan_usaha WHERE id = 'p1'");
+    expect(q.jatah_pribadi_per_minggu).toBeNull();
+  });
+
+  it("hutang: baris dan rujukan cicilan utuh, unit_id baru kosong", async () => {
+    const [h] = await satu("SELECT pihak, jumlah_awal, jatuh_tempo, terkait, tahun_usaha_id, unit_id FROM hutang WHERE id = 'h1'");
+    expect(h).toMatchObject({ pihak: "Pak S", jumlah_awal: 500000, jatuh_tempo: "2027-01-01", terkait: "sewa", tahun_usaha_id: "t1", unit_id: null });
+    const [x] = await satu("SELECT hutang_id FROM transaksi WHERE id = 'x1'");
+    expect(x.hutang_id).toBe("h1");
+    // Kunci tamu majemuk baru (usaha_id, unit_id) berlaku.
+    await client.execute("PRAGMA foreign_keys = ON");
+    await expect(client.execute("UPDATE hutang SET unit_id = 'tidak-ada' WHERE id = 'h1'")).rejects.toThrow();
+    await client.execute("UPDATE hutang SET unit_id = 'l1' WHERE id = 'h1'");
+  });
+
+  it("kegiatan: pekerja_harian NULL menjadi 0, pemakaian bahan tetap menunjuk kegiatan", async () => {
+    const rows = await satu("SELECT id, pekerja_harian FROM kegiatan ORDER BY id");
+    expect(rows.map((r) => [r.id, r.pekerja_harian])).toEqual([
+      ["k1", 0],
+      ["k2", 1],
+    ]);
+    const [pb] = await satu("SELECT kegiatan_id, jumlah FROM pemakaian_bahan WHERE id = 'pb1'");
+    expect(pb).toMatchObject({ kegiatan_id: "k1", jumlah: 25 });
+    await expect(client.execute("UPDATE kegiatan SET pekerja_harian = NULL WHERE id = 'k1'")).rejects.toThrow();
+  });
+
+  it("anggaran_pos: pembulatan dihapus, cara_pembulatan bawaan atas_per_unit", async () => {
+    const kolom = (await satu("PRAGMA table_info(anggaran_pos)")).map((r) => r.name);
+    expect(kolom).not.toContain("pembulatan");
+    const [a] = await satu("SELECT cara_pembulatan, kebutuhan_per_1000 FROM anggaran_pos WHERE id = 'a1'");
+    expect(a).toMatchObject({ cara_pembulatan: "atas_per_unit", kebutuhan_per_1000: 20 });
+  });
+
+  it("indeks pada tabel yang dibangun ulang ada lagi", async () => {
+    const nama = (await satu("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name IN ('hutang','kegiatan','pengaturan_usaha')")).map((r) => r.name);
+    expect(nama).toEqual(
+      expect.arrayContaining(["hutang_usaha_id_id", "hutang_usaha", "kegiatan_usaha_id_id", "kegiatan_usaha_tanggal", "pengaturan_usaha_usaha"]),
+    );
+  });
+
+  it("kolom modul baru punya nilai bawaan", async () => {
+    const tl = (await satu("PRAGMA table_info(timeline)")).find((r) => r.name === "satuan_dosis");
+    expect(tl?.dflt_value).toBe("'pakai'");
+    const pt = (await satu("PRAGMA table_info(parameter_tanam)")).map((r) => r.name);
+    expect(pt).toEqual(expect.arrayContaining(["sensitivitas_produktivitas", "sensitivitas_harga"]));
+  });
+});

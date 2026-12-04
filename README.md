@@ -48,6 +48,20 @@ npm test
 
 Uji akses memeriksa isolasi antar-kebun di setiap tabel milik usaha, batas peran, undangan sekali pakai, dan riwayat perubahan.
 
+Uji kecocokan mesin hitung dengan Excel membaca workbook kebun yang **tidak** masuk repo (berisi data kebun). Workbook hanya dibaca oleh kode uji di `uji/excel/` (exceljs, data saja, tanpa makro); aplikasi tidak pernah mengimpor atau mengekspor Excel.
+
+| Variabel | Arti |
+|---|---|
+| `SAWALA_EXCEL_ACUAN` | Jalur workbook acuan. Bawaan: `C:/Users/hp483/Downloads/Keuangan_Kebun_Gantar_2026-2027_rev021226_1.xlsx`. |
+| `SAWALA_LEWATI_ACUAN=1` | Bila workbook tidak ada, uji kecocokan dilewati dengan peringatan di konsol. Tanpa ini, workbook yang hilang membuat uji **gagal** dengan pesan yang menjelaskan cara mengaturnya. |
+| `SAWALA_TULIS_LAPORAN` | Jalur berkas Markdown. Bila diatur, `uji/kecocokan/laporan.test.ts` menulis laporan uji di situ: kecocokan mode setia per keluarga, sel yang berbeda menurut aturan Sawala beserta sebabnya (ATURAN §19 atau andaian 18.11), dan angka 18.11 dokumen dibanding mesin. Laporan memuat angka kebun, jadi jalurnya harus di luar repo (uji gagal bila di dalam repo). Tanpa variabel ini tidak ada berkas yang ditulis. |
+
+```powershell
+$env:SAWALA_EXCEL_ACUAN = "D:\arsip\workbook-acuan.xlsx"; npm test
+$env:SAWALA_LEWATI_ACUAN = "1"; npm test   # mesin tanpa workbook
+$env:SAWALA_TULIS_LAPORAN = "$env:TEMP\laporan-uji.md"; npx vitest run uji/kecocokan/laporan.test.ts
+```
+
 ## Susunan kode
 
 Mengikuti RANCANGAN §4.4:

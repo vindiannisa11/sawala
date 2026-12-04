@@ -15,6 +15,11 @@ export const SATUAN_BELI = ["pakai", "kemasan"] as const;
 export const TERKAIT_HUTANG = ["tanah", "sewa", "lainnya"] as const;
 export const CARA_JUAL = ["timbang"] as const;
 export const CARA_KUANTITAS = ["per_ukuran", "per_unit", "total", "lumpsum"] as const;
+/**
+ * Pembulatan kuantitas pos cara "per ukuran" (AG-1, ATURAN 10.1):
+ * 'atas_per_unit' = bulat-atas tiap lahan (bawaan); 'bulat_total' = tanpa pembulatan per lahan, total dibulatkan ke bilangan terdekat.
+ */
+export const CARA_PEMBULATAN = ["atas_per_unit", "bulat_total"] as const;
 export const PEMILIK_LAMPIRAN = ["nota", "transaksi", "kegiatan"] as const;
 
 export const nota = sqliteTable(
@@ -40,12 +45,15 @@ export const hutang = sqliteTable(
     terkait: text("terkait", { enum: TERKAIT_HUTANG }).notNull().default("lainnya"),
     tahun_usaha_id: text("tahun_usaha_id"),
     transaksi_asal_id: text("transaksi_asal_id"),
+    /** Lahan yang terkait; wajib diisi untuk hutang sewa agar sisa sewa terbagi per lahan (LB-4, PL-22, PL-32). */
+    unit_id: text("unit_id"),
     catatan: text("catatan"),
   },
   (t): SQLiteTableExtraConfigValue[] => [
     kunciUsaha("hutang", t),
     index("hutang_usaha").on(t.usaha_id),
     rujukSatuUsaha("hutang_tahun_usaha_fk", t, t.tahun_usaha_id, tahun_usaha),
+    rujukSatuUsaha("hutang_unit_fk", t, t.unit_id, unit),
     rujukSatuUsaha("hutang_transaksi_asal_fk", t, t.transaksi_asal_id, transaksi),
   ],
 );
@@ -169,8 +177,8 @@ export const anggaran_pos = sqliteTable(
     harga_satuan: integer("harga_satuan"),
     cara_kuantitas: text("cara_kuantitas", { enum: CARA_KUANTITAS }).notNull(),
     kebutuhan_per_1000: real("kebutuhan_per_1000"),
-    /** Kelipatan pembulatan ke atas kuantitas (misalnya 50 untuk karung 50 kg). Kosong: tanpa pembulatan. */
-    pembulatan: real("pembulatan"),
+    /** Pembulatan kuantitas per lahan untuk cara "per ukuran" (AG-1). Kolom lama `pembulatan` (kelipatan) dihapus: tidak dipakai aturan mana pun. */
+    cara_pembulatan: text("cara_pembulatan", { enum: CARA_PEMBULATAN }).notNull().default("atas_per_unit"),
     kuantitas_total: real("kuantitas_total"),
     /** Untuk cara lumpsum: rupiah diisi langsung. */
     jumlah: integer("jumlah"),

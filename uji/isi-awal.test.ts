@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { dbUji } from "./bantu/db";
@@ -92,3 +93,114 @@ describe("tidak ada nama isi awal yang tertanam di kode inti", () => {
     expect(temuan).toEqual([]);
   });
 });
+
+describe("mesin hitung tidak memuat nama isi awal (ATURAN-HITUNG §0, §19 nomor 23)", () => {
+  // Mesin hitung membedakan lewat tanda dan peran pada data, tidak pernah lewat nama.
+  // Nama dicari sebagai literal utuh (string, templat, atau isi regex) di kode, dan sebagai teks berkutip di komentar.
+  // Komentar yang mengutip ATURAN-HITUNG (memuat "ATURAN" atau sebuah kode aturan) boleh menyebut nama.
+  const DIREKTORI = ["../src/inti/hitung", "../src/modul/tanaman/hitung"].map((d) => path.resolve(__dirname, d));
+  // Pengecualian sempit per berkas, dengan alasan. Kunci: "<berkas relatif>|<nama>".
+  const IZIN = new Set([
+    // Label tampilan kode fase 'panen' (dipakai bila tidak ada fase bertanda panen), bukan pembeda hitung.
+    "src/modul/tanaman/hitung/label.ts|Panen",
+  ]);
+  const ia = isiAwalJagungManis.inti;
+  const nama = [
+    ...new Set([
+      ...ia.kategori.map((x) => x.nama),
+      ...ia.sub_kategori.map((x) => x.nama),
+      ...ia.satuan.map((x) => x.nama),
+      ...ia.bahan.map((x) => x.nama),
+      ...ia.jenis_kegiatan.map((x) => x.nama),
+      ...Object.values(ia.pilihan).flat(),
+      // Isi awal fase dan jenis kerja (RANCANGAN §5, fase_tanam dan jenis_kerja); belum ada di templat isi awal
+      "Pra-tanam",
+      "Vegetatif awal",
+      "Vegetatif",
+      "Berbunga",
+      "Pengisian biji",
+      "Kocor",
+      "Semprot",
+      "Tabur",
+      "HOK",
+    ]),
+  ];
+  // Hanya awalan keluarga aturan yang nyata, agar nama seperti "SP-36" tidak terbaca sebagai rujukan aturan.
+  const KELUARGA = "TX|DO|HT|ST|TK|LB|BH|AS|NR|AG|KL|PR|DN|PL|TL|AK|KA|SR|KD";
+  const MENGUTIP_ATURAN = new RegExp(`ATURAN|(?<![A-Za-z0-9_-])(?:${KELUARGA})-\\d`);
+
+  function periksa(berkas: string, teks = fs.readFileSync(berkas, "utf8")): string[] {
+    const sf = ts.createSourceFile(berkas, teks, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const rel = path.relative(path.resolve(__dirname, ".."), berkas).replace(/\\/g, "/");
+    const temuan: string[] = [];
+    const lapor = (pos: number, n: string, asal: string) => {
+      if (IZIN.has(`${rel}|${n}`)) return;
+      const { line } = sf.getLineAndCharacterOfPosition(pos);
+      temuan.push(`${rel}:${line + 1} ${asal} "${n}"`);
+    };
+    const komentarDilihat = new Set<number>();
+    const periksaKomentar = (pos: number) => {
+      for (const r of [...(ts.getLeadingCommentRanges(teks, pos) ?? []), ...(ts.getTrailingCommentRanges(teks, pos) ?? [])]) {
+        if (komentarDilihat.has(r.pos)) continue;
+        komentarDilihat.add(r.pos);
+        const isi = teks.slice(r.pos, r.end);
+        if (MENGUTIP_ATURAN.test(isi)) continue;
+        for (const n of nama) if (isi.includes(`"${n}"`) || isi.includes(`'${n}'`)) lapor(r.pos, n, "komentar");
+      }
+    };
+    const jelajah = (node: ts.Node) => {
+      if (node.pos < 0) return;
+      periksaKomentar(node.pos);
+      periksaKomentar(node.end);
+      if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
+        const isi = node.text.trim();
+        for (const n of nama) if (isi === n) lapor(node.getStart(), n, "literal");
+      } else if (ts.isRegularExpressionLiteral(node)) {
+        const sumber = node.text.toLowerCase();
+        for (const n of nama) if (n.length > 2 && sumber.includes(n.toLowerCase())) lapor(node.getStart(), n, "regex");
+      }
+      ts.forEachChild(node, jelajah);
+    };
+    jelajah(sf);
+    periksaKomentar(sf.endOfFileToken.pos);
+    const baris = (s: string) => Number(/:(\d+) /.exec(s)?.[1] ?? 0);
+    return temuan.sort((a, b) => baris(a) - baris(b));
+  }
+
+  it("src/inti/hitung dan src/modul/tanaman/hitung bebas nama isi awal", () => {
+    const berkas = DIREKTORI.flatMap((d) => semuaBerkasTs(d));
+    expect(berkas.length).toBeGreaterThan(10);
+    expect(nama).toEqual(expect.arrayContaining(["Urea", "HOK", "Tenaga Kerja", "Sewa Lahan", "Vegetatif", "Kocor", "Olah lahan"]));
+    expect(berkas.flatMap((f) => periksa(f))).toEqual([]);
+  });
+
+  it("pemeriksa menangkap literal dan komentar tanpa rujukan, tetapi melewatkan komentar yang mengutip aturan", () => {
+    // Contoh ini sengaja tidak memuat kode aturan nyata, agar tidak terhitung oleh gerbang cakupan-aturan.test.ts.
+    const contoh = [
+      'const a = x.nama === "HOK";',
+      "const b = /kocor/i;",
+      "const c = `Vegetatif`;",
+      '// pakai "Urea" di sini',
+      '// ZZ-9 bukan keluarga aturan: "Olah lahan"',
+      '/** Lihat ATURAN-HITUNG: "Semprot" per tangki. */',
+      'const d = "sewa";',
+      '// "SP-36" bukan rujukan aturan',
+    ].join("\n");
+    const t = periksa(path.resolve(__dirname, "contoh.ts"), contoh).map((s) => s.replace(/^.*?:(\d+) /, "$1 "));
+    expect(t).toEqual([
+      '1 literal "HOK"',
+      '2 regex "Kocor"',
+      '3 literal "Vegetatif"',
+      '4 komentar "Urea"',
+      '5 komentar "Olah lahan"',
+      '8 komentar "SP-36"',
+    ]);
+  });
+});
+
+function semuaBerkasTs(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.isDirectory() ? semuaBerkasTs(p) : /\.(ts|tsx)$/.test(e.name) ? [p] : [];
+  });
+}

@@ -4,6 +4,8 @@
  */
 import type { PeranKategori, JenisAkuntansi } from "../skema/induk";
 import { daftarkanTabelUsaha, type TabelUsaha } from "../akses/tabel";
+import type { Konteks } from "../akses/konteks";
+import type { DataHitung, MasukanModul, KonteksHitung, HasilHitungInti } from "../hitung/jenis";
 
 /** Label istilah yang ditampilkan antarmuka (§4.2). */
 export type Istilah = {
@@ -55,6 +57,23 @@ export type Modul = {
   isiAwal: PilihanIsiAwal[];
   /** Label daftar pilihan yang dipakai modul ini (misalnya cuaca). */
   daftarPilihan: { kode: string; nama: string }[];
+  /** Hitungan modul (ATURAN-HITUNG bagian bertanda [Modul]). Kosong: modul tidak menambah hitungan. */
+  hitung?: HitungModul;
+};
+
+/**
+ * Kait hitung modul. Inti memanggilnya tanpa mengenal isinya:
+ * 1. `muat`: dipanggil src/inti/akses/muat.ts sesudah izin diperiksa; memuat baris hidup tabel modul.
+ * 2. `masukanInti`: menurunkan masukan generik untuk inti (keikutsertaan unit per siklus, unit belum mulai).
+ *    Hasilnya mengisi DataHitung.masukan_modul sebelum mesin inti berjalan.
+ * 3. `hitung`: berjalan sesudah semua tingkat inti, dengan HasilHitungInti (misalnya KL-2 memakai PL-32).
+ * Fungsi 2 dan 3 murni. Bentuk data dan hasil milik modul; inti menyimpannya sebagai `unknown`.
+ * Ditulis sebagai metode agar modul boleh memakai jenis datanya sendiri (parameter metode bivarian).
+ */
+export type HitungModul<D = unknown, H = unknown> = {
+  muat(kx: Konteks): Promise<D>;
+  masukanInti(dataModul: D, data: DataHitung): MasukanModul;
+  hitung(dataModul: D, k: KonteksHitung, inti: HasilHitungInti): H;
 };
 
 const modulTerdaftar = new Map<string, Modul>();

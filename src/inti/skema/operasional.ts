@@ -17,7 +17,8 @@ export const kegiatan = sqliteTable(
     jenis_kegiatan_id: text("jenis_kegiatan_id"),
     uraian: text("uraian"),
     jumlah_pekerja: integer("jumlah_pekerja"),
-    pekerja_harian: integer("pekerja_harian"),
+    /** Pekerja harian (dibayar per HOK) = Ya. Dipakai TK-4. */
+    pekerja_harian: integer("pekerja_harian", { mode: "boolean" }).notNull().default(false),
     porsi_hok: real("porsi_hok"),
     status: text("status", { enum: STATUS_KEGIATAN }).notNull().default("selesai"),
     kondisi: text("kondisi"),
