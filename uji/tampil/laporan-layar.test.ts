@@ -66,17 +66,19 @@ function pasang(k: unknown, hasil: unknown, hariIni = HARI_INI_WORKBOOK) {
 }
 
 describe("indeks", () => {
-  it("Pemodal: tiga kelompok, stok ke /stok, kelayakan redup, baris neraca dibulatkan", async () => {
+  it("Pemodal: tiga kelompok, stok ke /stok, kelayakan tautan biasa (Tahap 5 D-25), baris neraca dibulatkan", async () => {
     pasang(kx("pemodal"), hasilWb);
     const html = await render(Indeks);
     expect(html).toContain("Musim");
     expect(html).toContain("Keuangan");
     expect(html).toContain("Operasional");
     expect(html).toContain('href="/k/u1/stok"');
-    expect(html).toContain("Tahap 5");
-    expect(html).toContain('aria-disabled="true"');
+    expect(html).not.toContain("Tahap 5");
+    expect(html).not.toContain('aria-disabled="true"');
     expect(html).toContain("Total aset Rp 48.318.004 · seimbang");
-    for (const s of ["tutup-buku", "laba", "bagi-hasil", "neraca", "anggaran", "kebutuhan-dana", "tenaga-kerja", "harga-jual"]) expect(html).toContain(`href="/k/u1/laporan/${s}"`);
+    for (const s of ["tutup-buku", "laba", "bagi-hasil", "neraca", "anggaran", "kebutuhan-dana", "tenaga-kerja", "harga-jual", "kelayakan"]) {
+      expect(html).toContain(`href="/k/u1/laporan/${s}"`);
+    }
   });
   it("Operasional saja: kalimat kosong", async () => {
     pasang(kx("pengelola"), hasilWb);
@@ -88,6 +90,7 @@ describe("indeks", () => {
     pasang(kx("pengelola", { N: true }), hasilWb);
     const html = await render(Indeks);
     expect(html).toContain("/laporan/neraca");
+    expect(html).toContain('href="/k/u1/laporan/kelayakan"');
     expect(html).not.toContain("/laporan/laba");
     expect(html).not.toContain("/laporan/tutup-buku");
     expect(html).not.toContain("/laporan/tenaga-kerja");
@@ -102,6 +105,8 @@ describe("layout", () => {
     expect(html).toContain('aria-label="Menu laporan"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("lg:grid-cols-[240px_minmax(0,1fr)]");
+    expect(html).toContain('href="/k/u1/laporan/kelayakan"');
+    expect(html).not.toContain("Tahap 5");
     expect(html).toContain("ISI");
     keadaan.jalur = "/k/u1/laporan";
     html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));

@@ -284,7 +284,12 @@ export async function muatDataHitung(kx: Konteks): Promise<DataHitung> {
   return (await muatDataUsaha(kx)).data;
 }
 
-export type HasilHitungUsaha = { data: DataHitung; inti: HasilHitungInti; modul: unknown };
+/**
+ * `modul` = hasil hitung modul; `data_modul` = data modul yang sudah dimuat (rancangan Tahap 5 D-2), misalnya nama fase,
+ * teks timeline, dan parameter, yang tidak ada di hasil hitung. Bentuk keduanya milik modul (inti menyimpannya sebagai
+ * `unknown`); null bila usaha tidak punya modul berhitung. Keduanya hanya untuk server: proyektor memotongnya menjadi DTO.
+ */
+export type HasilHitungUsaha = { data: DataHitung; inti: HasilHitungInti; modul: unknown; data_modul: unknown };
 
 /**
  * Memuat lalu menghitung: mesin inti, lalu hitungan modul. `opsi.hariIni` diberikan pemanggil (tanggal WIB hari ini);
@@ -295,5 +300,10 @@ export async function hitungUsaha(kx: Konteks, opsi: Pick<OpsiHitung, "hariIni">
   const k = buatKonteksHitung(data, { hariIni: opsi.hariIni, setia: false });
   const inti = hitungIntiDariKonteks(k);
   const kait = ambilModul(kx.usaha.modul)?.hitung;
-  return { data, inti, modul: kait && modul ? kait.hitung(modul.data, k, inti) : null };
+  return {
+    data,
+    inti,
+    modul: kait && modul ? kait.hitung(modul.data, k, inti) : null,
+    data_modul: kait && modul ? modul.data : null,
+  };
 }

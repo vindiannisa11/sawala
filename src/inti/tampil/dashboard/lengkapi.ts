@@ -11,8 +11,11 @@
  *   `nilai` mode Sawala. Juga SR-7 `nilai` = |L-30| dan SR-5 `pos_belum_diketahui` = |L-19|.
  * - Tahap 4 (rancangan D-24, §6.5 no. 9-11): L-19/L-20 → Pengaturan › Anggaran `?musim={id|umum}#pos-{id}`
  *   (`hrefAnggaran`, kritik ux S-8); L-26/L-27 → Buku › Aset `#aset-{id}`; L-10 "semua" → `#belum-terkait`.
- *   Isian tanggal tanam (L-30) belum punya rute (Tahap 5): tampil tanpa tautan dengan catatan "(segera)".
  *   Baris lahan/bahan nonaktif mendapat `?nonaktif=1` agar jangkar `#baris-{id}` ada di halaman (ux W-3).
+ * - Tahap 5 (rancangan §6.3, §5.4): L-30 → halaman Lahan `/lahan#lahan-{id}` (jangkar ada untuk lahan ikut dan belum
+ *   ikut). Butir milik modul (kait `LayarModul.lengkapi`, mis. L-31..L-33 Tanaman) ditambahkan sesudah butir inti bila
+ *   `opsi.modul` diisi; judul dan tingkat dari modul, contoh dipotong `batasContoh` seperti butir inti. Kait yang melempar
+ *   atau berkode bukan "L-{nomor}" dilewati (Lengkapi tidak boleh jatuh karena modul).
  */
 import type { Id, Tanggal } from "@/inti/hitung/jenis";
 import { formatAngka, formatRupiah } from "@/inti/angka";
@@ -20,11 +23,21 @@ import { alasanBelumLengkap, type AlasanBelumLengkap } from "@/inti/hitung/trans
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { hrefAnggaran, hrefAset, hrefAsetBelumTerkait } from "@/inti/tampil/laporan/tujuan";
 import { bolehElemen } from "./gerbang";
-import type { ButirLengkapi, ContohLengkapi, DtoLengkapi, KodeLengkapi, MasukanDashboard, Penonton } from "./jenis";
+import { ambilModul } from "@/inti/kontrak/modul";
+import type { ButirLengkapi, ContohLengkapi, DtoLengkapi, KodeButirLengkapi, KodeLengkapi, MasukanDashboard, Penonton } from "./jenis";
 import type { HasilDashboard } from "./potong";
 import { dasarUsaha, hrefBuku } from "./tujuan";
 
-export type OpsiLengkapi = { batasContoh: number };
+/**
+ * `modul`: kode modul kebun (`kx.usaha.modul`) untuk memanggil kait `LayarModul.lengkapi`; kosong → hanya butir inti
+ * (pemanggil lama, uji paritas). `Penonton` sengaja tidak membawa kode modul (Tahap 3 bocor S-1).
+ */
+export type OpsiLengkapi = { batasContoh: number; modul?: string | null };
+
+/** Hasil untuk Lengkapi: bagian Dashboard ditambah data modul (hanya diteruskan ke kait modul; inti tidak membacanya). */
+export type HasilLengkapi = HasilDashboard & { data_modul?: unknown };
+
+const POLA_KODE_MODUL = /^L-\d+$/;
 
 /** Butir tingkat "info": tidak dihitung di kepala kartu "{n} hal perlu dilengkapi" (§6). */
 export const KODE_LENGKAPI_INFO: readonly KodeLengkapi[] = ["L-10", "L-13", "L-16", "L-20"];
@@ -71,7 +84,7 @@ const ALASAN_TRANSAKSI: Record<AlasanBelumLengkap, { kode: KodeLengkapi; alasan:
 };
 
 /** Nomor kode untuk urutan ("L-10" → 10). */
-function nomor(kode: KodeLengkapi): number {
+function nomor(kode: KodeButirLengkapi): number {
   return Number(kode.slice(2));
 }
 
@@ -82,9 +95,40 @@ function gabung(xs: readonly (string | null | undefined)[]): string {
     .join(" · ");
 }
 
-type Calon = { kode: KodeLengkapi; banyak: number; contoh: ContohLengkapi[]; href_semua: string | null; catatan: string | null };
+type Calon = {
+  kode: KodeButirLengkapi;
+  banyak: number;
+  contoh: ContohLengkapi[];
+  href_semua: string | null;
+  catatan: string | null;
+  /** Butir modul: judul dan tingkat dari modul. */
+  judul?: string;
+  tingkat?: "lengkapi" | "info";
+};
 
-export function potongLengkapi(p: Penonton, hasil: HasilDashboard, m: MasukanDashboard, o: OpsiLengkapi): DtoLengkapi | null {
+/** Butir Lengkapi milik modul (kait `lengkapi`); [] bila tidak ada modul, kait, atau kait gagal. */
+function calonModul(hasil: HasilLengkapi, dasar: string, modul: string | null | undefined): Calon[] {
+  const kait = modul ? ambilModul(modul)?.layar?.lengkapi : undefined;
+  if (!kait) return [];
+  try {
+    const butir = kait({ hasil: hasil.modul, data_modul: hasil.data_modul ?? null, data: hasil.data, inti: hasil.inti }, dasar) ?? [];
+    return butir
+      .filter((b) => POLA_KODE_MODUL.test(b.kode))
+      .map((b) => ({
+        kode: b.kode as `L-${number}`,
+        banyak: b.banyak,
+        contoh: b.contoh,
+        href_semua: b.href_semua,
+        catatan: b.catatan,
+        judul: b.judul,
+        tingkat: b.tingkat,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function potongLengkapi(p: Penonton, hasil: HasilLengkapi, m: MasukanDashboard, o: OpsiLengkapi): DtoLengkapi | null {
   if (!bolehElemen(p, "lengkapi")) return null;
   const d = hasil.data;
   const h = hasil.inti;
@@ -362,20 +406,28 @@ export function potongLengkapi(p: Penonton, hasil: HasilDashboard, m: MasukanDas
       .map((k) => ({ id: k.id, label: gabung([tanggalPendek(k.tanggal), k.uraian]), alasan: "jenis kegiatan kosong", href: hrefKegiatan(k.id) })),
   );
 
-  // L-30: lahan aktif tanpa tanggal tanam (inti memegang daftar modul; isian tanam menunggu Tahap 5).
+  // L-30: lahan aktif tanpa tanggal tanam (inti memegang daftar modul) → halaman Lahan, jangkar per lahan (Tahap 5 §6.3).
   tambah(
     "L-30",
-    (d.masukan_modul.unit_belum_mulai ?? []).map((id) => ({ id, label: unit.get(id)?.kode ?? "Lahan", alasan: "tanggal tanam belum diisi", href: null })),
-    null,
-    "Diisi di halaman Lahan (segera)",
+    (d.masukan_modul.unit_belum_mulai ?? []).map((id) => ({
+      id,
+      label: unit.get(id)?.kode ?? "Lahan",
+      alasan: "tanggal tanam belum diisi",
+      href: `${dasar}/lahan#lahan-${encodeURIComponent(id)}`,
+    })),
+    `${dasar}/lahan`,
+    "Isi tanggal tanam di halaman Lahan",
   );
+
+  // Butir milik modul sesudah butir inti (L-31..L-33 Tanaman).
+  calon.push(...calonModul(hasil, dasar, o.modul));
 
   const butir: ButirLengkapi[] = calon
     .filter((c) => c.banyak > 0)
     .map((c) => ({
       kode: c.kode,
-      tingkat: KODE_LENGKAPI_INFO.includes(c.kode) ? ("info" as const) : ("lengkapi" as const),
-      judul: JUDUL_LENGKAPI[c.kode],
+      tingkat: c.tingkat ?? (KODE_LENGKAPI_INFO.includes(c.kode as KodeLengkapi) ? ("info" as const) : ("lengkapi" as const)),
+      judul: c.judul ?? JUDUL_LENGKAPI[c.kode as KodeLengkapi],
       banyak: c.banyak,
       contoh: c.contoh.slice(0, batas),
       href_semua: c.href_semua,

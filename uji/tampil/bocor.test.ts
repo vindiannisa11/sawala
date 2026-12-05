@@ -20,6 +20,11 @@
  * Tahap 4 (rancangan §8.5; kritik bocor W-4, slice D): sapuan Laporan juga menjalankan Buku › Aset (`muatAset` +
  * `potongAset`) dan Pengaturan › Anggaran (`potongPosAnggaran`). Penanda A/B (catatan aset, uraian pos anggaran, uraian
  * baris aset Kas Pemodal) diperiksa per penonton menurut tabel W-4 di blok terakhir.
+ *
+ * Tahap 5 (rancangan §8.5; kritik bocor W-2, W-3, slice P): sapuan Modul Tanaman (`sapuTanaman`: Lahan setiap musim,
+ * kartu setiap lahan × musim, Kelayakan, kartu Proyeksi, Timeline dengan opsi dan sidik, Jadwal, Pustaka) per penonton
+ * menurut tabel di blok terakhir: teks agronomi terlihat semua peran, angka uang hanya Pemodal (dan N di kartu,
+ * Lahan, Kelayakan), opsi Pakai templat/Salin hanya `ubah_timeline`.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import crypto from "node:crypto";
@@ -61,6 +66,23 @@ import { muatIsianBaru, muatOpsiBelanja, muatUbahBelanja } from "@/app/k/[usahaI
 import { muatOpsiKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
 import { muatOpsiPenjualan } from "@/app/k/[usahaId]/catatan/penjualan/opsi";
 import { responsLampiran } from "@/app/k/[usahaId]/lampiran/[id]/saji";
+import * as T from "@/modul/tanaman/skema";
+import {
+  bolehTanamanKx,
+  masukanTanaman,
+  muatHalamanPustaka,
+  muatOpsiTimeline,
+  muatPustaka,
+  muatSidikTimeline,
+  potongHalamanPustaka,
+  potongJadwal,
+  potongKartuLahan,
+  potongKartuProyeksi,
+  potongKelayakan,
+  potongLahan,
+  potongPustaka,
+  potongTimeline,
+} from "@/modul/tanaman/tampil";
 import { dbUji } from "../bantu/db";
 import { siapkanKebunKosong } from "../bantu/kebun";
 
@@ -221,7 +243,8 @@ async function sapuLaporan(kx: A.Konteks, hasil: A.HasilHitungUsaha): Promise<Re
     kebutuhan: potongLaporanKebutuhan(p, hasil, HARI),
     harga_jual: potongHargaJual(p, hasil),
     tutup,
-    indeks: potongIndeksLaporan(p, hasil, HARI),
+    // Dengan kait modul sungguhan (kalimat kelayakan, KP permintaan 5): `hasil` membawa `data_modul`.
+    indeks: potongIndeksLaporan(p, hasil, HARI, kx.usaha.modul),
     kasbon_dipotong: potongKasbonDipotong(hasil),
     // Slice D (W-4): Buku › Aset dan Pengaturan › Anggaran.
     aset: potongAset(p, hasil, await muatAset(kx)),
@@ -440,6 +463,199 @@ describe("Tahap 4: penanda Aset dan Anggaran (catatan aset, uraian pos, uraian b
       expect(m.belum_terkait).toBeUndefined();
     } finally {
       await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: false } as any);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 5 (rancangan §8.5; kritik bocor W-2, W-3, S-1; slice P): penanda Modul Tanaman × penonton
+// ---------------------------------------------------------------------------
+
+/** Penanda teks agronomi: terlihat semua peran (opsi templat hanya `ubah_timeline`). */
+const PENANDA_TANAMAN = {
+  tanam: "Tanam-Catatan-QZ16",
+  timeline: "Timeline-QZ17",
+  pustaka: "Pustaka-QZ18",
+  templat: "Templat-QZ19",
+};
+/** Penanda uang Tahap 5: hanya Pemodal (N di kartu, Lahan, Kelayakan). Uraian pos dan uraian Kas Pemodal tidak pernah. */
+const PENANDA_UANG_TEKS = { pos: "Pos-Timeline-QZ20", kas: "Lahan-Rahasia-QZ15" };
+/** Angka uang sintetis, dicari dengan batas digit (tidak cocok di dalam angka lain). */
+const ANGKA_UANG: Record<string, RegExp> = {
+  bu_lahan: /(?<![\d.,])876[.,]?543(?!\d)/,
+  harga_proyeksi: /(?<![\d.,])7[.,]?351(?!\d)/,
+  produktivitas: /(?<![\d.,])13[.,]579(?!\d)/,
+  harga_pos: /(?<![\d.,])54[.,]?321(?!\d)/,
+};
+
+/**
+ * Semua proyektor dan pemuat Modul Tanaman milik P, penonton dan izin dari konteks (gerbang sungguhan). Musim:
+ * bawaan dan setiap musim lewat `?musim=`; kartu: setiap lahan × musim.
+ */
+async function sapuTanaman(kx: A.Konteks): Promise<Record<string, unknown>> {
+  const hasil = await A.hitungUsaha(kx, { hariIni: HARI });
+  const m = masukanTanaman(hasil);
+  const p = penontonDari(kx);
+  const b = bolehTanamanKx(kx);
+  const musim = [null, ...hasil.data.siklus.map((s) => s.id)];
+  const unit = hasil.data.unit.map((x) => x.id);
+  const timeline = [];
+  const opsi = [];
+  for (const s of musim) {
+    const o = await muatOpsiTimeline(kx, m, HARI, s);
+    const sidik = await muatSidikTimeline(kx, m, HARI, s);
+    opsi.push({ opsi: o, sidik });
+    timeline.push(potongTimeline(m, p, b, HARI, s, { opsi: o, sidik, lahan: id.tL2 }));
+  }
+  const sumber = await muatPustaka(kx);
+  return {
+    lahan: musim.map((s) => potongLahan(m, p, b, HARI, s)),
+    kartu: musim.flatMap((s) => unit.map((x) => potongKartuLahan(m, p, b, HARI, x, s))),
+    kelayakan: potongKelayakan(m, p, HARI),
+    proyeksi: potongKartuProyeksi(m, p, HARI),
+    timeline,
+    opsi,
+    jadwal: potongJadwal(m, p, b, HARI),
+    pustaka: potongPustaka(p, sumber),
+    halaman: potongHalamanPustaka(p, await muatHalamanPustaka(kx, id.tPustaka)),
+  };
+}
+
+const teksDi = (x: unknown) => JSON.stringify(x) ?? "";
+const cariTeks = (x: unknown) => Object.values(PENANDA_TANAMAN).filter((p) => teksDi(x).includes(p)).sort();
+const cariUang = (x: unknown) => [
+  ...Object.entries(ANGKA_UANG).filter(([, r]) => r.test(teksDi(x))).map(([n]) => n),
+  ...Object.values(PENANDA_UANG_TEKS).filter((p) => teksDi(x).includes(p)),
+].sort();
+/** Bagian sapuan yang memuat penanda uang, untuk pesan galat yang jelas. */
+const uangPer = (keluar: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(keluar).map(([n, v]) => [n, cariUang(v)]).filter(([, v]) => (v as string[]).length > 0));
+
+describe("Tahap 5: penanda Modul Tanaman (catatan tanam, timeline, pustaka, templat, angka uang)", () => {
+  beforeAll(async () => {
+    const b = async (izin: string, tabel: any, nilai: any) => ((await A.buat(P, izin as any, tabel, nilai)) as any).id as string;
+    // MT1 ditutup blok Tahap 4: musim baru terbuka dijadikan musim berjalan, dengan dua lahan ikut.
+    id.tL2 = await b("atur_usaha", S.unit, { kode: "L2", ukuran: 2000 });
+    id.tMusim = await b("atur_usaha", S.siklus, { nama: "MT2", tahun_usaha_id: id.tahun, status: "terbuka", tanggal_buka: "2026-11-15" });
+    await A.ubahPengaturanUsaha(P, { siklus_berjalan_id: id.tMusim, izin_ubah_timeline: true } as any);
+    P = await A.konteksUsaha(u.db, k.pemodal, k.usaha);
+    for (const unit of [id.unit, id.tL2]) await b("kelola_musim", T.tanam, { siklus_id: id.tMusim, unit_id: unit, tanggal_tanam: "2026-11-25", catatan: PENANDA_TANAMAN.tanam });
+    // Baris timeline HST 14 → 2026-12-09, di dalam jendela Jadwal 14 hari.
+    await b("atur_usaha", T.timeline, { siklus_id: id.tMusim, hst: 14, kegiatan: PENANDA_TANAMAN.timeline, bahan_id: id.urea, dosis_per_1000: 2, urutan: 1 });
+    await b("atur_usaha", T.parameter_tanam, { siklus_id: id.tMusim, umur_panen_awal_hst: 60, umur_panen_akhir_hst: 70, harga_jual_proyeksi_per_kg: 7351, produktivitas_acuan_ton_ha: 13.579 });
+    await b("atur_usaha", T.templat_timeline, { nama: "Templat Uji", keterangan: PENANDA_TANAMAN.templat });
+    id.tPustaka = await b("atur_usaha", T.pustaka, { judul: "Halaman Uji", isi: PENANDA_TANAMAN.pustaka });
+    // Kas Pemodal biaya usahatani berlahan L2 di musim berjalan; pos anggaran bahan timeline berharga satuan.
+    await catatBelanja(
+      P,
+      { tanggal: "2026-12-02", lingkup_unit: "unit", unit_id: id.tL2, siklus_id: id.tMusim, status: "lunas", sumber_dana: "kas_pemodal", sub_kategori_id: id.subPupuk, jumlah: "876543", uraian: PENANDA_UANG_TEKS.kas },
+      { hariIni: HARI, kunci: kunci() },
+    );
+    await b("atur_usaha", S.anggaran_pos, {
+      uraian: PENANDA_UANG_TEKS.pos,
+      cara_kuantitas: "per_ukuran",
+      kebutuhan_per_1000: 2,
+      harga_satuan: 54_321,
+      siklus_id: id.tMusim,
+      sub_kategori_id: id.subPupuk,
+      bahan_id: id.urea,
+      satuan_id: id.kg,
+    });
+    // Konteks membawa pengaturan saat dibuat: Pengelola dimuat ulang agar MT2 terbaca sebagai musim berjalan.
+    G = await A.konteksUsaha(u.db, k.pengelola, k.usaha);
+  });
+
+  /** Konteks Pengelola dengan sakelar/izin tertentu; pengaturan dikembalikan sesudahnya. */
+  async function sebagaiPengelola<R>(atur: Record<string, boolean>, fn: (kx: A.Konteks) => Promise<R>): Promise<R> {
+    const balik = Object.fromEntries(Object.keys(atur).map((x) => [x, x === "izin_ubah_timeline"]));
+    await A.ubahPengaturanUsaha(P, atur as any);
+    try {
+      return await fn(await A.konteksUsaha(u.db, k.pengelola, k.usaha));
+    } finally {
+      await A.ubahPengaturanUsaha(P, balik as any);
+    }
+  }
+  /** Bagian bersakelar N yang memuat angka uang; kartu Proyeksi Dashboard hanya Pemodal (GERBANG `dashboard.proyeksi`). */
+  const BAGIAN_UANG_N = ["kartu", "kelayakan", "lahan"];
+
+  it("kontrol positif: Pemodal menemukan semua penanda teks dan angka uang; uraian pos dan Kas Pemodal tidak pernah", async () => {
+    const keluar = await sapuTanaman(P);
+    expect(cariTeks(keluar)).toEqual(Object.values(PENANDA_TANAMAN).sort());
+    const uang = uangPer(keluar);
+    expect(uang.lahan).toEqual(expect.arrayContaining(["bu_lahan", "harga_proyeksi", "produktivitas"]));
+    expect(uang.kartu).toEqual(expect.arrayContaining(["bu_lahan"]));
+    expect(uang.kelayakan).toEqual(expect.arrayContaining(["harga_proyeksi", "produktivitas"]));
+    // Timeline, Jadwal, Pustaka, opsi templat: tanpa rupiah untuk siapa pun (rancangan §5.1, §5.2).
+    expect(Object.keys(uang).sort()).toEqual([...BAGIAN_UANG_N, "proyeksi"].sort());
+    // Harga satuan pos, uraian pos, dan uraian baris Kas Pemodal bukan isi DTO Tanaman (D-14; B-6).
+    const semua = cariUang(keluar);
+    expect(semua).not.toContain("harga_pos");
+    expect(semua).not.toContain(PENANDA_UANG_TEKS.pos);
+    expect(semua).not.toContain(PENANDA_UANG_TEKS.kas);
+    // Penanda memang sampai ke tempatnya (kalau tidak, sapuan lulus karena kosong).
+    expect(teksDi(keluar.jadwal)).toContain(PENANDA_TANAMAN.timeline);
+    expect(teksDi(keluar.opsi)).toContain(PENANDA_TANAMAN.templat);
+    expect(teksDi(keluar.halaman)).toContain(PENANDA_TANAMAN.pustaka);
+  });
+
+  it("Operasional saja dengan izin ubah timeline: teks agronomi dan opsi templat terlihat, tanpa satu pun angka uang", async () => {
+    expect(A.bolehKx(G, "ubah_timeline")).toBe(true);
+    const keluar = await sapuTanaman(G);
+    expect(cariTeks(keluar)).toEqual(Object.values(PENANDA_TANAMAN).sort());
+    expect(uangPer(keluar)).toEqual({});
+    expect(penandaDi(teksDi(keluar))).toEqual([]);
+    // Jadwal Pengelola memang jadwal musim berjalan MT2 (sapuan tidak lulus karena kosong).
+    expect((keluar.jadwal as any).musim?.id).toBe(id.tMusim);
+    expect(teksDi(keluar.jadwal)).toContain(PENANDA_TANAMAN.timeline);
+    // Kelayakan dan bagian uang Lahan/kartu null (bocor W-2), bukan sekadar kosong.
+    expect(keluar.kelayakan).toBeNull();
+    expect((keluar.opsi as any[]).some((o) => o.opsi !== null && o.sidik !== null)).toBe(true);
+  });
+
+  it("Operasional saja tanpa izin ubah timeline: opsi dan sidik null, keterangan templat tidak terlihat", async () => {
+    const keluar = await sebagaiPengelola({ izin_ubah_timeline: false }, async (kx) => {
+      expect(A.bolehKx(kx, "ubah_timeline")).toBe(false);
+      return sapuTanaman(kx);
+    });
+    expect((keluar.opsi as any[]).every((o) => o.opsi === null && o.sidik === null)).toBe(true);
+    expect(cariTeks(keluar)).toEqual([PENANDA_TANAMAN.tanam, PENANDA_TANAMAN.timeline, PENANDA_TANAMAN.pustaka].sort());
+    expect(uangPer(keluar)).toEqual({});
+  });
+
+  it("sakelar T saja atau L saja: tanpa angka uang Tanaman; N: angka uang hanya di Lahan, kartu, Kelayakan (kartu Proyeksi null)", async () => {
+    for (const s of ["lihat_semua_transaksi", "lihat_laba_bagi_hasil"]) {
+      const keluar = await sebagaiPengelola({ [s]: true }, sapuTanaman);
+      expect({ [s]: uangPer(keluar) }).toEqual({ [s]: {} });
+    }
+    const keluar = await sebagaiPengelola({ lihat_neraca_anggaran: true }, sapuTanaman);
+    const uang = uangPer(keluar);
+    expect(keluar.kelayakan).not.toBeNull();
+    expect(keluar.proyeksi).toBeNull();
+    expect(Object.keys(uang).sort()).toEqual(BAGIAN_UANG_N);
+    expect(uang.kartu).toEqual(expect.arrayContaining(["bu_lahan"]));
+    expect(cariUang(keluar)).not.toContain(PENANDA_UANG_TEKS.kas);
+    expect(cariUang(keluar)).not.toContain(PENANDA_UANG_TEKS.pos);
+  });
+
+  it("Hari ini Pengelola Operasional saja: tanpa angka parameter proyeksi Tanaman", async () => {
+    const hariIni = (await sapu(G)).hariIni;
+    expect(uangPer({ hariIni })).toEqual({});
+  });
+
+  it("Hari ini: penanda baris timeline muncul di panel modul untuk Pemodal dan Pengelola (kontrol positif)", async () => {
+    // Panel hanya memuat jadwal yang jatuh hari ini: baris HST 8 dari tanam 2026-11-25 = HARI. Dihapus sesudahnya.
+    const baris = (await A.buat(P, "atur_usaha", T.timeline, { siklus_id: id.tMusim, hst: 8, kegiatan: PENANDA_TANAMAN.timeline, urutan: 2 })) as any;
+    try {
+      for (const kx of [P, G]) {
+        const hariIni = (await sapu(kx)).hariIni;
+        expect(teksDi(hariIni), kx.peran).toContain(PENANDA_TANAMAN.timeline);
+        // Catatan tanam bukan isi panel (masukan panel dipersempit, slice JP).
+        expect(teksDi(hariIni), kx.peran).not.toContain(PENANDA_TANAMAN.tanam);
+      }
+      expect(uangPer({ hariIni: (await sapu(G)).hariIni })).toEqual({});
+      expect(penandaDi(teksDi((await sapu(G)).hariIni))).toEqual([]);
+    } finally {
+      await A.hapus(P, "atur_usaha", T.timeline, baris.id);
     }
   });
 });

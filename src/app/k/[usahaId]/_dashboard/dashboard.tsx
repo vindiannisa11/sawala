@@ -15,6 +15,8 @@
  *   `#dana-operasional`, `#arus-kas`, `#anggaran`, `#kebutuhan` dipasang komposisi grafik (atau kartu kosong S-11).
  * - Tahap 4 (§6.5 no. 18): grafik anggaran dan kebutuhan dana bertaut "Laporan lengkap ›" hanya bila halaman Laporan
  *   tujuannya terbuka bagi penonton (B-9, `bolehHalaman`); "Susun anggaran" di keadaan kosong hanya untuk Pemodal.
+ * - Tahap 5 (D-22; kritik ux W-7): kartu Proyeksi laba dibangun di sini (bukan di `page.tsx`) dari
+ *   `potongKartuProyeksi(masukanTanaman(hasil))`; `KeputusanDashboard` hanya menerima DTO kecilnya.
  */
 import { bolehKx } from "@/inti/akses";
 import { muatDashboard, penontonDari, potongDashboard } from "@/inti/tampil/dashboard";
@@ -23,6 +25,7 @@ import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
 import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
+import { masukanTanaman, potongKartuProyeksi } from "@/modul/tanaman/tampil";
 import { hitungKini } from "../../../_server/hitung";
 import { aksiKirimDana } from "../buku/dana/aksi";
 import { LembarKirimDana } from "../buku/dana/lembar-kirim";
@@ -43,7 +46,8 @@ import { KartuSorotan } from "./sorotan";
 export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
   const penonton = penontonDari(kx);
-  const dto = potongDashboard(penonton, hasil, hariIni, await muatDashboard(kx, hariIni));
+  // Tahap 5 §5.4: Lengkapi memuat butir modul (L-31..L-33) lewat kode modul kebun.
+  const dto = potongDashboard(penonton, hasil, hariIni, await muatDashboard(kx, hariIni), { modul: kx.usaha.modul });
   const kirim = propsKirimDashboard(potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") }), {
     aksi: aksiKirimDana.bind(null, usahaId),
     usahaId,
@@ -54,6 +58,8 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   const tautanAnggaran = bolehHalaman(penonton, "anggaran") ? hrefLaporan(dasar, "anggaran") : null;
   const tautanKebutuhan = bolehHalaman(penonton, "kebutuhan_dana") ? hrefLaporan(dasar, "kebutuhan_dana") : null;
   const tautanSusun = kx.peran === "pemodal" && bolehKx(kx, "atur_usaha") ? hrefAnggaran(dasar) : null;
+  // Tahap 5 D-22: kartu Proyeksi laba dari proyektor modul (bergerbang Pemodal sendiri); hanya kebun Tanaman (D-1).
+  const proyeksi = kx.usaha.modul === "tanaman" ? potongKartuProyeksi(masukanTanaman(hasil), penonton, hariIni) : null;
   const d = dto.dana;
   const cukup = teksCukupHari(d.cukup_hari, d.laju_per_hari);
   const sisipanDana = (
@@ -77,7 +83,7 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
         musim={dto.musim}
         tombol={kirim ? <LembarKirimDana {...kirim} /> : null}
       />
-      <KeputusanDashboard kebutuhan={dto.kebutuhan} dana={dto.dana} sorotan={dto.sorotan} />
+      <KeputusanDashboard kebutuhan={dto.kebutuhan} dana={dto.dana} sorotan={dto.sorotan} proyeksi={proyeksi} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_1fr]">
         {/* aside-A: sorotan dan entri baru (di HP tetap dekat atas) */}

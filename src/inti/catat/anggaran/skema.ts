@@ -58,3 +58,10 @@ export const SkemaPosAnggaran = z.object({
 export type IsianPosAnggaran = z.infer<typeof SkemaPosAnggaran>;
 
 export const SkemaHapusPosAnggaran = z.object({ id: zIdWajib("pos") });
+
+/**
+ * Lepas dari timeline (rancangan Tahap 5 §2; kritik bocor S-9). `.strict()`: Server Action memilih `id` sendiri.
+ * Catatan: `SkemaPosAnggaran` sengaja TIDAK strict; kunci asing (misalnya `asal`, `bahan_id`) dibuang, sehingga
+ * formulir tidak pernah bisa menulis kedua kolom itu.
+ */
+export const SkemaLepasTimeline = z.object({ id: zIdWajib("pos") }).strict();

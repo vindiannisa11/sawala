@@ -2,6 +2,7 @@
  * RANCANGAN §5.6 Modul Tanaman. Modul boleh memakai tabel inti; inti tidak mengimpor modul.
  * Semua isi agronomi (fase, jenis kerja, timeline, templat, pustaka) adalah data yang disunting pengguna.
  */
+import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { kunciUsaha, rujukSatuUsaha, tanggal } from "../../../inti/skema/kolom";
 import { kolomUsaha } from "../../../inti/skema/kolom-usaha";
@@ -24,7 +25,9 @@ export const tanam = sqliteTable(
   },
   (t) => [
     kunciUsaha("tanam", t),
-    uniqueIndex("tanam_siklus_unit").on(t.usaha_id, t.siklus_id, t.unit_id),
+    // Hanya baris hidup (migrasi 0004, rancangan Tahap 5 D-3): lahan yang dikeluarkan dari musim (hapus lunak) boleh
+    // diikutkan lagi; dua baris hidup untuk lahan dan musim yang sama tetap ditolak.
+    uniqueIndex("tanam_siklus_unit").on(t.usaha_id, t.siklus_id, t.unit_id).where(sql`${t.dihapus_pada} IS NULL`),
     rujukSatuUsaha("tanam_siklus_fk", t, t.siklus_id, siklus),
     rujukSatuUsaha("tanam_unit_fk", t, t.unit_id, unit),
   ],
@@ -65,6 +68,11 @@ export const fase_tanam = sqliteTable(
     /** Kosong untuk fase yang hanya label timeline (misalnya Pra-tanam). */
     hst_mulai: integer("hst_mulai"),
     tanda_panen: integer("tanda_panen", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Fase saat tombol "Catat keluar rambut" muncul (rancangan Tahap 5 D-16; paling banyak satu per musim, diperiksa
+     * perintah fase). Penanda data, bukan nama: modul tanpa konsep keluar rambut tidak menandai fase mana pun.
+     */
+    tanda_rambut: integer("tanda_rambut", { mode: "boolean" }).notNull().default(false),
     urutan: integer("urutan").notNull().default(0),
   },
   (t) => [
@@ -123,8 +131,47 @@ export const templat_timeline = sqliteTable(
     nama: text("nama").notNull(),
     komoditas: text("komoditas"),
     keterangan: text("keterangan"),
+    /**
+     * Kode isi awal asal templat (misalnya kode pilihan isi awal), atau kosong untuk templat buatan pengguna. Dipakai
+     * "Tambahkan isi awal" agar tidak menggandakan templat tanpa mencocokkan nama (rancangan Tahap 5 D-3, D-26).
+     */
+    kode_asal: text("kode_asal"),
+    /** Arsip (tidak tampil di pilihan Pakai templat), bukan dihapus (keputusan pemilik 17: Tabel B sebagai arsip). */
+    diarsipkan: integer("diarsipkan", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Parameter agronomi yang dibawa templat (RANCANGAN §5.6, §7.4): disalin ke parameter_tanam musim yang memakai
+     * templat bila musim itu belum punya parameter. Produktivitas, harga, dan daftar sensitivitas bukan data templat.
+     */
+    umur_panen_awal_hst: integer("umur_panen_awal_hst"),
+    umur_panen_akhir_hst: integer("umur_panen_akhir_hst"),
+    hari_rambut_ke_panen_awal: integer("hari_rambut_ke_panen_awal"),
+    hari_rambut_ke_panen_akhir: integer("hari_rambut_ke_panen_akhir"),
+    potensi_hasil_min_ton_ha: real("potensi_hasil_min_ton_ha"),
+    potensi_hasil_maks_ton_ha: real("potensi_hasil_maks_ton_ha"),
   },
   (t) => [kunciUsaha("templat_timeline", t), index("templat_timeline_usaha").on(t.usaha_id)],
+);
+
+/**
+ * Fase yang dibawa templat (rancangan Tahap 5 D-3). fase_tanam wajib bermusim, sedangkan templat tidak; Pakai templat
+ * menyalin fase ini ke musim tujuan (menurut nama, tanpa membedakan huruf besar) bila pelakunya boleh mengatur usaha.
+ */
+export const templat_fase = sqliteTable(
+  "templat_fase",
+  {
+    ...kolomUsaha(),
+    templat_id: text("templat_id").notNull(),
+    nama: text("nama").notNull(),
+    hst_mulai: integer("hst_mulai"),
+    tanda_panen: integer("tanda_panen", { mode: "boolean" }).notNull().default(false),
+    tanda_rambut: integer("tanda_rambut", { mode: "boolean" }).notNull().default(false),
+    urutan: integer("urutan").notNull().default(0),
+  },
+  (t) => [
+    kunciUsaha("templat_fase", t),
+    index("templat_fase_templat").on(t.usaha_id, t.templat_id),
+    rujukSatuUsaha("templat_fase_templat_fk", t, t.templat_id, templat_timeline),
+  ],
 );
 
 export const templat_timeline_baris = sqliteTable(

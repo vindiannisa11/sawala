@@ -41,8 +41,18 @@ export const KELOMPOK_LAPORAN: Readonly<Record<KodeLaporan, KelompokLaporan>> = 
 
 export const URUTAN_KELOMPOK: readonly KelompokLaporan[] = ["Musim", "Keuangan", "Operasional"];
 
-/** Tanda redup di indeks untuk laporan yang belum ada. */
-export const TANDA_KELAYAKAN = "Tahap 5";
+/**
+ * Baris indeks Kelayakan bila modul tidak memberi kalimat (kait `ringkasLaporan` kosong, misalnya tanpa musim berjalan).
+ * Kalimat berangka datang dari modul (rancangan Tahap 5 D-25).
+ */
+export const TEKS_INDEKS_KELAYAKAN_KOSONG = "Belum ada musim berjalan";
+
+/**
+ * Laporan › Kelayakan untuk penonton N tanpa L (rancangan Tahap 5 §6.2): pengganti baris PR-9 (bagian bagi hasil),
+ * PR-10 (balik modal), dan KL-6 (R/C realisasi), yang bergerbang N∧L.
+ */
+export const TEKS_KELAYAKAN_TANPA_L =
+  "Bagian Pengelola dan Pemodal, lama balik modal, dan R/C realisasi hanya terbuka bila Pemodal mengizinkan \"melihat laba per musim dan bagi hasil\".";
 
 /** Kalimat kartu tertutup per halaman (sakelar disebut dengan judul di Pengaturan › Anggota). */
 export const TEKS_TERTUTUP: Readonly<Record<HalamanLaporan, string>> = {

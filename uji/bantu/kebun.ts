@@ -128,6 +128,7 @@ export async function isiSemuaTabel(kx: A.Konteks) {
   const jkr = await b(T.jenis_kerja, { nama: "Kerja" });
   await b(T.timeline, { siklus_id: sik, fase_id: fase, bahan_id: bhn, jenis_kerja_id: jkr });
   const tpl = await b(T.templat_timeline, { nama: "Templat" });
+  await b(T.templat_fase, { templat_id: tpl, nama: "Fase" });
   await b(T.templat_timeline_baris, { templat_id: tpl, bahan_id: bhn, jenis_kerja_id: jkr });
   await b(T.pustaka, { judul: "Judul", isi: "Isi" });
   return id;

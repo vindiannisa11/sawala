@@ -1,7 +1,7 @@
 "use client";
 /**
  * Isian rupiah dan desimal untuk HP (Tahap 2 §5): type="text" dengan papan angka, dan gema hasil urai di bawahnya
- * ("Rp 1.250.000", "= 1,5 kg") agar salah tafsir langsung terlihat. Penguraian memakai src/inti/angka.ts, sama
+ * ("Rp 1.250.000", "Terisi: 1,5 kg") agar salah tafsir langsung terlihat. Penguraian memakai src/inti/angka.ts, sama
  * dengan server.
  */
 import { useState, type ReactNode } from "react";
@@ -68,7 +68,15 @@ export function IsianRupiah({ name, judul, awal = "", bantuan, wajib, bolehKoson
   );
 }
 
-/** Isian bilangan desimal (koma = desimal). Gema: "= 1,5 kg". */
+/**
+ * Gema hasil urai isian desimal: "Terisi: 1,5 kg" (temuan walkthrough S-4: awalan "=" janggal di bawah isian yang
+ * angkanya sama; kata "Terisi" tetap menunjukkan cara angka itu dibaca, misalnya "1.5" → 15).
+ */
+export function teksGemaDesimal(n: number, satuan?: string | null): string {
+  return `Terisi: ${formatAngka(n, 3)}${satuan ? ` ${satuan}` : ""}`;
+}
+
+/** Isian bilangan desimal (koma = desimal). Gema: "Terisi: 1,5 kg". */
 export function IsianDesimal({ name, judul, awal = "", bantuan, wajib, bolehKosong, placeholder, besar, onNilai, id, disabled, satuan }: DasarIsianAngka & { satuan?: string }) {
   const [teks, setTeks] = useState(awal);
   const n = uraiDesimal(teks);
@@ -79,7 +87,7 @@ export function IsianDesimal({ name, judul, awal = "", bantuan, wajib, bolehKoso
       : "Isi angka, misalnya 1,5."
     : n === null
       ? "Isi angka, misalnya 1,5."
-      : `= ${formatAngka(n, 3)}${satuan ? ` ${satuan}` : ""}`;
+      : teksGemaDesimal(n, satuan);
   return (
     <Label judul={judul} wajib={wajib ?? !bolehKosong} bantuan={gabungBantuan(<span className={n === null && !kosong ? "text-merah" : undefined}>{gema}</span>, bantuan)}>
       <Isian

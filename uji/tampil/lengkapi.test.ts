@@ -22,7 +22,8 @@ import * as S from "@/inti/skema";
 import { potongLengkapi, KODE_LENGKAPI_INFO } from "@/inti/tampil/dashboard/lengkapi";
 import { potongDashboard, type HasilDashboard } from "@/inti/tampil/dashboard/potong";
 import { JANGKAR_DASHBOARD } from "@/inti/tampil/dashboard/nama";
-import type { BarisEntriMuat, DtoLengkapi, KodeLengkapi, MasukanDashboard, Penonton } from "@/inti/tampil/dashboard/jenis";
+import type { BarisEntriMuat, DtoLengkapi, KodeButirLengkapi, KodeLengkapi, MasukanDashboard, Penonton } from "@/inti/tampil/dashboard/jenis";
+import { daftarkanModul, type Modul } from "@/inti/kontrak/modul";
 import { dataHitungUji, opsiUji, HARI_INI_ACUAN } from "../bantu/data-hitung";
 import { dbUji } from "../bantu/db";
 import { siapkanKebunKosong } from "../bantu/kebun";
@@ -192,7 +193,7 @@ beforeAll(() => {
   l = potongLengkapi(PEMODAL, hasil, MASUKAN, { batasContoh: 100 })!;
 });
 
-const butir = (kode: KodeLengkapi) => l.butir.find((b) => b.kode === kode);
+const butir = (kode: KodeButirLengkapi) => l.butir.find((b) => b.kode === kode);
 
 type Harap = { banyak: number; ids?: string[]; href?: Record<string, string | null>; semua?: string | null; catatan?: RegExp };
 
@@ -232,7 +233,8 @@ const HARAP: Record<KodeLengkapi, Harap> = {
   "L-27": { banyak: 1, ids: ["a1"], href: { a1: `${U}/buku/aset#aset-a1` }, semua: `${U}/buku/aset`, catatan: /Buku › Aset$/ },
   "L-28": { banyak: 1, ids: ["p1"], href: { p1: `${U}/catatan/penjualan/p1` } },
   "L-29": { banyak: 1, ids: ["g1"], href: { g1: `${U}/catatan/kegiatan/g1` } },
-  "L-30": { banyak: 1, ids: ["u1"], href: { u1: null }, semua: null, catatan: /\(segera\)/ },
+  // Tahap 5 §6.3 (slice D): halaman Lahan dengan jangkar per lahan.
+  "L-30": { banyak: 1, ids: ["u1"], href: { u1: `${U}/lahan#lahan-u1` }, semua: `${U}/lahan`, catatan: /^Isi tanggal tanam di halaman Lahan$/ },
 };
 
 describe("potongLengkapi: satu kasus per kode", () => {
@@ -259,8 +261,9 @@ describe("potongLengkapi: satu kasus per kode", () => {
 
   it("urutan: tingkat lengkapi dulu, lalu nomor kode (L-10 sesudah L-9); butir kosong tidak dikirim", () => {
     const kode = l.butir.map((b) => b.kode);
-    const lengkapi = kode.filter((k) => !KODE_LENGKAPI_INFO.includes(k));
-    const info = kode.filter((k) => KODE_LENGKAPI_INFO.includes(k));
+    const info_ = (k: KodeButirLengkapi) => (KODE_LENGKAPI_INFO as readonly string[]).includes(k);
+    const lengkapi = kode.filter((k) => !info_(k));
+    const info = kode.filter(info_);
     expect(kode).toEqual([...lengkapi, ...info]);
     const nomor = (k: string) => Number(k.slice(2));
     expect(lengkapi.map(nomor)).toEqual([...lengkapi.map(nomor)].sort((a, b) => a - b));
@@ -382,7 +385,8 @@ describe("sasaran ketuk (ux S-10, D-25)", () => {
       expect(cocokRute(jalur), `rute ${jalur}`).toBe(true);
       // Jangkar yang dikenal: baris Pengaturan, pos anggaran (Tahap 4), kartu aset dan panel belum terkait (Tahap 4).
       const jangkar = h.split("#")[1];
-      if (jangkar != null) expect(jangkar, h).toMatch(/^(baris-|pos-|aset-|belum-terkait$)/);
+      // Tahap 5: kartu lahan di halaman Lahan (`lahan-{id}`, L-30).
+      if (jangkar != null) expect(jangkar, h).toMatch(/^(baris-|pos-|aset-|belum-terkait$|lahan-)/);
     }
     // KD dalam keadaan CEK dan SR-7 tanpa musim berjalan ikut tercakup.
     expect(dto.kontrol!.some((k) => k.status === "cek" && k.href != null)).toBe(true);
@@ -436,5 +440,68 @@ describe("kembaran SQL `belum_lengkap` (basis data uji)", () => {
     expect(sr10.nilai).toBe(sql.banyak);
     expect(ids.size).toBe(sql.banyak);
     expect(new Set(sql.baris.map((x) => x.id))).toEqual(ids);
+  });
+});
+
+describe("butir Lengkapi milik modul (rancangan Tahap 5 §5.4, slice D)", () => {
+  const KODE = "uji_lengkapi_modul";
+  const contoh = (i: number) => ({ id: `m${i}`, label: `Contoh ${i}`, alasan: "alasan modul", href: `${U}/lahan` });
+  beforeAll(() => {
+    daftarkanModul({
+      kode: KODE,
+      nama: "Modul uji",
+      istilah: {} as Modul["istilah"],
+      tabel: [],
+      isiAwal: [],
+      daftarPilihan: [],
+      layar: {
+        atributKegiatan: [],
+        tanggalTanamPerUnit: () => ({}),
+        panelHariIni: () => null,
+        lengkapi: (m, dasar) => {
+          expect(dasar).toBe(U);
+          expect(m.data_modul).toEqual({ penanda: 1 });
+          return [
+            { kode: "L-32", tingkat: "lengkapi", judul: "Judul modul 32", banyak: 5, contoh: [1, 2, 3, 4, 5].map(contoh), href_semua: null, catatan: null },
+            { kode: "L-31", tingkat: "info", judul: "Judul modul 31", banyak: 1, contoh: [contoh(9)], href_semua: null, catatan: "c" },
+            { kode: "bukan-kode", tingkat: "lengkapi", judul: "dilewati", banyak: 1, contoh: [], href_semua: null, catatan: null },
+          ];
+        },
+      },
+    });
+    daftarkanModul({
+      kode: `${KODE}_gagal`,
+      nama: "Modul gagal",
+      istilah: {} as Modul["istilah"],
+      tabel: [],
+      isiAwal: [],
+      daftarPilihan: [],
+      layar: {
+        atributKegiatan: [],
+        tanggalTanamPerUnit: () => ({}),
+        panelHariIni: () => null,
+        lengkapi: () => {
+          throw new Error("rusak");
+        },
+      },
+    });
+  });
+
+  it("ditambahkan sesudah butir inti, judul/tingkat dari modul, contoh dipotong batasContoh; kode asing dilewati", () => {
+    const x = potongLengkapi(PEMODAL, { ...hasil, data_modul: { penanda: 1 } }, MASUKAN, { batasContoh: 3, modul: KODE })!;
+    const b32 = x.butir.find((b) => b.kode === "L-32")!;
+    expect(b32).toMatchObject({ judul: "Judul modul 32", tingkat: "lengkapi", banyak: 5 });
+    expect(b32.contoh.map((c) => c.id)).toEqual(["m1", "m2", "m3"]);
+    const lengkapi = x.butir.filter((b) => b.tingkat === "lengkapi").map((b) => b.kode);
+    expect(lengkapi.indexOf("L-32")).toBe(lengkapi.indexOf("L-30") + 1);
+    expect(x.butir.find((b) => b.kode === "L-31")!.tingkat).toBe("info");
+    expect(x.butir.some((b) => (b.kode as string) === "bukan-kode")).toBe(false);
+    expect(x.banyak_lengkapi).toBe(l.banyak_lengkapi + 5);
+    expect(x.banyak_info).toBe(l.banyak_info + 1);
+  });
+
+  it("tanpa opsi modul, atau kait melempar: hanya butir inti", () => {
+    expect(potongLengkapi(PEMODAL, hasil, MASUKAN, { batasContoh: 100 })).toEqual(l);
+    expect(potongLengkapi(PEMODAL, hasil, MASUKAN, { batasContoh: 100, modul: `${KODE}_gagal` })).toEqual(l);
   });
 });

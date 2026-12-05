@@ -67,9 +67,9 @@ function parameterPanen(
 /**
  * PL-3: umur panen awal dan akhir musim berjalan.
  * Sawala: baris panen pertama yang HST-nya terisi. Setia (AL M10, MATCH Excel): baris panen pertama apa pun HST-nya;
- * HST kosong berarti parameter.
+ * HST kosong berarti parameter. Diekspor untuk TL-1 baris panen bertanggal (jadwal.ts, aturan Sawala).
  */
-function umurPanen(d: DataTanaman, siklus_id: Id | null, setia: boolean): { awal: number | null; akhir: number | null } {
+export function umurPanen(d: DataTanaman, siklus_id: Id | null, setia: boolean): { awal: number | null; akhir: number | null } {
   if (!siklus_id) return { awal: null, akhir: null };
   const p = d.parameter_tanam.find((x) => x.siklus_id === siklus_id);
   const fasePanen = new Set(d.fase_tanam.filter((f) => f.siklus_id === siklus_id && f.tanda_panen).map((f) => f.id));
@@ -99,8 +99,8 @@ function faseLahan(hst: number | null, umur: { awal: number | null; akhir: numbe
   return { kode: "fase", fase_id: pilih?.id ?? null };
 }
 
-/** PL-5 */
-function perkiraanPanen(
+/** PL-5. Diekspor untuk TL-1 baris panen bertanggal (jadwal.ts, aturan Sawala); musim apa pun. */
+export function perkiraanPanen(
   k: KonteksHitung,
   d: DataTanaman,
   siklus_id: Id | null,

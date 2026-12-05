@@ -7,7 +7,10 @@ import { hitungKini } from "../../_server/hitung";
 import { konteksKini } from "../../_server/sesi";
 import { JudulHalaman } from "@/ui/dasar";
 import { DashboardPemodal } from "./_dashboard/dashboard";
-import { aksiJatah, aksiTandaiLunas, aksiTandaiSelesai } from "./_hari-ini/aksi";
+import { HARI_JADWAL } from "@/modul/tanaman/hitung/jadwal";
+import { hrefJadwal } from "@/modul/tanaman/tampil/tujuan";
+import { aksiJatah, aksiRambut, aksiTandaiLunas, aksiTandaiSelesai } from "./_hari-ini/aksi";
+import { TombolRambut } from "./_hari-ini/lembar-rambut";
 import { PenyediaHariIni, PesanHariIni, KartuTawaranUpah } from "./_hari-ini/penyedia";
 import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
@@ -46,6 +49,12 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
   const jatahAksi = aksiJatah.bind(null, usahaId);
   const selesaiAksi = aksiTandaiSelesai.bind(null, usahaId);
   const lunasAksi = aksiTandaiLunas.bind(null, usahaId);
+  const rambutAksi = aksiRambut.bind(null, usahaId);
+  // Satuan bertanda HOK milik kebun (catatan kebun kosong H5); hanya namanya yang diteruskan ke klien.
+  const satuanHok = (hasil.data.satuan.find((s) => s.tanda_hok && s.aktif) ?? hasil.data.satuan.find((s) => s.tanda_hok))?.nama ?? null;
+  // Tautan jadwal dan tombol keluar rambut hanya untuk Modul Tanaman (Tahap 5 §6.2, D-16; ux W-7).
+  const tanaman = kx.usaha.modul === "tanaman";
+  const tautanJadwal = tanaman ? { href: hrefJadwal(u), teks: `Jadwal ${HARI_JADWAL} hari ›` } : null;
 
   return (
     <PenyediaHariIni>
@@ -61,7 +70,25 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
         <TombolCatat usahaId={usahaId} />
         <KartuTawaranUpah />
         <PerluPerhatian usahaId={usahaId} penggunaId={penggunaId} perhatian={dto.perhatian} />
-        <KartuPanelModul panel={dto.panel} />
+        <KartuPanelModul
+          panel={dto.panel}
+          tautanJadwal={tautanJadwal}
+          tombolRambut={
+            tanaman
+              ? (x) =>
+                  x.rambut ? (
+                    <TombolRambut
+                      usahaId={usahaId}
+                      penggunaId={penggunaId}
+                      hariIni={hariIni}
+                      aksi={rambutAksi}
+                      kode={x.lahan}
+                      rambut={{ unit_id: x.unit_id, siklus_id: x.rambut.siklus_id, min: x.rambut.min }}
+                    />
+                  ) : null
+              : undefined
+          }
+        />
 
         <section className="flex flex-col gap-3.5 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
@@ -124,7 +151,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                   <span className="text-sm text-redup">{k.rinci}</span>
                 </div>
                 {k.boleh_lunas ? (
-                  <TombolLunas usahaId={usahaId} penggunaId={penggunaId} aksi={lunasAksi} kasbon={k} />
+                  <TombolLunas usahaId={usahaId} penggunaId={penggunaId} aksi={lunasAksi} kasbon={k} satuanHok={satuanHok} />
                 ) : (
                   <p className="text-sm text-redup">{k.alasan}</p>
                 )}

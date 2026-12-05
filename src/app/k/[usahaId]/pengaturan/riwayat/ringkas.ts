@@ -39,6 +39,7 @@ export const LABEL_TABEL: Record<string, string> = {
   jenis_kerja: "Jenis kerja",
   timeline: "Timeline tanam",
   templat_timeline: "Templat timeline",
+  templat_fase: "Fase templat timeline",
   templat_timeline_baris: "Baris templat timeline",
   pustaka: "Pustaka",
 };
@@ -206,31 +207,121 @@ function ringkasPembukuan(
   return null;
 }
 
+const KATA_AKSI: Record<string, string> = { buat: "dibuat", ubah: "diubah", hapus: "dihapus", pulihkan: "dipulihkan" };
+
+/** "HST 15", "HST −7", atau "tanpa HST". */
+function sebutHst(v: unknown): string {
+  const h = angka(v);
+  return h == null ? "tanpa HST" : `HST ${h < 0 ? `−${FORMAT_ANGKA.format(-h)}` : FORMAT_ANGKA.format(h)}`;
+}
+
+/** Kolom yang berubah (tanpa kolom sistem/rahasia), urutan kunci. */
+function kolomBerubah(sebelum: Objek, sesudah: Objek): string[] {
+  const kunci = [...new Set([...Object.keys(sebelum), ...Object.keys(sesudah)])].filter(boleh);
+  return kunci.filter((k) => JSON.stringify(sebelum[k]) !== JSON.stringify(sesudah[k]));
+}
+
+function tanggalAtauKosong(v: unknown): string {
+  const t = teks(v);
+  return t ? tanggalPendek(t) : "kosong";
+}
+
+/**
+ * Ringkasan khusus Tahap 5 (rancangan Tahap 5 §4.3): tanam, timeline, fase, parameter, templat, pustaka, dan pos
+ * anggaran yang disusun dari timeline. null bila baris ini bukan salah satunya. Isi pustaka tidak pernah dicetak di
+ * daftar (hanya di tampilan beda).
+ */
+function ringkasAgronomi(
+  tabel: string | undefined,
+  aksi: string,
+  sebelum: Objek | null,
+  sesudah: Objek | null,
+  namaMusim?: (id: string) => string | undefined,
+  namaUnit?: (id: string) => string | undefined,
+): string[] | null {
+  const o = aksi === "hapus" ? (sebelum ?? sesudah) : (sesudah ?? sebelum);
+  if (!o) return null;
+  const kata = KATA_AKSI[aksi] ?? aksi;
+  const musim = () => frasaMusim(sebutMusim(o.siklus_id, namaMusim));
+  switch (tabel) {
+    case "tanam": {
+      const kode = (typeof o.unit_id === "string" ? namaUnit?.(o.unit_id) : undefined) ?? "Lahan";
+      if (aksi === "buat" || aksi === "pulihkan") return [`${kode} ikut ${musim()}`];
+      if (aksi === "hapus") return [`${kode} dikeluarkan dari ${musim()}`];
+      if (aksi !== "ubah" || !sebelum || !sesudah) return null;
+      const hasil: string[] = [];
+      for (const k of kolomBerubah(sebelum, sesudah)) {
+        if (k === "tanggal_tanam") hasil.push(`Tanggal tanam ${kode}: ${tanggalAtauKosong(sebelum[k])} → ${tanggalAtauKosong(sesudah[k])}`);
+        else if (k === "tanggal_keluar_rambut") {
+          hasil.push(teks(sesudah[k]) ? `Keluar rambut ${kode} ${tanggalPendek(String(sesudah[k]))}` : `Keluar rambut ${kode} dikosongkan`);
+        } else hasil.push(`${labelKolom(k)} ${kode}: ${tampilNilai(sebelum[k])} → ${tampilNilai(sesudah[k])}`);
+      }
+      return hasil.length ? hasil : ["Tidak ada kolom yang berubah"];
+    }
+    case "timeline": {
+      const kegiatan = teks(o.kegiatan) ?? "tanpa kegiatan";
+      return [`Baris timeline ${musim()} ${sebutHst(o.hst)}: ${potong(kegiatan, 60)} ${kata}`];
+    }
+    case "fase_tanam":
+      return [`Fase ${potong(teks(o.nama) ?? "tanpa nama", 40)} (${musim()}) ${kata}`];
+    case "parameter_tanam":
+      return [`Parameter tanam ${musim()} ${aksi === "buat" ? "diisi" : kata}`];
+    case "templat_timeline": {
+      const nama = potong(teks(o.nama) ?? "tanpa nama", 60);
+      if (aksi === "ubah" && sebelum && sesudah && sebelum.diarsipkan !== sesudah.diarsipkan) {
+        return [`Templat ${nama} ${sesudah.diarsipkan ? "diarsipkan" : "dikeluarkan dari arsip"}`];
+      }
+      return [`Templat ${nama} ${kata}`];
+    }
+    case "templat_fase":
+      return [`Fase templat ${potong(teks(o.nama) ?? "tanpa nama", 40)} ${kata}`];
+    case "templat_timeline_baris":
+      return [`Baris templat ${sebutHst(o.hst)}: ${potong(teks(o.kegiatan) ?? "tanpa kegiatan", 60)} ${kata}`];
+    case "pustaka":
+      return [`Pustaka ${potong(teks(o.judul) ?? "tanpa judul", 60)} ${kata}`];
+    case "anggaran_pos": {
+      const lama = sebelum?.asal;
+      const baru = sesudah?.asal;
+      if (lama !== "susun" && baru !== "susun") return null;
+      const uraian = potong(teks(o.uraian) ?? "tanpa uraian", 60);
+      if (aksi === "buat") return [`Pos ${uraian} disusun dari timeline ${musim()}`];
+      if (aksi === "hapus") return [`Pos ${uraian} (dari timeline ${musim()}) dihapus`];
+      if (aksi === "ubah" && lama === "isian" && baru === "susun") return [`Pos ${uraian} ditautkan ke timeline ${musim()}`];
+      if (aksi === "ubah" && lama === "susun" && baru === "isian") return [`Pos ${uraian} dilepas dari timeline`];
+      if (aksi === "ubah") return [`Pos ${uraian} diperbarui dari timeline ${musim()}`];
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
 /**
  * Ringkasan singkat satu baris riwayat.
  * - tutup buku, pembayaran bagi hasil, buka/tutup musim: kalimat khusus (rancangan Tahap 4 §4.5);
+ * - tanam, timeline, fase, parameter, templat, pustaka, pos susun: kalimat khusus (rancangan Tahap 5 §4.3);
  * - ubah: sampai 5 kolom berubah "kolom: lama → baru";
  * - buat/hapus/pulihkan: nama atau kode baris bila ada, ditambah peran/jenis untuk anggota dan undangan.
  *
  * `r.tabel` (nama tabel) memilih ringkasan khusus; `namaMusim` (opsional) memberi nama musim untuk baris yang hanya
- * menyimpan `siklus_id`.
+ * menyimpan `siklus_id`; `namaUnit` (opsional) memberi kode lahan untuk baris yang hanya menyimpan `unit_id`.
  */
 export function ringkasRiwayat(
   r: { tabel?: string; aksi: string; sebelum: string | null; sesudah: string | null },
   namaPengguna: (id: string) => string | undefined,
   namaMusim?: (id: string) => string | undefined,
+  namaUnit?: (id: string) => string | undefined,
 ): string[] {
   const sebelum = uraiJson(r.sebelum);
   const sesudah = uraiJson(r.sesudah);
 
-  const khusus = ringkasPembukuan(r.tabel, r.aksi, sebelum, sesudah, namaMusim);
+  const khusus = ringkasPembukuan(r.tabel, r.aksi, sebelum, sesudah, namaMusim) ?? ringkasAgronomi(r.tabel, r.aksi, sebelum, sesudah, namaMusim, namaUnit);
   if (khusus) return khusus;
 
   if (r.aksi === "ubah") {
     const hasil: string[] = [];
     if (sebelum && sesudah) {
-      const kunci = [...new Set([...Object.keys(sebelum), ...Object.keys(sesudah)])].filter(boleh);
-      const berubah = kunci.filter((k) => JSON.stringify(sebelum[k]) !== JSON.stringify(sesudah[k]));
+      const berubah = kolomBerubah(sebelum, sesudah);
       for (const k of berubah.slice(0, MAKS_KOLOM)) {
         hasil.push(`${labelKolom(k)}: ${nilaiKolom(k, sebelum[k], namaPengguna)} → ${nilaiKolom(k, sesudah[k], namaPengguna)}`);
       }

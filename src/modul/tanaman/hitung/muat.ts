@@ -14,7 +14,8 @@ import {
   type ParameterTanamHitung,
 } from "./jenis";
 
-const SkemaDaftarAngka = z.array(z.number().finite().positive()).min(1);
+/** Bentuk sah daftar sensitivitas; diekspor agar perintah parameter memeriksa isian dengan aturan yang sama. */
+export const SkemaDaftarAngka = z.array(z.number().finite().positive()).min(1);
 
 /** Kolom sensitivitas (JSON number[]). Kosong: daftar bawaan. Rusak: galat (tidak dibuang diam-diam). */
 export function bacaDaftarSensitivitas(teks: string | null, bawaan: readonly number[], nama: string): number[] {
@@ -47,6 +48,8 @@ export async function muatDataTanaman(kx: Konteks): Promise<DataTanaman> {
       unit_id: t.unit_id,
       tanggal_tanam: t.tanggal_tanam,
       tanggal_keluar_rambut: t.tanggal_keluar_rambut,
+      varietas: t.varietas,
+      catatan: t.catatan,
     })),
     parameter_tanam: baris_parameter.map(
       (p): ParameterTanamHitung => ({
@@ -75,6 +78,7 @@ export async function muatDataTanaman(kx: Konteks): Promise<DataTanaman> {
       nama: f.nama,
       hst_mulai: f.hst_mulai,
       tanda_panen: f.tanda_panen,
+      tanda_rambut: f.tanda_rambut,
       urutan: f.urutan,
     })),
     jenis_kerja: baris_jenis_kerja.map((j) => ({
@@ -99,6 +103,7 @@ export async function muatDataTanaman(kx: Konteks): Promise<DataTanaman> {
       satuan_dosis: t.satuan_dosis,
       tangki_per_1000: t.tangki_per_1000,
       jenis_kerja_id: t.jenis_kerja_id,
+      cara_aplikasi: t.cara_aplikasi,
     })),
   };
 }

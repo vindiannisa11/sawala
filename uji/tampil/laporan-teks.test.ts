@@ -287,7 +287,8 @@ describe("tujuan.ts (D-24; ux S-4, S-8)", () => {
     expect(hrefLaporan(DASAR, "tutup_buku", { musim: "s1", tanggal: null })).toBe("/k/u1/laporan/tutup-buku?musim=s1");
     expect(hrefLaporan(DASAR, "bagi_hasil", { bayar: "s1" })).toBe("/k/u1/laporan/bagi-hasil?bayar=s1");
     expect(hrefLaporan(DASAR, "stok")).toBe("/k/u1/stok");
-    expect(hrefLaporan(DASAR, "kelayakan")).toBeNull();
+    // Tahap 5 D-25: rute kelayakan ada (`L/kelayakan/page.tsx`).
+    expect(hrefLaporan(DASAR, "kelayakan")).toBe("/k/u1/laporan/kelayakan");
     for (const k of URUTAN_LAPORAN) if (SEGMEN_LAPORAN[k]) expect(hrefLaporan(DASAR, k)).toBe(`/k/u1/laporan/${SEGMEN_LAPORAN[k]}`);
     expect(hrefPenjualan(DASAR, "s 1")).toBe("/k/u1/buku/penjualan?musim=s+1");
     expect(hrefAset(DASAR)).toBe("/k/u1/buku/aset");
@@ -376,12 +377,21 @@ describe("gerbang.ts", () => {
     expect([bolehLaporan(l, "laba"), bolehLaporan(l, "laba.href_buku"), bolehLaporan(l, "laba.penjualan_belum_lengkap")]).toEqual([true, false, false]);
   });
 
-  it("daftarLaporan (§8.5): tanpa stok dan kelayakan", () => {
+  it("daftarLaporan (§8.5): tanpa stok; kelayakan ikut sejak Tahap 5 (D-25, gerbang N)", () => {
     expect(daftarLaporan(pengelola(false, false, false))).toEqual([]);
     expect(daftarLaporan(pengelola(true, false, false))).toEqual(["tenaga_kerja"]);
     expect(daftarLaporan(pengelola(false, true, false))).toEqual(["laba", "bagi_hasil", "harga_jual"]);
-    expect(daftarLaporan(pengelola(false, false, true))).toEqual(["neraca", "anggaran", "kebutuhan_dana"]);
-    expect(daftarLaporan(pengelola(true, true, true))).toEqual(["laba", "bagi_hasil", "neraca", "anggaran", "kebutuhan_dana", "tenaga_kerja", "harga_jual"]);
-    expect(daftarLaporan(pemodal)).toEqual(["tutup_buku", "laba", "bagi_hasil", "neraca", "anggaran", "kebutuhan_dana", "tenaga_kerja", "harga_jual"]);
+    expect(daftarLaporan(pengelola(false, false, true))).toEqual(["neraca", "anggaran", "kebutuhan_dana", "kelayakan"]);
+    expect(daftarLaporan(pengelola(true, true, true))).toEqual([
+      "laba",
+      "bagi_hasil",
+      "neraca",
+      "anggaran",
+      "kebutuhan_dana",
+      "tenaga_kerja",
+      "harga_jual",
+      "kelayakan",
+    ]);
+    expect(daftarLaporan(pemodal)).toEqual(["tutup_buku", "laba", "bagi_hasil", "neraca", "anggaran", "kebutuhan_dana", "tenaga_kerja", "harga_jual", "kelayakan"]);
   });
 });

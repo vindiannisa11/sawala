@@ -1,12 +1,16 @@
 /**
- * TL-1 sampai TL-8: timeline, jadwal 14 hari, dan belanja bahan (ATURAN §14) [Modul Tanaman].
+ * TL-1 sampai TL-10: timeline, jadwal 14 hari, belanja bahan, sisa kebutuhan musim, dan kebutuhan per 1.000 m²
+ * (ATURAN §14) [Modul Tanaman].
  *
- * Cakupan: timeline musim berjalan (pengaturan.siklus_berjalan_id); lahan = lahan aktif yang ikut musim itu
+ * Cakupan: `hitungJadwal` memakai timeline musim berjalan (pengaturan.siklus_berjalan_id); `barisTimelineMusim`
+ * menghitung TL-1 sampai TL-5 untuk musim apa pun dengan aturan yang sama. Lahan = lahan aktif yang ikut musim itu
  * (indeks unit_ikut, urutan lahan), dengan tanggal tanam dari baris tanam musim itu (ATURAN 19 no. 6).
  * "Luas total" = Σ luas semua lahan aktif (ATURAN §0, Excel Timeline Tanam I4 = Daftar L8).
  *
  * - TL-1 (TT C:H): tanggal = tanggal tanam lahan + HST baris; null bila salah satunya kosong. HST pecahan dibulatkan
- *   ke bawah, seperti INT pada kunci jadwal Excel.
+ *   ke bawah, seperti INT pada kunci jadwal Excel. Aturan Sawala (ATURAN 19 no. 29): baris tanpa HST yang fasenya
+ *   bertanda panen diberi tanggal mulai panen PL-5 lahan itu (tanggal tanam + umur panen awal PL-3; bila rambut
+ *   tercatat: rambut + hari rambut ke panen awal), dengan `hst_efektif`. PL-3 tetap membaca HST mentah.
  * - TL-2 (TT O): kebutuhan total = bulat(dosis per 1.000 m² × luas total ÷ 1.000, 1); null bila dosis kosong.
  * - TL-3 (TT P): tangki total = bulat-atas(tangki per 1.000 m² baris × luas total ÷ 1.000); bila angka tangki baris
  *   kosong dan jenis kerjanya punya patokan tangki per 1.000 m²: bulat-atas(luas total ÷ 1.000 × patokan). Pembeda
@@ -21,23 +25,41 @@
  *   tanggal×1000 + (baris−1)×6 + slot lahan). kebutuhan_bahan = dosis × luas lahan ÷ 1.000 (satuan dosis, tidak
  *   dibulatkan; null bila dosis atau luas kosong); hok = bulat(TL-4 × luas lahan ÷ 1.000, 1). Semua entri
  *   dikembalikan; batas 12 baris jadwal Excel (ATURAN 19 no. 11) adalah batas tampilan, bukan aturan hitung.
+ *   `berikutnya` = pasangan pertama (urutan yang sama) dengan TL-1 > hariIni + 14.
  * - TL-7 (Dash E167:E180): per bahan (semua bahan, urutan data.bahan): Σ kebutuhan_bahan entri TL-6 yang baris
  *   timelinenya memakai bahan itu (dicocokkan lewat bahan_id, ATURAN 19 no. 10). satuan_dosis 'kemasan' dikalikan isi
  *   per kemasan. Kebutuhan yang belum diketahui (dosis atau luas kosong, atau kemasan tanpa isi) dihitung 0 dan
  *   dicatat di belum_diketahui. Excel menjumlah semua kunci, tidak hanya 12 baris yang tampil.
  * - TL-8 (Dash G167:G180): kurang = maks(0, TL-7 − sisa stok ST-3). Sisa stok negatif membuat kurang positif walau
  *   butuh 0, sama dengan Excel MAX(0, N(E) − N(F)).
+ * - TL-9 (tanpa sel Excel): seperti TL-7/8, tetapi pasangan (baris ber-bahan musim berjalan, lahan ikut) yang TL-1-nya
+ *   ≥ hariIni atau belum diketahui (semua sisa musim, bukan jendela 14 hari).
+ * - TL-10 (tanpa sel Excel; `kebutuhanPer1000Musim`): Σ dosis per 1.000 m² semua baris bahan itu pada satu musim
+ *   (semua HST, termasuk HST kosong), dalam satuan pakai.
  *
  * Mode setia: lahan yang luasnya kosong tidak ikut timeline (Excel mengosongkan slot lahan tanpa luas: tanpa tanggal,
- * tanpa jadwal). Kemasan tanpa isi menyumbang 0 seperti N(W) Excel; angkanya sama dengan aturan Sawala, hanya
- * penanda belum_diketahui yang tidak ada padanannya di Excel. Batas pembaca (bukan aturan mesin): Excel mencocokkan
+ * tanpa jadwal). Baris panen tanpa HST tetap tanpa tanggal (Excel). Kemasan tanpa isi menyumbang 0 seperti N(W) Excel;
+ * angkanya sama dengan aturan Sawala, hanya penanda belum_diketahui yang tidak ada padanannya di Excel. TL-9, TL-10,
+ * dan `berikutnya` sama di kedua mode (tidak ada sel Excel). Batas pembaca (bukan aturan mesin): Excel mencocokkan
  * bahan lewat SEARCH teks (19 no. 10) dan memberi faktor 0 bila satuan dosis bukan satuan pakai maupun kemasan;
  * timeline workbook acuan kosong sehingga keduanya tidak teruji.
  */
-import type { KonteksHitung, HasilHitungInti, Id, Tanggal, UnitHitung } from "../../../inti/hitung/jenis";
-import { bagiAman, bulat, bulatAtas, tambahHari, urutkan } from "../../../inti/hitung/bantu";
+import type { BahanHitung, KonteksHitung, HasilHitungInti, Id, UnitHitung } from "../../../inti/hitung/jenis";
+import { bagiAman, bulat, bulatAtas, selisihHari, tambahHari, urutkan } from "../../../inti/hitung/bantu";
 import { unitIkutSiklus } from "../../../inti/hitung/indeks";
-import type { BarisTimeline, DataTanaman, EntriJadwal, HasilJadwal, JenisKerjaHitung, TimelineHitung } from "./jenis";
+import type {
+  BarisTimeline,
+  ButuhBahan,
+  DataTanaman,
+  EntriJadwal,
+  HasilJadwal,
+  JenisKerjaHitung,
+  KebutuhanPer1000,
+  TanamHitung,
+  TanggalBarisLahan,
+  TimelineHitung,
+} from "./jenis";
+import { perkiraanPanen, umurPanen } from "./pantau";
 
 /** Panjang jendela jadwal (TL-6): hariIni sampai hariIni + 14. */
 export const HARI_JADWAL = 14;
@@ -72,31 +94,55 @@ function lahanMusim(k: KonteksHitung, s: Id): UnitHitung[] {
   return k.ix.unit_aktif.filter((u) => (ikut.size === 0 || ikut.has(u.id)) && !(k.opsi.setia && u.ukuran == null));
 }
 
-export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilHitungInti, "stok">): HasilJadwal {
-  const s = k.data.pengaturan.siklus_berjalan_id;
+/** Timeline, lahan, dan TL-1..5 satu musim (urutan baris = urutan timeline; urutan tanggal = urutan lahan). */
+type SusunanMusim = { timeline: TimelineHitung[]; lahan: UnitHitung[]; baris: BarisTimeline[] };
+
+function susunMusim(k: KonteksHitung, d: DataTanaman, s: Id | null): SusunanMusim {
+  if (!s) return { timeline: [], lahan: [], baris: [] };
   const luasTotal = k.ix.luas_total;
   const jenisKerja = new Map(d.jenis_kerja.map((j) => [j.id, j]));
+  const timeline = urutkan(
+    d.timeline.filter((t) => t.siklus_id === s),
+    (a, b) => a.urutan - b.urutan,
+  );
+  const lahan = lahanMusim(k, s);
+  const tanamLahan = new Map<Id, TanamHitung>();
+  for (const t of d.tanam) if (t.siklus_id === s && !tanamLahan.has(t.unit_id)) tanamLahan.set(t.unit_id, t);
 
-  const timeline = s ? urutkan(d.timeline.filter((t) => t.siklus_id === s), (a, b) => a.urutan - b.urutan) : [];
-  const lahan = s ? lahanMusim(k, s) : [];
-  const tanggalTanam = new Map<Id, Tanggal | null>();
-  for (const t of d.tanam) if (t.siklus_id === s && !tanggalTanam.has(t.unit_id)) tanggalTanam.set(t.unit_id, t.tanggal_tanam);
+  // Aturan Sawala (TL-1 baris panen tanpa HST): fase bertanda panen musim ini dan PL-5 mulai per lahan.
+  const fasePanen = new Set(d.fase_tanam.filter((f) => f.siklus_id === s && f.tanda_panen).map((f) => f.id));
+  let mulaiPanen: Map<Id, TanggalBarisLahan> | null = null;
+  const tanggalPanen = (u: UnitHitung): TanggalBarisLahan => {
+    if (!mulaiPanen) {
+      mulaiPanen = new Map();
+      const umur = umurPanen(d, s, false);
+      for (const l of lahan) {
+        const tanam = tanamLahan.get(l.id);
+        const pp = perkiraanPanen(k, d, s, tanam, umur);
+        const mulai = pp.mulai;
+        const tt = tanam?.tanggal_tanam ?? null;
+        mulaiPanen.set(l.id, {
+          unit_id: l.id,
+          tanggal: mulai,
+          hst_efektif: mulai && tt ? selisihHari(tt, mulai) : null,
+          dari_rambut: mulai != null && pp.dari_rambut,
+        });
+      }
+    }
+    return mulaiPanen.get(u.id) ?? { unit_id: u.id, tanggal: null, hst_efektif: null, dari_rambut: false };
+  };
 
-  const mulai = k.opsi.hariIni;
-  const akhir = tambahHari(mulai, HARI_JADWAL);
-  const baris: BarisTimeline[] = [];
-  type Calon = EntriJadwal & { _baris: number; _lahan: number; _bahan: Id | null; _kemasan: boolean };
-  const calon: Calon[] = [];
-
-  timeline.forEach((t, iBaris) => {
+  const baris: BarisTimeline[] = timeline.map((t) => {
     const jk = t.jenis_kerja_id ? jenisKerja.get(t.jenis_kerja_id) : undefined;
     const hok = hokPer1000(t, jk);
+    const panenTanpaHst = !k.opsi.setia && t.hst == null && t.fase_id != null && fasePanen.has(t.fase_id);
     // TL-1
-    const tanggal = lahan.map((u) => {
-      const tt = tanggalTanam.get(u.id) ?? null;
+    const tanggal = lahan.map((u): TanggalBarisLahan => {
+      if (panenTanpaHst) return tanggalPanen(u);
+      const tt = tanamLahan.get(u.id)?.tanggal_tanam ?? null;
       return { unit_id: u.id, tanggal: tt != null && t.hst != null ? tambahHari(tt, Math.floor(t.hst)) : null };
     });
-    baris.push({
+    return {
       timeline_id: t.id,
       tanggal,
       // TL-2
@@ -108,17 +154,69 @@ export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilH
       hok_belum_diketahui: hok.belum_diketahui,
       // TL-5
       hok_total: hok.nilai == null ? null : bulatAtas((hok.nilai * luasTotal) / 1000),
-    });
-    // TL-6
-    tanggal.forEach(({ unit_id, tanggal: tg }, iLahan) => {
-      if (tg == null || tg < mulai || tg > akhir) return;
+    };
+  });
+  return { timeline, lahan, baris };
+}
+
+/** TL-1 sampai TL-5 untuk musim `siklus_id` (musim apa pun; aturan sama dengan `hitungJadwal`). */
+export function barisTimelineMusim(k: KonteksHitung, d: DataTanaman, siklus_id: Id | null): BarisTimeline[] {
+  return susunMusim(k, d, siklus_id).baris;
+}
+
+/** Faktor satuan dosis ke satuan pakai: 1, isi per kemasan, atau null bila kemasan tanpa isi. */
+function faktorDosis(k: KonteksHitung, bahan_id: Id, kemasan: boolean): number | null {
+  return kemasan ? (k.ix.bahan.get(bahan_id)?.isi_per_kemasan ?? null) : 1;
+}
+
+/** TL-8/TL-9 akhir: setiap bahan (urutan data.bahan) dengan sisa stok dan kurang. */
+function daftarButuh(k: KonteksHitung, butuh: Map<Id, { butuh: number; belum_diketahui: number }>, sisa: Map<Id, number>): ButuhBahan[] {
+  return k.data.bahan.map((b) => {
+    const x = butuh.get(b.id) ?? { butuh: 0, belum_diketahui: 0 };
+    const sisa_stok = sisa.get(b.id) ?? 0;
+    return { bahan_id: b.id, butuh: x.butuh, belum_diketahui: x.belum_diketahui, sisa_stok, kurang: Math.max(0, x.butuh - sisa_stok) };
+  });
+}
+
+export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilHitungInti, "stok">): HasilJadwal {
+  const s = k.data.pengaturan.siklus_berjalan_id;
+  const { timeline, lahan, baris } = susunMusim(k, d, s);
+
+  const mulai = k.opsi.hariIni;
+  const akhir = tambahHari(mulai, HARI_JADWAL);
+  type Calon = EntriJadwal & { _baris: number; _lahan: number; _bahan: Id | null; _kemasan: boolean };
+  const calon: Calon[] = [];
+  let berikutnya: (HasilJadwal["berikutnya"] & { _baris: number; _lahan: number }) | null = null;
+  const tl9 = new Map<Id, { butuh: number; belum_diketahui: number }>();
+
+  timeline.forEach((t, iBaris) => {
+    const b = baris[iBaris];
+    b.tanggal.forEach(({ unit_id, tanggal: tg }, iLahan) => {
       const luas = lahan[iLahan].ukuran;
+      const kebutuhan = t.dosis_per_1000 == null || luas == null ? null : (t.dosis_per_1000 * luas) / 1000;
+      // TL-9: sisa musim (TL-1 ≥ hariIni atau belum diketahui), hanya baris ber-bahan.
+      if (t.bahan_id != null && (tg == null || tg >= mulai)) {
+        const faktor = faktorDosis(k, t.bahan_id, t.satuan_dosis === "kemasan");
+        const x = tl9.get(t.bahan_id) ?? { butuh: 0, belum_diketahui: 0 };
+        if (kebutuhan == null || faktor == null) x.belum_diketahui += 1;
+        else x.butuh += kebutuhan * faktor;
+        tl9.set(t.bahan_id, x);
+      }
+      if (tg == null || tg < mulai) return;
+      if (tg > akhir) {
+        // `berikutnya`: TL-1 > hariIni + 14 pertama menurut urutan TL-6 (tanggal, baris, lahan).
+        if (!berikutnya || tg < berikutnya.tanggal || (tg === berikutnya.tanggal && (iBaris < berikutnya._baris || (iBaris === berikutnya._baris && iLahan < berikutnya._lahan)))) {
+          berikutnya = { timeline_id: t.id, unit_id, tanggal: tg, _baris: iBaris, _lahan: iLahan };
+        }
+        return;
+      }
+      // TL-6
       calon.push({
         timeline_id: t.id,
         unit_id,
         tanggal: tg,
-        kebutuhan_bahan: t.dosis_per_1000 == null || luas == null ? null : (t.dosis_per_1000 * luas) / 1000,
-        hok: hok.nilai == null || luas == null ? null : bulat((hok.nilai * luas) / 1000, 1),
+        kebutuhan_bahan: kebutuhan,
+        hok: b.hok_per_1000 == null || luas == null ? null : bulat((b.hok_per_1000 * luas) / 1000, 1),
         _baris: iBaris,
         _lahan: iLahan,
         _bahan: t.bahan_id,
@@ -133,22 +231,50 @@ export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilH
   const butuh = new Map<Id, { butuh: number; belum_diketahui: number }>();
   for (const e of urut) {
     if (e._bahan == null) continue;
-    const b = k.ix.bahan.get(e._bahan);
-    const faktor = e._kemasan ? (b?.isi_per_kemasan ?? null) : 1;
+    const faktor = faktorDosis(k, e._bahan, e._kemasan);
     const x = butuh.get(e._bahan) ?? { butuh: 0, belum_diketahui: 0 };
     if (e.kebutuhan_bahan == null || faktor == null) x.belum_diketahui += 1;
     else x.butuh += e.kebutuhan_bahan * faktor;
     butuh.set(e._bahan, x);
   }
 
-  // TL-8
+  // TL-8, TL-9
   const sisa = new Map(inti.stok.bahan.map((b) => [b.bahan_id, b.sisa]));
-  const butuh_bahan = k.data.bahan.map((b) => {
-    const x = butuh.get(b.id) ?? { butuh: 0, belum_diketahui: 0 };
-    const sisa_stok = sisa.get(b.id) ?? 0;
-    return { bahan_id: b.id, butuh: x.butuh, belum_diketahui: x.belum_diketahui, sisa_stok, kurang: Math.max(0, x.butuh - sisa_stok) };
-  });
+  const butuh_bahan = daftarButuh(k, butuh, sisa);
+  const butuh_musim = daftarButuh(k, tl9, sisa);
 
   const jadwal: EntriJadwal[] = urut.map(({ timeline_id, unit_id, tanggal, kebutuhan_bahan, hok }) => ({ timeline_id, unit_id, tanggal, kebutuhan_bahan, hok }));
-  return { siklus_id: s, baris, jadwal, butuh_bahan };
+  const b = berikutnya as (HasilJadwal["berikutnya"] & { _baris: number; _lahan: number }) | null;
+  return {
+    siklus_id: s,
+    baris,
+    jadwal,
+    butuh_bahan,
+    butuh_musim,
+    berikutnya: b ? { timeline_id: b.timeline_id, unit_id: b.unit_id, tanggal: b.tanggal } : null,
+  };
+}
+
+/**
+ * TL-10: kebutuhan per 1.000 m² bahan `bahan` pada musim `siklus_id` = Σ dosis per 1.000 m² semua baris bahan itu
+ * (semua HST, termasuk HST kosong), dalam satuan pakai (dosis per kemasan × isi per kemasan). Dosis kosong dihitung 0
+ * dan menandai belum_diketahui. Bila semua baris berdosis per kemasan dan isi kemasan kosong: jumlah dalam kemasan
+ * (satuan 'kemasan'). Baris campuran dengan isi kemasan kosong: per_1000 null. Tanpa baris: 0. Fungsi murni.
+ */
+export function kebutuhanPer1000Musim(
+  d: Pick<DataTanaman, "timeline">,
+  bahan: Pick<BahanHitung, "id" | "isi_per_kemasan">,
+  siklus_id: Id,
+): KebutuhanPer1000 {
+  const xs = d.timeline.filter((t) => t.siklus_id === siklus_id && t.bahan_id === bahan.id);
+  const belum_diketahui = xs.some((t) => t.dosis_per_1000 == null);
+  const isi = bahan.isi_per_kemasan;
+  const adaKemasan = xs.some((t) => t.satuan_dosis === "kemasan");
+  if (adaKemasan && isi == null) {
+    const semuaKemasan = xs.every((t) => t.satuan_dosis === "kemasan");
+    if (!semuaKemasan) return { per_1000: null, satuan: "pakai", belum_diketahui };
+    return { per_1000: xs.reduce((n, t) => n + (t.dosis_per_1000 ?? 0), 0), satuan: "kemasan", belum_diketahui };
+  }
+  const per_1000 = xs.reduce((n, t) => n + (t.dosis_per_1000 ?? 0) * (t.satuan_dosis === "kemasan" ? (isi ?? 0) : 1), 0);
+  return { per_1000, satuan: "pakai", belum_diketahui };
 }

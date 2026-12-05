@@ -336,7 +336,7 @@ Catatan:
 | `hutang` | Kewajiban yang belum dibayar | `tanggal`, `pihak`, `uraian`, `jumlah_awal`, `jatuh_tempo`, `terkait` (tanah, sewa, lainnya), `tahun_usaha_id` (untuk sewa), `unit_id` (lahan hutang sewa; kosong = Umum), `transaksi_asal_id` | Hutang & Dana Operasional, jenis Hutang |
 | `penjualan` | Penjualan hasil | `tanggal`, `unit_id`, `siklus_id`, `cara_jual` (saat ini hanya `timbang`), `bentuk`, `berat_kg`, `harga_per_kg`, `potongan_per_kg`, `pembeli`, `catatan` | Panen & Penjualan |
 | `aset` | Aset tetap yang disusutkan | `nama`, `umur_tahun`, `catatan`; nilai perolehan = jumlah transaksi yang tertaut | Neraca, bagian B |
-| `anggaran_pos` | Pos rencana anggaran | `kelompok`, `uraian`, `satuan`, `harga_satuan`, `cara_kuantitas`, `kebutuhan_per_1000`, `cara_pembulatan` (atas per lahan, atau total tanpa pembulatan), `kuantitas_total`, `jumlah`, `sub_kategori_id`, `siklus_id` | Rencana Anggaran |
+| `anggaran_pos` | Pos rencana anggaran | `kelompok`, `uraian`, `satuan`, `harga_satuan`, `cara_kuantitas`, `kebutuhan_per_1000`, `cara_pembulatan` (atas per lahan, atau total tanpa pembulatan), `kuantitas_total`, `jumlah`, `sub_kategori_id`, `siklus_id`, `asal` (isian, atau disusun dari timeline), `bahan_id` (bahan pos yang disusun dari timeline; tanpa kunci tamu, diperiksa perintah susun) | Rencana Anggaran |
 | `anggaran_pos_unit` | Kuantitas pos per lahan | `pos_id`, `unit_id`, `kuantitas` | Rencana Anggaran kolom F sampai K |
 | `tutup_buku` | Angka sebuah musim saat ditutup | `siklus_id`, `tanggal_tutup`, `angka` (LB-1 sampai LB-6, LB-8, BH-1 sampai BH-8, saldo piutang, piutang dipotong), `transaksi_dicakup`, `ditutup_oleh`, `dibatalkan_pada` | (baru; BH-9) |
 | `pembayaran_bagi_hasil` | Pembayaran tunai bagi hasil ke Pengelola | `tanggal`, `siklus_id`, `jumlah_dibayar`, `catatan` | (baru; BH-7) |
@@ -350,7 +350,7 @@ Catatan:
 | Total | Satu kuantitas untuk seluruh kebun | Sumur bor, alat semprot, biaya operasional |
 | Lumpsum | Jumlah rupiah diisi langsung | Pembayaran tanah |
 
-Pos anggaran berjenis Biaya Umum juga diberi musim, karena biaya umum kini dibebankan per musim. Pos saprodi dapat disusun otomatis dari timeline musim itu (dosis per 1.000 m² × luas lahan).
+Pos anggaran berjenis Biaya Umum juga diberi musim, karena biaya umum kini dibebankan per musim. Pos saprodi dapat disusun dari timeline musim itu (dosis per 1.000 m² × luas lahan yang ikut). Penyusunan itu sekali jalan: pos yang dihasilkan bertanda `asal` = susun dan menyimpan `bahan_id`, sehingga penyusunan ulang menemukan posnya sendiri tanpa mencocokkan nama; mengubah timeline sesudahnya tidak mengubah anggaran sampai disusun ulang.
 
 ### 5.5 Operasional
 
@@ -367,10 +367,11 @@ Satu kegiatan boleh memuat beberapa bahan. Di Excel hal ini harus dipecah menjad
 |---|---|---|---|
 | `tanam` | Keikutsertaan satu lahan pada satu musim | `siklus_id`, `unit_id`, `tanggal_tanam` (boleh kosong selama belum ditanam), `tanggal_keluar_rambut`, `varietas`, `catatan` | Daftar, kolom Tanggal Tanam |
 | `parameter_tanam` | Parameter per musim | Umur panen awal dan akhir (68 dan 78 HST); hari dari keluar rambut ke panen, awal dan akhir (18 dan 24 hari); potensi hasil varietas (20 sampai 25 ton/ha); produktivitas acuan (ton/ha); harga jual acuan dan harga jual proyeksi (Rp/kg); daftar produktivitas dan daftar harga tabel sensitivitas (kosong: 4 sampai 25 ton/ha dan Rp3.000 sampai Rp7.000). Angka dalam kurung adalah isi awal jagung manis | Analisis Lahan, Parameter; Dashboard F89, F110, F112 |
-| `fase_tanam` | Fase tanaman per musim | `siklus_id`, `nama`, `hst_mulai` (kosong untuk fase yang hanya label timeline, misalnya Pra-tanam), `tanda_panen`, `urutan`. Isi awal: Vegetatif awal 0, Vegetatif 21, Berbunga 45, Pengisian biji 56, Panen | Analisis Lahan, Parameter |
+| `fase_tanam` | Fase tanaman per musim | `siklus_id`, `nama`, `hst_mulai` (kosong untuk fase yang hanya label timeline, misalnya Pra-tanam), `tanda_panen`, `tanda_rambut` (fase saat tombol Catat keluar rambut muncul; paling banyak satu per musim), `urutan`. Isi awal: Vegetatif awal 0, Vegetatif 21, Berbunga 45 (bertanda rambut), Pengisian biji 56, Panen | Analisis Lahan, Parameter |
 | `jenis_kerja` | Cara kerja pada timeline dan patokan tenaganya | `nama`, `cara_hok` (per tangki, per luas, tidak dihitung), `tangki_per_orang_per_hok`, `tangki_per_1000`, `hok_per_1000`. Isi awal: Kocor, Semprot, Tabur | Timeline U4 sampai U7 |
 | `timeline` | Rencana kegiatan per HST untuk satu musim | `siklus_id`, `urutan`, `hst`, `fase_id`, `kegiatan`, `bahan_id`, `dosis_per_1000`, `satuan_dosis` (satuan pakai atau kemasan), `tangki_per_1000`, `jenis_kerja_id`, `cara_aplikasi` | Timeline Tanam |
-| `templat_timeline`, `templat_timeline_baris` | Susunan timeline yang bisa dipakai ulang | `nama`, `komoditas`, `keterangan`; baris berisi kolom yang sama dengan `timeline`, ditambah `sumber` | Referensi Timeline |
+| `templat_timeline`, `templat_timeline_baris` | Susunan timeline yang bisa dipakai ulang | `nama`, `komoditas`, `keterangan`, `kode_asal` (kode isi awal bila templat berasal dari isi awal; untuk "Tambahkan isi awal" yang tidak menggandakan), `diarsipkan` (arsip, bukan dihapus), dan parameter umur panen, hari rambut ke panen, serta potensi hasil (disalin ke parameter tanam musim yang memakai templat itu); baris berisi kolom yang sama dengan `timeline`, ditambah `sumber`, dengan fase disimpan sebagai nama | Referensi Timeline |
+| `templat_fase` | Fase yang dibawa templat | `templat_id`, `nama`, `hst_mulai`, `tanda_panen`, `tanda_rambut`, `urutan`; disalin ke `fase_tanam` musim yang memakai templat itu | (baru) |
 | `pustaka` | Halaman rujukan budidaya yang bisa disunting | `judul`, `isi`, `sumber` | Referensi Timeline, Ciri Kecukupan Hara |
 
 Tanggal tanam disimpan per lahan **dan** per musim. Di Excel hanya ada satu kolom tanggal tanam per lahan, sehingga tanggal musim lalu akan tertimpa saat musim baru dimulai. Sebuah lahan dianggap ikut sebuah musim bila punya baris `tanam` pada musim itu.
@@ -816,6 +817,15 @@ Mesin hitung memakai seluruh data kebun agar angkanya benar, sehingga hasil `hit
 - Cadangan otomatis dan cara pemulihan.
 - Pemasangan di hosting terpilih.
 - Perbaikan dari masukan pemakaian di Kebun Gantar.
+- Butir yang ditunda dari Tahap 5 (usulan bawaan tercatat di rancangan Tahap 5):
+  - lini masa musim di dashboard;
+  - kekurangan stok untuk kegiatan terjadwal hari ini di Perlu perhatian;
+  - tanda "Sudah dicatat" dan daftar "Terlewat" di Jadwal (butuh kaitan kegiatan ke baris timeline);
+  - kunci kegiatan per lahan saat tutup buku (sekarang menurut tanggal);
+  - saran tutup buku "semua lahan sudah dipanen";
+  - tabel musim × sub kategori di Laporan › Anggaran;
+  - daftar belanja dengan rupiah;
+  - Tabel B dan Ciri Kecukupan Hara sebagai isi awal (teksnya hanya ada di workbook).
 
 **Selesai bila:** kebun kedua bisa dibuat dan dipakai oleh orang lain tanpa bantuan, dan pemulihan dari cadangan sudah dicoba.
 
@@ -885,6 +895,7 @@ Tiap butir punya usulan bawaan, sehingga pekerjaan tidak terhenti bila belum dij
 | 25 | Hutang yang dibayar lebih memberi sisa negatif, dan sisa itu ikut mengurangi hutang tersisa (HT-4) serta hutang jatuh tempo 30 hari (DN-1), seperti Excel. Diubah? | **Diterapkan dengan usulan bawaan (Tahap 3):** ya. Hutang tersisa dan DN-1 hanya menjumlah sisa positif; kelebihan bayar ditampilkan di Lengkapi data untuk dibetulkan. Dicatat sebagai penyimpangan baru di ATURAN-HITUNG bagian 19, nomor 26. Mode setia tetap seperti Excel. |
 | 26 | Saldo piutang Pengelola yang negatif (pengembalian melebihi piutang) membuat piutang dipotong pada BH-7 negatif, sehingga yang dibayarkan melebihi bagian Pengelola. Diubah? | **Diterapkan dengan usulan bawaan (Tahap 4):** ya. Bila bagian Pengelola tidak negatif, piutang dipotong = min(BH-4, maks(0, saldo)); saldo negatif dibawa ke musim berikutnya dan ditampilkan di Lengkapi data serta sebagai saran sebelum tutup buku. Dicatat sebagai penyimpangan baru di ATURAN-HITUNG bagian 19, nomor 27. Mode setia tetap seperti Excel. |
 | 27 | Bahan yang isi kemasannya belum diketahui berstatus "Isi kemasan ?" walau sisa sementaranya negatif, sehingga sorotan stok (SR-6) hanya PERHATIAN, bukan KRITIS. Dinaikkan ke KRITIS? | Tidak; tetap PERHATIAN, karena sisa yang tampak belum memuat pembelian berkemasan. Keterangan sorotan menyebut sisa sementara yang negatif dan meminta isi kemasan dilengkapi lewat Lengkapi data. |
+| 28 | Dosis templat per HST: bagian 5.6 memberi dosis per musim (NPK 25, Urea 20, KCl 10 kg per 1.000 m²) dan HST pemberiannya, tetapi tidak membaginya per HST. Bagaimana dibagi? | NPK 8,3 / 8,3 / 8,4 (0, 15, 30 HST); Urea 6,7 / 6,7 / 6,6 (7, 15, 30 HST); KCl 5 / 5 (15, 30 HST); jumlahnya tepat sama dengan dosis musim. Baris Panen tanpa HST (mengikuti parameter umur panen awal). Pemilik dapat mengubah dosis tiap baris di templat atau di timeline musim. |
 
 ---
 

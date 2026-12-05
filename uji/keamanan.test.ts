@@ -3,8 +3,33 @@
  * Uji regresi temuan tinjauan keamanan Tahap 0: tautan dan undangan diperiksa ulang saat dipakai,
  * pencabutan saat anggota dikeluarkan, pembatas masuk serentak, tujuan "lanjut", dan pemilik lampiran.
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import crypto from "node:crypto";
+import { and, eq, getTableName, sql } from "drizzle-orm";
+import * as T from "@/modul/tanaman/skema";
+import { salinFase, hapusFase } from "@/modul/tanaman/catat/fase";
+import { salinParameterTanam } from "@/modul/tanaman/catat/parameter";
+import { aturLahanMusim, catatTanam } from "@/modul/tanaman/catat/tanam";
+import { hapusBarisTimeline, salinTimeline, simpanBarisTimeline, terapkanTemplat } from "@/modul/tanaman/catat/timeline";
+import { hapusTemplat, simpanSebagaiTemplat } from "@/modul/tanaman/catat/templat";
+import { hapusPustaka, ubahPustaka } from "@/modul/tanaman/catat/pustaka";
+import { susunAnggaranDariTimeline } from "@/modul/tanaman/catat/susun-anggaran";
+import { muatPratinjauSusun } from "@/modul/tanaman/catat/susun-muat";
+import { sidikTimeline } from "@/modul/tanaman/catat/sidik-timeline";
+import {
+  bolehTanamanKx,
+  isianDariJadwal,
+  masukanTanaman,
+  muatHalamanPustaka,
+  muatOpsiTimeline,
+  muatPustaka,
+  muatSidikTimeline,
+  muatTemplat,
+  potongJadwal,
+  potongKartuLahan,
+  potongLahan,
+  potongTimeline,
+} from "@/modul/tanaman/tampil";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { jalurLokal } from "@/app/_server/jalur";
@@ -12,6 +37,8 @@ import { penontonDari } from "@/inti/tampil/dashboard";
 import { muatLaporan, muatTutupBuku, pilihMusimLaba, pilihMusimTutup, potongLaba, potongTutupBuku } from "@/inti/tampil/laporan";
 import { dbUji } from "./bantu/db";
 import { siapkanDuaKebun, isiSemuaTabel } from "./bantu/kebun";
+
+vi.mock("server-only", () => ({}));
 
 let u: Awaited<ReturnType<typeof dbUji>>;
 let k: Awaited<ReturnType<typeof siapkanDuaKebun>>;
@@ -296,5 +323,124 @@ describe("Laporan (Tahap 4) tidak menembus kebun lain", () => {
     expect(await A.ambil(k.kxB, S.aset, idA.aset)).toBeNull();
     expect(await A.ambil(k.kxB, S.tutup_buku, idA.tutup_buku)).toBeNull();
     expect(await A.ambil(k.kxB, S.pembayaran_bagi_hasil, idA.pembayaran_bagi_hasil)).toBeNull();
+  });
+});
+
+// Rancangan Tahap 5 §8.5 dan keputusan kritik bocor S-4, S-5 (slice P): id agronomi dari kebun lain tidak pernah dibaca,
+// disalin, atau ditulis. Musim tujuan adalah musim terbuka baru kebun A tanpa fase, parameter, atau timeline, sehingga
+// penolakan hanya bisa datang dari sumber asing, bukan dari tujuan yang sudah berisi.
+describe("Agronomi (Tahap 5) tidak menembus kebun lain", () => {
+  const HARI = "2026-12-03";
+  const o = () => ({ hariIni: HARI, kunci: crypto.randomBytes(16).toString("hex") });
+  let musimA: string;
+  let lahanA: string;
+
+  /** Jumlah baris semua tabel Modul Tanaman, riwayat, dan buku kiriman (kedua kebun). */
+  async function potret() {
+    const tabel = [T.tanam, T.parameter_tanam, T.fase_tanam, T.jenis_kerja, T.timeline, T.templat_timeline, T.templat_fase, T.templat_timeline_baris, T.pustaka, S.riwayat, S.kiriman_klien];
+    const hasil: Record<string, number> = {};
+    for (const t of tabel) {
+      const [r] = await u.db.select({ n: sql<number>`count(*)` }).from(t as any);
+      hasil[getTableName(t)] = Number(r.n);
+    }
+    return hasil;
+  }
+
+  beforeAll(async () => {
+    lahanA = ((await A.buat(k.kxA, "atur_usaha", S.unit, { kode: "LA2", ukuran: 2000 })) as any).id;
+    musimA = ((await A.buat(k.kxA, "atur_usaha", S.siklus, { nama: "Musim A2", tahun_usaha_id: idA.tahun_usaha, status: "terbuka", tanggal_buka: "2026-12-01" })) as any).id;
+    await A.ubahPengaturanUsaha(k.kxA, { siklus_berjalan_id: musimA } as any);
+    // Konteks membawa pengaturan saat dibuat: muat ulang agar musim berjalan baru terbaca (blok terakhir berkas ini).
+    k.kxA = await A.konteksUsaha(u.db, k.pemodalA, k.usahaA);
+  });
+
+  it("salin dan simpan dari sumber kebun B ditolak sebagai tidak ditemukan; tidak ada yang tertulis", async () => {
+    const sebelum = await potret();
+    const sidik = await sidikTimeline(k.kxA, musimA);
+    const tolak = async (p: Promise<unknown>, jenis: typeof A.TidakDitemukan | typeof A.GalatData) => expect(p).rejects.toBeInstanceOf(jenis);
+    await tolak(salinFase(k.kxA, { dari_siklus_id: idB.siklus, ke_siklus_id: musimA }, o()), A.TidakDitemukan);
+    await tolak(salinFase(k.kxA, { dari_templat_id: idB.templat_timeline, ke_siklus_id: musimA }, o()), A.TidakDitemukan);
+    await tolak(salinParameterTanam(k.kxA, { dari_siklus_id: idB.siklus, ke_siklus_id: musimA }, o()), A.TidakDitemukan);
+    await tolak(salinParameterTanam(k.kxA, { dari_templat_id: idB.templat_timeline, ke_siklus_id: musimA }, o()), A.TidakDitemukan);
+    await tolak(terapkanTemplat(k.kxA, { siklus_id: musimA, templat_id: idB.templat_timeline, cara: "tambah", sidik_lama: sidik }, o()), A.TidakDitemukan);
+    await tolak(simpanSebagaiTemplat(k.kxA, { siklus_id: idB.siklus, nama: "Templat Curian" }, o()), A.TidakDitemukan);
+    // Salin timeline dari musim lain: sumber tidak dikenal → GalatData (sumberMusimLain, bocor S-5), tetap sebelum tulis.
+    await tolak(salinTimeline(k.kxA, { dari_siklus_id: idB.siklus, ke_siklus_id: musimA, cara: "tambah", sidik_lama: sidik }, o()), A.GalatData);
+    // Musim tujuan milik kebun B.
+    await tolak(salinFase(k.kxA, { dari_siklus_id: idA.siklus, ke_siklus_id: idB.siklus }, o()), A.TidakDitemukan);
+    await tolak(susunAnggaranDariTimeline(k.kxA, { siklus_id: idB.siklus, sidik: "0".repeat(16), pilihan: [] }, o()), A.TidakDitemukan);
+    expect(await potret()).toEqual(sebelum);
+    // Kontrol positif: tujuan yang sama menerima sumber kebun A sendiri (penolakan di atas bukan karena tujuannya).
+    await salinFase(k.kxA, { dari_siklus_id: idA.siklus, ke_siklus_id: musimA }, o());
+    await salinParameterTanam(k.kxA, { dari_siklus_id: idA.siklus, ke_siklus_id: musimA }, o());
+    const sesudah = await potret();
+    expect(sesudah.fase_tanam).toBe(sebelum.fase_tanam + 1);
+    expect(sesudah.parameter_tanam).toBe(sebelum.parameter_tanam + 1);
+  });
+
+  it("baris timeline, fase, tanam, lahan ikut, pustaka, dan templat dengan id kebun B ditolak; tidak ada yang tertulis", async () => {
+    const sebelum = await potret();
+    const baris = { siklus_id: musimA, hst: "5", kegiatan: "Kegiatan uji", satuan_dosis: "pakai" };
+    const tolak = async (p: Promise<unknown>, jenis: typeof A.TidakDitemukan | typeof A.GalatData) => expect(p).rejects.toBeInstanceOf(jenis);
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, fase_id: idB.fase_tanam }, o()), A.GalatData);
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, bahan_id: idB.bahan }, o()), A.GalatData);
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, jenis_kerja_id: idB.jenis_kerja }, o()), A.GalatData);
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, siklus_id: idB.siklus }, o()), A.TidakDitemukan);
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, id: idB.timeline }, o()), A.TidakDitemukan);
+    // Fase musim lain di kebun yang sama juga ditolak (bukan hanya kebun lain).
+    await tolak(simpanBarisTimeline(k.kxA, { ...baris, fase_id: idA.fase_tanam }, o()), A.GalatData);
+    await tolak(hapusBarisTimeline(k.kxA, { id: idB.timeline }, o()), A.TidakDitemukan);
+    await tolak(hapusFase(k.kxA, { id: idB.fase_tanam }, o()), A.TidakDitemukan);
+    await tolak(catatTanam(k.kxA, { siklus_id: musimA, unit_id: idB.unit, tanggal_tanam: "2026-12-02" }, o()), A.TidakDitemukan);
+    await tolak(catatTanam(k.kxA, { siklus_id: idB.siklus, unit_id: lahanA, tanggal_tanam: "2026-12-02" }, o()), A.TidakDitemukan);
+    await tolak(aturLahanMusim(k.kxA, { siklus_id: musimA, unit_ids: [lahanA, idB.unit] }, o()), A.GalatData);
+    await tolak(ubahPustaka(k.kxA, { id: idB.pustaka, judul: "Judul curian", isi: "Isi" }, o()), A.TidakDitemukan);
+    await tolak(hapusPustaka(k.kxA, { id: idB.pustaka }, o()), A.TidakDitemukan);
+    await tolak(hapusTemplat(k.kxA, { id: idB.templat_timeline }, o()), A.TidakDitemukan);
+    expect(await potret()).toEqual(sebelum);
+    // Baris kebun B tetap utuh.
+    expect((await A.ambil(k.kxB, T.timeline, idB.timeline))?.id).toBe(idB.timeline);
+    expect((await A.ambil(k.kxB, T.pustaka, idB.pustaka))?.judul).toBe("Judul");
+  });
+
+  it("proyektor dan pemuat kebun A dengan ?musim=, ?lahan=, id halaman dari kebun B: tidak memuat id B", async () => {
+    const hasil = await A.hitungUsaha(k.kxA, { hariIni: HARI });
+    const m = masukanTanaman(hasil);
+    const p = penontonDari(k.kxA);
+    const b = bolehTanamanKx(k.kxA);
+    expect(hasil.data.siklus.some((s) => s.id === idB.siklus)).toBe(false);
+    const lahan = potongLahan(m, p, b, HARI, idB.siklus);
+    expect(lahan.musim?.id ?? null).not.toBe(idB.siklus);
+    expect(potongKartuLahan(m, p, b, HARI, idB.unit)).toBeNull();
+    expect(potongKartuLahan(m, p, b, HARI, lahanA, idB.siklus)?.pantau.unit_id).toBe(lahanA);
+    const opsi = await muatOpsiTimeline(k.kxA, m, HARI, idB.siklus);
+    const timeline = potongTimeline(m, p, b, HARI, idB.siklus, { opsi, sidik: await muatSidikTimeline(k.kxA, m, HARI, idB.siklus), lahan: idB.unit });
+    expect(timeline.lahan_terpilih).toBeNull();
+    expect(await muatHalamanPustaka(k.kxA, idB.pustaka)).toBeNull();
+    expect(await muatTemplat(k.kxA, idB.templat_timeline)).toBeNull();
+    // Pratinjau Susun pos untuk musim asing: kosong "tanpa_musim"; satu-satunya jejak id B adalah gema isian itu sendiri.
+    const susun = await muatPratinjauSusun(k.kxA, hasil, idB.siklus);
+    if (susun) {
+      expect([susun.kosong, susun.baris, susun.lahan, susun.pos_isian]).toEqual(["tanpa_musim", [], [], []]);
+      expect(JSON.stringify({ ...susun, siklus_id: null })).not.toContain(idB.siklus);
+    }
+    const pustaka = await muatPustaka(k.kxA);
+    const semua = JSON.stringify({ lahan, opsi, timeline, pustaka, jadwal: potongJadwal(m, p, b, HARI) });
+    for (const x of [idB.siklus, idB.unit, idB.timeline, idB.fase_tanam, idB.templat_timeline, idB.pustaka, idB.bahan, idB.jenis_kerja]) expect(semua).not.toContain(x);
+  });
+
+  it("isian Catat kegiatan dari jadwal (S-4): baris atau lahan kebun B → null; kontrol positif kebun A terisi", async () => {
+    await A.buat(k.kxA, "kelola_musim", T.tanam, { siklus_id: musimA, unit_id: lahanA, tanggal_tanam: "2026-12-01" } as any);
+    const barisA = ((await A.buat(k.kxA, "atur_usaha", T.timeline, { siklus_id: musimA, hst: 5, kegiatan: "Kegiatan A", urutan: 1 } as any)) as any).id;
+    const hasil = await A.hitungUsaha(k.kxA, { hariIni: HARI });
+    const m = masukanTanaman(hasil);
+    const b = bolehTanamanKx(k.kxA);
+    const ok = isianDariJadwal(m, b, HARI, { baris: barisA, lahan: lahanA });
+    expect(ok).toMatchObject({ timeline_id: barisA, unit_id: lahanA, tanggal: "2026-12-06", status: "rencana" });
+    expect(isianDariJadwal(m, b, HARI, { baris: idB.timeline, lahan: lahanA })).toBeNull();
+    expect(isianDariJadwal(m, b, HARI, { baris: barisA, lahan: idB.unit })).toBeNull();
+    expect(isianDariJadwal(m, b, HARI, { baris: idB.timeline, lahan: idB.unit, tanggal: "2026-12-06" })).toBeNull();
+    // Baris musim lain di kebun A sendiri juga tidak dipakai.
+    expect(isianDariJadwal(m, b, HARI, { baris: idA.timeline, lahan: lahanA })).toBeNull();
   });
 });

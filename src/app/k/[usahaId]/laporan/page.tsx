@@ -29,8 +29,9 @@ const IKON: Readonly<Record<KodeLaporan, string>> = {
  * Indeks Laporan (rancangan Tahap 4 §6.2, D-1, D-3; catatan-layar §4.1; kritik ux W-4, S-10).
  *
  * - Isi dari `potongIndeksLaporan`: hanya laporan yang halamannya terbuka bagi penonton, ditambah Stok saprodi
- *   (selalu, ke `/stok`) dan Kelayakan (redup, "Tahap 5"). Setiap baris satu kalimat dari DTO, dicetak apa adanya
- *   (pembulatan Rupiah sudah di `teks.ts`).
+ *   (selalu, ke `/stok`) dan Kelayakan dan proyeksi (N; kalimatnya dari kait modul, Tahap 5 D-25, karena itu kode
+ *   modul kebun diteruskan). Setiap baris satu kalimat dari DTO, dicetak apa adanya (pembulatan Rupiah sudah di
+ *   `teks.ts`).
  * - HP: tiga kelompok (Musim, Keuangan, Operasional) berupa daftar baris 72 px seperti menu Lainnya. Laptop: kelompok
  *   yang sama sebagai tiga kartu berdampingan (`lg:grid-cols-3`). Satu DOM untuk keduanya.
  * - Pengelola tanpa satu pun laporan terbuka: satu kalimat netral (`TEKS_INDEKS_KOSONG`), tanpa keping OK palsu.
@@ -39,7 +40,7 @@ const IKON: Readonly<Record<KodeLaporan, string>> = {
 export default async function IndeksLaporan({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  const dto = potongIndeksLaporan(penontonDari(kx), hasil, hariIni);
+  const dto = potongIndeksLaporan(penontonDari(kx), hasil, hariIni, kx.usaha.modul);
 
   return (
     <>

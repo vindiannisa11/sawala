@@ -22,5 +22,13 @@ export {
   type BerkasTersimpan,
   type JenisGambar,
 } from "./berkas";
-export { semuaTabelUsaha, tabelUsahaBernama, type TabelUsaha } from "./tabel";
+export {
+  semuaTabelUsaha,
+  tabelUsahaBernama,
+  aturanTindakanTabel,
+  tindakanTabelSah,
+  type TabelUsaha,
+  type AturanTindakanTabel,
+  type AturanUbahTabel,
+} from "./tabel";
 export { bakukanPengenal, tampilkanPengenal, SANDI_MIN } from "./sandi";

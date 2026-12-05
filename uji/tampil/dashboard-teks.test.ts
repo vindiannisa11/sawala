@@ -424,7 +424,10 @@ describe("sasaran ketuk (§3.6, D-25, cocok S-1/S-2, ux W-7/S-10)", () => {
     expect(tujuanSorotan(U, "SR-5")).toBe("#anggaran");
     expect(tujuanSorotan(U, "SR-6", { bahan_ids: ["b1"] })).toBe(`${U}/stok/b1`);
     expect(tujuanSorotan(U, "SR-6", { bahan_ids: ["b1", "b2"] })).toBe(`${U}/stok`);
-    expect(tujuanSorotan(U, "SR-7", { lahan_aktif: 2 })).toBe("#lengkapi");
+    // Tahap 5 §6.3: lahan aktif ada → halaman Lahan; banyak tidak diketahui → Lengkapi.
+    expect(tujuanSorotan(U, "SR-7", { lahan_aktif: 2 })).toBe(`${U}/lahan`);
+    expect(tujuanSorotan(U, "SR-7", { musim_berjalan_ada: true, lahan_aktif: 2 })).toBe(`${U}/lahan`);
+    expect(tujuanSorotan(U, "SR-7")).toBe("#lengkapi");
     expect(tujuanSorotan(U, "SR-7", { lahan_aktif: 0 })).toBe(`${U}/pengaturan/lahan`);
     expect(tujuanSorotan(U, "SR-7", { musim_berjalan_ada: true, lahan_aktif: 0 })).toBe(`${U}/pengaturan/lahan`);
     expect(tujuanSorotan(U, "SR-8")).toBe(`${U}/buku/kegiatan?dari=`);

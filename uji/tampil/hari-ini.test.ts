@@ -343,10 +343,13 @@ describe("kebun baru tanpa isi awal (Dashboard Pemodal dan Hari ini tidak boleh 
 });
 
 describe("panel modul (Tanaman, K-12/K-15)", () => {
+  // Masukan kait panel yang dipersempit (Tahap 5 F0, kritik bocor S-2): hasil modul, data modul, bahan dan satuan.
+  const masukanPanel = (hasil: any) => ({ hasil, data_modul: null, data: { bahan: [], satuan: [] } });
+
   it("aman saat kosong", async () => {
-    expect(panelHariIni(null, HARI)).toBeNull();
+    expect(panelHariIni(masukanPanel(null), HARI)).toBeNull();
     const kosong: any = { pantau: { siklus_id: null, unit: [], hst_kegiatan: [] }, jadwal: { siklus_id: null, baris: [], jadwal: [], butuh_bahan: [] } };
-    expect(panelHariIni(kosong, HARI)).toBeNull();
+    expect(panelHariIni(masukanPanel(kosong), HARI)).toBeNull();
     // Kebun tanpa tanggal tanam: DTO panel null.
     expect((await dto(G)).panel).toBeNull();
   });
@@ -373,8 +376,143 @@ describe("panel modul (Tanaman, K-12/K-15)", () => {
       },
       jadwal: { siklus_id: "s", baris: [], butuh_bahan: [], jadwal: [{ timeline_id: "t", unit_id: "u1", tanggal: HARI, kebutuhan_bahan: 2.5, hok: 3 }] },
     };
-    const p = panelHariIni(hasil, HARI)!;
-    expect(p.unit).toEqual([{ unit_id: "u1", umur: 32, fase: "Belum tanam", panen: "Menuju panen mulai 8 Jan, 36 hari lagi" }]);
+    const p = panelHariIni(masukanPanel(hasil), HARI)!;
+    expect(p.unit).toEqual([{ unit_id: "u1", umur: 32, fase: "Belum tanam", panen: "Menuju panen mulai 8 Jan, 36 hari lagi", rambut: null }]);
     expect(p.jadwal).toEqual([{ unit_id: "u1", uraian: "Kegiatan dari timeline", keterangan: "kebutuhan bahan 2,5 · 3 HOK" }]);
+  });
+});
+
+/**
+ * Panel Tanaman Tahap 5 (slice JP; §5.4, D-16, D-23; catatan kebun kosong H3/H4): nama fase, kegiatan, bahan, satuan
+ * dosis, jenis kerja, dan satuan HOK dari data (nama buatan); tombol keluar rambut mengikuti syarat Lahan; inti
+ * menambah dasar kebun dan gerbang izin/kunci musim.
+ */
+describe("panel Tanaman Tahap 5 (JP)", () => {
+  const TANAM = "2026-10-24"; // HST 40 pada HARI.
+  const NAMA = { fase: "Tunas-uji", fasePanen: "Petik-uji", bahan: "Pupuk Alfa", pakai: "takar", kemasan: "karung", hok: "orang-hari", kerja: "Siram", kegiatan: "Siram Alfa" };
+
+  function unitPantau(unit_id: string, o: Record<string, unknown> = {}) {
+    return {
+      unit_id, porsi_luas: 1, tanggal_tanam: TANAM, hst: 40, umur_panen: { awal: 60, akhir: 70 },
+      fase: { kode: "fase", fase_id: "f2" },
+      panen: { mulai: "2026-12-23", selesai: "2027-01-02", hari_menuju: 20, status: "menuju_panen", dari_rambut: false },
+      kegiatan_terakhir: null, orang_hok: 0, orang_hok_per_1000: null, rencana_belum_selesai: 0,
+      ...o,
+    };
+  }
+  function masukan(unit_id: string, o: { rambut?: string | null; tandaRambut?: boolean; unit?: Record<string, unknown> } = {}) {
+    return {
+      hasil: {
+        pantau: { siklus_id: "s", hst_kegiatan: [], unit: [unitPantau(unit_id, o.unit)] },
+        jadwal: { siklus_id: "s", baris: [], butuh_bahan: [], jadwal: [{ timeline_id: "t1", unit_id, tanggal: HARI, kebutuhan_bahan: 30, hok: 1.5 }] },
+      },
+      data_modul: {
+        tanam: [{ id: "tn", siklus_id: "s", unit_id, tanggal_tanam: TANAM, tanggal_keluar_rambut: o.rambut ?? null, varietas: "rahasia-varietas", catatan: "rahasia-catatan" }],
+        parameter_tanam: [],
+        fase_tanam: [
+          { id: "f2", siklus_id: "s", nama: NAMA.fase, hst_mulai: 10, tanda_panen: false, tanda_rambut: false, urutan: 1 },
+          { id: "fr", siklus_id: "s", nama: "Rambut-uji", hst_mulai: 35, tanda_panen: false, tanda_rambut: o.tandaRambut ?? true, urutan: 2 },
+          { id: "fp", siklus_id: "s", nama: NAMA.fasePanen, hst_mulai: 60, tanda_panen: true, tanda_rambut: false, urutan: 3 },
+        ],
+        jenis_kerja: [{ id: "j1", nama: NAMA.kerja, cara_hok: "per_luas", tangki_per_orang_per_hok: null, tangki_per_1000: null, hok_per_1000: 1, urutan: 1, aktif: true }],
+        timeline: [
+          { id: "t1", siklus_id: "s", urutan: 1, hst: 40, fase_id: "f2", kegiatan: NAMA.kegiatan, bahan_id: "b1", dosis_per_1000: 3, satuan_dosis: "kemasan", tangki_per_1000: null, jenis_kerja_id: "j1" },
+        ],
+      },
+      data: {
+        bahan: [{ id: "b1", nama: NAMA.bahan, satuan_pakai_id: "sp", kemasan_beli_id: "sk", isi_per_kemasan: 50, batas_menipis: null, stok_awal: 0, urutan: 1, aktif: true }],
+        satuan: [
+          { id: "sp", nama: NAMA.pakai, tanda_hok: false, urutan: 1, aktif: true },
+          { id: "sk", nama: NAMA.kemasan, tanda_hok: false, urutan: 2, aktif: true },
+          { id: "sh", nama: NAMA.hok, tanda_hok: true, urutan: 3, aktif: true },
+        ],
+      },
+    } as any;
+  }
+
+  it("nama dari data: fase, kegiatan, bahan + satuan dosis kemasan, jenis kerja, satuan HOK", () => {
+    const p = panelHariIni(masukan("u1"), HARI)!;
+    expect(p.unit[0]).toMatchObject({ unit_id: "u1", umur: 40, fase: NAMA.fase });
+    expect(p.jadwal).toEqual([{ unit_id: "u1", uraian: NAMA.kegiatan, keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan} · ${NAMA.kerja} · 1,5 ${NAMA.hok}` }]);
+    // Kode 'panen' memakai nama fase bertanda panen milik pengguna.
+    const panen = panelHariIni(masukan("u1", { unit: { fase: { kode: "panen", fase_id: "fp" } } }), HARI)!;
+    expect(panen.unit[0].fase).toBe(NAMA.fasePanen);
+    // Varietas dan catatan tanam tidak pernah sampai ke panel.
+    expect(JSON.stringify(p)).not.toMatch(/rahasia/);
+  });
+
+  it("tombol keluar rambut: syarat sama dengan Lahan; href relatif dasar kebun", () => {
+    expect(panelHariIni(masukan("u1"), HARI)!.unit[0].rambut).toEqual({ href: "/lahan/u1?musim=s" });
+    // Sudah ada tanggal keluar rambut, tidak ada fase bertanda rambut, HST belum sampai, atau panen lewat → tidak ada.
+    expect(panelHariIni(masukan("u1", { rambut: "2026-11-30" }), HARI)!.unit[0].rambut).toBeNull();
+    expect(panelHariIni(masukan("u1", { tandaRambut: false }), HARI)!.unit[0].rambut).toBeNull();
+    expect(panelHariIni(masukan("u1", { unit: { hst: 20 } }), HARI)!.unit[0].rambut).toBeNull();
+    expect(panelHariIni(masukan("u1", { unit: { panen: { mulai: null, selesai: null, hari_menuju: null, status: "lewat", dari_rambut: false } } }), HARI)!.unit[0].rambut).toBeNull();
+  });
+
+  it("DTO Hari ini: inti memasang dasar kebun, siklus, dan tanggal paling awal; musim terkunci → tanpa tombol", async () => {
+    const asli = await A.hitungUsaha(G, { hariIni: HARI });
+    const m = masukan(id.lahan);
+    const hasil = (tutup: boolean) =>
+      ({
+        ...asli,
+        data: {
+          ...asli.data,
+          ...m.data,
+          pengaturan: { ...asli.data.pengaturan, siklus_berjalan_id: "s" },
+          tutup_buku: tutup ? [{ ...(asli.data.tutup_buku[0] ?? {}), siklus_id: "s" }] : [],
+        },
+        modul: m.hasil,
+        data_modul: m.data_modul,
+      }) as any;
+    const masuk = await muatHariIni(G, HARI);
+    const p = potongHariIni(G, hasil(false), HARI, masuk).panel!;
+    expect(p.unit[0]).toMatchObject({ unit_id: id.lahan, lahan: "L7", fase: NAMA.fase });
+    expect(p.unit[0].rambut).toEqual({ href: `/k/${G.usaha_id}/lahan/${id.lahan}?musim=s`, siklus_id: "s", min: "2026-10-25" });
+    expect(potongHariIni(G, hasil(true), HARI, masuk).panel!.unit[0].rambut).toBeNull();
+  });
+
+  /** Masukan dengan satu lahan bertanggal (u1) dan lahan ikut tanpa tanggal (u2, u3), plus u4 yang tidak ikut. */
+  function masukanTanpaTanggal(unitDated: string, ikutTanpa: string[], tidakIkut: string[] = []) {
+    const m = masukan(unitDated);
+    const kosong = { tanggal_tanam: null, hst: null, fase: { kode: "belum_ada_tanggal_tanam", fase_id: null } };
+    m.hasil.pantau.unit.push(...[...ikutTanpa, ...tidakIkut].map((u) => unitPantau(u, kosong)));
+    m.data_modul.tanam.push(...ikutTanpa.map((u) => ({ id: `tn-${u}`, siklus_id: "s", unit_id: u, tanggal_tanam: null, tanggal_keluar_rambut: null, varietas: null, catatan: null })));
+    return m;
+  }
+
+  it("S-3: panel menyebut lahan ikut musim yang belum bertanggal tanam (bukan lahan yang tidak ikut); href relatif", () => {
+    const p = panelHariIni(masukanTanpaTanggal("u1", ["u2", "u3"], ["u4"]), HARI)!;
+    expect(p.unit.map((x) => x.unit_id)).toEqual(["u1"]);
+    expect(p.tanpa_tanggal).toEqual({ unit_id: ["u2", "u3"], href: "/lahan?musim=s" });
+    // Semua lahan ikut bertanggal → tanpa baris.
+    expect(panelHariIni(masukan("u1"), HARI)!.tanpa_tanggal).toBeUndefined();
+  });
+
+  it("S-3: inti memberi kode lahan; tautan hanya bila boleh catat_tanam dan musim tidak terkunci; tampilan menulis barisnya", async () => {
+    const asli = await A.hitungUsaha(G, { hariIni: HARI });
+    const m = masukanTanpaTanggal(id.lahan, ["tak-dikenal"]);
+    const hasil = (tutup: boolean) =>
+      ({
+        ...asli,
+        data: { ...asli.data, ...m.data, pengaturan: { ...asli.data.pengaturan, siklus_berjalan_id: "s" }, tutup_buku: tutup ? [{ ...(asli.data.tutup_buku[0] ?? {}), siklus_id: "s" }] : [] },
+        modul: m.hasil,
+        data_modul: m.data_modul,
+      }) as any;
+    const masuk = await muatHariIni(G, HARI);
+    const p = potongHariIni(G, hasil(false), HARI, masuk).panel!;
+    expect(p.tanpa_tanggal).toEqual({ lahan: ["?"], href: `/k/${G.usaha_id}/lahan?musim=s` });
+    expect(potongHariIni(G, hasil(true), HARI, masuk).panel!.tanpa_tanggal).toEqual({ lahan: ["?"], href: null });
+
+    const { KartuPanelModul } = await import("@/app/k/[usahaId]/_hari-ini/tampilan");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const panel = { ...p, tanpa_tanggal: { lahan: ["L1", "L3"], href: "/k/u/lahan?musim=s" } };
+    const html = renderToStaticMarkup(createElement(KartuPanelModul, { panel }));
+    expect(html).toContain("Belum ada tanggal tanam: L1, L3");
+    expect(html).toMatch(/<a [^>]*href="\/k\/u\/lahan\?musim=s"[^>]*>Isi ›<\/a>/);
+    const teks = renderToStaticMarkup(createElement(KartuPanelModul, { panel: { ...panel, tanpa_tanggal: { lahan: ["L1"], href: null } } }));
+    expect(teks).toContain("Belum ada tanggal tanam: L1");
+    expect(teks).not.toContain("Isi ›");
   });
 });

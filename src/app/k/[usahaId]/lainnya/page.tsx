@@ -8,12 +8,14 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { daftarLaporan } from "@/inti/tampil/laporan/gerbang";
 import { hrefIndeksLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
+import { ambilModul } from "@/inti/kontrak/modul";
+import { hrefLahan, hrefPustaka, hrefTimeline } from "@/modul/tanaman/tampil/tujuan";
 import { Kartu, JudulHalaman, TautanTombol } from "@/ui/dasar";
 import { PetunjukPasang } from "./pasang";
 
 export const metadata: Metadata = { title: "Lainnya" };
 
-type Butir = { judul: string; rinci: string; href: string | null; ikon: string; tanda?: string };
+type Butir = { judul: string; rinci: string; href: string; ikon: string };
 
 /** Ikon garis sederhana (jalur SVG 24×24), sama dengan prototipe. */
 const IKON = {
@@ -22,6 +24,7 @@ const IKON = {
   dana: "M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H7",
   hutang: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   timeline: "M4 6h16M4 12h16M4 18h10M18 16v4M16 18h4",
+  lahan: "M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6",
   pustaka: "M4 5a2 2 0 012-2h5v18H6a2 2 0 01-2-2zM13 3h5a2 2 0 012 2v14a2 2 0 01-2 2h-5z",
   laporan: "M5 20V10M12 20V4M19 20v-7",
 };
@@ -29,7 +32,12 @@ const IKON = {
 /**
  * Lainnya (RANCANGAN §7.2 "timeline tanam, pustaka budidaya, kasbon pribadi, dan, bila diizinkan Pemodal, laporan";
  * rancangan Tahap 2 §5). Angka yang tampil hanya angka yang selalu boleh dilihat Pengelola (§3.3): saldo piutang
- * (KA-7) dan sisa dana operasional (KA-6). Timeline dan pustaka dikerjakan di Tahap 5.
+ * (KA-7) dan sisa dana operasional (KA-6).
+ *
+ * Tahap 5 (rancangan §6.3, D-18; kritik ux S-3), hanya kebun bermodul `tanaman` (halaman modul): baris
+ * "{istilah.unit_jamak}" → Lahan (Pengelola mengisi tanggal tanam di sana), Timeline tanam → `/lahan/timeline` ("lihat
+ * saja" bila Pengelola tanpa sakelar `izin_ubah_timeline`), Pustaka budidaya → `/pustaka`. Teks tidak menyebut nama
+ * isi awal (T-SCAN memindai folder ini).
  *
  * Baris Laporan (rancangan Tahap 4 §6.4, D-3): tampil bila ada laporan yang halamannya terbuka bagi penonton
  * (`daftarLaporan`, tabel gerbang yang sama dengan indeks `/laporan` dan tiap halaman). "Operasional saja" → tersembunyi.
@@ -60,9 +68,21 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
       ikon: IKON.dana,
     },
     { judul: "Hutang", rinci: `Hutang kebun dan pembayarannya${pemodal ? "" : " (lihat saja)"}`, href: `${dasar}/buku/hutang`, ikon: IKON.hutang },
-    { judul: "Timeline tanam", rinci: "Kegiatan menurut umur tanaman, dosis, dan bahan tiap musim", href: null, ikon: IKON.timeline, tanda: "Tahap 5" },
-    { judul: "Pustaka budidaya", rinci: "Ciri panen, hama, penyakit, kecukupan hara", href: null, ikon: IKON.pustaka, tanda: "Tahap 5" },
   );
+  if (kx.usaha.modul === "tanaman") {
+    const unitJamak = ambilModul(kx.usaha.modul)?.istilah.unit_jamak ?? "Lahan";
+    const ubahTimeline = bolehKx(kx, "ubah_timeline");
+    butir.push(
+      { judul: unitJamak, rinci: `Tanggal tanam, umur, dan fase tiap ${unitJamak.toLowerCase()}`, href: hrefLahan(dasar), ikon: IKON.lahan },
+      {
+        judul: "Timeline tanam",
+        rinci: `Kegiatan menurut umur tanaman, dosis, dan bahan tiap musim${ubahTimeline ? "" : " (lihat saja)"}`,
+        href: hrefTimeline(dasar),
+        ikon: IKON.timeline,
+      },
+      { judul: "Pustaka budidaya", rinci: "Catatan budidaya dan templat timeline kebun ini", href: hrefPustaka(dasar), ikon: IKON.pustaka },
+    );
+  }
   if (bolehLaporan) {
     butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: hrefIndeksLaporan(dasar), ikon: IKON.laporan });
   }
@@ -97,35 +117,20 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
 }
 
 function BarisMenu({ b }: { b: Butir }) {
-  const isi = (
-    <>
-      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl ${b.href ? "bg-hijau-muda text-hijau-teks" : "bg-latar text-redup"}`}>
+  return (
+    <Link href={b.href} className="flex min-h-[72px] items-center gap-3 px-4 py-3 no-underline">
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-hijau-muda text-hijau-teks">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d={b.ikon} />
         </svg>
       </span>
       <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className={`text-[15px] font-extrabold ${b.href ? "text-tinta" : "text-redup"}`}>
-          {b.judul}
-          {b.tanda && <span className="ml-2 rounded-full bg-latar px-2 py-0.5 align-middle text-[10px] font-bold uppercase text-redup">{b.tanda}</span>}
-        </span>
+        <span className="text-[15px] font-extrabold text-tinta">{b.judul}</span>
         <span className="text-[13px] leading-snug text-redup">{b.rinci}</span>
       </span>
-      {b.href && (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none text-redup">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
-      )}
-    </>
-  );
-  const gaya = "flex min-h-[72px] items-center gap-3 px-4 py-3 no-underline";
-  return b.href ? (
-    <Link href={b.href} className={gaya}>
-      {isi}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none text-redup">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
     </Link>
-  ) : (
-    <div className={gaya} aria-disabled="true" title="Dikerjakan di tahap berikutnya">
-      {isi}
-    </div>
   );
 }

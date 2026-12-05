@@ -167,6 +167,30 @@ export function zBulat(label: string, o: OpsiAngka = {}) {
   return zDesimal(label, o).refine((v) => v === null || Number.isInteger(v), `${label} harus bilangan bulat.`);
 }
 
+/**
+ * Bilangan bulat bertanda (boleh negatif, misalnya HST sebelum tanam: "-7"); kosong → null. Tanda minus boleh "-" atau
+ * "−" (U+2212, keluaran papan ketik dan salin dari dokumen). Pemisah ribuan mengikuti `uraiDesimal` ("1.000").
+ * Batas bawaan ±1.000.000; `min`/`maks` menyempitkan.
+ */
+export function zBulatBertanda(label: string, o: { min?: number; maks?: number } = {}) {
+  const pesan = `${label} harus bilangan bulat, misalnya -7 atau 14.`;
+  return z
+    .preprocess(
+      (v) => {
+        if (kosong(v)) return null;
+        if (typeof v === "number") return v;
+        if (typeof v !== "string") return Number.NaN;
+        const t = v.trim().replace(/^−/, "-");
+        const negatif = t.startsWith("-");
+        const n = uraiDesimal(negatif ? t.slice(1).trim() : t);
+        if (n == null) return Number.NaN;
+        return negatif ? -n || 0 : n;
+      },
+      z.number(pesan).refine((n) => Number.isSafeInteger(n), pesan).nullable(),
+    )
+    .superRefine(batasAngka(label, { min: -1_000_000, maks: 1_000_000, ...o }));
+}
+
 /** Centang/sakelar: "on", "1", "true", "ya", atau true → true; selain itu false. */
 export function zBool() {
   return z.preprocess((v) => v === true || (typeof v === "string" && ["on", "1", "true", "ya"].includes(v.trim().toLowerCase())), z.boolean());

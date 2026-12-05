@@ -31,12 +31,13 @@ import { GAYA_ISIAN, Isian, Label, Tombol } from "@/ui/dasar";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
 import { selisihHari } from "@/inti/hitung/bantu";
+import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { MAKS_PEKERJA, PORSI_HOK_LAZIM } from "@/inti/catat/kegiatan/skema";
 import { peringatanTanggal } from "@/inti/catat/bersama/peringatan";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
 import type { HasilKirimUmum } from "@/inti/catat/bersama/hasil";
-import type { AwalKegiatan, ButirBahan, ButirOpsi, GrupAtribut, OpsiKegiatan } from "./opsi";
+import type { AwalKegiatan, ButirBahan, ButirOpsi, GrupAtribut, IsianAwalKegiatan, OpsiKegiatan } from "./opsi";
 
 type AksiTambah = (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
 type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
@@ -98,6 +99,18 @@ function bentukAwal(a: AwalKegiatan): Record<string, unknown> {
   };
 }
 
+/** Isian awal catatan baru dari jadwal (Tahap 5 D-17): lahan, tanggal, status, uraian, bahan; sisanya bawaan. */
+function bentukIsianJadwal(a: IsianAwalKegiatan): Record<string, unknown> {
+  return {
+    tanggal: a.tanggal,
+    unit_id: a.unit_id,
+    uraian: a.uraian,
+    status: a.status,
+    bahan: a.bahan.map((b) => ({ bahan_id: b.bahan_id, jumlah: teksDesimal(b.jumlah) })),
+    ...(a.jenis_kegiatan_id ? { jenis_kegiatan_id: a.jenis_kegiatan_id } : {}),
+  };
+}
+
 function gabungButir<T extends { id: string }>(dasar: T[], tambah: T[]): T[] {
   const ada = new Set(dasar.map((x) => x.id));
   return [...dasar, ...tambah.filter((x) => !ada.has(x.id))];
@@ -117,6 +130,7 @@ export function FormKegiatan({
   adaNavBawah,
   opsi: opsiServer,
   awal,
+  isianAwal,
   kunciDraf,
   aksi,
   aksiTambah,
@@ -128,6 +142,8 @@ export function FormKegiatan({
   opsi: OpsiKegiatan;
   /** Catatan yang diubah; kosong untuk catatan baru. */
   awal?: AwalKegiatan | null;
+  /** Isian awal catatan baru dari jadwal (`?dari=jadwal`); draf yang dibuka tetap menang. */
+  isianAwal?: IsianAwalKegiatan | null;
   kunciDraf?: string | null;
   aksi: AksiKirim;
   aksiTambah: AksiTambah;
@@ -198,6 +214,7 @@ export function FormKegiatan({
           key={awal?.versi ?? "baru"}
           opsi={opsi}
           awal={awal ?? null}
+          isianAwal={awal ? null : (isianAwal ?? null)}
           terakhir={terakhir}
           usahaId={usahaId}
           adaNavBawah={adaNavBawah}
@@ -232,6 +249,7 @@ type BarisBahanForm = { k: number; bahan_id: string; jumlah: string };
 function IsiKegiatan({
   opsi,
   awal,
+  isianAwal,
   terakhir,
   usahaId,
   adaNavBawah,
@@ -241,6 +259,7 @@ function IsiKegiatan({
 }: {
   opsi: OpsiKegiatan;
   awal: AwalKegiatan | null;
+  isianAwal: IsianAwalKegiatan | null;
   terakhir: Record<string, unknown> | null;
   usahaId: string;
   adaNavBawah: boolean;
@@ -252,11 +271,18 @@ function IsiKegiatan({
   const luring = fd?.luring ?? false;
   const idDatalist = useId();
 
-  // Nilai awal: draf yang dibuka (?draf=) > isian terakhir yang disimpan > catatan tersimpan > bawaan.
+  // Nilai awal: draf yang dibuka (?draf=) > isian terakhir yang disimpan > catatan tersimpan > isian dari jadwal
+  // (hanya sebelum simpan pertama; catatan berikutnya tidak membawa uraian dan bahan jadwal) > bawaan.
+  const dariJadwal = !awal && !terakhir && !fd?.nilaiAwal && isianAwal ? isianAwal : null;
   const [mula] = useState<Record<string, unknown>>(() => {
-    const server = awal ? bentukAwal(awal) : {};
+    const server = awal ? bentukAwal(awal) : dariJadwal ? bentukIsianJadwal(dariJadwal) : {};
     const sumber = fd?.nilaiAwal ?? (terakhir ? { ...server, ...terakhir } : server);
     return sumber;
+  });
+  const [tandaJadwal] = useState(() => {
+    if (!dariJadwal) return null;
+    const kode = opsi.lahan.find((l) => l.id === dariJadwal.unit_id)?.kode;
+    return [dariJadwal.uraian, kode ? `lahan ${kode}` : null, tanggalPendek(dariJadwal.tanggal)].filter(Boolean).join(" · ");
   });
 
   const [unitId, setUnitId] = useState(() => {
@@ -351,6 +377,12 @@ function IsiKegiatan({
   return (
     <>
       {awal && <input type="hidden" name="id" value={awal.id} />}
+      {tandaJadwal && (
+        <p role="status" className="rounded-[10px] bg-info-muda px-3 py-2.5 text-sm font-semibold text-info-teks">
+          Diisi dari jadwal: {tandaJadwal}.{" "}
+          {dariJadwal?.jenis_kegiatan_id ? "Periksa lagi sebelum menyimpan." : "Pilih jenis kegiatan, lalu periksa lagi sebelum menyimpan."}
+        </p>
+      )}
 
       <section className={KARTU}>
         <h2 className={JUDUL_KARTU}>Lahan dan kegiatan</h2>

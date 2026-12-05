@@ -1,0 +1,123 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Kerangka kebun dan Lainnya sesudah Tahap 5 (rancangan Tahap 5 §6.3, D-18; kritik ux S-3; slice D).
+ *
+ * - Menu (layout + nav): Pemodal mendapat "{istilah.unit_jamak}" bertaut ke `/lahan` (menyala juga di `/jadwal` dan
+ *   `/pustaka`); Pengelola mendapat Jadwal di menu bawah. Kebun bermodul lain tidak mendapat butir modul Tanaman.
+ *   Tidak ada "segera" atau "Tahap 5" di HTML kedua peran.
+ * - Lainnya: baris Lahan (Pengelola mengisi tanggal tanam), Timeline tanam ("lihat saja" tanpa `izin_ubah_timeline`),
+ *   Pustaka budidaya; semua bertaut, tanpa butir mati.
+ * Kebun basis data uji sungguhan (isi awal jagung manis), hitungan dan sesi tiruan.
+ */
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("server-only", () => ({}));
+const keadaan: { kx: any; jalur: string } = { kx: null, jalur: "/k/u/lahan" };
+vi.mock("@/app/_server/hitung", async () => {
+  const A = await import("@/inti/akses");
+  return { hitungKini: async () => ({ kx: keadaan.kx, hariIni: "2026-12-05", hasil: await A.hitungUsaha(keadaan.kx, { hariIni: "2026-12-05" }) }) };
+});
+vi.mock("@/app/_server/sesi", () => ({ konteksKini: async () => keadaan.kx }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+  usePathname: () => keadaan.jalur,
+  useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import { dbUji } from "../bantu/db";
+import { siapkanKebunKosong } from "../bantu/kebun";
+import TataLetakKebun from "@/app/k/[usahaId]/layout";
+import Lainnya from "@/app/k/[usahaId]/lainnya/page";
+
+let u: Awaited<ReturnType<typeof dbUji>>;
+let k: Awaited<ReturnType<typeof siapkanKebunKosong>>;
+
+beforeAll(async () => {
+  u = await dbUji();
+  k = await siapkanKebunKosong(u.db, { isi_awal: "jagung_manis" });
+}, 60_000);
+afterAll(() => u?.tutup());
+
+const dasar = () => `/k/${k.kxPemodal.usaha.id}`;
+const ganti = (kx: any, o: { modul?: string; izin?: boolean }) => ({
+  ...kx,
+  usaha: { ...kx.usaha, modul: o.modul ?? kx.usaha.modul },
+  pengaturan: { ...kx.pengaturan, izin_ubah_timeline: o.izin ?? kx.pengaturan.izin_ubah_timeline },
+});
+
+async function kerangka(kx: any, jalur: string): Promise<string> {
+  keadaan.kx = kx;
+  keadaan.jalur = jalur;
+  const el = await TataLetakKebun({ children: null, params: Promise.resolve({ usahaId: kx.usaha.id }) });
+  return renderToStaticMarkup(el);
+}
+async function lainnya(kx: any): Promise<string> {
+  keadaan.kx = kx;
+  keadaan.jalur = `${dasar()}/lainnya`;
+  return renderToStaticMarkup(await Lainnya({ params: Promise.resolve({ usahaId: kx.usaha.id }) }));
+}
+const menu = (html: string) => html.match(/<nav aria-label="Menu utama"[\s\S]*?<\/nav>/)?.[0] ?? "";
+/** Tautan menu `href` menyala (aria-current="page"), apa pun urutan atributnya. */
+const menyala = (nav: string, href: string) => (nav.match(/<a [^>]*>/g) ?? []).some((a) => a.includes(`href="${href}"`) && a.includes('aria-current="page"'));
+
+describe("menu kebun (layout + nav)", () => {
+  it("Pemodal: butir Lahan bertaut, menyala di /lahan, /jadwal, /pustaka; tanpa 'segera'", async () => {
+    expect(k.kxPemodal.usaha.modul).toBe("tanaman");
+    for (const jalur of ["/lahan", "/lahan/timeline", "/jadwal", "/pustaka"]) {
+      const html = await kerangka(k.kxPemodal, `${dasar()}${jalur}`);
+      const nav = menu(html);
+      expect(nav).toContain(`href="${dasar()}/lahan"`);
+      expect(menyala(nav, `${dasar()}/lahan`), jalur).toBe(true);
+      expect(html).not.toMatch(/segera|Tahap 5/i);
+    }
+  });
+
+  it("Pengelola: Jadwal di menu bawah; Lainnya menyala di /lahan dan /pustaka; tanpa 'segera'", async () => {
+    const html = await kerangka(k.kxPengelola, `${dasar()}/jadwal`);
+    expect(menyala(menu(html), `${dasar()}/jadwal`)).toBe(true);
+    expect(html).not.toMatch(/segera|Tahap 5/i);
+    for (const jalur of ["/lahan", "/lahan/timeline", "/pustaka/x"]) {
+      expect(menyala(menu(await kerangka(k.kxPengelola, `${dasar()}${jalur}`)), `${dasar()}/lainnya`), jalur).toBe(true);
+    }
+  });
+
+  it("kebun bermodul lain: tidak ada butir halaman modul Tanaman", async () => {
+    for (const kx of [k.kxPemodal, k.kxPengelola]) {
+      const html = await kerangka(ganti(kx, { modul: "lain" }), dasar());
+      const nav = menu(html);
+      expect(nav).not.toContain(`${dasar()}/lahan"`);
+      expect(nav).not.toContain(`${dasar()}/jadwal"`);
+      // Kedua menu (atas dan bawah): setiap butir bertaut, tanpa butir "segera" atau nonaktif.
+      expect(html).not.toMatch(/segera|Dikerjakan di tahap berikutnya/i);
+    }
+  });
+});
+
+describe("Lainnya (ux S-3)", () => {
+  it("Pengelola tanpa izin timeline: Lahan, Timeline (lihat saja), Pustaka; semua bertaut", async () => {
+    const html = await lainnya(ganti(k.kxPengelola, { izin: false }));
+    expect(html).toContain(`href="${dasar()}/lahan"`);
+    expect(html).toContain("Tanggal tanam, umur, dan fase tiap");
+    expect(html).toContain(`href="${dasar()}/lahan/timeline"`);
+    expect(html).toMatch(/tiap musim \(lihat saja\)/);
+    expect(html).toContain(`href="${dasar()}/pustaka"`);
+    expect(html).not.toMatch(/aria-disabled|segera|Tahap 5/);
+  });
+
+  it("Pengelola dengan izin timeline: tanpa 'lihat saja' di baris Timeline", async () => {
+    const html = await lainnya(ganti(k.kxPengelola, { izin: true }));
+    expect(html).toContain(`href="${dasar()}/lahan/timeline"`);
+    expect(html).not.toMatch(/tiap musim \(lihat saja\)/);
+  });
+
+  it("kebun bermodul lain: tanpa baris Lahan, Timeline, Pustaka", async () => {
+    const html = await lainnya(ganti(k.kxPengelola, { modul: "lain" }));
+    expect(html).not.toContain(`${dasar()}/lahan`);
+    expect(html).not.toContain(`${dasar()}/pustaka`);
+    expect(html).not.toMatch(/aria-disabled|Tahap 5/);
+  });
+});

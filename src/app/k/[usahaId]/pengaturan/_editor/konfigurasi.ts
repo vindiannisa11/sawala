@@ -21,6 +21,10 @@ import {
   type PeranKategori,
   type JenisAkuntansi,
 } from "@/inti/skema";
+// Tahap 5 (rancangan §4.1, keputusan kritik ux W-5): jenis kerja Modul Tanaman memakai penyunting umum. App boleh
+// mengimpor modul (D-1); halamannya hanya ada untuk kebun bermodul tanaman.
+import { jenis_kerja } from "@/modul/tanaman/skema";
+import { LABEL_CARA_HOK } from "@/modul/tanaman/tampil/teks";
 import type { JenisKolom, Opsi } from "./jenis";
 
 export type Baris = Record<string, unknown> & { id: string };
@@ -49,8 +53,11 @@ export type KolomDaftar = {
 
 export type KonfigDaftar = {
   kode: string;
-  /** Kelompok halaman. Rute /pengaturan/daftar/[daftar] hanya menerima kelompok "daftar". */
-  kelompok: "daftar" | "lahan" | "musim";
+  /**
+   * Kelompok halaman. Rute /pengaturan/daftar/[daftar] hanya menerima kelompok "daftar"; "agronomi" punya halamannya
+   * sendiri di /pengaturan/agronomi/ (Tahap 5, ux W-5).
+   */
+  kelompok: "daftar" | "lahan" | "musim" | "agronomi";
   /** Jalur halaman di bawah /k/[usahaId]/pengaturan/. */
   jalur: string;
   judul: string;
@@ -240,7 +247,7 @@ const SEMUA: KonfigDaftar[] = [
     judul: "Bahan dan stok awal",
     sebutan: "bahan",
     keterangan:
-      "Bahan yang dipantau stoknya, misalnya pupuk dan benih. Stok awal adalah jumlah yang sudah ada sebelum pencatatan dimulai.",
+      "Bahan yang dipantau stoknya. Stok awal adalah jumlah yang sudah ada sebelum pencatatan dimulai.",
     tabel: bahan,
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Bahan dengan nama itu sudah ada." },
@@ -308,7 +315,7 @@ const SEMUA: KonfigDaftar[] = [
     jalur: "daftar/jenis-kegiatan",
     judul: "Jenis kegiatan",
     sebutan: "jenis kegiatan",
-    keterangan: "Jenis kegiatan lapangan yang dipilih saat mencatat kegiatan harian, misalnya Semprot atau Bumbun.",
+    keterangan: "Jenis kegiatan lapangan yang dipilih saat mencatat kegiatan harian.",
     tabel: jenis_kegiatan,
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Jenis kegiatan dengan nama itu sudah ada." },
@@ -432,7 +439,7 @@ const SEMUA: KonfigDaftar[] = [
         ? "Musim ini sedang dipakai sebagai musim berjalan. Ganti musim berjalan di Parameter dulu."
         : null,
     kolom: [
-      { ...NAMA, maks: 60, bantuan: "Misalnya Musim 1 Jagung Manis." },
+      { ...NAMA, maks: 60, bantuan: "Misalnya Musim 1 atau Musim hujan 2027." },
       { kunci: "komoditas", label: "Komoditas", jenis: "teks", maks: 60 },
       {
         kunci: "jenis",
@@ -465,6 +472,63 @@ const SEMUA: KonfigDaftar[] = [
       // tanggal bukanya. Musim baru tetap "rencana" (bawaan skema). Buka musim dan ubah tanggal buka lewat perintah
       // bukaMusim (kartu Status musim, `kelola_musim`, riwayat dan peringatan D-17).
       URUTAN,
+    ],
+  },
+  {
+    // Rancangan Tahap 5 §4.1, catatan data §4.D, keputusan kritik ux W-5: jenis kerja dan patokan tenaga (TL-3, TL-4).
+    // Milik kebun, bukan musim (tanpa kunci musim). Tabel modul ditulis dengan `atur_usaha` (peta tindakan D-6). Jenis
+    // kerja yang dirujuk baris timeline atau templat tidak bisa dihapus, hanya dinonaktifkan (`sudahDipakai`).
+    // Nama jenis kerja selalu data pengguna; teks di sini tidak menyebut contoh (T-SCAN, catatan kosong §1.3).
+    kode: "jenis-kerja",
+    kelompok: "agronomi",
+    jalur: "agronomi/jenis-kerja",
+    judul: "Jenis kerja",
+    sebutan: "jenis kerja",
+    keterangan:
+      "Cara kerja di timeline beserta patokan tenaganya. Patokan dipakai menghitung tangki dan HOK tiap baris timeline; patokan yang kosong membuat HOK belum diketahui.",
+    tabel: jenis_kerja as unknown as TabelUsaha,
+    urut: ["urutan", "nama"],
+    unik: { kolom: "nama", pesan: "Jenis kerja dengan nama itu sudah ada." },
+    namaBaris: namaSaja,
+    kolom: [
+      { ...NAMA, maks: 60 },
+      {
+        kunci: "cara_hok",
+        label: "Cara hitung HOK",
+        jenis: "pilih",
+        wajib: true,
+        bawaan: "tidak_dihitung",
+        pilihan: jadiOpsi(LABEL_CARA_HOK),
+        lebar: true,
+        bantuan:
+          "Per tangki: tangki per 1.000 m² dibagi tangki per orang per HOK. Per luas: HOK per 1.000 m². Tidak dihitung: tanpa HOK. Patokan yang tidak sesuai cara diabaikan.",
+      },
+      {
+        kunci: "tangki_per_orang_per_hok",
+        label: "Tangki per orang per HOK",
+        jenis: "angka",
+        min: 0,
+        lebihDari: true,
+        bantuan: "Untuk cara Per tangki. Kosongkan bila belum diketahui.",
+      },
+      {
+        kunci: "tangki_per_1000",
+        label: "Tangki per 1.000 m²",
+        jenis: "angka",
+        min: 0,
+        lebihDari: true,
+        bantuan: "Dipakai bila baris timeline tidak mengisi angka tangkinya sendiri, apa pun cara hitungnya.",
+      },
+      {
+        kunci: "hok_per_1000",
+        label: "HOK per 1.000 m²",
+        jenis: "angka",
+        min: 0,
+        lebihDari: true,
+        bantuan: "Untuk cara Per luas. Kosongkan bila belum diketahui.",
+      },
+      URUTAN,
+      AKTIF,
     ],
   },
 ];

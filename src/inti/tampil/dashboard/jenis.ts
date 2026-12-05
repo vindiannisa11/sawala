@@ -60,11 +60,17 @@ export type Nada = "kritis" | "perhatian" | "ok" | "info" | "netral";
 /** KA-1 sampai KA-8 (ATURAN §16.1). */
 export type KodeKartu = "KA-1" | "KA-2" | "KA-3" | "KA-4" | "KA-5" | "KA-6" | "KA-7" | "KA-8";
 
-/** Butir Lengkapi data (rancangan Tahap 3 §6). L-31..L-33 (data modul) ditunda ke Tahap 5. */
+/**
+ * Butir Lengkapi data milik inti (rancangan Tahap 3 §6). Butir milik modul (Tahap 5 §5.4, mis. L-31..L-33 Tanaman)
+ * memakai `KodeButirLengkapi`; judulnya dari modul, bukan dari `JUDUL_LENGKAPI`.
+ */
 export type KodeLengkapi =
   | "L-1" | "L-2" | "L-3" | "L-4" | "L-5" | "L-6" | "L-7" | "L-8" | "L-9" | "L-10"
   | "L-11" | "L-12" | "L-13" | "L-14" | "L-15" | "L-16" | "L-17" | "L-18" | "L-19" | "L-20"
   | "L-21" | "L-22" | "L-23" | "L-24" | "L-25" | "L-26" | "L-27" | "L-28" | "L-29" | "L-30";
+
+/** Kode butir Lengkapi di DTO: kode inti, atau kode modul berbentuk "L-{nomor}" (Tahap 5 §5.4). */
+export type KodeButirLengkapi = KodeLengkapi | `L-${number}`;
 
 /** DN-1 sampai DN-6 (ATURAN §12). */
 export type KodeKebutuhan = "DN-1" | "DN-2" | "DN-3" | "DN-4" | "DN-5" | "DN-6";
@@ -217,7 +223,7 @@ export type PanelEntri = { baris: EntriDash[]; banyak: number; total: number; hr
 export type ContohLengkapi = { id: Id; label: string; alasan: string; href: string | null };
 
 export type ButirLengkapi = {
-  kode: KodeLengkapi;
+  kode: KodeButirLengkapi;
   tingkat: "lengkapi" | "info";
   judul: string;
   banyak: number;

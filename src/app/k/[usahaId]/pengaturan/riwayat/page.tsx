@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { daftar, namaAnggotaPernah, riwayatUsaha } from "@/inti/akses";
-import { siklus } from "@/inti/skema";
+import { siklus, unit } from "@/inti/skema";
 import { konteksKini } from "../../../../_server/sesi";
 import { Chip, JudulHalaman, Kartu, Label, Pilih, Tombol } from "@/ui/dasar";
 import { LABEL_AKSI, LABEL_TABEL, labelTabel, ringkasRiwayat } from "./ringkas";
@@ -37,15 +37,19 @@ export default async function HalamanRiwayat({
   const minta = Array.isArray(sp.tabel) ? sp.tabel[0] : sp.tabel;
   const tabel = minta && Object.hasOwn(LABEL_TABEL, minta) ? minta : undefined;
 
-  const [baris, nama, musim] = await Promise.all([
+  const [baris, nama, musim, lahan] = await Promise.all([
     riwayatUsaha(kx, { tabel, batas: BATAS }),
     namaAnggotaPernah(kx),
     // Nama musim untuk ringkasan tutup buku, pembayaran bagi hasil, dan buka musim (Tahap 4 §4.5); termasuk yang dihapus.
     daftar(kx, siklus, { termasukTerhapus: true }),
+    // Kode lahan untuk ringkasan tanam (ikut musim, tanggal tanam; Tahap 5 §4.3); termasuk yang dihapus.
+    daftar(kx, unit, { termasukTerhapus: true }),
   ]);
   const namaPengguna = (id: string) => nama.get(id);
   const petaMusim = new Map(musim.map((m) => [m.id, m.nama]));
   const namaMusim = (id: string) => petaMusim.get(id);
+  const petaUnit = new Map(lahan.map((u) => [u.id, u.kode]));
+  const namaUnit = (id: string) => petaUnit.get(id);
 
   return (
     <>
@@ -98,7 +102,7 @@ export default async function HalamanRiwayat({
             </div>
             <ul className="flex flex-col divide-y divide-garis">
               {baris.map((r) => {
-                const ringkas = ringkasRiwayat(r, namaPengguna, namaMusim);
+                const ringkas = ringkasRiwayat(r, namaPengguna, namaMusim, namaUnit);
                 return (
                   <li key={r.id} className="grid gap-1 py-3 text-sm md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)] md:gap-3">
                     <span className="text-redup md:text-tinta">{waktu(r.waktu)}</span>

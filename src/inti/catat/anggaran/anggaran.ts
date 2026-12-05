@@ -17,25 +17,45 @@
  *   "per lahan" ke cara lain menghapus lunak semua baris per lahan di transaksi yang sama.
  * - Peringatan (tetap tersimpan, §8.2): pos Biaya Umum tanpa musim (PR-3, catatan AG §10); lahan aktif tanpa luas
  *   pada cara per ukuran (L-23); pos yang jumlahnya belum diketahui (L-19, L-20).
+ *
+ * Tahap 5 (rancangan Tahap 5 §2 tabel kode, D-14; keputusan kritik bocor S-9, cocok S-6):
+ * - `tulisPosAnggaran` = inti tulis pos (pemeriksaan + tulis + baris per lahan) TANPA `sekaliKirim`, dipakai
+ *   `simpanPosAnggaran` dan perintah modul "Susun pos dari timeline" di dalam kiriman mereka sendiri. Hanya pemanggil
+ *   modul yang boleh memberi tanda asal (`asal`, `bahan_id`); isian formulir tidak pernah membawanya (skema membuang
+ *   kunci asing dan `normalkanPos` tidak meneruskannya).
+ * - Pos yang disusun dari timeline (`asal = 'susun'`) tidak bisa diubah cara, satuan, musim, atau kuantitas per
+ *   lahannya lewat formulir: PESAN_POS_SUSUN. Uraian, kelompok, sub kategori, dan harga tetap bisa diubah.
+ * - `lepasDariTimeline`: pos susun menjadi pos isian biasa (`asal = 'isian'`, `bahan_id` kosong); jenis kiriman
+ *   sendiri `pos_lepas_timeline`, kunci musim lama.
  */
 import { eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { anggaran_pos, anggaran_pos_unit, satuan, siklus, sub_kategori, unit } from "@/inti/skema";
+import type { ASAL_POS } from "@/inti/skema/pembukuan";
 import type { HasilCatat, OpsiCatat, Peringatan } from "../bersama/hasil";
 import { pesanGalatZod } from "../bersama/form";
 import { alasanTerkunci, muatKonteksKunci, type KonteksKunci } from "../bersama/kunci-musim";
-import { SkemaHapusPosAnggaran, SkemaPosAnggaran, type IsianPosAnggaran } from "./skema";
+import { SkemaHapusPosAnggaran, SkemaLepasTimeline, SkemaPosAnggaran, type IsianPosAnggaran } from "./skema";
 
 const TINDAKAN: A.Tindakan = "atur_usaha";
 /** Jenis buku kiriman (bocor S-7). */
 export const JENIS_KIRIM_POS_ANGGARAN = "anggaran_pos";
 export const JENIS_HAPUS_POS_ANGGARAN = "hapus_anggaran_pos";
+/** Jenis buku kiriman Lepas dari timeline (keputusan kritik bocor S-9). */
+export const JENIS_LEPAS_TIMELINE = "pos_lepas_timeline";
 
 export const PESAN_PER_LAHAN_KOSONG = "Pilih paling sedikit satu lahan untuk pos per lahan.";
 export const PESAN_POS_BU_TANPA_MUSIM = "Pos Biaya Umum belum diberi musim, sehingga perkiraan biaya umum musim tidak punya pembanding.";
+/** Pos susun: cara, satuan, musim, dan kuantitas per lahan diatur dari timeline (rancangan Tahap 5 §2). */
+export const PESAN_POS_SUSUN = "Diatur dari timeline. Ubah dosis di timeline lalu susun ulang.";
+export const PESAN_BUKAN_POS_SUSUN = "Pos ini tidak disusun dari timeline.";
 
 export type BarisPosAnggaran = typeof anggaran_pos.$inferSelect;
 export type HasilHapusPosAnggaran = { id: string; ulang: boolean };
+/** Tanda asal pos yang hanya diberi perintah modul (Susun pos dari timeline), tidak pernah dari isian formulir. */
+export type TandaAsalPos = { asal: (typeof ASAL_POS)[number]; bahan_id: string | null };
+/** Hasil inti tulis pos: id pos, apakah ada baris yang ditulis, dan peringatan pos (§8.2). */
+export type HasilTulisPos = { id: string; berubah: boolean; peringatan: Peringatan[] };
 
 type NilaiPos = Pick<
   BarisPosAnggaran,
@@ -89,7 +109,7 @@ export function normalkanPos(n: IsianPosAnggaran): NilaiPos {
 }
 
 /** Baris rujukan hidup di usaha ini; nonaktif hanya boleh bila sama dengan nilai lama. */
-async function rujukanAktif(
+export async function rujukanAktif(
   tkx: A.Konteks,
   tabel: typeof sub_kategori | typeof satuan,
   id: string,
@@ -107,8 +127,116 @@ function periksaKunci(ctx: KonteksKunci, siklus_id: string | null | undefined): 
   if (alasan) throw new A.GalatData(alasan);
 }
 
-function samaNilai(lama: BarisPosAnggaran, baru: NilaiPos): boolean {
-  return (Object.keys(baru) as (keyof NilaiPos)[]).every((k) => lama[k] === baru[k]);
+function samaNilai(lama: BarisPosAnggaran, baru: NilaiPos & Partial<TandaAsalPos>): boolean {
+  return (Object.keys(baru) as (keyof typeof baru)[]).every((k) => lama[k] === baru[k]);
+}
+
+/**
+ * Inti tulis satu pos anggaran beserta baris per lahannya, di dalam transaksi tulis `tkx` milik pemanggil (TANPA
+ * `sekaliKirim`; rancangan Tahap 5 §2). `lama` = baris pos yang diubah (sudah dicari pemanggil di `tkx`), atau null untuk
+ * pos baru. Pemeriksaan sama untuk semua pemanggil: kunci musim lama dan baru, musim di kebun ini, sub kategori dan
+ * satuan hidup (baru harus aktif), lahan per lahan. Nilai yang tidak berubah tidak ditulis (tanpa riwayat kosong).
+ *
+ * `tanda` hanya dari perintah modul (Susun pos dari timeline): `asal` dan `bahan_id` ditulis saat membuat, dan saat
+ * mengubah hanya bila berbeda. Tanpa `tanda`, kedua kolom itu tidak pernah disentuh.
+ */
+export async function tulisPosAnggaran(tkx: A.Konteks, n: IsianPosAnggaran, lama: BarisPosAnggaran | null, tanda?: TandaAsalPos): Promise<HasilTulisPos> {
+  const nilai: NilaiPos & Partial<TandaAsalPos> = { ...normalkanPos(n), ...(tanda ?? {}) };
+  let berubah = false;
+
+  // A4: kunci musim, nilai lama dan nilai baru, sebelum apa pun ditulis.
+  const ctx = await muatKonteksKunci(tkx);
+  if (lama) periksaKunci(ctx, lama.siklus_id);
+  if (nilai.siklus_id) {
+    const s = await A.ambil(tkx, siklus, nilai.siklus_id);
+    if (!s) throw new A.GalatData("Musim tidak ditemukan di kebun ini.");
+  }
+  periksaKunci(ctx, nilai.siklus_id);
+
+  // Rujukan daftar pilihan.
+  const sub = (await rujukanAktif(tkx, sub_kategori, n.sub_kategori_id, lama?.sub_kategori_id, "Sub kategori")) as typeof sub_kategori.$inferSelect;
+  if (nilai.satuan_id) await rujukanAktif(tkx, satuan, nilai.satuan_id, lama?.satuan_id, "Satuan");
+
+  // Lahan: per lahan diperiksa sebelum menulis pos.
+  const semuaLahan = await A.daftar(tkx, unit);
+  const lahanMenurutId = new Map(semuaLahan.map((u) => [u.id, u]));
+  const barisLama = lama ? await A.daftar(tkx, anggaran_pos_unit, { saring: eq(anggaran_pos_unit.pos_id, lama.id) }) : [];
+  const lamaMenurutLahan = new Map(barisLama.map((b) => [b.unit_id, b]));
+  if (nilai.cara_kuantitas === "per_unit") {
+    if (n.lahan.length === 0) throw new A.GalatData(PESAN_PER_LAHAN_KOSONG);
+    const dilihat = new Set<string>();
+    for (const b of n.lahan) {
+      const u = lahanMenurutId.get(b.unit_id);
+      if (!u) throw new A.GalatData("Lahan tidak ditemukan di kebun ini.");
+      if (dilihat.has(b.unit_id)) throw new A.GalatData(`Lahan ${u.kode} dipilih dua kali.`);
+      dilihat.add(b.unit_id);
+      if (!u.aktif && !lamaMenurutLahan.has(b.unit_id)) throw new A.GalatData(`Lahan ${u.kode} sudah nonaktif. Pilih lahan lain.`);
+    }
+  }
+
+  // Pos.
+  let posId: string;
+  if (lama) {
+    posId = lama.id;
+    if (!samaNilai(lama, nilai)) {
+      await A.ubah(tkx, TINDAKAN, anggaran_pos, posId, nilai);
+      berubah = true;
+    }
+  } else {
+    const sejenis = await A.daftar(tkx, anggaran_pos, {
+      saring: nilai.siklus_id ? eq(anggaran_pos.siklus_id, nilai.siklus_id) : undefined,
+    });
+    const kelompokIni = nilai.siklus_id ? sejenis : sejenis.filter((p) => p.siklus_id == null);
+    const urutan = kelompokIni.reduce((m, p) => Math.max(m, p.urutan), 0) + 1;
+    posId = (await A.buat(tkx, TINDAKAN, anggaran_pos, { ...nilai, urutan })).id;
+    berubah = true;
+  }
+
+  // Baris per lahan (selisih dengan isi lama).
+  const tetap = new Set<string>();
+  if (nilai.cara_kuantitas === "per_unit") {
+    for (const b of n.lahan) {
+      const ada = lamaMenurutLahan.get(b.unit_id);
+      tetap.add(b.unit_id);
+      if (ada) {
+        if (ada.kuantitas !== b.kuantitas) {
+          await A.ubah(tkx, TINDAKAN, anggaran_pos_unit, ada.id, { kuantitas: b.kuantitas });
+          berubah = true;
+        }
+      } else {
+        await A.buat(tkx, TINDAKAN, anggaran_pos_unit, { pos_id: posId, unit_id: b.unit_id, kuantitas: b.kuantitas });
+        berubah = true;
+      }
+    }
+  }
+  for (const b of barisLama) {
+    if (tetap.has(b.unit_id)) continue;
+    await A.hapus(tkx, TINDAKAN, anggaran_pos_unit, b.id);
+    berubah = true;
+  }
+
+  return { id: posId, berubah, peringatan: peringatanPos(nilai, n, sub.jenis, semuaLahan) };
+}
+
+/**
+ * Pos susun (`asal = 'susun'`): isian formulir tidak boleh mengubah cara, satuan, musim, atau baris per lahan
+ * (himpunan lahan dan kuantitasnya). Formulir mengirim nilai lama lewat isian tersembunyi, jadi Ubah uraian atau harga
+ * tetap lolos. Membandingkan `kebutuhan_per_1000` saja tidak cukup: pos susun berbentuk per lahan (cocok S-6).
+ */
+async function periksaPosSusun(tkx: A.Konteks, lama: BarisPosAnggaran, n: IsianPosAnggaran): Promise<void> {
+  if (lama.asal !== "susun") return;
+  const nilai = normalkanPos(n);
+  const sama = nilai.cara_kuantitas === lama.cara_kuantitas && nilai.satuan_id === lama.satuan_id && nilai.siklus_id === lama.siklus_id;
+  if (!sama) throw new A.GalatData(PESAN_POS_SUSUN);
+  if (nilai.cara_kuantitas !== "per_unit") {
+    if (nilai.kebutuhan_per_1000 !== lama.kebutuhan_per_1000 || nilai.kuantitas_total !== lama.kuantitas_total) throw new A.GalatData(PESAN_POS_SUSUN);
+    return;
+  }
+  const barisLama = await A.daftar(tkx, anggaran_pos_unit, { saring: eq(anggaran_pos_unit.pos_id, lama.id) });
+  const lamaMenurutLahan = new Map(barisLama.map((b) => [b.unit_id, b.kuantitas]));
+  const baru = new Map(n.lahan.map((b) => [b.unit_id, b.kuantitas]));
+  if (baru.size !== n.lahan.length || baru.size !== lamaMenurutLahan.size) throw new A.GalatData(PESAN_POS_SUSUN);
+  for (const [u, q] of baru) if (!lamaMenurutLahan.has(u) || lamaMenurutLahan.get(u) !== q) throw new A.GalatData(PESAN_POS_SUSUN);
 }
 
 /**
@@ -118,76 +246,52 @@ function samaNilai(lama: BarisPosAnggaran, baru: NilaiPos): boolean {
 export async function simpanPosAnggaran(kx: A.Konteks, isian: unknown, opsi: OpsiCatat): Promise<HasilCatat> {
   A.wajibBoleh(kx, TINDAKAN);
   const n = urai(isian);
-  const nilai = normalkanPos(n);
   let peringatan: Peringatan[] = [];
 
   const { hasil, ulang } = await A.sekaliKirim(kx, opsi.kunci, JENIS_KIRIM_POS_ANGGARAN, async (tkx) => {
     const lama = n.id ? await A.ambil(tkx, anggaran_pos, n.id) : null;
     if (n.id && !lama) throw new A.TidakDitemukan("Pos anggaran tidak ditemukan atau sudah dihapus. Muat ulang halaman.");
-
-    // A4: kunci musim, nilai lama dan nilai baru, sebelum apa pun ditulis.
-    const ctx = await muatKonteksKunci(tkx);
-    if (lama) periksaKunci(ctx, lama.siklus_id);
-    if (nilai.siklus_id) {
-      const s = await A.ambil(tkx, siklus, nilai.siklus_id);
-      if (!s) throw new A.GalatData("Musim tidak ditemukan di kebun ini.");
-    }
-    periksaKunci(ctx, nilai.siklus_id);
-
-    // Rujukan daftar pilihan.
-    const sub = (await rujukanAktif(tkx, sub_kategori, n.sub_kategori_id, lama?.sub_kategori_id, "Sub kategori")) as typeof sub_kategori.$inferSelect;
-    if (nilai.satuan_id) await rujukanAktif(tkx, satuan, nilai.satuan_id, lama?.satuan_id, "Satuan");
-
-    // Lahan: per lahan diperiksa sebelum menulis pos.
-    const semuaLahan = await A.daftar(tkx, unit);
-    const lahanMenurutId = new Map(semuaLahan.map((u) => [u.id, u]));
-    const barisLama = lama ? await A.daftar(tkx, anggaran_pos_unit, { saring: eq(anggaran_pos_unit.pos_id, lama.id) }) : [];
-    const lamaMenurutLahan = new Map(barisLama.map((b) => [b.unit_id, b]));
-    if (nilai.cara_kuantitas === "per_unit") {
-      if (n.lahan.length === 0) throw new A.GalatData(PESAN_PER_LAHAN_KOSONG);
-      const dilihat = new Set<string>();
-      for (const b of n.lahan) {
-        const u = lahanMenurutId.get(b.unit_id);
-        if (!u) throw new A.GalatData("Lahan tidak ditemukan di kebun ini.");
-        if (dilihat.has(b.unit_id)) throw new A.GalatData(`Lahan ${u.kode} dipilih dua kali.`);
-        dilihat.add(b.unit_id);
-        if (!u.aktif && !lamaMenurutLahan.has(b.unit_id)) throw new A.GalatData(`Lahan ${u.kode} sudah nonaktif. Pilih lahan lain.`);
-      }
-    }
-
-    // Pos.
-    let posId: string;
     if (lama) {
-      posId = lama.id;
-      if (!samaNilai(lama, nilai)) await A.ubah(tkx, TINDAKAN, anggaran_pos, posId, nilai);
-    } else {
-      const sejenis = await A.daftar(tkx, anggaran_pos, {
-        saring: nilai.siklus_id ? eq(anggaran_pos.siklus_id, nilai.siklus_id) : undefined,
-      });
-      const kelompokIni = nilai.siklus_id ? sejenis : sejenis.filter((p) => p.siklus_id == null);
-      const urutan = kelompokIni.reduce((m, p) => Math.max(m, p.urutan), 0) + 1;
-      posId = (await A.buat(tkx, TINDAKAN, anggaran_pos, { ...nilai, urutan })).id;
+      // Kunci musim lebih dulu (pesan yang sama dengan pos isian), baru penjaga pos susun.
+      periksaKunci(await muatKonteksKunci(tkx), lama.siklus_id);
+      await periksaPosSusun(tkx, lama, n);
     }
-
-    // Baris per lahan (selisih dengan isi lama).
-    const tetap = new Set<string>();
-    if (nilai.cara_kuantitas === "per_unit") {
-      for (const b of n.lahan) {
-        const ada = lamaMenurutLahan.get(b.unit_id);
-        tetap.add(b.unit_id);
-        if (ada) {
-          if (ada.kuantitas !== b.kuantitas) await A.ubah(tkx, TINDAKAN, anggaran_pos_unit, ada.id, { kuantitas: b.kuantitas });
-        } else {
-          await A.buat(tkx, TINDAKAN, anggaran_pos_unit, { pos_id: posId, unit_id: b.unit_id, kuantitas: b.kuantitas });
-        }
-      }
-    }
-    for (const b of barisLama) if (!tetap.has(b.unit_id)) await A.hapus(tkx, TINDAKAN, anggaran_pos_unit, b.id);
-
-    peringatan = peringatanPos(nilai, n, sub.jenis, semuaLahan);
-    return { anggaran_pos: posId };
+    const t = await tulisPosAnggaran(tkx, n, lama);
+    peringatan = t.peringatan;
+    return { anggaran_pos: t.id };
   });
   return { id: hasil.anggaran_pos, ids: hasil, ulang, peringatan: ulang ? [] : peringatan };
+}
+
+/**
+ * Asal dan bahan semua pos hidup kebun ini (kolom yang tidak dimuat mesin; rancangan Tahap 5 §2). Dipakai halaman
+ * Pengaturan › Anggaran (chip "Dari timeline") dan pratinjau Susun pos milik modul, sehingga keduanya membaca sumber yang
+ * sama. Bukan perintah tulis.
+ */
+export async function muatAsalPos(kx: A.Konteks): Promise<{ id: string; asal: (typeof ASAL_POS)[number]; bahan_id: string | null }[]> {
+  const xs = await A.daftar(kx, anggaran_pos);
+  return xs.map((p) => ({ id: p.id, asal: p.asal, bahan_id: p.bahan_id }));
+}
+
+/**
+ * Lepas dari timeline (keputusan kritik bocor S-9): pos susun menjadi pos isian biasa. Kuantitas, harga, dan sub
+ * kategori tetap; susun ulang berikutnya tidak lagi menemukan pos ini (pos itu tampil sebagai calon tautan). Isian
+ * `{id}`. Pos isian → GalatData; musim ditutup → PESAN_TERKUNCI.
+ */
+export async function lepasDariTimeline(kx: A.Konteks, isian: unknown, opsi: Pick<OpsiCatat, "kunci"> = {}): Promise<HasilCatat> {
+  A.wajibBoleh(kx, TINDAKAN);
+  const r = SkemaLepasTimeline.safeParse(isian);
+  if (!r.success) throw new A.GalatData(pesanGalatZod(r.error));
+  const id = r.data.id;
+  const { hasil, ulang } = await A.sekaliKirim(kx, opsi.kunci, JENIS_LEPAS_TIMELINE, async (tkx) => {
+    const lama = await A.ambil(tkx, anggaran_pos, id);
+    if (!lama) throw new A.TidakDitemukan("Pos anggaran tidak ditemukan atau sudah dihapus. Muat ulang halaman.");
+    periksaKunci(await muatKonteksKunci(tkx), lama.siklus_id);
+    if (lama.asal !== "susun") throw new A.GalatData(PESAN_BUKAN_POS_SUSUN);
+    await A.ubah(tkx, TINDAKAN, anggaran_pos, id, { asal: "isian", bahan_id: null });
+    return { anggaran_pos: id };
+  });
+  return { id: hasil.anggaran_pos, ids: hasil, ulang, peringatan: [] };
 }
 
 type LahanPeringatan = { kode: string; ukuran: number | null; aktif: boolean };

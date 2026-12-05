@@ -8,14 +8,20 @@ import { aksiKegiatan } from "./catatan/kegiatan/aksi";
 import { aksiBelanja } from "./catatan/belanja/aksi";
 import { aksiPenjualan } from "./catatan/penjualan/aksi";
 import { aksiJatah } from "./_hari-ini/aksi";
+import { ambilModul } from "@/inti/kontrak/modul";
 
 /**
  * Kerangka kebun. Pemodal: topbar (Dashboard · Buku · Laporan · Lahan · Pengaturan).
  * Pengelola: menu bawah (Hari ini · Catatan · Stok · Jadwal · Lainnya). RANCANGAN §7.1.
- * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik (Jadwal, Lahan: Tahap 5).
  * Pemodal: Dashboard juga menyala di `/lengkapi` (daftar lengkap Lengkapi data, rancangan Tahap 3 D-1); Laporan juga
  * menyala di `/stok` (Laporan › Stok saprodi membuka halaman Stok, rancangan Tahap 4 §6.4, kritik ux S-10).
  * Pengelola: Lainnya juga menyala di `/buku` dan `/laporan` (keduanya dibuka dari Lainnya, rancangan Tahap 4 §6.4).
+ *
+ * Tahap 5 (rancangan §6.1, §6.3, D-18): Lahan (label = `istilah.unit_jamak` modul) dan Jadwal adalah halaman modul
+ * Tanaman, jadi hanya tampil untuk kebun bermodul `tanaman` (rute lain `notFound()`). Pemodal: Lahan juga menyala di
+ * `/jadwal` dan `/pustaka` (tab Lahan · Timeline · Jadwal · Pustaka). Pengelola: Jadwal di menu bawah; Lahan dan Pustaka
+ * dibuka dari Lainnya, jadi Lainnya juga menyala di `/lahan` dan `/pustaka`. Menu hanya memuat halaman yang ada
+ * (tanpa butir nonaktif); halaman modul lain tidak dimasukkan untuk kebun bermodul lain.
  *
  * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
  * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
@@ -25,22 +31,30 @@ export default async function TataLetakKebun({ children, params }: { children: R
   const kx = await konteksKini(usahaId);
   const dasar = `/k/${usahaId}`;
   const pengelola = kx.peran === "pengelola";
+  // Halaman Lahan/Timeline/Jadwal/Pustaka milik modul Tanaman (D-1, D-18).
+  const tanaman = kx.usaha.modul === "tanaman";
+  const unitJamak = ambilModul(kx.usaha.modul)?.istilah.unit_jamak ?? "Lahan";
   const menu: ButirNav[] = pengelola
     ? [
-        { label: "Hari ini", href: dasar, siap: true },
-        { label: "Catatan", href: `${dasar}/catatan`, siap: true },
-        { label: "Stok", href: `${dasar}/stok`, siap: true },
-        { label: "Jadwal", href: `${dasar}/jadwal`, siap: false },
-        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan) dan Laporan (yang diizinkan Pemodal) dari Lainnya.
-        { label: "Lainnya", href: `${dasar}/lainnya`, siap: true, juga: [`${dasar}/buku`, `${dasar}/laporan`] },
+        { label: "Hari ini", href: dasar },
+        { label: "Catatan", href: `${dasar}/catatan` },
+        { label: "Stok", href: `${dasar}/stok` },
+        ...(tanaman ? [{ label: "Jadwal", href: `${dasar}/jadwal` }] : []),
+        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan), Laporan (yang diizinkan Pemodal), Lahan dan
+        // Pustaka (Tahap 5, ux S-3) dari Lainnya.
+        {
+          label: "Lainnya",
+          href: `${dasar}/lainnya`,
+          juga: [`${dasar}/buku`, `${dasar}/laporan`, ...(tanaman ? [`${dasar}/lahan`, `${dasar}/pustaka`] : [])],
+        },
       ]
     : [
         // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
-        { label: "Dashboard", href: dasar, siap: true, juga: [`${dasar}/lengkapi`] },
-        { label: "Buku", href: `${dasar}/buku`, siap: true },
-        { label: "Laporan", href: `${dasar}/laporan`, siap: true, juga: [`${dasar}/stok`] },
-        { label: "Lahan", href: `${dasar}/lahan`, siap: false },
-        { label: "Pengaturan", href: `${dasar}/pengaturan`, siap: true },
+        { label: "Dashboard", href: dasar, juga: [`${dasar}/lengkapi`] },
+        { label: "Buku", href: `${dasar}/buku` },
+        { label: "Laporan", href: `${dasar}/laporan`, juga: [`${dasar}/stok`] },
+        ...(tanaman ? [{ label: unitJamak, href: `${dasar}/lahan`, juga: [`${dasar}/jadwal`, `${dasar}/pustaka`] }] : []),
+        { label: "Pengaturan", href: `${dasar}/pengaturan` },
       ];
   const aksi = {
     kegiatan: aksiKegiatan.bind(null, usahaId),

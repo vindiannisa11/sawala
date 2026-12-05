@@ -10,11 +10,16 @@
  * Ini hanya isi awal. Sesudah disalin ke kebun, setiap baris bisa diubah, ditambah, atau dinonaktifkan.
  */
 import type { PilihanIsiAwal } from "../../../inti/kontrak/modul";
+import { isiAwalAgronomiJagungManis } from "./jagung-manis-agronomi";
 
 export const isiAwalJagungManis: PilihanIsiAwal = {
   kode: "jagung_manis",
   nama: "Jagung manis",
-  keterangan: "9 kategori, 36 sub kategori, 14 bahan, 10 jenis kegiatan, satuan, dan cuaca dari pembukuan Kebun Gantar.",
+  keterangan:
+    "9 kategori, 36 sub kategori, 14 bahan, 10 jenis kegiatan, satuan, dan cuaca dari pembukuan Kebun Gantar, " +
+    "ditambah templat timeline berbasis jurnal (fase dan umur panen), 3 jenis kerja, dan 3 halaman pustaka.",
+  // Isi awal agronomi (rancangan Tahap 5 D-15, D-26): disalin kait Modul.salinIsiAwal di transaksi yang sama.
+  modul: isiAwalAgronomiJagungManis,
   inti: {
     kategori: [
       { nama: "Tanah", peran: "tanah" },

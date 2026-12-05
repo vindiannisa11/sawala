@@ -6,7 +6,7 @@
  * galat dan tidak pernah menghasilkan NaN: nilai kosong, nol, negatif, atau bukan angka menjadi skala kosong.
  */
 import type { Tanggal } from "@/inti/hitung/jenis";
-import { tambahHari } from "@/inti/hitung/bantu";
+import { selisihHari, tambahHari } from "@/inti/hitung/bantu";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 
@@ -318,4 +318,205 @@ export function barisKebutuhan<B extends { tanda: "+" | "-" | "="; nilai: number
       ...PERAN_TANDA[b.tanda],
     })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Pita fase dan lini masa (rancangan Tahap 5 §7.1; keputusan kritik ux S-6)
+// ---------------------------------------------------------------------------
+
+/** Banyak langkah ramp ordinal fase (`--color-fase-1..7`). */
+export const LANGKAH_FASE = 7;
+
+/**
+ * Langkah ramp (1..7) untuk fase ke-`i` (mulai 0) dari `n` fase berwarna (rancangan §7.1):
+ * - n ≤ 7: langkah = round(i × 6 ÷ (n − 1)) + 1, jadi fase pertama selalu langkah 1 dan terakhir langkah 7. Jarak
+ *   antarlangkah terpilih hanya bisa membesar dibanding ramp penuh, sehingga himpunan bagian tetap lolos validator.
+ * - n = 1: langkah tengah 4 (rumus di atas 0 ÷ 0); satu fase tetap jelas terlihat (kontras 5:1 terhadap kartu).
+ * - n > 7: fase ke-1..7 memakai langkah 1..7, fase ke-8 dan seterusnya memakai langkah 7. Warna tidak lagi membedakan
+ *   fase, maka pita memakai nomor + legenda bersama (`labelPitaMuat` mengembalikan false untuk n > 7).
+ * Masukan bukan angka atau negatif dianggap 0. Tidak pernah melempar galat dan tidak pernah NaN.
+ */
+export function langkahRamp(n: number, i: number): number {
+  const total = Number.isFinite(n) ? Math.floor(n) : 0;
+  const k = Number.isFinite(i) ? Math.max(0, Math.floor(i)) : 0;
+  if (total <= 1) return 4;
+  if (total > LANGKAH_FASE) return Math.min(LANGKAH_FASE, k + 1);
+  if (k >= total - 1) return LANGKAH_FASE;
+  return Math.round((k * (LANGKAH_FASE - 1)) / (total - 1)) + 1;
+}
+
+/** Posisi satu ruas pada sumbu, persen 0-100 lebar plot. */
+export type GeometriRuas = { kiri: number; lebar: number };
+
+/** Posisi `nilai` pada sumbu [min, maks] dalam persen; di luar sumbu, bukan angka, atau sumbu tidak sah → null. */
+export function posisiPada(nilai: number | null | undefined, min: number, maks: number): number | null {
+  if (nilai == null || !Number.isFinite(nilai) || !Number.isFinite(min) || !Number.isFinite(maks) || !(maks > min)) return null;
+  if (nilai < min || nilai > maks) return null;
+  return rapikan(((nilai - min) / (maks - min)) * 100);
+}
+
+/**
+ * Geometri ruas pita pada sumbu bersama [min, maks] (sumbu HST di Timeline, nomor hari di Lahan). `akhir` adalah posisi
+ * ujung ruas (sama dengan `mulai` ruas berikutnya), bukan hari terakhir inklusif. Ruas dipotong ke sumbu; ruas di luar
+ * sumbu, terbalik tanpa panjang, atau bukan angka → null (tidak digambar, tetap ada di tabel). Sumbu tidak sah (bukan
+ * angka atau maks ≤ min) → `sah: false` dan semua ruas null.
+ */
+export function geometriPita(
+  min: number,
+  maks: number,
+  ruas: readonly { mulai: number; akhir: number }[],
+): { sah: boolean; ruas: (GeometriRuas | null)[] } {
+  if (!Number.isFinite(min) || !Number.isFinite(maks) || !(maks > min)) return { sah: false, ruas: ruas.map(() => null) };
+  const rentang = maks - min;
+  return {
+    sah: true,
+    ruas: ruas.map((r) => {
+      if (!Number.isFinite(r.mulai) || !Number.isFinite(r.akhir)) return null;
+      const a = Math.max(min, Math.min(r.mulai, r.akhir));
+      const b = Math.min(maks, Math.max(r.mulai, r.akhir));
+      if (!(b > a)) return null;
+      return { kiri: rapikan(((a - min) / rentang) * 100), lebar: rapikan(((b - a) / rentang) * 100) };
+    }),
+  };
+}
+
+/** Nama helper di rancangan Tahap 5 §7.1/§9 (`pitaFase(…)` di skala.ts). */
+export const pitaFase = geometriPita;
+
+/** Nomor hari sebuah tanggal terhadap `awal` (0 = awal); tanggal tidak sah → NaN (ditolak `geometriPita`/`posisiPada`). */
+export function hariSejak(awal: string, t: string | null | undefined): number {
+  if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(t) || !/^\d{4}-\d{2}-\d{2}$/.test(awal)) return Number.NaN;
+  return selisihHari(awal, t);
+}
+
+/**
+ * Lebar plot yang diandaikan saat memutuskan apakah label muat (px). Komponen server tidak bisa mengukur, jadi
+ * keputusan diambil sekali untuk lebar tersempit yang didukung: layar 375 px dikurangi `px-4` halaman dan `p-4` kartu
+ * = ±311 px, dibulatkan ke bawah. Di layar lebar label yang muat di sini pasti muat juga.
+ */
+export const LEBAR_PLOT_SEMPIT_PX = 300;
+/** Kira-kira lebar satu huruf `text-xs font-bold` (12 px, sans sistem), dibulatkan ke atas agar aman. */
+export const LEBAR_HURUF_PX = 7.2;
+/** Celah 2 px antarruas + jarak napas label. */
+const CELAH_LABEL_PX = 6;
+
+/** Perkiraan lebar teks label (px). */
+export function lebarTeksKira(teks: string): number {
+  return Array.from(teks).length * LEBAR_HURUF_PX;
+}
+
+/** Teks muat di bawah ruas selebar `lebarPersen` % dari plot `lebarPlotPx`, tanpa dipotong. */
+export function teksMuat(teks: string, lebarPersen: number, lebarPlotPx = LEBAR_PLOT_SEMPIT_PX): boolean {
+  if (!Number.isFinite(lebarPersen) || !(lebarPersen > 0)) return false;
+  return lebarTeksKira(teks) + CELAH_LABEL_PX <= (lebarPersen / 100) * lebarPlotPx;
+}
+
+/**
+ * Keputusan label pita (kritik ux S-6), satu untuk seluruh grafik: true = nama fase dicetak di bawah setiap ruas; false
+ * = ruas diberi nomor dan satu legenda bersama menyebut namanya. Label dan nomor tidak pernah dicampur. False bila ada
+ * nama yang tidak muat, ada ruas yang tidak tergambar, atau ruas lebih dari 7 (warna berulang, nomor wajib).
+ */
+export function labelPitaMuat(
+  ruas: readonly { nama: string; geometri: GeometriRuas | null }[],
+  lebarPlotPx = LEBAR_PLOT_SEMPIT_PX,
+): boolean {
+  if (ruas.length === 0 || ruas.length > LANGKAH_FASE) return false;
+  return ruas.every((r) => r.geometri != null && teksMuat(r.nama, r.geometri.lebar, lebarPlotPx));
+}
+
+/** Perataan label tick: di 0 % rata kiri, di 100 % rata kanan, selain itu di tengah (sama dengan `BarisTick`). */
+export function perataanTick(pos: number): "kiri" | "tengah" | "kanan" {
+  return pos <= 0 ? "kiri" : pos >= 100 ? "kanan" : "tengah";
+}
+
+/** Rentang piksel yang ditempati label tick pada plot `lebarPlotPx`, mengikuti perataannya. */
+function rentangTick(t: { pos: number; teks: string }, lebarPlotPx: number): [number, number] {
+  const x = (t.pos / 100) * lebarPlotPx;
+  const w = lebarTeksKira(t.teks);
+  const p = perataanTick(t.pos);
+  return p === "kiri" ? [x, x + w] : p === "kanan" ? [x - w, x] : [x - w / 2, x + w / 2];
+}
+
+/**
+ * Tick sumbu yang tidak saling menimpa pada plot tersempit. Dua label bertabrakan bila jarak rentangnya (dengan
+ * perataan masing-masing) kurang dari 8 px. Tick terakhir (pembawa istilah satuan) dan tick `wajib` (mis. HST 0, hari
+ * tanam) selalu dipertahankan: tick biasa sebelumnya yang bertabrakan dengannya dibuang. Selain itu dari kiri, tick
+ * dipertahankan bila tidak menabrak tick terakhir yang dipertahankan. Tick bukan angka dibuang; urutan = posisi.
+ */
+export function tickTakBerdesakan<T extends { pos: number; teks: string }>(
+  tick: readonly T[],
+  lebarPlotPx = LEBAR_PLOT_SEMPIT_PX,
+  wajib: (t: T) => boolean = () => false,
+): T[] {
+  const urut = tick.filter((t) => Number.isFinite(t.pos)).sort((a, b) => a.pos - b.pos);
+  const tabrak = (a: T, b: T) => rentangTick(a, lebarPlotPx)[1] + 8 > rentangTick(b, lebarPlotPx)[0];
+  const hasil: { t: T; wajib: boolean }[] = [];
+  urut.forEach((t, i) => {
+    const harus = i === urut.length - 1 || wajib(t);
+    if (harus) {
+      while (hasil.length && !hasil[hasil.length - 1].wajib && tabrak(hasil[hasil.length - 1].t, t)) hasil.pop();
+      hasil.push({ t, wajib: true });
+    } else if (!hasil.length || !tabrak(hasil[hasil.length - 1].t, t)) {
+      hasil.push({ t, wajib: false });
+    }
+  });
+  return hasil.map((h) => h.t);
+}
+
+/** Perataan label di posisi `pos` % agar tidak keluar plot: kiri di tepi kiri, kanan di tepi kanan, selain itu tengah. */
+export function perataanLabel(teks: string, pos: number, lebarPlotPx = LEBAR_PLOT_SEMPIT_PX): "kiri" | "tengah" | "kanan" {
+  const separuh = (lebarTeksKira(teks) / 2 / lebarPlotPx) * 100;
+  if (!(pos > separuh)) return "kiri";
+  if (pos >= 100 - separuh) return "kanan";
+  return "tengah";
+}
+
+/** Tick sumbu HST: "−14", "0", "30" (tanda minus tipografis). */
+export function angkaSumbu(n: number): string {
+  if (!Number.isFinite(n)) return "—";
+  // Nol (termasuk -0 dan negatif kecil yang membulat ke 0) selalu "0", tanpa tanda minus (temuan walkthrough S-5).
+  const teks = formatAngka(Math.abs(n), 0);
+  return n < 0 && teks !== "0" ? `−${teks}` : teks;
+}
+
+// ---------------------------------------------------------------------------
+// Daftar meter (rancangan Tahap 5 §7.2) dan peluru titik impas (§7.3)
+// ---------------------------------------------------------------------------
+
+/** Satu meter: jalur dan isian dalam persen. `jalur` terhadap lebar baris, `isi` terhadap panjang jalur. */
+export type IsiMeter = { jalur: number; isi: number; terpotong: boolean };
+
+/**
+ * Meter berskala bersama (Biaya per lahan, PL-24 terhadap PL-32): panjang jalur = batas ÷ batas terbesar, isian =
+ * nilai ÷ batas di dalam jalur, dipotong di 100 % (`potongMeter` sebagai pengaman, `terpotong` = nilai > batas).
+ * Batas ≤ 0 atau bukan angka → null (baris tanpa meter, nilainya tetap dicetak).
+ */
+export function meterBersama(baris: readonly { nilai: number; batas: number }[]): (IsiMeter | null)[] {
+  const puncak = Math.max(0, ...baris.map((b) => (Number.isFinite(b.batas) ? b.batas : 0)));
+  return baris.map((b) => {
+    if (!(puncak > 0) || !Number.isFinite(b.batas) || !(b.batas > 0)) return null;
+    const m = potongMeter(Number.isFinite(b.nilai) ? b.nilai / b.batas : 0, 1);
+    if (!m) return null;
+    return { jalur: rapikan(persenDari(b.batas, puncak)), isi: m.lebar, terpotong: m.terpotong };
+  });
+}
+
+/**
+ * Meter rasio per baris (Kebutuhan bahan musim: stok ÷ butuh): jalur selebar penuh, isian = nilai ÷ batas dipotong
+ * 0..100 %. Batas ≤ 0 atau bukan angka → null; nilai negatif (stok minus) → isian 0.
+ */
+export function meterRasio(nilai: number, batas: number): IsiMeter | null {
+  if (!Number.isFinite(batas) || !(batas > 0)) return null;
+  const m = potongMeter(Number.isFinite(nilai) ? nilai / batas : 0, 1);
+  return m ? { jalur: 100, isi: m.lebar, terpotong: m.terpotong } : null;
+}
+
+/**
+ * Skala bersama peluru titik impas (§7.3): 0 → maks(estimasi, impas) × 1,1 atas semua baris, agar penanda impas
+ * terbesar tidak menempel di tepi kanan. Tanpa nilai positif → `kosong`.
+ */
+export function skalaPeluru(baris: readonly { estimasi: number | null; impas: number | null }[]): { maks: number; kosong: boolean } {
+  const nilai = baris.flatMap((b) => [b.estimasi, b.impas]).filter((v): v is number => v != null && Number.isFinite(v) && v > 0);
+  const puncak = Math.max(0, ...nilai);
+  return puncak > 0 ? { maks: rapikan(puncak * 1.1), kosong: false } : { maks: 1, kosong: true };
 }

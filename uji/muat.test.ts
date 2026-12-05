@@ -52,6 +52,26 @@ describe("muatDataUsaha", () => {
     expect(data.masukan_modul.keikutsertaan).toEqual([{ siklus_id: idA.siklus, unit_id: idA.unit }]);
   });
 
+  it("kolom Tahap 5 ikut dimuat (varietas, catatan, tanda_rambut, cara_aplikasi) dan hitungUsaha mengisi data_modul", async () => {
+    await A.ubah(k.kxA, "atur_usaha", T.tanam, idA.tanam, { varietas: "Varietas Uji", catatan: "Catatan uji" });
+    await A.ubah(k.kxA, "atur_usaha", T.fase_tanam, idA.fase_tanam, { tanda_rambut: true });
+    await A.ubah(k.kxA, "atur_usaha", T.timeline, idA.timeline, { cara_aplikasi: "Cara uji" });
+    const { modul } = await A.muatDataUsaha(k.kxA);
+    const dm = modul!.data as DataTanaman;
+    expect(dm.tanam[0]).toMatchObject({ id: idA.tanam, varietas: "Varietas Uji", catatan: "Catatan uji" });
+    expect(dm.fase_tanam.find((f) => f.id === idA.fase_tanam)).toMatchObject({ tanda_rambut: true, tanda_panen: false });
+    expect(dm.timeline.find((t) => t.id === idA.timeline)).toMatchObject({ cara_aplikasi: "Cara uji" });
+
+    const h = await A.hitungUsaha(k.kxA, { hariIni: "2026-12-05" });
+    expect((h.data_modul as DataTanaman).timeline.map((t) => t.id)).toEqual(dm.timeline.map((t) => t.id));
+    expect(h.modul).not.toBeNull();
+
+    // Pulihkan agar uji lain melihat baris semula.
+    await A.ubah(k.kxA, "atur_usaha", T.tanam, idA.tanam, { varietas: null, catatan: null });
+    await A.ubah(k.kxA, "atur_usaha", T.fase_tanam, idA.fase_tanam, { tanda_rambut: false });
+    await A.ubah(k.kxA, "atur_usaha", T.timeline, idA.timeline, { cara_aplikasi: null });
+  });
+
   it("Pengelola boleh memuat (lihat_laporan); penyaringan tampilan ada di layar", async () => {
     expect(A.boleh("pengelola", { ...k.kxPA.pengaturan, ...A.SETELAN_CEPAT.operasional_saja }, "lihat_laporan")).toBe(true);
     const { data } = await A.muatDataUsaha(k.kxPA);

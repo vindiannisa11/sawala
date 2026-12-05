@@ -20,6 +20,12 @@ export type Tindakan =
   | "catat_kas_pemodal"
   | "catat_penjualan"
   | "ubah_timeline"
+  /**
+   * Mengisi tanggal tanam, tanggal keluar rambut, varietas, dan catatan pada baris tanam yang SUDAH ada (rancangan Tahap 5
+   * D-4, D-5). Membuat atau menghapus baris tanam (lahan ikut musim) tetap `kelola_musim`; peta tindakan tabel modul
+   * membatasi `catat_tanam` ke empat kolom itu.
+   */
+  | "catat_tanam"
   /** Menambah bahan, satuan, dan jenis kegiatan (juga dari formulir catat). */
   | "tambah_daftar_lapangan"
   | "ubah_entri_orang_lain"
@@ -46,6 +52,7 @@ const PENGELOLA: Record<Tindakan, boolean | keyof SakelarAkses> = {
   catat_kas_pemodal: "izin_catat_kas_pemodal",
   catat_penjualan: "izin_catat_penjualan",
   ubah_timeline: "izin_ubah_timeline",
+  catat_tanam: true,
   tambah_daftar_lapangan: true,
   ubah_entri_orang_lain: false,
   kelola_dana_hutang: false,

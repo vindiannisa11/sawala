@@ -147,26 +147,60 @@ export function TombolCatat({ usahaId }: { usahaId: string }) {
 }
 
 /** Panel modul (HST, fase, panen, jadwal hari ini); tidak dirender bila kosong. */
-export function KartuPanelModul({ panel }: { panel: PanelHariIni | null }) {
+/**
+ * Panel modul (K-15; Tahap 5 §5.4, D-16, ux W-7). `tautanJadwal` (tautan ke jadwal lengkap) dan `tombolRambut`
+ * (lembar klien keluar rambut per lahan) disusun halaman; komponen ini hanya menaruhnya.
+ */
+export function KartuPanelModul({
+  panel,
+  tautanJadwal,
+  tombolRambut,
+}: {
+  panel: PanelHariIni | null;
+  tautanJadwal?: { href: string; teks: string } | null;
+  tombolRambut?: (u: PanelHariIni["unit"][number]) => ReactNode;
+}) {
   if (!panel || (!panel.unit.length && !panel.jadwal.length)) return null;
   return (
     <section className={KARTU}>
-      <h2 className="text-base font-extrabold">{panel.judul}</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-extrabold">{panel.judul}</h2>
+        {tautanJadwal && (
+          <Link href={tautanJadwal.href} className="-my-2 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks">
+            {tautanJadwal.teks}
+          </Link>
+        )}
+      </div>
       {panel.unit.length > 0 && (
         <ul className="flex flex-col divide-y divide-[#e8ebe3]">
-          {panel.unit.map((x) => (
-            <li key={x.lahan} className="flex items-start gap-3 py-2.5">
-              <PilLahan kode={x.lahan} />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[15px] font-bold">
-                  {x.umur != null ? `${x.umur} ${panel.istilah_umur ?? "hari"}` : "Umur belum diketahui"}
-                  {x.fase ? ` · ${x.fase}` : ""}
-                </span>
-                {x.panen && <span className="text-sm text-redup">{x.panen}</span>}
-              </div>
-            </li>
-          ))}
+          {panel.unit.map((x) => {
+            const tombol = x.rambut && tombolRambut ? tombolRambut(x) : null;
+            return (
+              <li key={x.unit_id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5">
+                <PilLahan kode={x.lahan} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[15px] font-bold">
+                    {x.umur != null ? `${x.umur} ${panel.istilah_umur ?? "hari"}` : "Umur belum diketahui"}
+                    {x.fase ? ` · ${x.fase}` : ""}
+                  </span>
+                  {x.panen && <span className="text-sm text-redup">{x.panen}</span>}
+                </div>
+                {tombol && <div className="shrink-0">{tombol}</div>}
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {/* Temuan walkthrough S-3: lahan ikut yang belum bertanggal tanam; tautan hanya bila boleh catat_tanam. */}
+      {panel.tanpa_tanggal && panel.tanpa_tanggal.lahan.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
+          <span>{`Belum ada tanggal tanam: ${panel.tanpa_tanggal.lahan.join(", ")}`}</span>
+          {panel.tanpa_tanggal.href && (
+            <Link href={panel.tanpa_tanggal.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
+              Isi ›
+            </Link>
+          )}
+        </p>
       )}
       {panel.jadwal.length > 0 && (
         <div className="flex flex-col gap-2">

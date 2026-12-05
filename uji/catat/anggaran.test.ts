@@ -17,13 +17,32 @@ import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { kiriman_klien } from "@/inti/skema/kiriman";
 import { hitungInti, tulisAngkaTutupBuku } from "@/inti/hitung";
-import { hapusPosAnggaran, simpanPosAnggaran, JENIS_KIRIM_POS_ANGGARAN, PESAN_PER_LAHAN_KOSONG } from "@/inti/catat/anggaran/anggaran";
+import {
+  hapusPosAnggaran,
+  lepasDariTimeline,
+  muatAsalPos,
+  simpanPosAnggaran,
+  JENIS_KIRIM_POS_ANGGARAN,
+  PESAN_BUKAN_POS_SUSUN,
+  PESAN_PER_LAHAN_KOSONG,
+  PESAN_POS_SUSUN,
+} from "@/inti/catat/anggaran/anggaran";
 import { PESAN_TERKUNCI } from "@/inti/catat/bersama/kunci-musim";
 import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import { uraiFormData } from "@/inti/catat/bersama/form";
 import { penontonDari, type Penonton } from "@/inti/tampil/dashboard/jenis";
 import { potongPosAnggaran, PESAN_POS_TERKUNCI } from "@/inti/tampil/laporan/anggaran-pos";
-import { KUNCI_DTO_POS_ANGGARAN, type DtoPosAnggaran } from "@/inti/tampil/laporan/anggaran-pos-jenis";
+import {
+  KUNCI_DTO_POS_ANGGARAN,
+  TEKS_BAGI_LAHAN,
+  TEKS_BAGI_LAHAN_IKUT,
+  TEKS_POS_SUSUN,
+  type DtoPosAnggaran,
+} from "@/inti/tampil/laporan/anggaran-pos-jenis";
+import * as T from "@/modul/tanaman/skema";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BagianSusun } from "@/app/k/[usahaId]/pengaturan/anggaran/form-pos";
 import { hrefAnggaran } from "@/inti/tampil/laporan/tujuan";
 import { dbUji } from "../bantu/db";
 import { siapkanKebunKosong, siapkanDuaKebun, ANGKA_TUTUP_BUKU_NOL } from "../bantu/kebun";
@@ -407,7 +426,7 @@ describe("potongPosAnggaran (proyektor Pengaturan › Anggaran)", () => {
 
   it("pilihan formulir dari data kebun: musim ditutup terkunci, sub nonaktif hanya bila dipakai, lahan aktif saja", () => {
     const f = dto.pilihan_form;
-    expect(f.musim[0]).toEqual({ id: null, nama: "Umum (semua tahun)", terkunci: false });
+    expect(f.musim[0]).toEqual({ id: null, nama: "Umum (semua tahun)", terkunci: false, bagi_lahan: TEKS_BAGI_LAHAN });
     expect(f.musim.find((m) => m.id === id.musimTutup)?.terkunci).toBe(true);
     expect(f.musim.find((m) => m.id === id.musimTb)?.terkunci).toBe(true);
     expect(f.musim.find((m) => m.id === id.musim)?.terkunci).toBe(false);
@@ -448,6 +467,107 @@ describe("potongPosAnggaran (proyektor Pengaturan › Anggaran)", () => {
     const h = await A.hitungUsaha(d.kxB, { hariIni: HARI });
     const t = potongPosAnggaran(penontonDari(d.kxB), h)!;
     expect(t).toMatchObject({ kelompok: [], total_rencana: 0, pos_belum_diketahui: 0, banyak_pos: 0 });
+  });
+});
+
+describe("Tahap 5: asal pos (keputusan kritik bocor S-9)", () => {
+  it("isian formulir tidak bisa menulis asal atau bahan_id; Lepas dari timeline hanya untuk pos susun", async () => {
+    const bhn = ((await A.buat(P, "atur_usaha", S.bahan, { nama: "Bahan S9", satuan_pakai_id: id.kg })) as any).id as string;
+    const h = await simpanPosAnggaran(P, dasar({ uraian: "Pos S9", asal: "susun", bahan_id: bhn }), { hariIni: HARI, kunci: kunci() });
+    expect(await pos(h.id)).toMatchObject({ asal: "isian", bahan_id: null });
+    await simpanPosAnggaran(P, dasar({ id: h.id, uraian: "Pos S9", asal: "susun", bahan_id: bhn }), { hariIni: HARI });
+    expect(await pos(h.id)).toMatchObject({ asal: "isian", bahan_id: null });
+    await expect(lepasDariTimeline(P, { id: h.id })).rejects.toThrow(PESAN_BUKAN_POS_SUSUN);
+    await expect(lepasDariTimeline(G, { id: h.id })).rejects.toBeInstanceOf(A.AksesDitolak);
+    await expect(lepasDariTimeline(P, { id: h.id, kunci_kirim: "x" })).rejects.toThrow(A.GalatData);
+  });
+
+  it("pos susun: cara, satuan, musim, dan baris per lahan dijaga; uraian dan harga boleh; Lepas lalu bebas diubah; musim ditutup terkunci", async () => {
+    const bhn = ((await A.buat(P, "atur_usaha", S.bahan, { nama: "Bahan Susun", satuan_pakai_id: id.kg })) as any).id as string;
+    const susun = ((await A.buat(P, "atur_usaha", S.anggaran_pos, {
+      uraian: "Pos susun", cara_kuantitas: "per_unit", satuan_id: id.kg, harga_satuan: 1000, sub_kategori_id: id.subPupuk, siklus_id: id.musim, asal: "susun", bahan_id: bhn,
+    })) as any).id as string;
+    await A.buat(P, "atur_usaha", S.anggaran_pos_unit, { pos_id: susun, unit_id: id.L1, kuantitas: 4 });
+    const isian = dasar({ id: susun, uraian: "Pos susun", cara_kuantitas: "per_unit", harga_satuan: "1.000", lahan: [lahan(id.L1, "4")] });
+    await expect(simpanPosAnggaran(P, { ...isian, lahan: [lahan(id.L1, "5")] }, { hariIni: HARI })).rejects.toThrow(PESAN_POS_SUSUN);
+    await expect(simpanPosAnggaran(P, { ...isian, lahan: [lahan(id.L1, "4"), lahan(id.L2, "1")] }, { hariIni: HARI })).rejects.toThrow(PESAN_POS_SUSUN);
+    await expect(simpanPosAnggaran(P, { ...isian, satuan_id: "" }, { hariIni: HARI })).rejects.toThrow(PESAN_POS_SUSUN);
+    await expect(simpanPosAnggaran(P, { ...isian, siklus_id: "" }, { hariIni: HARI })).rejects.toThrow(PESAN_POS_SUSUN);
+    await expect(simpanPosAnggaran(P, { ...isian, cara_kuantitas: "per_ukuran" }, { hariIni: HARI })).rejects.toThrow(PESAN_POS_SUSUN);
+    await simpanPosAnggaran(P, { ...isian, uraian: "Pos susun baru", harga_satuan: "1.200" }, { hariIni: HARI });
+    expect(await pos(susun)).toMatchObject({ uraian: "Pos susun baru", harga_satuan: 1200, asal: "susun", bahan_id: bhn });
+    const k = kunci();
+    const l = await lepasDariTimeline(P, { id: susun }, { kunci: k });
+    expect((await lepasDariTimeline(P, { id: susun }, { kunci: k })).ulang).toBe(true);
+    expect(l.ids).toEqual({ anggaran_pos: susun });
+    expect(await pos(susun)).toMatchObject({ asal: "isian", bahan_id: null });
+    await simpanPosAnggaran(P, { ...isian, uraian: "Pos susun baru", lahan: [lahan(id.L1, "5")] }, { hariIni: HARI });
+    expect((await barisLahan(susun))[0].kuantitas).toBe(5);
+    // Pos susun di musim ditutup: Lepas ditolak dengan pesan kunci.
+    const tutup = ((await A.buat(P, "atur_usaha", S.anggaran_pos, {
+      uraian: "Susun lama", cara_kuantitas: "lumpsum", jumlah: 1, sub_kategori_id: id.subPupuk, siklus_id: id.musimTutup, asal: "susun", bahan_id: bhn,
+    })) as any).id as string;
+    await expect(lepasDariTimeline(P, { id: tutup })).rejects.toThrow(PESAN_TERKUNCI);
+  });
+
+  it("teks pos susun di formulir sama dengan pesan perintah", () => {
+    expect(TEKS_POS_SUSUN).toBe(PESAN_POS_SUSUN);
+  });
+
+  it("proyektor: dari_timeline dari asal pos; kalimat bagi lahan per musim mengikuti catatan lahan yang ikut", async () => {
+    const bhn = ((await A.buat(P, "atur_usaha", S.bahan, { nama: "Bahan Proyektor", satuan_pakai_id: id.kg })) as any).id as string;
+    const mIkut = ((await A.buat(P, "atur_usaha", S.siklus, { nama: "Musim Ikut", tahun_usaha_id: id.th2, jenis: "produksi", status: "rencana", urutan: 5 })) as any).id as string;
+    await A.buat(P, "kelola_musim", T.tanam, { siklus_id: mIkut, unit_id: id.L1 });
+    const susun = ((await A.buat(P, "atur_usaha", S.anggaran_pos, {
+      uraian: "Pos proyektor", cara_kuantitas: "per_unit", satuan_id: id.kg, harga_satuan: 10, sub_kategori_id: id.subPupuk, siklus_id: mIkut, asal: "susun", bahan_id: bhn,
+    })) as any).id as string;
+    await A.buat(P, "atur_usaha", S.anggaran_pos_unit, { pos_id: susun, unit_id: id.L1, kuantitas: 3 });
+    const asal = await muatAsalPos(P);
+    expect(asal.find((x) => x.id === susun)).toEqual({ id: susun, asal: "susun", bahan_id: bhn });
+    const set = new Set(asal.filter((x) => x.asal === "susun").map((x) => x.id));
+    const hasil = await A.hitungUsaha(P, { hariIni: HARI });
+    const t = potongPosAnggaran(penontonDari(P), hasil, {}, set)!;
+    const semua = t.kelompok.flatMap((x) => x.baris);
+    expect(semua.find((b) => b.id === susun)!.dari_timeline).toBe(true);
+    expect(semua.filter((b) => b.id !== susun && !set.has(b.id)).every((b) => b.dari_timeline === false)).toBe(true);
+    // Tanpa himpunan: tidak ada pos dari timeline (pemanggil lama).
+    expect(potongPosAnggaran(penontonDari(P), hasil)!.kelompok.flatMap((x) => x.baris).some((b) => b.dari_timeline)).toBe(false);
+    const musim = new Map(t.pilihan_form.musim.map((m) => [m.id, m.bagi_lahan]));
+    expect(musim.get(mIkut)).toBe(TEKS_BAGI_LAHAN_IKUT);
+    expect(musim.get(id.musim)).toBe(TEKS_BAGI_LAHAN);
+    expect(musim.get(null)).toBe(TEKS_BAGI_LAHAN);
+  });
+
+  it("pulang-pergi formulir: isian tersembunyi lembar pos susun (koma desimal) → uraiFormData → perintah; ubah uraian lolos, ubah kuantitas ditolak", async () => {
+    const bhn = ((await A.buat(P, "atur_usaha", S.bahan, { nama: "Bahan Formulir", satuan_pakai_id: id.kg })) as any).id as string;
+    const susun = ((await A.buat(P, "atur_usaha", S.anggaran_pos, {
+      uraian: "Pos formulir", cara_kuantitas: "per_unit", satuan_id: id.kg, harga_satuan: 2000, sub_kategori_id: id.subPupuk, siklus_id: id.musim, asal: "susun", bahan_id: bhn,
+    })) as any).id as string;
+    await A.buat(P, "atur_usaha", S.anggaran_pos_unit, { pos_id: susun, unit_id: id.L1, kuantitas: 4 });
+    await A.buat(P, "atur_usaha", S.anggaran_pos_unit, { pos_id: susun, unit_id: id.L2, kuantitas: 2.5 });
+    const set = new Set((await muatAsalPos(P)).filter((x) => x.asal === "susun").map((x) => x.id));
+    const t = potongPosAnggaran(penontonDari(P), await A.hitungUsaha(P, { hariIni: HARI }), {}, set)!;
+    const baris = t.kelompok.flatMap((x) => x.baris).find((b) => b.id === susun)!;
+    const html = renderToStaticMarkup(createElement(BagianSusun, { awal: baris, namaMusim: "Musim Hujan" }));
+    expect(html).toContain(TEKS_POS_SUSUN);
+    const tersembunyi = [...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"\/>/g)].map((m) => [m[1], m[2].replace(/&amp;/g, "&")] as const);
+    expect(tersembunyi.find(([n]) => n === "lahan.1.kuantitas")?.[1]).toBe("2,5");
+    const kirim = (ubah: (fd: FormData) => void) => {
+      const fd = new FormData();
+      for (const [n, v] of tersembunyi) fd.append(n, v);
+      fd.append("id", susun);
+      fd.append("kelompok", "");
+      fd.append("uraian", "Pos formulir diubah");
+      fd.append("sub_kategori_id", id.subPupuk);
+      fd.append("harga_satuan", "2.500");
+      ubah(fd);
+      return simpanPosAnggaran(P, uraiFormData(fd), { hariIni: HARI });
+    };
+    await kirim(() => {});
+    expect(await pos(susun)).toMatchObject({ uraian: "Pos formulir diubah", harga_satuan: 2500, asal: "susun", cara_kuantitas: "per_unit", satuan_id: id.kg });
+    expect((await barisLahan(susun)).map((b) => b.kuantitas).sort()).toEqual([2.5, 4]);
+    await expect(kirim((fd) => fd.set("lahan.1.kuantitas", "3"))).rejects.toThrow(PESAN_POS_SUSUN);
+    await expect(kirim((fd) => fd.set("satuan_id", ""))).rejects.toThrow(PESAN_POS_SUSUN);
   });
 });
 

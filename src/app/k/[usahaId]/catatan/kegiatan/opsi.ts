@@ -105,6 +105,61 @@ export const KOLOM_AWAL_KEGIATAN = [
   "foto",
 ] as const satisfies readonly (keyof AwalKegiatan)[];
 
+/**
+ * Isian awal catatan BARU dari satu entri jadwal (rancangan Tahap 5 D-17; kritik ux W-8, bocor S-4). Dibentuk server
+ * dari `isianDariJadwal` (kueri tidak dipercaya; jumlah dari TL-6), lalu disaring ke pilihan formulir ini.
+ */
+export type IsianAwalKegiatan = {
+  unit_id: string;
+  tanggal: string;
+  status: "selesai" | "rencana";
+  uraian: string;
+  bahan: { bahan_id: string; jumlah: number | null }[];
+  /** Jenis kegiatan terpilih otomatis (temuan walkthrough S-6), atau null bila tidak ada padanan yang pasti. */
+  jenis_kegiatan_id: string | null;
+};
+
+const kunciNama = (s: string) => s.trim().toLocaleLowerCase("id");
+
+/**
+ * Jenis kegiatan untuk isian dari jadwal (temuan walkthrough S-6). Timeline tidak punya kolom jenis kegiatan, jadi
+ * satu-satunya pemetaan dari data adalah nama jenis kerja baris itu yang sama persis (huruf besar/kecil dan spasi tepi
+ * diabaikan) dengan nama TEPAT SATU jenis kegiatan aktif. Tanpa padanan, atau lebih dari satu → null (tidak menebak).
+ */
+export function jenisDariJadwal(jenisKerja: string | null | undefined, jenis: readonly ButirOpsi[]): string | null {
+  if (!jenisKerja || !jenisKerja.trim()) return null;
+  const cocok = jenis.filter((j) => !j.nonaktif && kunciNama(j.nama) === kunciNama(jenisKerja));
+  return cocok.length === 1 ? cocok[0].id : null;
+}
+
+/**
+ * Menyaring isian dari jadwal ke pilihan aktif formulir: lahan harus ada dan aktif (selain itu null, diam-diam);
+ * bahan yang tidak ada atau nonaktif dibuang; jenis kegiatan dipilih hanya lewat `jenisDariJadwal`. Fungsi murni.
+ */
+export function saringIsianJadwal(
+  isian: {
+    unit_id: string;
+    tanggal: string;
+    status: "selesai" | "rencana";
+    uraian: string;
+    bahan: { bahan_id: string; jumlah: number | null }[];
+    jenis_kerja?: string | null;
+  } | null,
+  opsi: Pick<OpsiKegiatan, "lahan" | "bahan"> & Partial<Pick<OpsiKegiatan, "jenis">>,
+): IsianAwalKegiatan | null {
+  if (!isian) return null;
+  if (!opsi.lahan.some((l) => l.id === isian.unit_id && !l.nonaktif)) return null;
+  const bahan = new Set(opsi.bahan.filter((b) => !b.nonaktif).map((b) => b.id));
+  return {
+    unit_id: isian.unit_id,
+    tanggal: isian.tanggal,
+    status: isian.status,
+    uraian: isian.uraian,
+    bahan: isian.bahan.filter((b) => bahan.has(b.bahan_id)).map((b) => ({ bahan_id: b.bahan_id, jumlah: b.jumlah })),
+    jenis_kegiatan_id: jenisDariJadwal(isian.jenis_kerja, opsi.jenis ?? []),
+  };
+}
+
 const MAKS_SARAN_PER_JENIS = 5;
 
 /** Bahan masukan dari hasil hitung yang dipakai di sini (bukan seluruh hasil). */

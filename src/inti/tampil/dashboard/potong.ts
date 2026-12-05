@@ -547,7 +547,17 @@ function potongUbin(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, m: Mas
 // Proyektor
 // ---------------------------------------------------------------------------
 
-export function potongDashboard(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, m: MasukanDashboard = {}): DtoDashboard {
+/**
+ * `opsi.modul` (Tahap 5, slice D): kode modul kebun agar Lengkapi memuat butir modul (L-31..L-33); `hasil` boleh membawa
+ * `data_modul` untuk kait itu. Kosong → hanya butir inti (uji paritas tidak berubah).
+ */
+export function potongDashboard(
+  p: Penonton,
+  hasil: HasilDashboard & { data_modul?: unknown },
+  hariIni: Tanggal,
+  m: MasukanDashboard = {},
+  opsi: { modul?: string | null } = {},
+): DtoDashboard {
   const sr = new Map(hasil.inti.sorotan.sorotan.map((s) => [s.kode, s]));
   const bahan = hutangJatuhTempo(hasil, sr.get("SR-1"));
   const sorotan = potongSorotan(p, hasil, hariIni, bahan);
@@ -565,7 +575,7 @@ export function potongDashboard(p: Penonton, hasil: HasilDashboard, hariIni: Tan
     ubin: potongUbin(p, hasil, hariIni, m),
     sorotan,
     kontrol: potongKontrol(p, hasil),
-    lengkapi: potongLengkapi(p, hasil, m, { batasContoh: BATAS_CONTOH_DASHBOARD }),
+    lengkapi: potongLengkapi(p, hasil, m, { batasContoh: BATAS_CONTOH_DASHBOARD, modul: opsi.modul }),
     entri: potongEntri(p, hasil, m),
     dana_minggu: potongDanaMinggu(p, hasil, hariIni),
     arus: potongArus(p, hasil, hariIni),

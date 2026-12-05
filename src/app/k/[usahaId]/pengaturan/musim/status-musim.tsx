@@ -10,6 +10,10 @@
  *
  * Status dan tanggal buka tidak lagi bisa diubah lewat penyunting umum (konfigurasi.ts); kartu ini satu-satunya jalur.
  * Dirender dan diaksikan hanya bila `kelola_musim` boleh (Pemodal). Data hanya lewat lapisan akses (K-9).
+ *
+ * Tahap 5 (rancangan §6.2; keputusan kritik ux W-9), hanya kebun bermodul tanaman dan musim produksi yang belum
+ * ditutup: tautan "Atur lahan yang ikut ›" ke halaman Lahan `?atur=ikut` (juga untuk musim Rencana, agar lahan bisa
+ * disiapkan sebelum dibuka), dan Buka musim melanjutkan ke tautan yang sama sebagai langkah 2.
  */
 import Link from "next/link";
 import { asc, isNull } from "drizzle-orm";
@@ -20,6 +24,7 @@ import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { bawaanJadikanBerjalan } from "@/inti/catat/musim/musim";
 import { TEKS_TOMBOL_BUKA } from "@/inti/catat/musim/teks";
+import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
 import { Chip, Kartu } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksiBukaMusim } from "./aksi";
@@ -46,6 +51,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
   const berjalan = kx.pengaturan.siklus_berjalan_id;
   const jadikanBawaan = bawaanJadikanBerjalan(berjalan, musim, new Set(tutupPer.keys()));
   const aksi = aksiBukaMusim.bind(null, usahaId);
+  const tanaman = kx.usaha.modul === "tanaman";
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="judul-status-musim">
@@ -67,6 +73,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
               const status = s.status === "ditutup" || tb ? "ditutup" : s.status;
               const tanggalTutup = tb?.tanggal_tutup ?? s.tanggal_tutup;
               const persiapan = s.jenis === "persiapan";
+              const hrefIkut = tanaman && !persiapan && status !== "ditutup" ? hrefLahan(dasar, s.id, null, { atur: "ikut" }) : null;
               return (
                 <li key={s.id} id={`musim-${s.id}`} className="flex scroll-mt-24 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 flex-col gap-1">
@@ -83,7 +90,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                       {status === "ditutup" && tanggalTutup ? ` · ditutup ${tanggalPendek(tanggalTutup)}` : ""}
                     </p>
                   </div>
-                  <div className="shrink-0">
+                  <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
                     {status === "ditutup" ? (
                       persiapan ? null : (
                         <Link
@@ -103,7 +110,13 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                         hariIni={hariIni}
                         tampilJadikan={!persiapan && s.id !== berjalan}
                         jadikanBawaan={jadikanBawaan}
+                        hrefIkut={hrefIkut}
                       />
+                    )}
+                    {hrefIkut && (
+                      <Link href={hrefIkut} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+                        Atur lahan yang ikut ›
+                      </Link>
                     )}
                   </div>
                 </li>

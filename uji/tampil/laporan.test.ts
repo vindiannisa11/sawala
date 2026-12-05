@@ -65,6 +65,7 @@ import {
   KUNCI_DTO_TENAGA_KERJA,
   KUNCI_DTO_TUTUP_BUKU,
 } from "@/inti/tampil/laporan/jenis";
+import { TEKS_INDEKS_KELAYAKAN_KOSONG } from "@/inti/tampil/laporan/nama";
 import { potongKasbonDipotong } from "@/inti/tampil/kasbon";
 import { potongAset, type BarisTransaksiMuatAset, type MasukanAset } from "@/inti/tampil/laporan/aset";
 import { KUNCI_DTO_ASET } from "@/inti/tampil/laporan/aset-jenis";
@@ -413,12 +414,27 @@ describe("matriks gerbang §5.3 (Pemodal + 8 kombinasi; bagian tergerbang null, 
     }
   });
 
-  it("daftarLaporan: Operasional saja []; T; L; N", () => {
+  it("daftarLaporan: Operasional saja []; T; L; N (kelayakan ikut N sejak Tahap 5 D-25)", () => {
     expect(daftarLaporan(pengelola(false, false, false))).toEqual([]);
     expect(daftarLaporan(pengelola(true, false, false))).toEqual(["tenaga_kerja"]);
     expect(daftarLaporan(pengelola(false, true, false))).toEqual(["laba", "bagi_hasil", "harga_jual"]);
-    expect(daftarLaporan(pengelola(false, false, true))).toEqual(["neraca", "anggaran", "kebutuhan_dana"]);
-    expect(daftarLaporan(pemodal())).toEqual(URUTAN_LAPORAN.filter((k) => k !== "stok" && k !== "kelayakan"));
+    expect(daftarLaporan(pengelola(false, false, true))).toEqual(["neraca", "anggaran", "kebutuhan_dana", "kelayakan"]);
+    expect(daftarLaporan(pengelola(false, true, false))).not.toContain("kelayakan");
+    expect(daftarLaporan(pemodal())).toEqual(URUTAN_LAPORAN.filter((k) => k !== "stok"));
+  });
+
+  it("indeks: baris kelayakan bertaut ke /laporan/kelayakan tanpa tanda; kalimat netral tanpa kait modul (D-25)", () => {
+    for (const [, p] of KOMBINASI) {
+      const butir = potongIndeksLaporan(p, hasil, HARI).kelompok.flatMap((g) => g.butir);
+      const k = butir.find((b) => b.kode === "kelayakan");
+      expect(k != null, JSON.stringify(p.sakelar)).toBe(bolehHalaman(p, "kelayakan") && daftarLaporan(p).length > 0);
+      if (k) {
+        expect(k.href).toBe(`${DASAR}/laporan/kelayakan`);
+        expect(k.tanda).toBeNull();
+        expect(k.ringkas).toBe(TEKS_INDEKS_KELAYAKAN_KOSONG);
+      }
+      expect(butir.every((b) => b.tanda == null)).toBe(true);
+    }
   });
 
   it("GERBANG_LAPORAN dan GERBANG_HALAMAN setara dengan bolehLihat (izin.ts) untuk setiap sakelar, peran, dan elemen", () => {
@@ -519,7 +535,8 @@ describe("bentuk href (B-9, kritik ux S-4)", () => {
       const jalur = h.slice(DASAR.length).split(/[?#]/)[0];
       expect(cocokRute(jalur), `rute ${jalur} (${h})`).toBe(true);
     }
-    // Setiap halaman laporan yang punya segmen memang ada (kelayakan Tahap 5 tidak punya).
+    // Setiap halaman laporan yang punya segmen memang ada (kelayakan sejak Tahap 5: `laporan/kelayakan/page.tsx`).
+    expect(hrefLaporan(DASAR, "kelayakan")).toBe(`${DASAR}/laporan/kelayakan`);
     for (const k of URUTAN_LAPORAN) {
       const h = hrefLaporan(DASAR, k);
       if (h) expect(cocokRute(h.slice(DASAR.length).split(/[?#]/)[0]), k).toBe(true);

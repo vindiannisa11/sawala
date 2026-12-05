@@ -18,7 +18,11 @@
  *   peran, karena grafik ini juga tampil bagi Pengelola bergerbang N:
  *   - `tautanLaporan` → "Laporan lengkap ›" di kaki kartu (Dashboard saja; Laporan memberi null);
  *   - `tautanSusun` → "Susun anggaran" di keadaan kosong (Pemodal saja, ke Pengaturan › Anggaran).
+ * - Tahap 5 (kritik ux W-10): dipakai ulang di Kartu lahan dengan baris per sub kategori. Prop opsional `judul`,
+ *   `keterangan`, `labelBaris`, `caption` (bawaan = teks Dashboard, `TEKS_GRAFIK_ANGGARAN`) dan `tabel` (pengganti
+ *   kembaran tabel, atau null bila layar sudah memuat tabel yang sama), agar layar hanya punya satu tabel.
  */
+import type { ReactNode } from "react";
 import type { BarisAnggaran, GrafikAnggaran as DtoAnggaran } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { teksPersen } from "@/inti/tampil/teks-umum";
@@ -104,11 +108,24 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
   );
 }
 
+/** Teks bawaan (Dashboard dan Laporan › Anggaran); Kartu lahan menggantinya lewat prop (Tahap 5 kritik ux W-10). */
+export const TEKS_GRAFIK_ANGGARAN = {
+  judul: "Realisasi dibanding rencana, per kategori",
+  keterangan: "Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.",
+  labelBaris: "Kategori",
+  caption: "Realisasi dibanding rencana per kategori (Rp)",
+} as const;
+
 export function GrafikAnggaranKategori({
   data,
   id = "anggaran",
   tautanLaporan = null,
   tautanSusun = null,
+  judul = TEKS_GRAFIK_ANGGARAN.judul,
+  keterangan = TEKS_GRAFIK_ANGGARAN.keterangan,
+  labelBaris = TEKS_GRAFIK_ANGGARAN.labelBaris,
+  caption = TEKS_GRAFIK_ANGGARAN.caption,
+  tabel: tabelPengganti,
 }: {
   data: DtoAnggaran;
   id?: JangkarDashboard | null;
@@ -116,9 +133,22 @@ export function GrafikAnggaranKategori({
   tautanLaporan?: string | null;
   /** Href Pengaturan › Anggaran untuk keadaan kosong ("Susun anggaran"); hanya untuk Pemodal. null = tanpa tautan. */
   tautanSusun?: string | null;
+  /**
+   * Prop teks opsional (Tahap 5 kritik ux W-10), bawaan = teks Dashboard di atas. Kartu lahan memberi judul "Rencana
+   * dibanding realisasi per sub kategori", keterangan lahan + musim, dan labelBaris "Sub kategori".
+   */
+  judul?: string;
+  keterangan?: string;
+  /** Judul kolom pertama tabel kembar. */
+  labelBaris?: string;
+  /** Caption tabel kembar. */
+  caption?: string;
+  /**
+   * Pengganti tabel kembar (ux W-10 "cukup satu tabel"): tidak diberikan = tabel bawaan; `null` = tanpa tabel kembar
+   * (layar sudah memuat tabel lengkap yang sama); node = tabel itu dipakai sebagai kembaran.
+   */
+  tabel?: ReactNode;
 }) {
-  const judul = "Realisasi dibanding rencana, per kategori";
-  const keterangan = "Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.";
   const bk = data.belum_diklasifikasi;
   const kosong = data.total.rencana === 0 && data.total.realisasi === 0 && bk.rencana === 0 && bk.realisasi === 0;
 
@@ -165,11 +195,11 @@ export function GrafikAnggaranKategori({
   if (bk.realisasi !== 0 || bk.rencana !== 0) {
     baris.push({ kunci: "belum-diklasifikasi", sel: ["Belum diklasifikasi", formatRupiah(bk.rencana), formatRupiah(bk.realisasi), formatRupiah(bk.rencana - bk.realisasi), "—", "—"] });
   }
-  const tabel = (
+  const tabelBawaan = (
     <TabelGrafik
-      caption="Realisasi dibanding rencana per kategori (Rp)"
+      caption={caption}
       kolom={[
-        { judul: "Kategori" },
+        { judul: labelBaris },
         { judul: "Rencana", angka: true },
         { judul: "Realisasi", angka: true },
         { judul: "Selisih", angka: true },
@@ -180,6 +210,7 @@ export function GrafikAnggaranKategori({
       kaki={["Total", formatRupiah(t.rencana), formatRupiah(t.realisasi), formatRupiah(t.selisih), t.rasio != null ? teksPersen(t.rasio) : "—", ""]}
     />
   );
+  const tabel = tabelPengganti === undefined ? tabelBawaan : tabelPengganti;
 
   return (
     <GrafikKartu

@@ -34,7 +34,7 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
   }
 
   const m = await muatDashboard(kx, hariIni, { batasContoh: BATAS_CONTOH_HALAMAN });
-  const data = potongLengkapi(penontonDari(kx), hasil, m, { batasContoh: BATAS_CONTOH_HALAMAN });
+  const data = potongLengkapi(penontonDari(kx), hasil, m, { batasContoh: BATAS_CONTOH_HALAMAN, modul: kx.usaha.modul });
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">

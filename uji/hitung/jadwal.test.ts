@@ -1,16 +1,24 @@
 /**
  * Uji keluarga TL (timeline, jadwal 14 hari, belanja bahan; ATURAN §14) dengan data kecil buatan tangan:
  * TL-1, TL-2, TL-3, TL-4, TL-5, TL-6, TL-7, TL-8, cabang mode setia dan Sawala, serta kasus tepi nilai kosong,
- * kemasan tanpa isi, batas jendela 14 hari, pergantian tahun, dan sisa stok negatif.
+ * kemasan tanpa isi, batas jendela 14 hari, pergantian tahun, dan sisa stok negatif. Tahap 5 (F0):
+ * `barisTimelineMusim`, TL-1 baris panen bertanggal (Sawala), TL-9, TL-10, dan `berikutnya`.
  *
  * Jenis kerja dibedakan lewat cara_hok dan patokan (mirip isi awal: per tangki tanpa patokan tangki, per tangki dengan
  * patokan tangki per 1.000 m², per luas), tidak lewat nama.
  */
 import { describe, it, expect } from "vitest";
 import { buatKonteksHitung, type BahanHitung, type DataHitung, type HasilStok, type UnitHitung } from "@/inti/hitung";
-import { hitungJadwal } from "@/modul/tanaman/hitung/jadwal";
+import { barisTimelineMusim, hitungJadwal, kebutuhanPer1000Musim } from "@/modul/tanaman/hitung/jadwal";
 import { masukanIntiTanaman } from "@/modul/tanaman/hitung";
-import type { DataTanaman, JenisKerjaHitung, TanamHitung, TimelineHitung } from "@/modul/tanaman/hitung/jenis";
+import type {
+  DataTanaman,
+  FaseTanamHitung,
+  JenisKerjaHitung,
+  ParameterTanamHitung,
+  TanamHitung,
+  TimelineHitung,
+} from "@/modul/tanaman/hitung/jenis";
 import { dataHitungUji, opsiUji } from "../bantu/data-hitung";
 
 const unit = (id: string, urutan: number, ukuran: number | null, aktif = true): UnitHitung => ({
@@ -371,5 +379,316 @@ describe("TL-7 butuh bahan 14 hari dan TL-8 kurang", () => {
   it("TL-8: sisa stok negatif membuat kurang positif walau butuh 0 (Excel MAX(0, N(E) − N(F)))", () => {
     const h = hitung({}, {}, { b1: -100, b2: 7 });
     expect(h.butuh_bahan.map((b) => b.kurang)).toEqual([100, 0, 0]);
+  });
+});
+
+// ===========================================================================
+// Tahap 5 (F0): barisTimelineMusim, baris panen bertanggal, TL-9, TL-10, berikutnya
+// ===========================================================================
+
+describe("barisTimelineMusim (TL-1..5 untuk musim apa pun)", () => {
+  it("sama persis dengan hitungJadwal(...).baris bila musim itu dijadikan musim berjalan", () => {
+    const o = {
+      tanaman: {
+        tanam: [tanam("L1", "2026-11-20"), tanam("L2", "2026-11-25"), tanam("L1", "2027-03-01", "s2")],
+        timeline: [
+          baris({ id: "a1", hst: 3, bahan_id: "b1", dosis_per_1000: 2, jenis_kerja_id: "kA", tangki_per_1000: 8 }),
+          baris({ id: "x1", siklus_id: "s2", urutan: 2, hst: 10, bahan_id: "b2", dosis_per_1000: 3, jenis_kerja_id: "kC" }),
+          baris({ id: "x2", siklus_id: "s2", urutan: 1, hst: null, jenis_kerja_id: "kB" }),
+        ],
+      },
+    };
+    const { data, d } = dasar(o);
+    const k = buatKonteksHitung(data, opsiUji());
+    const s2 = barisTimelineMusim(k, d, "s2");
+    expect(s2.map((b) => b.timeline_id)).toEqual(["x2", "x1"]);
+    // s2 hanya memuat L1 (satu-satunya lahan ikut s2), tanggal dari baris tanam s2.
+    expect(s2[1].tanggal).toEqual([{ unit_id: "L1", tanggal: "2027-03-11" }]);
+
+    const data2 = { ...data, pengaturan: { ...data.pengaturan, siklus_berjalan_id: "s2" } };
+    const berjalan = hitungJadwal(buatKonteksHitung(data2, opsiUji()), d, stokKosong(data2)).baris;
+    expect(s2).toEqual(berjalan);
+    // Musim berjalan s1 tetap sama dengan hitungJadwal.
+    expect(barisTimelineMusim(k, d, "s1")).toEqual(hitungJadwal(k, d, stokKosong(data)).baris);
+    expect(barisTimelineMusim(k, d, null)).toEqual([]);
+  });
+});
+
+/**
+ * Data rancangan Tahap 5 §8.2 (templat agronomi jagung manis, dibuat ulang sebagai data uji kecil): tiga lahan, L2
+ * ditanam 1 Desember 2026, L1 dan L3 belum bertanggal tanam. Baris dan dosis mengikuti tabel §8.2 (Paket A/B).
+ */
+function dataTemplat(o: { rambutL2?: string | null; parameter?: Partial<ParameterTanamHitung> | null } = {}) {
+  const data = dataHitungUji({
+    unit: [unit("L1", 1, 5147), unit("L2", 2, 6645), unit("L3", 3, 5144)],
+    bahan: [
+      bahan("pk", 1, { isi_per_kemasan: null }),
+      bahan("marshal", 2, { isi_per_kemasan: null }),
+      bahan("sp36", 3, { isi_per_kemasan: null }),
+      bahan("npk", 4, { isi_per_kemasan: null }),
+      bahan("urea", 5, { isi_per_kemasan: 50 }),
+      bahan("kcl", 6, { isi_per_kemasan: null }),
+    ],
+  });
+  const fase = (id: string, hst_mulai: number | null, urutan: number, tanda_panen = false): FaseTanamHitung => ({
+    id, siklus_id: "s1", nama: `Fase ${id}`, hst_mulai, tanda_panen, urutan,
+  });
+  const parameter: ParameterTanamHitung | null =
+    o.parameter === null
+      ? null
+      : {
+          id: "p1", siklus_id: "s1",
+          umur_panen_awal_hst: 68, umur_panen_akhir_hst: 78, hari_rambut_ke_panen_awal: 18, hari_rambut_ke_panen_akhir: 24,
+          potensi_hasil_min_ton_ha: 20, potensi_hasil_maks_ton_ha: 25, produktivitas_acuan_ton_ha: null,
+          harga_jual_acuan_per_kg: null, harga_jual_proyeksi_per_kg: null, sensitivitas_produktivitas: [10], sensitivitas_harga: [1000],
+          ...o.parameter,
+        };
+  const r = (n: number, hst: number | null, fase_id: string, bahan_id: string | null, dosis: number | null, jkId: string | null = null) =>
+    baris({ id: `r${n}`, urutan: n, hst, fase_id, bahan_id, dosis_per_1000: dosis, jenis_kerja_id: jkId });
+  const d: DataTanaman = {
+    tanam: [
+      tanam("L1", null),
+      { ...tanam("L2", "2026-12-01"), tanggal_keluar_rambut: o.rambutL2 ?? null },
+      tanam("L3", null),
+    ],
+    parameter_tanam: parameter ? [parameter] : [],
+    fase_tanam: [fase("pra", -14, 1), fase("vegawal", 0, 2), fase("veg", 30, 3), fase("panen", null, 4, true)],
+    jenis_kerja: [jk("tabur", "per_luas")],
+    timeline: [
+      r(1, -14, "pra", null, null),
+      r(2, -14, "pra", "pk", 1000, "tabur"),
+      r(3, 0, "vegawal", "marshal", null),
+      r(4, 0, "vegawal", null, null),
+      r(5, 0, "vegawal", "sp36", 15, "tabur"),
+      r(6, 0, "vegawal", "npk", 8.3, "tabur"),
+      r(7, 7, "vegawal", "urea", 6.7, "tabur"),
+      r(8, 15, "vegawal", "npk", 8.3, "tabur"),
+      r(9, 15, "vegawal", "urea", 6.7, "tabur"),
+      r(10, 15, "vegawal", "kcl", 5),
+      r(11, 16, "vegawal", null, null),
+      r(12, 30, "veg", "npk", 8.4, "tabur"),
+      r(13, 30, "veg", "urea", 6.6, "tabur"),
+      r(14, 30, "veg", "kcl", 5),
+      r(15, 30, "veg", null, null),
+      r(16, null, "panen", null, null),
+    ],
+  };
+  data.masukan_modul = masukanIntiTanaman(d, data);
+  return { data, d };
+}
+
+function hitungTemplat(hariIni: string, o: Parameters<typeof dataTemplat>[0] = {}, setia = false) {
+  const { data, d } = dataTemplat(o);
+  return hitungJadwal(buatKonteksHitung(data, opsiUji({ hariIni, setia })), d, stokKosong(data, { urea: 300 }));
+}
+
+describe("rancangan §8.2 (templat agronomi): TL-6/7/8, TL-9, berikutnya", () => {
+  it("hariIni 2026-12-02: empat entri TL-6, belanja, dan berikutnya r11 L2 2026-12-17", () => {
+    const h = hitungTemplat("2026-12-02");
+    expect(h.jadwal.map((e) => `${e.timeline_id} ${e.unit_id} ${e.tanggal}`)).toEqual([
+      "r7 L2 2026-12-08",
+      "r8 L2 2026-12-16",
+      "r9 L2 2026-12-16",
+      "r10 L2 2026-12-16",
+    ]);
+    const keb = h.jadwal.map((e) => e.kebutuhan_bahan!);
+    [44.5215, 55.1535, 44.5215, 33.225].forEach((v, i) => expect(keb[i]).toBeCloseTo(v, 6));
+    expect(h.jadwal.every((e) => e.hok == null)).toBe(true);
+    const tl7 = new Map(h.butuh_bahan.map((b) => [b.bahan_id, b]));
+    expect(tl7.get("urea")!.butuh).toBeCloseTo(89.043, 6);
+    expect(tl7.get("urea")!.kurang).toBe(0);
+    expect(tl7.get("npk")!.kurang).toBeCloseTo(55.1535, 6);
+    expect(tl7.get("kcl")!.kurang).toBeCloseTo(33.225, 6);
+    expect(h.berikutnya).toEqual({ timeline_id: "r11", unit_id: "L2", tanggal: "2026-12-17" });
+  });
+
+  it("TL-9 sisa kebutuhan musim (hitungan tangan §8.2)", () => {
+    const h = hitungTemplat("2026-12-02");
+    expect(h.butuh_musim.map((b) => b.bahan_id)).toEqual(["pk", "marshal", "sp36", "npk", "urea", "kcl"]);
+    const m = new Map(h.butuh_musim.map((b) => [b.bahan_id, b]));
+    expect(m.get("urea")!.butuh).toBeCloseTo(338.72, 6);
+    expect(m.get("urea")!.kurang).toBeCloseTo(38.72, 6);
+    expect(m.get("urea")!.sisa_stok).toBe(300);
+    expect(m.get("npk")!.butuh).toBeCloseTo(368.2465, 6);
+    expect(m.get("sp36")!.butuh).toBeCloseTo(154.365, 6);
+    expect(m.get("kcl")!.butuh).toBeCloseTo(169.36, 6);
+    expect(m.get("pk")!.butuh).toBeCloseTo(10291, 6);
+    // Marshal dosis kosong: 0 + belum diketahui untuk L1 dan L3 (L2 sudah lewat HST 0).
+    expect(m.get("marshal")).toMatchObject({ butuh: 0, belum_diketahui: 2, kurang: 0 });
+    for (const b of ["urea", "npk", "sp36", "kcl", "pk"]) expect(m.get(b)!.belum_diketahui, b).toBe(0);
+  });
+
+  it("hariIni 2026-12-08: r7 di tepi bawah ikut, lima entri (r11 tanpa bahan), belanja tetap", () => {
+    const h = hitungTemplat("2026-12-08");
+    expect(h.jadwal.map((e) => `${e.timeline_id} ${e.tanggal}`)).toEqual([
+      "r7 2026-12-08",
+      "r8 2026-12-16",
+      "r9 2026-12-16",
+      "r10 2026-12-16",
+      "r11 2026-12-17",
+    ]);
+    expect(h.butuh_bahan.find((b) => b.bahan_id === "urea")!.butuh).toBeCloseTo(89.043, 6);
+    expect(h.berikutnya).toEqual({ timeline_id: "r12", unit_id: "L2", tanggal: "2026-12-31" });
+  });
+});
+
+describe("TL-1 baris panen tanpa HST bertanggal (aturan Sawala, ATURAN 19 no. 29)", () => {
+  it("hariIni 2027-01-25: jadwal memuat r16 L2 2027-02-07 (tanam + umur panen awal), hst_efektif 68", () => {
+    const h = hitungTemplat("2027-01-25");
+    expect(h.jadwal.map((e) => `${e.timeline_id} ${e.unit_id} ${e.tanggal}`)).toContain("r16 L2 2027-02-07");
+    const r16 = h.baris.find((b) => b.timeline_id === "r16")!;
+    expect(r16.tanggal).toEqual([
+      { unit_id: "L1", tanggal: null, hst_efektif: null, dari_rambut: false },
+      { unit_id: "L2", tanggal: "2027-02-07", hst_efektif: 68, dari_rambut: false },
+      { unit_id: "L3", tanggal: null, hst_efektif: null, dari_rambut: false },
+    ]);
+    // Baris lain tidak mendapat hst_efektif.
+    expect(h.baris.find((b) => b.timeline_id === "r7")!.tanggal[1]).toEqual({ unit_id: "L2", tanggal: "2026-12-08" });
+  });
+
+  it("rambut L2 2027-01-18 → r16 pindah ke 2027-02-05 (rambut + hari rambut ke panen awal)", () => {
+    const h = hitungTemplat("2027-01-25", { rambutL2: "2027-01-18" });
+    const r16 = h.baris.find((b) => b.timeline_id === "r16")!;
+    expect(r16.tanggal[1]).toEqual({ unit_id: "L2", tanggal: "2027-02-05", hst_efektif: 66, dari_rambut: true });
+    expect(h.jadwal.map((e) => `${e.timeline_id} ${e.unit_id} ${e.tanggal}`)).toContain("r16 L2 2027-02-05");
+  });
+
+  it("parameter umur panen awal diubah → tanggal ikut; HST baris panen yang terisi tetap dipakai apa adanya", () => {
+    const h = hitungTemplat("2027-01-25", { parameter: { umur_panen_awal_hst: 70, umur_panen_akhir_hst: 80 } });
+    expect(h.baris.find((b) => b.timeline_id === "r16")!.tanggal[1].tanggal).toBe("2027-02-09");
+  });
+
+  it("mode setia: baris panen tanpa HST tetap tanpa tanggal (Excel), tanpa hst_efektif", () => {
+    const h = hitungTemplat("2027-01-25", {}, true);
+    const r16 = h.baris.find((b) => b.timeline_id === "r16")!;
+    expect(r16.tanggal.map((x) => x.tanggal)).toEqual([null, null, null]);
+    expect(r16.tanggal.every((x) => !("hst_efektif" in x))).toBe(true);
+    expect(h.jadwal.some((e) => e.timeline_id === "r16")).toBe(false);
+  });
+});
+
+describe("TL-9 sisa kebutuhan musim: tepi", () => {
+  it("TL-1 = hariIni ikut, hariIni − 1 tidak; lahan tanpa tanggal tanam menghitung semua baris", () => {
+    // hariIni 2 Desember: L1 (tanam 20/11) HST 12 = 02/12 ikut, HST 11 = 01/12 tidak. L2 tanpa tanggal: keduanya.
+    const h = hitung({
+      tanaman: {
+        tanam: [tanam("L1", "2026-11-20"), tanam("L2", null)],
+        timeline: [baris({ hst: 11, bahan_id: "b1", dosis_per_1000: 1 }), baris({ hst: 12, bahan_id: "b1", dosis_per_1000: 10 })],
+      },
+    });
+    // L1: 10 × 2 = 20; L2: (1 + 10) × 3 = 33.
+    expect(h.butuh_musim[0]).toMatchObject({ bahan_id: "b1", butuh: 53, belum_diketahui: 0, kurang: 53 });
+    // TL-7 (jendela 14 hari) hanya L1 HST 12.
+    expect(h.butuh_bahan[0].butuh).toBe(20);
+  });
+
+  it("baris HST kosong (bukan panen) ikut TL-9 walau tidak pernah masuk jadwal", () => {
+    const h = hitung({ tanaman: { timeline: [baris({ hst: null, bahan_id: "b2", dosis_per_1000: 2 })] } });
+    expect(h.butuh_musim[1]).toMatchObject({ bahan_id: "b2", butuh: 10, belum_diketahui: 0 });
+    expect(h.jadwal).toEqual([]);
+  });
+
+  it("kemasan × isi; kemasan tanpa isi dan dosis kosong → 0 + belum diketahui; kurang = maks(0, butuh − ST-3)", () => {
+    const h = hitung(
+      {
+        tanaman: {
+          timeline: [
+            baris({ hst: 30, bahan_id: "b1", dosis_per_1000: 0.01, satuan_dosis: "kemasan" }),
+            baris({ hst: 30, bahan_id: "b3", dosis_per_1000: 1, satuan_dosis: "kemasan" }),
+            baris({ hst: 30, bahan_id: "b2", dosis_per_1000: null }),
+          ],
+        },
+      },
+      {},
+      { b1: 10, b3: 4 },
+    );
+    // b1: 0,01 × 500 × (2 + 3) = 25; sisa 10 → kurang 15.
+    expect(h.butuh_musim[0].butuh).toBeCloseTo(25, 9);
+    expect(h.butuh_musim[0].kurang).toBeCloseTo(15, 9);
+    expect(h.butuh_musim[1]).toMatchObject({ bahan_id: "b2", butuh: 0, belum_diketahui: 2, kurang: 0 });
+    expect(h.butuh_musim[2]).toMatchObject({ bahan_id: "b3", butuh: 0, belum_diketahui: 2, sisa_stok: 4, kurang: 0 });
+  });
+
+  it("lahan tanpa luas (Sawala): 0 + belum diketahui, seperti TL-7", () => {
+    const h = hitung({
+      data: { unit: [unit("L1", 1, 2000), unit("L2", 2, null)] },
+      tanaman: { tanam: [tanam("L1", null), tanam("L2", null)], timeline: [baris({ hst: 5, bahan_id: "b1", dosis_per_1000: 3 })] },
+    });
+    expect(h.butuh_musim[0]).toMatchObject({ butuh: 6, belum_diketahui: 1 });
+  });
+
+  it("tanpa musim berjalan: semua bahan 0, berikutnya null", () => {
+    const { data, d } = dasar({ tanaman: { timeline: [baris({ hst: 40, bahan_id: "b1", dosis_per_1000: 1 })] } });
+    data.pengaturan = { ...data.pengaturan, siklus_berjalan_id: null };
+    const h = hitungJadwal(buatKonteksHitung(data, opsiUji()), d, stokKosong(data));
+    expect(h.butuh_musim.map((b) => b.butuh)).toEqual([0, 0, 0]);
+    expect(h.berikutnya).toBeNull();
+  });
+});
+
+describe("berikutnya (kegiatan sesudah jendela 14 hari)", () => {
+  it("TL-1 > hariIni + 14 pertama, urutan tanggal lalu baris lalu lahan; hariIni + 14 sendiri masih jendela", () => {
+    // hariIni 2 Desember, L1 tanam 20/11, L2 tanam 25/11: akhir jendela 16/12.
+    const h = hitung({
+      tanaman: {
+        timeline: [
+          baris({ id: "z1", urutan: 1, hst: 40 }), // L1 30/12, L2 04/01
+          baris({ id: "z2", urutan: 2, hst: 26 }), // L1 16/12 (jendela), L2 21/12
+          baris({ id: "z3", urutan: 3, hst: 31 }), // L1 21/12, L2 26/12
+        ],
+      },
+    });
+    expect(h.jadwal.map((e) => `${e.timeline_id} ${e.unit_id}`)).toEqual(["z2 L1"]);
+    expect(h.berikutnya).toEqual({ timeline_id: "z2", unit_id: "L2", tanggal: "2026-12-21" });
+  });
+
+  it("tidak ada TL-1 sesudah jendela → null", () => {
+    expect(hitung({ tanaman: { timeline: [baris({ hst: 12 })] } }).berikutnya).toBeNull();
+  });
+});
+
+describe("TL-10 kebutuhan per 1.000 m² per bahan per musim", () => {
+  it("templat §8.2: NPK 25, SP-36 15, Urea 20, KCl 10, Pupuk kandang 1.000; Marshal 0 belum diketahui", () => {
+    const { data, d } = dataTemplat();
+    const b = new Map(data.bahan.map((x) => [x.id, x]));
+    const tl10 = (id: string) => kebutuhanPer1000Musim(d, b.get(id)!, "s1");
+    expect(tl10("npk").per_1000).toBeCloseTo(25, 9);
+    expect(tl10("sp36")).toEqual({ per_1000: 15, satuan: "pakai", belum_diketahui: false });
+    expect(tl10("urea").per_1000).toBeCloseTo(20, 9);
+    expect(tl10("kcl")).toEqual({ per_1000: 10, satuan: "pakai", belum_diketahui: false });
+    expect(tl10("pk")).toEqual({ per_1000: 1000, satuan: "pakai", belum_diketahui: false });
+    expect(tl10("marshal")).toEqual({ per_1000: 0, satuan: "pakai", belum_diketahui: true });
+    // Musim lain tanpa baris: 0.
+    expect(kebutuhanPer1000Musim(d, b.get("npk")!, "s2")).toEqual({ per_1000: 0, satuan: "pakai", belum_diketahui: false });
+  });
+
+  it("satuan kemasan: × isi; semua kemasan tanpa isi tetap kemasan; campuran tanpa isi → null; HST kosong ikut", () => {
+    const tl: TimelineHitung[] = [
+      // Alfa: satuan pakai, HST kosong ikut → 35.
+      baris({ siklus_id: "k1", bahan_id: "alfa", dosis_per_1000: 20 }),
+      baris({ siklus_id: "k1", bahan_id: "alfa", dosis_per_1000: 15, hst: null }),
+      // Beta: 4 pakai + 1,2 kemasan × isi 5 = 10 (satuan pakai).
+      baris({ siklus_id: "k1", bahan_id: "beta", dosis_per_1000: 4 }),
+      baris({ siklus_id: "k1", bahan_id: "beta", dosis_per_1000: 1.2, satuan_dosis: "kemasan" }),
+      // Delta: semua kemasan, isi kosong → 2 kemasan.
+      baris({ siklus_id: "k1", bahan_id: "delta", dosis_per_1000: 1, satuan_dosis: "kemasan" }),
+      baris({ siklus_id: "k1", bahan_id: "delta", dosis_per_1000: 1, satuan_dosis: "kemasan" }),
+      // Gama: campuran, isi kosong → null.
+      baris({ siklus_id: "k1", bahan_id: "gama", dosis_per_1000: 3 }),
+      baris({ siklus_id: "k1", bahan_id: "gama", dosis_per_1000: 1, satuan_dosis: "kemasan" }),
+      // Musim lain tidak dihitung.
+      baris({ siklus_id: "k2", bahan_id: "alfa", dosis_per_1000: 99 }),
+    ];
+    const d = { timeline: tl };
+    expect(kebutuhanPer1000Musim(d, { id: "alfa", isi_per_kemasan: null }, "k1")).toEqual({ per_1000: 35, satuan: "pakai", belum_diketahui: false });
+    expect(kebutuhanPer1000Musim(d, { id: "beta", isi_per_kemasan: 5 }, "k1").per_1000).toBeCloseTo(10, 9);
+    expect(kebutuhanPer1000Musim(d, { id: "delta", isi_per_kemasan: null }, "k1")).toEqual({ per_1000: 2, satuan: "kemasan", belum_diketahui: false });
+    expect(kebutuhanPer1000Musim(d, { id: "gama", isi_per_kemasan: null }, "k1")).toEqual({ per_1000: null, satuan: "pakai", belum_diketahui: false });
+    expect(kebutuhanPer1000Musim(d, { id: "gama", isi_per_kemasan: 2 }, "k1")).toEqual({ per_1000: 5, satuan: "pakai", belum_diketahui: false });
+  });
+
+  it("ada baris berdosis kosong → belum_diketahui (dosis kosong dihitung 0)", () => {
+    const d = { timeline: [baris({ siklus_id: "k1", bahan_id: "alfa", dosis_per_1000: 7 }), baris({ siklus_id: "k1", bahan_id: "alfa" })] };
+    expect(kebutuhanPer1000Musim(d, { id: "alfa", isi_per_kemasan: null }, "k1")).toEqual({ per_1000: 7, satuan: "pakai", belum_diketahui: true });
   });
 });

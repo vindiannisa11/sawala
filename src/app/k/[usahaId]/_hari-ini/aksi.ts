@@ -9,6 +9,7 @@
  * - `aksiTandaiSelesai(usahaId, fd)`: lembar Tandai selesai; bila kegiatan berpekerja harian, ikut mengembalikan
  *   tawaran Catat upahnya.
  * - `aksiTandaiLunas(usahaId, fd)`: lembar Tandai lunas kasbon upah.
+ * - `aksiRambut(usahaId, fd)`: lembar Catat keluar rambut (Modul Tanaman, Tahap 5 D-16), daring saja.
  */
 import * as A from "@/inti/akses";
 import { sub_kategori, unit } from "@/inti/skema";
@@ -17,6 +18,7 @@ import { ambilSisaJatah } from "@/inti/catat/jatah/jatah";
 import { tandaiSelesai } from "@/inti/catat/kegiatan/kegiatan";
 import { tandaiKasbonLunas } from "@/inti/catat/belanja/kasbon";
 import { isianUpah } from "@/inti/catat/belanja/upah";
+import { catatKeluarRambut } from "@/modul/tanaman/catat/tanam";
 import type { HasilCatat, HasilKirim } from "@/inti/catat/bersama/hasil";
 import { jalankanKirim } from "@/app/_server/kirim";
 import { jalankanLembar } from "./kirim";
@@ -49,4 +51,14 @@ export async function aksiTandaiSelesai(usahaId: string, fd: FormData): Promise<
 
 export async function aksiTandaiLunas(usahaId: string, fd: FormData): Promise<HasilLembar> {
   return jalankanLembar(usahaId, fd, tandaiKasbonLunas);
+}
+
+/**
+ * Lembar "Catat keluar rambut" dari panel Tanaman (rancangan Tahap 5 D-16; kritik bocor S-3 a: daring saja, tidak lewat
+ * antrean draf). Perintah memakai skema ketat, jadi hanya tiga kolomnya yang diteruskan (bukan kunci kiriman).
+ */
+export async function aksiRambut(usahaId: string, fd: FormData): Promise<HasilLembar> {
+  return jalankanLembar(usahaId, fd, (kx, isian, opsi) =>
+    catatKeluarRambut(kx, { siklus_id: isian.siklus_id, unit_id: isian.unit_id, tanggal_keluar_rambut: isian.tanggal_keluar_rambut }, opsi),
+  );
 }

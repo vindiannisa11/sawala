@@ -8,13 +8,14 @@
  * - Halaman `/k/[usahaId]/lengkapi` (`lengkap`): semua butir terbuka, contoh sampai batas halaman.
  *
  * Butir dikelompokkan menurut catatan-lengkapi §1 (A transaksi … F penjualan dan kegiatan); L-30 (tanggal tanam, data
- * modul tanaman, kelompok G di catatan) mendapat kelompok "Lahan dan tanam". Butir tingkat "info" (L-10, L-13, L-16,
+ * modul tanaman, kelompok G di catatan) dan butir modul sesudahnya (L-31..L-33, Tahap 5) mendapat kelompok "Lahan dan
+ * tanam". Butir tingkat "info" (L-10, L-13, L-16,
  * L-20) dikumpulkan di "Catatan lain", paling akhir, dan tidak dihitung di kepala kartu. Pengelompokan ini hanya tata
  * letak; urutan dan isi butir dari proyektor.
  */
 import Link from "next/link";
 import { formatAngka } from "@/inti/angka";
-import type { ButirLengkapi, DtoLengkapi, KodeLengkapi } from "@/inti/tampil/dashboard/jenis";
+import type { ButirLengkapi, DtoLengkapi, KodeButirLengkapi } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 
 const ID_LENGKAPI = "lengkapi" satisfies JangkarDashboard;
@@ -30,7 +31,7 @@ const KELOMPOK: { judul: string; sampai: number }[] = [
   { judul: "Lahan dan tanam", sampai: Number.POSITIVE_INFINITY },
 ];
 
-function nomor(kode: KodeLengkapi): number {
+function nomor(kode: KodeButirLengkapi): number {
   return Number(kode.slice(2));
 }
 

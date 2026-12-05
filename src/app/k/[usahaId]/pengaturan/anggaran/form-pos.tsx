@@ -10,12 +10,17 @@
  *   diketahui (L-20). Dua keadaan itu dibedakan mesin (AG-1).
  * - Pratinjau kuantitas dan jumlah dihitung server sesudah simpan (tanpa mesin klien).
  * - Kunci kiriman diputar hanya sesudah hasil ok (S-3); kiriman yang gagal tidak menulis apa pun.
+ * - Kalimat pembagian pos total/lumpsum mengikuti musim yang dipilih (`pilihan.musim[].bagi_lahan`, rancangan Tahap 5
+ *   §6.3).
+ * - Pos dari timeline (`awal.dari_timeline`, Tahap 5 D-14): musim, cara, satuan, dan kuantitas per lahan tampil sebagai
+ *   teks dan dikirim lewat isian TERSEMBUNYI dengan nilai lama (bukan isian `disabled`, yang tidak ikut terkirim), sebab
+ *   perintah menolak perubahan kolom itu. Uraian, kelompok, sub kategori, dan harga tetap bisa diubah.
  */
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pilih } from "@/ui/dasar";
+import { Isian, Label, Pesan, Pilih } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatAngka } from "@/inti/angka";
 import {
@@ -23,6 +28,7 @@ import {
   NAMA_CARA,
   NAMA_PEMBULATAN,
   TEKS_BAGI_LAHAN,
+  TEKS_POS_SUSUN,
   type BarisPos,
   type CaraKuantitas,
   type CaraPembulatan,
@@ -80,6 +86,9 @@ export function LembarPos({
       ? awal.per_lahan
       : pilihan.lahan_aktif.map((u) => ({ unit_id: u.id, kode: u.kode, aktif: true, berlaku: false, kuantitas: null as number | null }));
   const musimPilihan = awal?.siklus_id ?? musimAwal ?? "";
+  const [musim, setMusim] = useState<string>(musimPilihan);
+  const bagiLahan = pilihan.musim.find((m) => (m.id ?? "") === musim)?.bagi_lahan ?? TEKS_BAGI_LAHAN;
+  const susun = awal?.dari_timeline === true;
 
   return (
     <>
@@ -89,6 +98,7 @@ export function LembarPos({
         onClick={() => {
           setPesan(null);
           setCara(awal?.cara ?? "per_ukuran");
+          setMusim(musimPilihan);
           setBuka(true);
         }}
         className={
@@ -131,72 +141,86 @@ export function LembarPos({
               ))}
             </Pilih>
           </Label>
-          <Label judul="Musim" bantuan="Musim yang sudah ditutup tidak bisa dipilih.">
-            <Pilih name="siklus_id" defaultValue={musimPilihan}>
-              {pilihan.musim.map((m) => (
-                <option key={m.id ?? ""} value={m.id ?? ""} disabled={m.terkunci}>
-                  {m.terkunci ? `${m.nama} (ditutup)` : m.nama}
-                </option>
-              ))}
-            </Pilih>
-          </Label>
-          <PilihanTombol
-            name="cara_kuantitas"
-            judul="Cara menghitung kuantitas"
-            wajib
-            nilai={cara}
-            onPilih={(v) => setCara(v as CaraKuantitas)}
-            opsi={URUT_CARA.map((c) => ({ nilai: c, label: NAMA_CARA[c] }))}
-            bantuan={KETERANGAN_CARA[cara]}
-          />
-
-          {cara === "per_ukuran" && (
+          {susun && awal ? (
+            <BagianSusun awal={awal} namaMusim={pilihan.musim.find((m) => (m.id ?? "") === (awal.siklus_id ?? ""))?.nama ?? ""} />
+          ) : (
             <>
-              <IsianDesimal
-                name="kebutuhan_per_1000"
-                judul="Kebutuhan per 1.000 m²"
-                awal={teksAngka(awal?.kebutuhan_per_1000)}
-                bolehKosong
-                bantuan="Kosong = belum diketahui."
-              />
+              <Label judul="Musim" bantuan="Musim yang sudah ditutup tidak bisa dipilih.">
+                <Pilih name="siklus_id" value={musim} onChange={(e) => setMusim(e.target.value)}>
+                  {pilihan.musim.map((m) => (
+                    <option key={m.id ?? ""} value={m.id ?? ""} disabled={m.terkunci}>
+                      {m.terkunci ? `${m.nama} (ditutup)` : m.nama}
+                    </option>
+                  ))}
+                </Pilih>
+              </Label>
               <PilihanTombol
-                name="cara_pembulatan"
-                judul="Pembulatan"
-                awal={awal?.cara_pembulatan ?? "atas_per_unit"}
-                opsi={URUT_PEMBULATAN.map((c) => ({ nilai: c, label: NAMA_PEMBULATAN[c] }))}
+                name="cara_kuantitas"
+                judul="Cara menghitung kuantitas"
+                wajib
+                nilai={cara}
+                onPilih={(v) => setCara(v as CaraKuantitas)}
+                opsi={URUT_CARA.map((c) => ({ nilai: c, label: NAMA_CARA[c] }))}
+                bantuan={KETERANGAN_CARA[cara]}
               />
-              <p className="text-sm text-redup">
-                {pilihan.lahan_aktif.length === 0
-                  ? "Belum ada lahan aktif."
-                  : `Lahan aktif: ${pilihan.lahan_aktif.map((u) => `${u.kode} (${u.ukuran == null ? "luas belum diisi" : `${formatAngka(u.ukuran)} m²`})`).join(", ")}. Kuantitas per lahan tampil sesudah disimpan.`}
-              </p>
+
+              {cara === "per_ukuran" && (
+                <>
+                  <IsianDesimal
+                    name="kebutuhan_per_1000"
+                    judul="Kebutuhan per 1.000 m²"
+                    awal={teksAngka(awal?.kebutuhan_per_1000)}
+                    bolehKosong
+                    bantuan="Kosong = belum diketahui."
+                  />
+                  <PilihanTombol
+                    name="cara_pembulatan"
+                    judul="Pembulatan"
+                    awal={awal?.cara_pembulatan ?? "atas_per_unit"}
+                    opsi={URUT_PEMBULATAN.map((c) => ({ nilai: c, label: NAMA_PEMBULATAN[c] }))}
+                  />
+                  <p className="text-sm text-redup">
+                    {pilihan.lahan_aktif.length === 0
+                      ? "Belum ada lahan aktif."
+                      : `Lahan aktif: ${pilihan.lahan_aktif.map((u) => `${u.kode} (${u.ukuran == null ? "luas belum diisi" : `${formatAngka(u.ukuran)} m²`})`).join(", ")}. Kuantitas per lahan tampil sesudah disimpan.`}
+                  </p>
+                </>
+              )}
+
+              {cara === "per_unit" && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1.5 text-sm font-bold">
+                    Lahan<span className="text-merah"> *</span>
+                  </legend>
+                  <p className="text-xs text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
+                  {lahanPerUnit.length === 0 ? (
+                    <p className="text-sm text-redup">Belum ada lahan aktif.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {lahanPerUnit.map((u, i) => (
+                        <BarisLahan key={u.unit_id} u={u} i={i} />
+                      ))}
+                    </ul>
+                  )}
+                </fieldset>
+              )}
+
+              {cara === "total" && (
+                <IsianDesimal name="kuantitas_total" judul="Kuantitas total" awal={teksAngka(awal?.kuantitas_isian)} bolehKosong bantuan={bagiLahan} />
+              )}
             </>
           )}
 
-          {cara === "per_unit" && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1.5 text-sm font-bold">
-                Lahan<span className="text-merah"> *</span>
-              </legend>
-              <p className="text-xs text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
-              {lahanPerUnit.length === 0 ? (
-                <p className="text-sm text-redup">Belum ada lahan aktif.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {lahanPerUnit.map((u, i) => (
-                    <BarisLahan key={u.unit_id} u={u} i={i} />
-                  ))}
-                </ul>
-              )}
-            </fieldset>
-          )}
-
-          {cara === "total" && (
-            <IsianDesimal name="kuantitas_total" judul="Kuantitas total" awal={teksAngka(awal?.kuantitas_isian)} bolehKosong bantuan={TEKS_BAGI_LAHAN} />
-          )}
-
-          {cara === "lumpsum" ? (
-            <IsianRupiah name="jumlah" judul="Jumlah" awal={awal?.jumlah_isian == null ? "" : String(awal.jumlah_isian)} bolehKosong bantuan={TEKS_BAGI_LAHAN} />
+          {susun ? (
+            <IsianRupiah
+              name="harga_satuan"
+              judul="Harga satuan"
+              awal={awal?.harga_satuan == null ? "" : String(awal.harga_satuan)}
+              bolehKosong
+              bantuan="Kosong = pos belum diketahui."
+            />
+          ) : cara === "lumpsum" ? (
+            <IsianRupiah name="jumlah" judul="Jumlah" awal={awal?.jumlah_isian == null ? "" : String(awal.jumlah_isian)} bolehKosong bantuan={bagiLahan} />
           ) : (
             <>
               <Label judul="Satuan">
@@ -221,6 +245,54 @@ export function LembarPos({
         </FormLembar>
       </Lembar>
     </>
+  );
+}
+
+/**
+ * Bagian baca saja pos dari timeline (Tahap 5 D-14). Nilai lama dikirim lewat isian tersembunyi dengan bentuk yang
+ * sama dengan formulir biasa (`lahan.{i}.unit_id`, `lahan.{i}.berlaku=ya`, `lahan.{i}.kuantitas` berkoma desimal),
+ * sehingga perintah melihat cara, satuan, musim, dan baris per lahan yang sama persis dan hanya menerima perubahan
+ * uraian, kelompok, sub kategori, dan harga. Diekspor untuk uji pulang-pergi (render → FormData → perintah).
+ */
+export function BagianSusun({ awal, namaMusim }: { awal: BarisPos; namaMusim: string }) {
+  const berlaku = awal.per_lahan.filter((u) => u.berlaku);
+  const kuantitas = berlaku.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(" · ");
+  return (
+    <div className="flex flex-col gap-2 rounded-[10px] border border-garis p-3">
+      <Pesan ragam="info">{TEKS_POS_SUSUN}</Pesan>
+      <input type="hidden" name="siklus_id" value={awal.siklus_id ?? ""} />
+      <input type="hidden" name="cara_kuantitas" value={awal.cara} />
+      <input type="hidden" name="satuan_id" value={awal.satuan_id ?? ""} />
+      {awal.cara === "per_ukuran" && (
+        <>
+          <input type="hidden" name="kebutuhan_per_1000" value={teksAngka(awal.kebutuhan_per_1000)} />
+          <input type="hidden" name="cara_pembulatan" value={awal.cara_pembulatan} />
+        </>
+      )}
+      {awal.cara === "total" && <input type="hidden" name="kuantitas_total" value={teksAngka(awal.kuantitas_isian)} />}
+      {awal.cara === "per_unit" &&
+        berlaku.map((u, i) => (
+          <span key={u.unit_id} hidden>
+            <input type="hidden" name={`lahan.${i}.unit_id`} value={u.unit_id} />
+            <input type="hidden" name={`lahan.${i}.berlaku`} value="ya" />
+            <input type="hidden" name={`lahan.${i}.kuantitas`} value={teksAngka(u.kuantitas)} />
+          </span>
+        ))}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+        <dt className="font-bold">Musim</dt>
+        <dd>{namaMusim}</dd>
+        <dt className="font-bold">Cara</dt>
+        <dd>{awal.cara_label}</dd>
+        <dt className="font-bold">Satuan</dt>
+        <dd>{awal.satuan ?? "—"}</dd>
+        {awal.cara === "per_unit" && (
+          <>
+            <dt className="font-bold">Kuantitas</dt>
+            <dd className="num">{kuantitas || "—"}</dd>
+          </>
+        )}
+      </dl>
+    </div>
   );
 }
 

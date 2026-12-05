@@ -12,7 +12,10 @@ import { hrefBuku } from "@/inti/tampil/dashboard/tujuan";
 import type { KodePeriksa } from "@/inti/catat/tutup/periksa";
 import type { KodeLaporan } from "./jenis";
 
-/** Segmen rute `/laporan/{segmen}`; null = bukan halaman laporan (stok ke `/stok`, kelayakan belum ada). */
+/**
+ * Segmen rute `/laporan/{segmen}`; null = bukan halaman laporan (stok ke `/stok`). Kelayakan (Tahap 5 D-25) halaman
+ * modul di `/laporan/kelayakan`; sama dengan `hrefKelayakan` Modul Tanaman (diuji agar tidak bergeser).
+ */
 export const SEGMEN_LAPORAN: Readonly<Record<KodeLaporan, string | null>> = {
   tutup_buku: "tutup-buku",
   laba: "laba",
@@ -23,7 +26,7 @@ export const SEGMEN_LAPORAN: Readonly<Record<KodeLaporan, string | null>> = {
   tenaga_kerja: "tenaga-kerja",
   stok: null,
   harga_jual: "harga-jual",
-  kelayakan: null,
+  kelayakan: "kelayakan",
 };
 
 export type Kueri = Readonly<Record<string, string | null | undefined>>;
@@ -41,7 +44,7 @@ export function hrefIndeksLaporan(dasar: string): string {
 }
 
 /**
- * `{dasar}/laporan/{segmen}?…`; stok → `{dasar}/stok`; kelayakan → null (Tahap 5). Nilai kueri null/kosong dilewati.
+ * `{dasar}/laporan/{segmen}?…`; stok → `{dasar}/stok`. Nilai kueri null/kosong dilewati.
  * Contoh: `hrefLaporan(dasar, "bagi_hasil", { bayar: siklus_id })` (ux S-4), `hrefLaporan(dasar, "tutup_buku", { musim })`.
  */
 export function hrefLaporan(dasar: string, kode: KodeLaporan, q?: Kueri): string | null {

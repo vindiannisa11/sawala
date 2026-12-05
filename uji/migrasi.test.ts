@@ -57,6 +57,10 @@ beforeAll(async () => {
       `INSERT INTO anggaran_pos_unit (id, dibuat_pada, diubah_pada, usaha_id, pos_id, unit_id, kuantitas) VALUES ('apu1', ${dasar}, 'u1', 'a1', 'l1', 10)`,
       `INSERT INTO tutup_buku (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, tanggal_tutup, angka, transaksi_dicakup) VALUES ('tb0', ${dasar}, 'u1', 'm1', '2027-03-01', '{}', '[]')`,
       `INSERT INTO pembayaran_bagi_hasil (id, dibuat_pada, diubah_pada, usaha_id, tanggal, siklus_id, jumlah_dibayar) VALUES ('pbh1', ${dasar}, 'u1', '2027-03-05', 'm1', 100000)`,
+      // Baris yang disentuh 0004 (rancangan Tahap 5 D-3).
+      `INSERT INTO tanam (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, unit_id, tanggal_tanam, varietas) VALUES ('tn1', ${dasar}, 'u1', 'm1', 'l1', '2026-12-01', 'Var')`,
+      `INSERT INTO fase_tanam (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, nama, hst_mulai) VALUES ('f1', ${dasar}, 'u1', 'm1', 'Fase Lama', 40)`,
+      `INSERT INTO templat_timeline (id, dibuat_pada, diubah_pada, usaha_id, nama) VALUES ('tt1', ${dasar}, 'u1', 'Templat Lama')`,
     ],
     "write",
   );
@@ -202,5 +206,91 @@ describe("migrasi 0003 (rancangan Tahap 4 D-19)", () => {
     await tutup("tb-batal", w);
     await tutup("tb-hapus", "NULL", w);
     await expect(tutup("tb-ganda2")).rejects.toThrow(/UNIQUE/);
+  });
+});
+
+describe("migrasi 0004 (rancangan Tahap 5 D-3)", () => {
+  const w = "'2026-12-05T00:00:00.000Z'";
+  const dasar = `${w}, ${w}`;
+  const tanam = (id: string, dihapus = "NULL") =>
+    client.execute(
+      `INSERT INTO tanam (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, unit_id, dihapus_pada) VALUES ('${id}', ${dasar}, 'u1', 'm1', 'l1', ${dihapus})`,
+    );
+  const pos = (id: string, asal: "isian" | "susun" | null, dihapus = "NULL") =>
+    client.execute(
+      asal == null
+        ? `INSERT INTO anggaran_pos (id, dibuat_pada, diubah_pada, usaha_id, uraian, cara_kuantitas, siklus_id, bahan_id) VALUES ('${id}', ${dasar}, 'u1', 'Pos', 'total', 'm1', 'b1')`
+        : `INSERT INTO anggaran_pos (id, dibuat_pada, diubah_pada, usaha_id, uraian, cara_kuantitas, siklus_id, bahan_id, asal, dihapus_pada) VALUES ('${id}', ${dasar}, 'u1', 'Pos', 'total', 'm1', 'b1', '${asal}', ${dihapus})`,
+    );
+  const sqlIndeks = async (nama: string) => String((await satu(`SELECT sql FROM sqlite_master WHERE type = 'index' AND name = '${nama}'`))[0]?.sql ?? "");
+
+  it("data sebelum 0004 utuh; kolom baru bernilai bawaan; indeks berbentuk benar", async () => {
+    expect((await satu("SELECT siklus_id, unit_id, tanggal_tanam, varietas FROM tanam WHERE id = 'tn1'"))[0]).toMatchObject({
+      siklus_id: "m1", unit_id: "l1", tanggal_tanam: "2026-12-01", varietas: "Var",
+    });
+    expect((await satu("SELECT nama, hst_mulai, tanda_panen, tanda_rambut FROM fase_tanam WHERE id = 'f1'"))[0]).toMatchObject({
+      nama: "Fase Lama", hst_mulai: 40, tanda_panen: 0, tanda_rambut: 0,
+    });
+    expect((await satu("SELECT nama, kode_asal, diarsipkan, umur_panen_awal_hst, potensi_hasil_maks_ton_ha FROM templat_timeline WHERE id = 'tt1'"))[0]).toMatchObject({
+      nama: "Templat Lama", kode_asal: null, diarsipkan: 0, umur_panen_awal_hst: null, potensi_hasil_maks_ton_ha: null,
+    });
+    expect((await satu("SELECT uraian, kebutuhan_per_1000, asal, bahan_id FROM anggaran_pos WHERE id = 'a1'"))[0]).toMatchObject({
+      uraian: "Urea", kebutuhan_per_1000: 20, asal: "isian", bahan_id: null,
+    });
+    expect(await sqlIndeks("tanam_siklus_unit")).toMatch(/^CREATE UNIQUE INDEX .*WHERE "tanam"\."dihapus_pada" IS NULL$/);
+    expect(await sqlIndeks("anggaran_pos_susun")).toMatch(/^CREATE UNIQUE INDEX .*WHERE "anggaran_pos"\."asal" = 'susun' AND "anggaran_pos"\."dihapus_pada" IS NULL$/);
+    const kolom = (await satu("PRAGMA table_info(templat_fase)")).map((r) => r.name);
+    expect(kolom).toEqual(expect.arrayContaining(["templat_id", "nama", "hst_mulai", "tanda_panen", "tanda_rambut", "urutan", "dihapus_pada"]));
+    expect(await satu("PRAGMA foreign_key_check")).toEqual([]);
+  });
+
+  it("tanam: lahan yang dikeluarkan (hapus lunak) boleh diikutkan lagi; dua baris hidup tetap ditolak", async () => {
+    await expect(tanam("tn-ganda")).rejects.toThrow(/UNIQUE/);
+    await client.execute(`UPDATE tanam SET dihapus_pada = ${w} WHERE id = 'tn1'`);
+    await tanam("tn2");
+    await expect(tanam("tn3")).rejects.toThrow(/UNIQUE/);
+    await tanam("tn4", w);
+  });
+
+  it("anggaran_pos: dua pos susun hidup untuk (musim, bahan) yang sama ditolak; isian + susun boleh", async () => {
+    await pos("ap-isian", null);
+    await pos("ap-isian2", "isian");
+    await pos("ap-susun", "susun");
+    await expect(pos("ap-susun2", "susun")).rejects.toThrow(/UNIQUE/);
+    await pos("ap-susun-hapus", "susun", w);
+    await client.execute(`UPDATE anggaran_pos SET dihapus_pada = ${w} WHERE id = 'ap-susun'`);
+    await pos("ap-susun3", "susun");
+  });
+
+  it("templat_fase: kunci tamu majemuk ke templat kebun yang sama", async () => {
+    await client.execute("PRAGMA foreign_keys = ON");
+    await client.execute(`INSERT INTO templat_fase (id, dibuat_pada, diubah_pada, usaha_id, templat_id, nama) VALUES ('tf1', ${dasar}, 'u1', 'tt1', 'Fase')`);
+    await expect(
+      client.execute(`INSERT INTO templat_fase (id, dibuat_pada, diubah_pada, usaha_id, templat_id, nama) VALUES ('tf2', ${dasar}, 'u1', 'tidak-ada', 'Fase')`),
+    ).rejects.toThrow();
+  });
+
+  it("0004 hanya menambah: tanpa pembangunan ulang tabel", () => {
+    const berkas = fs.readdirSync(FOLDER_ASLI).find((f) => f.startsWith("0004_"))!;
+    const isi = fs
+      .readFileSync(path.join(FOLDER_ASLI, berkas), "utf8")
+      .split("\n")
+      .filter((b) => !b.startsWith("-- "))
+      .join("\n");
+    expect(isi).not.toMatch(/__new_|INSERT INTO|DROP TABLE|RENAME/);
+    const pernyataan = isi.split("--> statement-breakpoint").map((s) => s.trim()).filter(Boolean);
+    const awal = pernyataan.map((s) => s.split(/\s+/).slice(0, 3).join(" "));
+    expect(awal).toEqual([
+      "CREATE TABLE `templat_fase`",
+      "CREATE UNIQUE INDEX",
+      "CREATE INDEX `templat_fase_templat`",
+      "DROP INDEX `tanam_siklus_unit`;",
+      "CREATE UNIQUE INDEX",
+      "ALTER TABLE `anggaran_pos`",
+      "ALTER TABLE `anggaran_pos`",
+      "CREATE UNIQUE INDEX",
+      "ALTER TABLE `fase_tanam`",
+      ...Array(8).fill("ALTER TABLE `templat_timeline`"),
+    ]);
   });
 });

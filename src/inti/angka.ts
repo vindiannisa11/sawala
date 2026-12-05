@@ -6,7 +6,7 @@
  * - Desimal: koma = desimal ("1,5" → 1.5). Bila ada titik DAN koma, titik = ribuan ("1.250,5" → 1250.5).
  *   Bila hanya titik: dianggap ribuan hanya bila berpola ribuan yang utuh ("1.000" → 1000, "12.500" → 12500);
  *   selain itu titik = desimal ("1.5" → 1.5, "0.250" → 0.25).
- * Layar selalu menggemakan hasil urai ("= 1,5 kg", "Rp 1.250.000") agar salah tafsir langsung terlihat.
+ * Layar selalu menggemakan hasil urai ("Terisi: 1,5 kg", "Rp 1.250.000") agar salah tafsir langsung terlihat.
  */
 
 const POLA_RIBUAN = /^[1-9]\d{0,2}(\.\d{3})+$/;

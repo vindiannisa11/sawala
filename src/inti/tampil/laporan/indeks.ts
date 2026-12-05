@@ -2,9 +2,12 @@
  * Proyektor indeks `/laporan` (rancangan Tahap 4 §6.2, D-1, D-3; keputusan kritik: ux W-4, S-10).
  *
  * Murni. Butir = laporan yang halamannya terbuka bagi penonton (`bolehHalaman`), ditambah Stok saprodi (selalu) dan
- * Kelayakan (redup, Tahap 5; hanya bila sakelar N terbuka). Penonton tanpa satu pun laporan (`daftarLaporan` kosong)
+ * Kelayakan (Tahap 5 D-25; hanya bila sakelar N terbuka). Penonton tanpa satu pun laporan (`daftarLaporan` kosong)
  * mendapat daftar kosong; layar menulis `TEKS_INDEKS_KOSONG`. Setiap kalimat dari `teks.ts`, atas angka yang memang
  * terbuka untuk butir itu (gerbang halamannya), sehingga baris indeks tidak membuka apa pun yang halamannya tutup.
+ *
+ * Kalimat Kelayakan milik modul: kait `LayarModul.ringkasLaporan(m, p, hariIni)` (D-25), dipanggil HANYA bila halaman kelayakan
+ * terbuka bagi penonton. Inti tidak membaca hasil modul; tanpa kait (atau kait melempar) dipakai kalimat netral.
  *
  * Baris Tutup buku (Pemodal) menghitung butir wajib yang gagal untuk musim produksi terbuka paling awal pada T =
  * hariIni, memakai `periksaTutup` murni (tanpa sidik).
@@ -17,7 +20,8 @@ import type { Penonton } from "@/inti/tampil/dashboard/jenis";
 import { dasarUsaha } from "@/inti/tampil/dashboard/tujuan";
 import type { DtoIndeksLaporan, KodeLaporan } from "./jenis";
 import { bolehHalaman, bolehLaporan, daftarLaporan, URUTAN_LAPORAN } from "./gerbang";
-import { KELOMPOK_LAPORAN, NAMA_LAPORAN, TANDA_KELAYAKAN, URUTAN_KELOMPOK } from "./nama";
+import { ambilModul } from "@/inti/kontrak/modul";
+import { KELOMPOK_LAPORAN, NAMA_LAPORAN, TEKS_INDEKS_KELAYAKAN_KOSONG, URUTAN_KELOMPOK } from "./nama";
 import {
   teksIndeksAnggaran,
   teksIndeksBagiHasil,
@@ -33,8 +37,25 @@ import { hrefLaporan } from "./tujuan";
 import { pilihMusimLaba } from "./laba";
 import { musimTerbukaTutup } from "./tutup-buku";
 
-/** Ringkasan Kelayakan (belum ada di Tahap 4). */
-export const TEKS_INDEKS_KELAYAKAN = "Tersedia di Tahap 5";
+/** Hasil hitung untuk indeks: bagian Dashboard ditambah data modul (untuk kait modul; inti tidak membacanya). */
+export type HasilIndeksLaporan = HasilDashboard & { data_modul?: unknown };
+
+/** Kalimat laporan milik modul (kait `ringkasLaporan`); {} bila tidak ada modul, kait, atau kait gagal. */
+function ringkasModul(
+  p: Penonton,
+  hasil: HasilIndeksLaporan,
+  hariIni: Tanggal,
+  modul: string | null | undefined,
+): Partial<Record<KodeLaporan, string>> {
+  const kait = modul ? ambilModul(modul)?.layar?.ringkasLaporan : undefined;
+  if (!kait) return {};
+  try {
+    return kait({ hasil: hasil.modul, data_modul: hasil.data_modul ?? null, data: hasil.data, inti: hasil.inti }, p, hariIni) ?? {};
+  } catch {
+    // Baris tambahan modul tidak boleh menjatuhkan indeks.
+    return {};
+  }
+}
 
 function ringkasTutup(hasil: HasilDashboard, hariIni: Tanggal): string {
   // Hanya musim terbuka: `pilihMusimTutup` jatuh ke musim yang ditutup paling akhir (W-3), dan P-1 pasti gagal di sana.
@@ -45,7 +66,7 @@ function ringkasTutup(hasil: HasilDashboard, hariIni: Tanggal): string {
   return teksIndeksTutup({ ada_terbuka: true, musim: k.ix.siklus.get(id)?.nama ?? null, menghalangi: gagal });
 }
 
-function ringkas(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, kode: KodeLaporan): string {
+function ringkas(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, kode: KodeLaporan, modul: Partial<Record<KodeLaporan, string>>): string {
   const h = hasil.inti;
   switch (kode) {
     case "tutup_buku":
@@ -76,15 +97,20 @@ function ringkas(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, kode: Kod
       return teksIndeksHargaJual(r ? { nama: hasil.data.siklus.find((s) => s.id === r.siklus_id)?.nama ?? "", rata_rata: r.rata_rata } : null);
     }
     case "kelayakan":
-      return TEKS_INDEKS_KELAYAKAN;
+      return modul.kelayakan ?? TEKS_INDEKS_KELAYAKAN_KOSONG;
   }
 }
 
-/** Indeks laporan untuk penonton ini. */
-export function potongIndeksLaporan(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal): DtoIndeksLaporan {
+/**
+ * Indeks laporan untuk penonton ini. `modul` = kode modul kebun (`kx.usaha.modul`) untuk kait kalimat modul; tanpa
+ * kode, baris modul memakai kalimat netral.
+ */
+export function potongIndeksLaporan(p: Penonton, hasil: HasilIndeksLaporan, hariIni: Tanggal, modul?: string | null): DtoIndeksLaporan {
   if (daftarLaporan(p).length === 0) return { kelompok: [] };
   const dasar = dasarUsaha(p.usaha_id);
   const kode = URUTAN_LAPORAN.filter((k) => bolehHalaman(p, k));
+  // Kait modul hanya untuk penonton yang boleh membuka halaman kelayakan (D-25).
+  const kalimatModul = bolehHalaman(p, "kelayakan") ? ringkasModul(p, hasil, hariIni, modul) : {};
   return {
     kelompok: URUTAN_KELOMPOK.map((judul) => ({
       judul,
@@ -93,9 +119,9 @@ export function potongIndeksLaporan(p: Penonton, hasil: HasilDashboard, hariIni:
         .map((k) => ({
           kode: k,
           judul: NAMA_LAPORAN[k],
-          ringkas: ringkas(p, hasil, hariIni, k),
+          ringkas: ringkas(p, hasil, hariIni, k, kalimatModul),
           href: hrefLaporan(dasar, k),
-          tanda: k === "kelayakan" ? TANDA_KELAYAKAN : null,
+          tanda: null,
         })),
     })).filter((g) => g.butir.length > 0),
   };

@@ -13,7 +13,7 @@
  * Sengaja tanpa `server-only` (K-8, sama dengan src/app/_server/jalur.ts) agar bisa diuji vitest; berkas ini mengimpor
  * lapisan akses, jadi bundel klien yang mengimpornya gagal dibangun. Komponen klien hanya boleh `import type`.
  */
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { kategori, sub_kategori, satuan, bahan, unit, siklus, tahun_usaha, aset, transaksi, nota, hutang, lampiran } from "@/inti/skema";
 import { seninDari } from "@/inti/hitung/bantu";
@@ -397,6 +397,43 @@ export async function muatIsianBaru(kx: A.Konteks, q: { upah?: string | null; no
     };
   }
   return { awal: null, nota: null };
+}
+
+/**
+ * Isian awal "Catat belanja" untuk satu bahan dari daftar belanja Jadwal (`?bahan=`; rancangan Tahap 5 §5.2; kritik
+ * ux W-8). Kueri tidak dipercaya untuk angka:
+ * - bahan harus ada di pilihan aktif formulir ini (selain itu null: tanpa isian, diam-diam);
+ * - sub kategori = sub transaksi terakhir yang TERLIHAT dengan bahan itu, bila sub itu ada di pilihan formulir; bila
+ *   belum ada, satu-satunya sub aktif berkategori saprodi; selain itu kosong (bahan tetap terpilih saat kategori
+ *   saprodi dipilih, karena `terapkanPeran` hanya mengosongkan bahan untuk peran lain);
+ * - kuantitas = kekurangan dari mesin (dalam satuan pakai; diberikan halaman), dibulatkan 3 desimal; kosong bila 0;
+ * - musim = musim berjalan bila ada.
+ * Hanya kunci `KUNCI_ISIAN_AWAL`.
+ */
+export async function muatIsianBahan(
+  kx: A.Konteks,
+  opsi: Pick<OpsiBelanja, "bahan" | "sub" | "kategori" | "musim_berjalan_id">,
+  bahanId: string,
+  kurang: number | null,
+): Promise<Partial<IsianAwal> | null> {
+  const b = opsi.bahan.find((x) => x.id === bahanId && !x.nonaktif);
+  if (!b) return null;
+  const subAda = new Set(opsi.sub.filter((s) => !s.nonaktif).map((s) => s.id));
+  const terakhir = await A.daftar(kx, transaksi, { saring: eq(transaksi.bahan_id, b.id), urut: [desc(transaksi.tanggal), desc(transaksi.no_bukti)], batas: 50 });
+  // Belum pernah dibeli: bila hanya ada satu sub aktif di kategori ber-peran saprodi, pakai itu (pilihan bahan muncul).
+  const katSaprodi = new Set(opsi.kategori.filter((k) => k.peran === "saprodi" && !k.nonaktif).map((k) => k.id));
+  const subSaprodi = opsi.sub.filter((s) => !s.nonaktif && katSaprodi.has(s.kategori_id));
+  const sub =
+    terakhir.find((t) => t.sub_kategori_id && subAda.has(t.sub_kategori_id) && A.transaksiTerlihat(kx, t))?.sub_kategori_id ??
+    (subSaprodi.length === 1 ? subSaprodi[0].id : "");
+  const qty = kurang != null && Number.isFinite(kurang) && kurang > 0 ? Math.round(kurang * 1000) / 1000 : null;
+  return {
+    sub_kategori_id: sub,
+    bahan_id: b.id,
+    satuan_beli: "pakai",
+    kuantitas: teksDesimal(qty),
+    siklus_id: opsi.musim_berjalan_id ?? "",
+  };
 }
 
 // ---------------------------------------------------------------------------

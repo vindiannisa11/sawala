@@ -4,7 +4,8 @@
  *
  * - Laptop (`lg`): grid `[240px_minmax(0,1fr)]` dengan menu kiri lengket tiga kelompok (Musim, Keuangan,
  *   Operasional). Butir yang tergerbang tidak pernah sampai ke sini: layout menyusunnya dari `bolehHalaman`.
- *   Stok saprodi menuju `/stok`; Kelayakan dan proyeksi redup dengan keping "Tahap 5", tidak bisa diklik.
+ *   Stok saprodi menuju `/stok`; Kelayakan dan proyeksi tautan biasa (Tahap 5 D-25). Butir tanpa href (cabang redup
+ *   bertanda) tetap didukung untuk laporan yang belum punya halaman, tetapi saat ini tidak ada.
  * - HP: menu disembunyikan (indeks adalah menunya; halaman anak memakai `KepalaLaporan` dengan tombol kembali).
  * - Indeks `/laporan`: menu dan kolom kirinya tidak dirender sama sekali, karena indeks sudah memuat daftar yang
  *   sama (catatan-layar §4.1 "agar tidak dobel"). Layout server tidak tahu jalur, jadi keputusan ini ada di sini

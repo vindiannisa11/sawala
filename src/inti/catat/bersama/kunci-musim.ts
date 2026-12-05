@@ -30,7 +30,12 @@ export type KonteksKunci = {
   dicakup: Set<string>;
 };
 
-export type TabelKunci = "transaksi" | "penjualan" | "kegiatan" | "nota" | "anggaran_pos" | "dana_operasional" | "hutang";
+/**
+ * "bermusim" (rancangan Tahap 5 D-7): baris generik yang punya `siklus_id`, misalnya tabel modul (tanam, parameter, fase,
+ * timeline). Terkunci bila musimnya ditutup, sama dengan anggaran_pos. Inti tidak mengenal tabelnya; perintah modul
+ * memeriksa musim lama DAN musim baru di dalam transaksi tulis.
+ */
+export type TabelKunci = "transaksi" | "penjualan" | "kegiatan" | "nota" | "anggaran_pos" | "bermusim" | "dana_operasional" | "hutang";
 
 type BarisTransaksiKunci = { id?: string | null; siklus_id?: string | null };
 
@@ -48,6 +53,14 @@ function musimDitutup(ctx: KonteksKunci, id: string | null | undefined): boolean
   return ctx.siklus.get(id)?.status === "ditutup" || ctx.tutup.has(id);
 }
 
+/**
+ * Apakah musim ini terkunci (berstatus ditutup, atau punya tutup buku berlaku). Musim kosong (Umum) tidak pernah
+ * terkunci. Dibaca dari konteks kunci yang dimuat segar per kiriman, sehingga pembatalan tutup buku membuka lagi.
+ */
+export function musimTerkunci(ctx: KonteksKunci, siklus_id: string | null | undefined): boolean {
+  return musimDitutup(ctx, siklus_id);
+}
+
 function transaksiTerkunci(ctx: KonteksKunci, t: BarisTransaksiKunci): boolean {
   return musimDitutup(ctx, t.siklus_id) || (!!t.id && ctx.dicakup.has(t.id));
 }
@@ -59,6 +72,7 @@ export function alasanTerkunci(tabel: TabelKunci, baris: BarisKunci, ctx: Kontek
       return transaksiTerkunci(ctx, baris as BarisTransaksiKunci) ? PESAN_TERKUNCI : null;
     case "penjualan":
     case "anggaran_pos":
+    case "bermusim":
       return musimDitutup(ctx, (baris as BarisTransaksiKunci).siklus_id) ? PESAN_TERKUNCI : null;
     case "kegiatan": {
       const t = (baris as { tanggal?: Tanggal | null }).tanggal;

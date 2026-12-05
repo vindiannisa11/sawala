@@ -20,9 +20,15 @@ type Props = {
   penggunaId: string;
   aksi: AksiLembar;
   kasbon: Pick<KasbonHariIni, "id" | "judul" | "rinci" | "nilai" | "kuantitas" | "satuan">;
+  /** Nama satuan bertanda HOK milik kebun (catatan kebun kosong H5), dipakai bila kasbon tidak punya satuan. */
+  satuanHok?: string | null;
 };
 
-export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k }: Props) {
+/** Satuan cadangan bila kasbon tanpa satuan dan kebun tanpa satuan bertanda HOK. */
+const SATUAN_UMUM = "hari orang kerja";
+
+export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }: Props) {
+  const satuan = k.satuan ?? satuanHok ?? null;
   const luring = useOffline();
   const { setPesan } = useHariIni();
   const l = useKirimLembar(aksi, (h) => {
@@ -52,8 +58,8 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k }: Props) {
           </div>
           <IsianDesimal
             name="kuantitas"
-            judul={`Banyaknya ${k.satuan ?? "HOK"} akhir`}
-            satuan={k.satuan ?? undefined}
+            judul={`Banyaknya ${satuan ?? SATUAN_UMUM} akhir`}
+            satuan={satuan ?? undefined}
             placeholder={k.kuantitas != null ? formatAngka(k.kuantitas, 3) : undefined}
             bantuan="kosongkan bila tidak berubah"
             bolehKosong

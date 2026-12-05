@@ -21,6 +21,11 @@ export const CARA_KUANTITAS = ["per_ukuran", "per_unit", "total", "lumpsum"] as 
  * 'atas_per_unit' = bulat-atas tiap lahan (bawaan); 'bulat_total' = tanpa pembulatan per lahan, total dibulatkan ke bilangan terdekat.
  */
 export const CARA_PEMBULATAN = ["atas_per_unit", "bulat_total"] as const;
+/**
+ * Asal pos anggaran (migrasi 0004, rancangan Tahap 5 D-14): 'isian' = diisi pengguna; 'susun' = disusun sekali jalan dari
+ * timeline sebuah musim oleh modul (tanpa kaitan hidup; susun ulang menemukan posnya lewat bahan_id).
+ */
+export const ASAL_POS = ["isian", "susun"] as const;
 export const PEMILIK_LAMPIRAN = ["nota", "transaksi", "kegiatan"] as const;
 
 export const nota = sqliteTable(
@@ -186,10 +191,21 @@ export const anggaran_pos = sqliteTable(
     sub_kategori_id: text("sub_kategori_id"),
     siklus_id: text("siklus_id"),
     urutan: integer("urutan").notNull().default(0),
+    asal: text("asal", { enum: ASAL_POS }).notNull().default("isian"),
+    /**
+     * Bahan pos yang disusun dari timeline (asal 'susun'); kosong untuk pos isian. Sengaja TANPA kunci tamu: rujukan
+     * majemuk (rujukSatuUsaha) membuat drizzle-kit membangun ulang tabel ini (migrasi 0004 hanya menambah kolom). Perintah
+     * susun memeriksa bahwa bahan itu milik kebun ini di dalam transaksi tulis; mesin hitung tidak membaca kolom ini.
+     */
+    bahan_id: text("bahan_id"),
   },
   (t) => [
     kunciUsaha("anggaran_pos", t),
     index("anggaran_pos_usaha").on(t.usaha_id),
+    // Satu pos susun hidup per (musim, bahan): penahan susun ulang yang idempoten (migrasi 0004).
+    uniqueIndex("anggaran_pos_susun")
+      .on(t.usaha_id, t.siklus_id, t.bahan_id)
+      .where(sql`${t.asal} = 'susun' AND ${t.dihapus_pada} IS NULL`),
     rujukSatuUsaha("anggaran_pos_satuan_fk", t, t.satuan_id, satuan),
     rujukSatuUsaha("anggaran_pos_sub_kategori_fk", t, t.sub_kategori_id, sub_kategori),
     rujukSatuUsaha("anggaran_pos_siklus_fk", t, t.siklus_id, siklus),

@@ -21,7 +21,7 @@
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
+import { formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { label } from "@/inti/hitung/label";
 import { seninDari, selisihHari } from "@/inti/hitung/bantu";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
@@ -29,6 +29,7 @@ import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
 import { Centang, GAYA_ISIAN, Isian, Label, Pesan } from "@/ui/dasar";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { BarSimpan } from "@/ui/bar-simpan";
+import { teksGemaDesimal } from "@/ui/angka";
 import { Lembar } from "@/ui/lembar";
 import { FormDraf, useFormDraf, type StatusKiriman } from "@/ui/draf/form-draf";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
@@ -680,7 +681,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
           </Label>
         )}
         <Label judul="Uraian" bantuan="Boleh dikosongkan.">
-          <Isian name="uraian" defaultValue={mula("uraian")} list={`${idDaftar}-uraian`} autoComplete="off" maxLength={200} placeholder="Misalnya Urea 2 karung" />
+          <Isian name="uraian" defaultValue={mula("uraian")} list={`${idDaftar}-uraian`} autoComplete="off" maxLength={200} placeholder="Misalnya nama bahan dan banyaknya" />
           <datalist id={`${idDaftar}-uraian`}>
             {opsi.saran.uraian.map((s) => (
               <option key={s} value={s} />
@@ -1027,7 +1028,7 @@ function IsianUang({
   );
 }
 
-/** Isian desimal terkendali. Gema: "= 1,5 kg". */
+/** Isian desimal terkendali. Gema: "Terisi: 1,5 kg" (sama dengan `IsianDesimal`; temuan walkthrough S-4). */
 function IsianAngka({ name, judul, nilai, onUbah, satuan }: { name: string; judul: string; nilai: string; onUbah: (v: string) => void; satuan?: string }) {
   const n = uraiDesimal(nilai);
   const kosong = nilai.trim() === "";
@@ -1035,7 +1036,7 @@ function IsianAngka({ name, judul, nilai, onUbah, satuan }: { name: string; judu
   return (
     <Label
       judul={judul}
-      bantuan={kosong ? undefined : <span className={salah ? "text-merah" : undefined}>{salah ? "Isi angka, misalnya 1,5." : `= ${formatAngka(n, 3)}${satuan ? ` ${satuan}` : ""}`}</span>}
+      bantuan={kosong ? undefined : <span className={salah ? "text-merah" : undefined}>{salah || n === null ? "Isi angka, misalnya 1,5." : teksGemaDesimal(n, satuan)}</span>}
     >
       <Isian name={name} type="text" inputMode="decimal" autoComplete="off" enterKeyHint="next" value={nilai} onChange={(e) => onUbah(e.target.value)} className="num" />
     </Label>

@@ -32,6 +32,18 @@
   --color-grafik-redam: #9aa393; /* baris pengurang; nilainya selalu dicetak */
   --color-grafik-grid: #e8ebe3;
   --color-grafik-sumbu: #c9cfc0;
+  /* Ramp ordinal fase (rancangan Tahap 5 §7.1): satu rona hijau, terang → gelap, 7 langkah. Lolos validator dataviz
+     `--ordinal` (L monoton, ΔL bersebelahan ≥ 0,06, ujung terang 2,02:1 terhadap #ffffff, sebaran rona 5°), juga
+     setiap himpunan bagian `langkahRamp(n, i)` untuk n = 2..7 (serah-g.md). Langkah 1-2 di bawah 3:1 terhadap kartu,
+     jadi identitas fase dibawa label/nomor + legenda + tabel kembar, tidak oleh warna saja; teks tidak pernah di dalam
+     ruas (tinta di atas langkah 3 hanya 4,35:1). Langkah prototipe #C6DFC0 gagal (1,43:1) dan tidak dipakai. */
+  --color-fase-1: #93c389;
+  --color-fase-2: #73af69;
+  --color-fase-3: #53944b;
+  --color-fase-4: #3a7a36;
+  --color-fase-5: #276226;
+  --color-fase-6: #174a19;
+  --color-fase-7: #0b3310;
   --color-fokus: #3f6fb5;
   --radius-kartu: 16px;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

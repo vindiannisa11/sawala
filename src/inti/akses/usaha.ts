@@ -5,7 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "./db";
 import { usaha, anggota, riwayat } from "../skema/akun";
 import { pengaturan_usaha, kategori, sub_kategori, satuan, bahan, jenis_kegiatan, pilihan, siklus } from "../skema/induk";
-import { ambilModul, type IsiAwalInti } from "../kontrak/modul";
+import { ambilModul, type IsiAwalInti, type PetaIsiAwal } from "../kontrak/modul";
 import { SkemaAmbangSorotanTulis } from "../hitung/simpanan";
 import { AksesDitolak, GalatData } from "./galat";
 import { bolehBuatUsaha } from "./akun";
@@ -61,14 +61,22 @@ export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru,
       peran: "pemodal",
       pengaturan: atur,
     };
-    if (pilihanIsi) await salinIsiAwal(kx, pilihanIsi.inti);
+    if (pilihanIsi) {
+      const peta = await salinIsiAwal(kx, pilihanIsi.inti);
+      // Isi awal modul (rancangan Tahap 5 D-26) di transaksi yang sama: galat membatalkan pembuatan kebun. Peringatannya
+      // (misalnya bahan isi awal modul yang tidak ada di isi awal inti) belum punya tempat tampil di Buat kebun.
+      if (modul.salinIsiAwal) await modul.salinIsiAwal(kx, pilihanIsi.modul, peta);
+    }
     return { usaha_id: u.id, hasil: { usaha: u.id } };
   });
   return hasil.usaha;
 }
 
-/** Menyalin isi awal ke usaha. Rujukan nama diterjemahkan menjadi id baris yang baru dibuat. */
-export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
+/**
+ * Menyalin isi awal ke usaha. Rujukan nama diterjemahkan menjadi id baris yang baru dibuat. Mengembalikan peta nama → id
+ * (bahan, satuan, sub kategori, jenis kegiatan) untuk isi awal modul (rancangan Tahap 5 D-26).
+ */
+export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti): Promise<PetaIsiAwal> {
   const T = "atur_usaha" as const;
   const idKategori = new Map<string, string>();
   for (const [i, k] of isi.kategori.entries()) {
@@ -88,12 +96,13 @@ export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
     const b = await buat(kx, T, satuan, { nama: s.nama, tanda_hok: !!s.tanda_hok, urutan: i });
     idSatuan.set(s.nama, b.id);
   }
+  const idBahan = new Map<string, string>();
   for (const [i, b] of isi.bahan.entries()) {
     const satuan_pakai_id = idSatuan.get(b.satuan_pakai);
     if (!satuan_pakai_id) throw new Error(`Isi awal rusak: satuan ${b.satuan_pakai} tidak ada`);
     const kemasan_beli_id = b.kemasan_beli ? idSatuan.get(b.kemasan_beli) : null;
     if (b.kemasan_beli && !kemasan_beli_id) throw new Error(`Isi awal rusak: satuan ${b.kemasan_beli} tidak ada`);
-    await buat(kx, T, bahan, {
+    const baru = await buat(kx, T, bahan, {
       nama: b.nama,
       satuan_pakai_id,
       kemasan_beli_id: kemasan_beli_id ?? null,
@@ -102,20 +111,24 @@ export async function salinIsiAwal(kx: Konteks, isi: IsiAwalInti) {
       stok_awal: b.stok_awal,
       urutan: i,
     });
+    idBahan.set(b.nama, baru.id);
   }
+  const idJenisKegiatan = new Map<string, string>();
   for (const [i, j] of isi.jenis_kegiatan.entries()) {
     const sub_kategori_upah_id = j.sub_kategori_upah ? idSub.get(j.sub_kategori_upah) : null;
     if (j.sub_kategori_upah && !sub_kategori_upah_id) throw new Error(`Isi awal rusak: sub kategori ${j.sub_kategori_upah} tidak ada`);
-    await buat(kx, T, jenis_kegiatan, {
+    const baru = await buat(kx, T, jenis_kegiatan, {
       nama: j.nama,
       sub_kategori_upah_id: sub_kategori_upah_id ?? null,
       tanda_olah_lahan: !!j.tanda_olah_lahan,
       urutan: i,
     });
+    idJenisKegiatan.set(j.nama, baru.id);
   }
   for (const [daftarKode, nama] of Object.entries(isi.pilihan)) {
     for (const [i, n] of nama.entries()) await buat(kx, T, pilihan, { daftar: daftarKode, nama: n, urutan: i });
   }
+  return { bahan: idBahan, satuan: idSatuan, sub_kategori: idSub, jenis_kegiatan: idJenisKegiatan };
 }
 
 export type SubKategoriJatah = {

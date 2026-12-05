@@ -3,22 +3,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
+import { muatAsalPos } from "@/inti/catat/anggaran/anggaran";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { potongPosAnggaran } from "@/inti/tampil/laporan/anggaran-pos";
 import {
+  LABEL_DARI_TIMELINE,
   TEKS_BELUM_DIKETAHUI,
   TEKS_KELOMPOK_KOSONG,
+  TEKS_LEPAS_TIMELINE,
   TEKS_POS_KOSONG,
   TEKS_TANPA_SUB_KATEGORI,
   type BarisPos,
   type KelompokPos,
   type PilihanSaring,
 } from "@/inti/tampil/laporan/anggaran-pos-jenis";
+import { hrefTimeline } from "@/modul/tanaman/tampil/tujuan";
 import { Chip, ChipStatus, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { hitungKini } from "../../../../_server/hitung";
 import { LembarHapus } from "../../buku/_lembar/lembar-hapus";
-import { aksiHapusPos, aksiSimpanPos } from "./aksi";
+import { aksiHapusPos, aksiLepasPos, aksiSimpanPos } from "./aksi";
 import { LembarPos } from "./form-pos";
 
 export const metadata: Metadata = { title: "Anggaran" };
@@ -36,6 +40,10 @@ function satu(v: string | string[] | undefined): string | null {
  *
  * Halaman memeriksa peran dan `atur_usaha` SENDIRI sebelum menghitung apa pun (bocor W-3: layout tidak melindungi
  * anak). Mesin dihitung sekali per permintaan (`hitungKini`); hanya bagian DTO yang sampai ke komponen klien.
+ *
+ * Tahap 5 (rancangan §6.3, D-14; keputusan kritik ux W-9): pos yang disusun dari timeline diberi chip "Dari timeline"
+ * dan tombol "Lepas dari timeline". Halaman ini TIDAK punya lembar susun: kebun bermodul tanaman mendapat tautan ke
+ * Timeline musim itu dengan `?susun=1`, yang membuka satu-satunya lembar Susun pos (milik Timeline).
  */
 export default async function HalamanAnggaran({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Kueri }) {
   const { usahaId } = await params;
@@ -44,9 +52,17 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
   const q = await searchParams;
   const musim = satu(q.musim);
   const tahun = satu(q.tahun);
-  const { hasil } = await hitungKini(usahaId);
-  const t = potongPosAnggaran(penontonDari(kx), hasil, { musim, tahun });
+  const [{ hasil }, asal] = await Promise.all([hitungKini(usahaId), muatAsalPos(kx)]);
+  const posSusun = new Set(asal.filter((x) => x.asal === "susun").map((x) => x.id));
+  const t = potongPosAnggaran(penontonDari(kx), hasil, { musim, tahun }, posSusun);
   if (!t) return null;
+  // Tautan Susun dari timeline: hanya kebun bermodul tanaman, hanya musim produksi yang tidak terkunci.
+  const dasar = `/k/${usahaId}`;
+  const musimProduksi = new Set(t.saring.pilihan_musim.map((p) => p.nilai).filter((v) => v !== "" && v !== "persiapan" && v !== "umum"));
+  const hrefSusun = (siklus_id: string | null): string | null =>
+    kx.usaha.modul === "tanaman" && siklus_id && musimProduksi.has(siklus_id) && !t.pilihan_form.musim.find((m) => m.id === siklus_id)?.terkunci
+      ? hrefTimeline(dasar, siklus_id, { susun: true })
+      : null;
   // Saringan yang tidak dikenal (id musim kebun lain, tahun yang sudah dihapus) → 404, bukan daftar kosong.
   if (musim && t.saring.musim !== musim) notFound();
   if (!musim && tahun && t.saring.tahun !== tahun) notFound();
@@ -105,7 +121,9 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
           <p className="text-[15px] text-redup">{TEKS_KELOMPOK_KOSONG}</p>
         </Kartu>
       ) : (
-        t.kelompok.map((k) => <KartuKelompok key={k.siklus_id ?? "umum"} k={k} usahaId={usahaId} penggunaId={penggunaId} pilihan={t.pilihan_form} />)
+        t.kelompok.map((k) => (
+          <KartuKelompok key={k.siklus_id ?? "umum"} k={k} usahaId={usahaId} penggunaId={penggunaId} pilihan={t.pilihan_form} hrefSusun={hrefSusun(k.siklus_id)} />
+        ))
       )}
 
       <Kartu judul="Total rencana" keterangan="Semua pos di kebun ini, tanpa saringan.">
@@ -144,22 +162,33 @@ function KartuKelompok({
   usahaId,
   penggunaId,
   pilihan,
+  hrefSusun,
 }: {
   k: KelompokPos;
   usahaId: string;
   penggunaId: string;
   pilihan: Parameters<typeof LembarPos>[0]["pilihan"];
+  /** Timeline musim ini dengan `?susun=1` (kebun bermodul tanaman, musim produksi tidak terkunci), atau null. */
+  hrefSusun: string | null;
 }) {
   const ket = [`${k.banyak_pos} pos`, `rencana ${formatRupiah(k.rencana)}`, k.belum_diketahui > 0 ? `${k.belum_diketahui} belum diketahui` : null].filter(Boolean).join(" · ");
   return (
     <Kartu judul={k.nama} keterangan={ket} aksi={<ChipStatus nada={k.status.nada} label={k.status.label} />}>
       {k.terkunci && <Pesan ragam="info">Musim ini sudah ditutup bukunya. Pos di sini hanya bisa dilihat.</Pesan>}
+      {hrefSusun && (
+        <p className="text-sm text-redup">
+          Pos bahan musim ini bisa disusun dari dosis di timeline.{" "}
+          <Link href={hrefSusun} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+            Susun dari timeline ›
+          </Link>
+        </p>
+      )}
       {k.baris.length === 0 ? (
         <p className="text-[15px] text-redup">{TEKS_KELOMPOK_KOSONG}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {k.baris.map((b) => (
-            <BarisPosTampil key={b.id} b={b} usahaId={usahaId} penggunaId={penggunaId} pilihan={pilihan} />
+            <BarisPosTampil key={b.id} b={b} usahaId={usahaId} penggunaId={penggunaId} pilihan={pilihan} hrefSusun={hrefSusun} />
           ))}
         </ul>
       )}
@@ -174,13 +203,26 @@ function teksKuantitas(b: BarisPos): string {
   return `${q} × ${h}`;
 }
 
-function BarisPosTampil({ b, usahaId, penggunaId, pilihan }: { b: BarisPos; usahaId: string; penggunaId: string; pilihan: Parameters<typeof LembarPos>[0]["pilihan"] }) {
+function BarisPosTampil({
+  b,
+  usahaId,
+  penggunaId,
+  pilihan,
+  hrefSusun,
+}: {
+  b: BarisPos;
+  usahaId: string;
+  penggunaId: string;
+  pilihan: Parameters<typeof LembarPos>[0]["pilihan"];
+  hrefSusun: string | null;
+}) {
   const lahan = b.per_lahan.filter((u) => u.berlaku);
   return (
     <li id={b.anchor} className="flex scroll-mt-4 flex-col gap-2 py-3 first:pt-0 last:pb-0 target:rounded-[10px] target:bg-oker-muda target:px-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[15px] font-bold">{b.uraian}</span>
+          {b.dari_timeline && <Chip ragam="info">{LABEL_DARI_TIMELINE}</Chip>}
           {b.belum_diketahui && <Chip ragam="perhatian">Belum diketahui · {TEKS_BELUM_DIKETAHUI[b.belum_diketahui]}</Chip>}
         </div>
         <p className="text-sm text-redup">
@@ -226,6 +268,28 @@ function BarisPosTampil({ b, usahaId, penggunaId, pilihan }: { b: BarisPos; usah
               isianTersembunyi={{ id: b.id }}
               kecil
             />
+            {b.dari_timeline && (
+              <LembarHapus
+                aksi={aksiLepasPos.bind(null, usahaId)}
+                usahaId={usahaId}
+                penggunaId={penggunaId}
+                tombolBuka="Lepas dari timeline"
+                judul="Lepas pos dari timeline?"
+                keterangan={
+                  <>
+                    Pos <b>{b.uraian}</b>. {TEKS_LEPAS_TIMELINE}
+                  </>
+                }
+                tombol="Ya, lepas dari timeline"
+                isianTersembunyi={{ id: b.id }}
+                kecil
+              />
+            )}
+            {b.dari_timeline && hrefSusun && (
+              <Link href={hrefSusun} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau underline">
+                Susun ulang ›
+              </Link>
+            )}
           </div>
         )}
       </div>

@@ -19,7 +19,7 @@ export type { Nada };
 // Bersama
 // ---------------------------------------------------------------------------
 
-/** Laporan di indeks `/laporan` (D-1, D-3). `stok` menuju `/stok`; `kelayakan` redup "Tahap 5". */
+/** Laporan di indeks `/laporan` (D-1, D-3). `stok` menuju `/stok`; `kelayakan` halaman modul (Tahap 5 D-25). */
 export type KodeLaporan =
   | "tutup_buku"
   | "laba"

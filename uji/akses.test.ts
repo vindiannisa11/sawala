@@ -4,10 +4,12 @@
  * Kriteria selesai Tahap 0: dua akun dibuat lewat undangan (Pemodal dan Pengelola satu kebun),
  * dan uji isolasi antar-kebun lulus.
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { getTableName, eq, sql } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
+import * as T from "@/modul/tanaman/skema";
 import { dbUji } from "./bantu/db";
 import { siapkanDuaKebun, isiSemuaTabel } from "./bantu/kebun";
 import { bukaMusim, tandaiGagalPanen } from "@/inti/catat/musim/musim";
@@ -15,6 +17,14 @@ import { batalkanTutupBuku, tutupBukuMusim } from "@/inti/catat/tutup/tutup";
 import { catatPembayaranBagiHasil, hapusPembayaranBagiHasil, ubahPembayaranBagiHasil } from "@/inti/catat/bagi-hasil/bayar";
 import { hapusPosAnggaran, simpanPosAnggaran } from "@/inti/catat/anggaran/anggaran";
 import { buatAset, hapusAset, tautkanAset, ubahAset } from "@/inti/catat/aset/aset";
+import { aturLahanMusim, catatKeluarRambut, catatTanam } from "@/modul/tanaman/catat/tanam";
+import { salinTimeline, terapkanTemplat } from "@/modul/tanaman/catat/timeline";
+import { susunAnggaranDariTimeline } from "@/modul/tanaman/catat/susun-anggaran";
+import { buatTemplat, hapusTemplat, simpanBarisTemplat, simpanSebagaiTemplat } from "@/modul/tanaman/catat/templat";
+import { salinParameterTanam, simpanParameterTanam } from "@/modul/tanaman/catat/parameter";
+import { hapusFase, tambahFase } from "@/modul/tanaman/catat/fase";
+import { hapusPustaka, tambahPustaka } from "@/modul/tanaman/catat/pustaka";
+import { pasangIsiAwalAgronomi } from "@/modul/tanaman/catat/isi-awal";
 
 let u: Awaited<ReturnType<typeof dbUji>>;
 let k: Awaited<ReturnType<typeof siapkanDuaKebun>>;
@@ -59,12 +69,19 @@ describe("isolasi antar-kebun", () => {
     await expect(A.konteksUsaha(u.db, k.admin, k.usahaA)).rejects.toBeInstanceOf(A.AksesDitolak);
   });
 
-  for (const nama of [
+  const TABEL_ISOLASI = [
     "unit", "tahun_usaha", "siklus", "kategori", "sub_kategori", "satuan", "bahan", "jenis_kegiatan", "pilihan",
     "nota", "hutang", "aset", "transaksi", "lampiran", "dana_operasional", "penjualan", "anggaran_pos",
     "anggaran_pos_unit", "tutup_buku", "pembayaran_bagi_hasil", "kegiatan", "pemakaian_bahan", "tanam",
-    "parameter_tanam", "fase_tanam", "jenis_kerja", "timeline", "templat_timeline", "templat_timeline_baris", "pustaka",
-  ]) {
+    "parameter_tanam", "fase_tanam", "jenis_kerja", "timeline", "templat_timeline", "templat_fase",
+    "templat_timeline_baris", "pustaka",
+  ];
+
+  it("daftar tabel uji isolasi sama dengan semua tabel milik usaha (tabel baru wajib masuk daftar)", () => {
+    expect([...TABEL_ISOLASI].sort()).toEqual(A.semuaTabelUsaha().map((t) => getTableName(t)).sort());
+  });
+
+  for (const nama of TABEL_ISOLASI) {
     it(`tabel ${nama}: kebun A tidak bisa membaca, mengubah, atau menghapus baris kebun B`, async () => {
       const tabel = A.tabelUsahaBernama(nama)!;
       expect(tabel, `tabel ${nama} terdaftar`).toBeDefined();
@@ -251,6 +268,177 @@ describe("batas peran", () => {
       await ditolak("tautkan", () => tautkanAset(G, { aset_id: idA.aset, transaksi_ids: [idA.transaksi] }, opsi()));
       await ditolak("lepas", () => tautkanAset(G, { aset_id: null, transaksi_ids: [idA.transaksi] }, opsi()));
       await ditolak("hapus", () => hapusAset(G, { id: idA.aset }, { kunci: opsi().kunci }));
+    });
+  });
+
+  it("catat_tanam: Pengelola boleh (tanpa sakelar), kelola_musim tetap hanya Pemodal (rancangan Tahap 5 D-4)", () => {
+    expect(A.bolehKx(k.kxPA, "catat_tanam")).toBe(true);
+    expect(A.bolehKx(k.kxA, "catat_tanam")).toBe(true);
+    expect(A.bolehKx(k.kxPA, "kelola_musim")).toBe(false);
+    const tertutup = { ...k.kxPA.pengaturan, izin_ubah_timeline: false };
+    expect(A.boleh("pengelola", tertutup, "catat_tanam")).toBe(true);
+  });
+
+  // Kritik bocor W-1 (Tahap 5): peta tindakan per tabel modul. Pengelola dengan semua sakelar menyala memakai tindakan
+  // yang ia punya untuk menulis langsung ke tabel modul di luar perintahnya; lapisan akses menolak sebelum membaca.
+  describe("peta tindakan tabel modul (Pengelola, semua sakelar dan izin menyala)", () => {
+    const penuh = (): A.Konteks => ({
+      ...k.kxPA,
+      pengaturan: {
+        ...k.kxPA.pengaturan,
+        ...A.SETELAN_CEPAT.semua_terbuka,
+        izin_catat_kas_pemodal: true,
+        izin_catat_penjualan: true,
+        izin_ubah_timeline: true,
+      },
+    });
+
+    async function potretModul(): Promise<string> {
+      const isi: unknown[] = [];
+      for (const t of [T.tanam, T.timeline, T.parameter_tanam, T.fase_tanam, T.templat_fase, T.templat_timeline]) {
+        const baris = await k.kxA.db.select().from(t as any).where(eq((t as any).usaha_id, k.usahaA));
+        isi.push(baris.sort((a: any, b: any) => String(a.id).localeCompare(String(b.id))));
+      }
+      const [r] = await k.kxA.db.select({ n: sql<number>`count(*)` }).from(S.riwayat).where(eq(S.riwayat.usaha_id, k.usahaA));
+      return JSON.stringify({ isi, riwayat: r.n });
+    }
+
+    async function ditolak(nama: string, f: () => Promise<unknown>) {
+      const sebelum = await potretModul();
+      const e = await f().then(
+        () => null,
+        (x: unknown) => x,
+      );
+      expect(e, nama).toBeInstanceOf(A.AksesDitolak);
+      expect((e as Error).message, nama).not.toMatch(/\d/);
+      expect(await potretModul(), nama).toBe(sebelum);
+    }
+
+    it("tanam: catat_tanam tidak bisa membuat, menghapus, atau memindah musim/lahan", async () => {
+      const G = penuh();
+      await ditolak("buat", () => A.buat(G, "catat_tanam", T.tanam, { siklus_id: idA.siklus, unit_id: idA.unit }));
+      await ditolak("hapus", () => A.hapus(G, "catat_tanam", T.tanam, idA.tanam));
+      await ditolak("ubah siklus", () => A.ubah(G, "catat_tanam", T.tanam, idA.tanam, { siklus_id: idA.siklus }));
+      await ditolak("ubah lahan", () => A.ubah(G, "catat_tanam", T.tanam, idA.tanam, { unit_id: idA.unit, tanggal_tanam: "2026-12-01" }));
+      await ditolak("ubah_timeline ke tanam", () => A.ubah(G, "ubah_timeline", T.tanam, idA.tanam, { tanggal_tanam: "2026-12-01" }));
+      await ditolak("catat_kegiatan ke tanam", () => A.buat(G, "catat_kegiatan", T.tanam, { siklus_id: idA.siklus, unit_id: idA.unit }));
+    });
+
+    it("timeline: ubah_timeline tidak bisa memindah baris ke musim lain", async () => {
+      const G = penuh();
+      await ditolak("ubah siklus", () => A.ubah(G, "ubah_timeline", T.timeline, idA.timeline, { siklus_id: idA.siklus }));
+      await ditolak("catat_tanam ke timeline", () => A.ubah(G, "catat_tanam", T.timeline, idA.timeline, { kegiatan: "x" }));
+      await ditolak("catat_kegiatan buat timeline", () => A.buat(G, "catat_kegiatan", T.timeline, { siklus_id: idA.siklus }));
+    });
+
+    it("tabel agronomi lain hanya atur_usaha", async () => {
+      const G = penuh();
+      await ditolak("parameter", () => A.ubah(G, "ubah_timeline", T.parameter_tanam, idA.parameter_tanam, { umur_panen_awal_hst: 1 }));
+      await ditolak("fase", () => A.buat(G, "ubah_timeline", T.fase_tanam, { siklus_id: idA.siklus, nama: "X" }));
+      await ditolak("templat fase", () => A.hapus(G, "ubah_timeline", T.templat_fase, idA.templat_fase));
+    });
+
+    it("kolom yang diizinkan tetap bisa ditulis (catat_tanam: tanggal; ubah_timeline: isi baris)", async () => {
+      const G = penuh();
+      const t: any = await A.ubah(G, "catat_tanam", T.tanam, idA.tanam, { tanggal_tanam: "2026-12-01", varietas: "V" });
+      expect(t.tanggal_tanam).toBe("2026-12-01");
+      const r: any = await A.ubah(G, "ubah_timeline", T.timeline, idA.timeline, { hst: 3, kegiatan: "Uji" });
+      expect(r.hst).toBe(3);
+      // Pulihkan agar uji lain melihat baris semula.
+      await A.ubah(k.kxA, "atur_usaha", T.tanam, idA.tanam, { tanggal_tanam: null, varietas: null });
+      await A.ubah(k.kxA, "atur_usaha", T.timeline, idA.timeline, { hst: null, kegiatan: null });
+    });
+  });
+
+  // Rancangan Tahap 5 §8 (batas peran perintah): setiap perintah tulis Modul Tanaman dipanggil Pengelola dengan semua
+  // sakelar menyala → AksesDitolak, pesan tanpa angka, baris/riwayat/buku kiriman tetap. Uji rinci per perintah ada di
+  // uji/catat/{tanam,timeline,susun-anggaran,parameter,pustaka}.test.ts; di sini ringkasan batas perannya.
+  describe("batas peran perintah Tahap 5 (Pengelola, semua sakelar menyala)", () => {
+    const penuh = (izinTimeline = true): A.Konteks => ({
+      ...k.kxPA,
+      pengaturan: {
+        ...k.kxPA.pengaturan,
+        ...A.SETELAN_CEPAT.semua_terbuka,
+        izin_catat_kas_pemodal: true,
+        izin_catat_penjualan: true,
+        izin_ubah_timeline: izinTimeline,
+      },
+    });
+    let nomor = 0;
+    const opsi = () => ({ hariIni: "2026-12-05", kunci: (0x7b0000 + ++nomor).toString(16).padStart(32, "0") });
+    const SIDIK = "0".repeat(16);
+
+    async function potret(): Promise<string> {
+      const tabel = [
+        T.tanam, T.timeline, T.parameter_tanam, T.fase_tanam, T.jenis_kerja, T.templat_timeline, T.templat_fase,
+        T.templat_timeline_baris, T.pustaka, S.anggaran_pos, S.anggaran_pos_unit,
+      ];
+      const isi: unknown[] = [];
+      for (const t of tabel) {
+        const baris = await k.kxA.db.select().from(t as any).where(eq((t as any).usaha_id, k.usahaA));
+        isi.push(baris.sort((a: any, b: any) => String(a.id ?? "").localeCompare(String(b.id ?? ""))));
+      }
+      const [r] = await k.kxA.db.select({ n: sql<number>`count(*)` }).from(S.riwayat).where(eq(S.riwayat.usaha_id, k.usahaA));
+      const [kk] = await k.kxA.db.select({ n: sql<number>`count(*)` }).from(S.kiriman_klien);
+      return JSON.stringify({ isi, riwayat: r.n, kiriman: kk.n });
+    }
+
+    /** Perintah gagal dengan galat `kelas` dan tidak meninggalkan jejak apa pun. */
+    async function gagalTanpaJejak(nama: string, f: () => Promise<unknown>, kelas: new (...a: any[]) => Error = A.AksesDitolak) {
+      const sebelum = await potret();
+      const e = await f().then(
+        () => null,
+        (x: unknown) => x,
+      );
+      expect(e, nama).toBeInstanceOf(kelas);
+      if (kelas === A.AksesDitolak) expect((e as Error).message, nama).not.toMatch(/\d/);
+      expect(await potret(), nama).toBe(sebelum);
+      return e as Error;
+    }
+
+    it("ikutkan/keluarkan lahan dari musim (kelola_musim) → AksesDitolak", async () => {
+      const G = penuh();
+      await gagalTanpaJejak("ikutkan", () => aturLahanMusim(G, { siklus_id: idA.siklus, unit_ids: [idA.unit] }, opsi()));
+      await gagalTanpaJejak("keluarkan semua", () => aturLahanMusim(G, { siklus_id: idA.siklus, unit_ids: [] }, opsi()));
+    });
+
+    it("catat tanam: boleh bagi Pengelola, tetapi tidak bisa memindah lahan/musim; musim bertutup buku ditolak", async () => {
+      const G = penuh(false);
+      // Kunci di luar skema (mis. memindah baris) ditolak zod `.strict()` sebelum apa pun ditulis.
+      await gagalTanpaJejak("pindah musim", () => catatTanam(G, { siklus_id: idA.siklus, unit_id: idA.unit, siklus_id_baru: idB.siklus }, opsi()), A.GalatData);
+      await gagalTanpaJejak("pindah lahan", () => catatTanam(G, { siklus_id: idA.siklus, unit_id: idA.unit, id: idA.tanam }, opsi()), A.GalatData);
+      // Musim uji punya tutup buku (D-7): tanggal tanam tidak bisa dicatat lagi, walau tindakannya boleh.
+      const e = await gagalTanpaJejak("musim bertutup buku", () => catatTanam(G, { siklus_id: idA.siklus, unit_id: idA.unit, tanggal_tanam: "2026-12-01" }, opsi()), A.GalatData);
+      expect(e).not.toBeInstanceOf(A.AksesDitolak);
+      await gagalTanpaJejak("keluar rambut bertutup buku", () => catatKeluarRambut(G, { siklus_id: idA.siklus, unit_id: idA.unit, tanggal_keluar_rambut: "2026-12-01" }, opsi()), A.GalatData);
+    });
+
+    it("terapkan templat / salin musim: ditolak tanpa izin ubah timeline; susun anggaran ditolak untuk semua Pengelola", async () => {
+      const tanpaIzin = penuh(false);
+      await gagalTanpaJejak("terapkan tanpa izin", () => terapkanTemplat(tanpaIzin, { siklus_id: idA.siklus, templat_id: idA.templat_timeline, cara: "tambah", sidik_lama: SIDIK }, opsi()));
+      await gagalTanpaJejak("salin tanpa izin", () => salinTimeline(tanpaIzin, { dari_siklus_id: idA.siklus, ke_siklus_id: idB.siklus, cara: "tambah", sidik_lama: SIDIK }, opsi()));
+      // Dengan izin, lapisan peran meloloskan; perintah berhenti di aturan data (musim uji bertutup buku), tanpa jejak.
+      const G = penuh(true);
+      const e = await gagalTanpaJejak("terapkan dengan izin", () => terapkanTemplat(G, { siklus_id: idA.siklus, templat_id: idA.templat_timeline, cara: "tambah", sidik_lama: SIDIK }, opsi()), Error);
+      expect(e).not.toBeInstanceOf(A.AksesDitolak);
+      const e2 = await gagalTanpaJejak("salin dengan izin", () => salinTimeline(G, { dari_siklus_id: idA.siklus, ke_siklus_id: idA.siklus, cara: "tambah", sidik_lama: SIDIK }, opsi()), Error);
+      expect(e2).not.toBeInstanceOf(A.AksesDitolak);
+      await gagalTanpaJejak("susun", () => susunAnggaranDariTimeline(G, { siklus_id: idA.siklus, sidik: SIDIK, pilihan: [] }, opsi()));
+      await gagalTanpaJejak("templat dari timeline", () => simpanSebagaiTemplat(G, { siklus_id: idA.siklus, nama: "X" }, opsi()));
+    });
+
+    it("parameter, fase, templat, pustaka (atur_usaha) → AksesDitolak", async () => {
+      const G = penuh(true);
+      await gagalTanpaJejak("parameter", () => simpanParameterTanam(G, { siklus_id: idA.siklus }, opsi()));
+      await gagalTanpaJejak("salin parameter", () => salinParameterTanam(G, { dari_templat_id: idA.templat_timeline, ke_siklus_id: idA.siklus }, opsi()));
+      await gagalTanpaJejak("tambah fase", () => tambahFase(G, { siklus_id: idA.siklus, nama: "X" }, opsi()));
+      await gagalTanpaJejak("hapus fase", () => hapusFase(G, { id: idA.fase_tanam }, opsi()));
+      await gagalTanpaJejak("buat templat", () => buatTemplat(G, { nama: "X" }, opsi()));
+      await gagalTanpaJejak("hapus templat", () => hapusTemplat(G, { id: idA.templat_timeline }, opsi()));
+      await gagalTanpaJejak("baris templat", () => simpanBarisTemplat(G, { templat_id: idA.templat_timeline }, opsi()));
+      await gagalTanpaJejak("tambah pustaka", () => tambahPustaka(G, { judul: "X", isi: "Y" }, opsi()));
+      await gagalTanpaJejak("hapus pustaka", () => hapusPustaka(G, { id: idA.pustaka }, opsi()));
+      await gagalTanpaJejak("isi awal agronomi", () => pasangIsiAwalAgronomi(G, { kode: "x" }, opsi()));
     });
   });
 });

@@ -114,9 +114,11 @@ export function tujuanSorotan(dasar: string, kode: KodeSorotan, m: MasukanTujuan
     case "SR-6":
       return m.bahan_ids && m.bahan_ids.length === 1 ? `${dasar}/stok/${encodeURIComponent(m.bahan_ids[0])}` : `${dasar}/stok`;
     case "SR-7":
-      // Sama urutannya dengan kalimat: musim belum dipilih (Lengkapi L-21) → lahan aktif 0 → Lengkapi.
+      // Sama urutannya dengan kalimat: musim belum dipilih (Lengkapi L-21) → lahan aktif 0 → halaman Lahan (Tahap 5
+      // §6.3: tanggal tanam diisi di sana). Banyak lahan tidak diketahui → Lengkapi (L-30).
       if (m.musim_berjalan_ada === false) return jangkar("lengkapi");
-      return m.lahan_aktif === 0 ? `${dasar}/pengaturan/lahan` : jangkar("lengkapi");
+      if (m.lahan_aktif === 0) return `${dasar}/pengaturan/lahan`;
+      return m.lahan_aktif != null ? `${dasar}/lahan` : jangkar("lengkapi");
     case "SR-8":
       return hrefBuku(dasar, "kegiatan");
     case "SR-9":

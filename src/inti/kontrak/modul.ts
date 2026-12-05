@@ -3,8 +3,11 @@
  * dirinya lewat `daftarkanModul`, dan inti tidak pernah mengimpor kode modul secara langsung.
  */
 import type { PeranKategori, JenisAkuntansi } from "../skema/induk";
-import { daftarkanTabelUsaha, type TabelUsaha } from "../akses/tabel";
+import { daftarkanTabelUsaha, daftarkanTindakanTabel, type AturanTindakanTabel, type TabelUsaha } from "../akses/tabel";
 import type { Konteks } from "../akses/konteks";
+import type { Peringatan } from "../catat/bersama/hasil";
+import type { Penonton } from "../tampil/dashboard/jenis";
+import type { KodeLaporan } from "../tampil/laporan/jenis";
 import type { DataHitung, MasukanModul, KonteksHitung, HasilHitungInti, Tanggal } from "../hitung/jenis";
 
 /** Label istilah yang ditampilkan antarmuka (§4.2). */
@@ -47,6 +50,22 @@ export type PilihanIsiAwal = {
   nama: string;
   keterangan: string;
   inti: IsiAwalInti;
+  /**
+   * Isi awal milik modul (rancangan Tahap 5 D-26), bentuknya milik modul; inti hanya meneruskannya ke
+   * `Modul.salinIsiAwal`. Kosong: modul tidak menambah isi awal.
+   */
+  modul?: unknown;
+};
+
+/**
+ * Peta nama → id baris yang baru dibuat `salinIsiAwal` inti (rancangan Tahap 5 D-26). Modul memakainya untuk
+ * menerjemahkan rujukan nama di isi awalnya sendiri (misalnya bahan pada baris templat) menjadi id kebun ini.
+ */
+export type PetaIsiAwal = {
+  bahan: ReadonlyMap<string, string>;
+  satuan: ReadonlyMap<string, string>;
+  sub_kategori: ReadonlyMap<string, string>;
+  jenis_kegiatan: ReadonlyMap<string, string>;
 };
 
 export type Modul = {
@@ -62,6 +81,17 @@ export type Modul = {
   hitung?: HitungModul;
   /** Layar dan panel tambahan (RANCANGAN §4.3 butir 4; Tahap 2 K-15). Kosong: modul tidak menambah apa pun di layar. */
   layar?: LayarModul;
+  /**
+   * Peta tindakan per tabel modul (rancangan Tahap 5 D-6; kritik bocor W-1): `A.buat/ubah/hapus` menolak tindakan di
+   * luar peta untuk tabel yang tercantum, dan kolom `ubah` di luar allowlist tindakan itu. Didaftarkan `daftarkanModul`.
+   */
+  tindakanTabel?: Readonly<Record<string, AturanTindakanTabel>>;
+  /**
+   * Menyalin isi awal milik modul (`PilihanIsiAwal.modul`) saat kebun dibuat (rancangan Tahap 5 D-26). Dipanggil
+   * `buatUsaha` di transaksi yang sama, sesudah isi awal inti, dengan konteks Pemodal kebun baru (`atur_usaha`).
+   * Galat membatalkan pembuatan kebun. Peringatan (misalnya bahan yang tidak ditemukan) dikembalikan, tidak dilempar.
+   */
+  salinIsiAwal?(kx: Konteks, isi: unknown, peta: PetaIsiAwal): Promise<Peringatan[]>;
 };
 
 /** Isian tambahan catatan kegiatan yang disimpan di `kegiatan.atribut` (JSON { kunci: pilihan_id }). */
@@ -83,6 +113,13 @@ export type UnitPanelModul = {
   fase: string | null;
   /** Keterangan panen singkat, atau null. */
   panen: string | null;
+  /**
+   * Tombol "Catat keluar rambut" lahan ini (rancangan Tahap 5 D-16), atau null/kosong bila tidak ditampilkan. Inti
+   * menampilkannya hanya bila ada; pemeriksaan izin tetap di perintahnya.
+   * `href` RELATIF terhadap dasar kebun (mis. `/lahan/{unit}?musim={musim}`), karena kait tidak mengenal id kebun: inti
+   * memasang awalan `/k/{usaha}`, memeriksa izin `catat_tanam`, dan menyembunyikan tombol bila musim berjalan terkunci.
+   */
+  rambut?: { href: string } | null;
 };
 
 /** Satu baris jadwal hari ini di panel modul. */
@@ -95,6 +132,47 @@ export type PanelModulHariIni = {
   jadwal: JadwalPanelModul[];
   /** Pesan bila data belum cukup (misalnya umur tanam belum diketahui), atau null. */
   catatan: string | null;
+  /**
+   * Unit yang ikut musim berjalan tetapi belum bertanggal tanam (temuan walkthrough S-3), atau null/tidak ada.
+   * `href` RELATIF terhadap dasar kebun (seperti `rambut.href`); inti memasang awalan dan hanya meneruskannya bila
+   * penonton boleh `catat_tanam` dan musim berjalan tidak terkunci (selain itu teks tanpa tautan).
+   */
+  tanpa_tanggal?: { unit_id: string[]; href: string } | null;
+};
+
+/**
+ * Masukan kait panel Hari ini (rancangan Tahap 5 §5.4; kritik bocor S-2). Kait ini tidak menerima penonton, jadi hanya
+ * boleh mengeluarkan elemen yang terlihat semua peran ("selalu"). Karena itu masukannya dipersempit: dari data inti hanya
+ * bahan dan satuan (inti menyusun objek baru, bukan meneruskan `DataHitung`); `hasil` dan `data_modul` milik modul, dan
+ * modul sendiri yang memilih bagiannya (misalnya pantau, jadwal, fase, timeline, jenis kerja) sebelum fungsi panel
+ * berjalan. Transaksi, tutup buku, dan parameter uang tidak pernah termasuk.
+ */
+export type MasukanPanelModul<H = unknown, D = unknown> = {
+  hasil: H;
+  data_modul: D;
+  data: Pick<DataHitung, "bahan" | "satuan">;
+};
+
+/** Masukan kait layar milik Pemodal atau yang menerima penonton (lengkapi, ringkasan laporan). */
+export type MasukanLayarModul<H = unknown, D = unknown> = {
+  hasil: H;
+  data_modul: D;
+  data: DataHitung;
+  inti: HasilHitungInti;
+};
+
+/**
+ * Satu butir Lengkapi data dari modul (rancangan Tahap 5 §5.4). Bentuknya sama dengan butir Lengkapi inti, tetapi
+ * kodenya teks bebas milik modul (misalnya "L-31"); inti menambahkannya sesudah butir sendiri.
+ */
+export type ButirLengkapiModul = {
+  kode: string;
+  tingkat: "lengkapi" | "info";
+  judul: string;
+  banyak: number;
+  contoh: { id: string; label: string; alasan: string; href: string | null }[];
+  href_semua: string | null;
+  catatan: string | null;
 };
 
 /**
@@ -102,7 +180,7 @@ export type PanelModulHariIni = {
  * mengembalikan DTO kecil, sehingga hasil hitung mentah tidak pernah sampai ke komponen klien.
  * Ditulis sebagai metode agar modul boleh memakai jenis hasilnya sendiri (parameter metode bivarian).
  */
-export type LayarModul<H = unknown> = {
+export type LayarModul<H = unknown, D = unknown> = {
   /** Isian atribut kegiatan yang dinyatakan modul (misalnya cuaca). Kunci lain di atribut dibuang inti. */
   atributKegiatan: AtributKegiatan[];
   /** Istilah umur tanam untuk formulir dan daftar (misalnya singkat "HST"). */
@@ -111,8 +189,19 @@ export type LayarModul<H = unknown> = {
   daftarBentukHasil?: string;
   /** Tanggal tanam per unit (unit_id → tanggal) untuk musim berjalan; dipakai menghitung umur langsung di formulir. */
   tanggalTanamPerUnit(hasilModul: H, hariIni: Tanggal): Record<string, Tanggal>;
-  /** Panel modul layar Hari ini, atau null bila tidak ada yang ditampilkan. */
-  panelHariIni(hasilModul: H, hariIni: Tanggal): PanelModulHariIni | null;
+  /** Panel modul layar Hari ini, atau null bila tidak ada yang ditampilkan. Masukan dipersempit (MasukanPanelModul). */
+  panelHariIni(m: MasukanPanelModul<H, D>, hariIni: Tanggal): PanelModulHariIni | null;
+  /**
+   * Butir Lengkapi data milik modul (rancangan Tahap 5 §5.4, L-31 sampai L-33). Lengkapi hanya untuk Pemodal; `dasar` =
+   * `/k/{usaha_id}` untuk membangun tautan. Kosong: modul tidak menambah butir.
+   */
+  lengkapi?(m: MasukanLayarModul<H, D>, dasar: string): ButirLengkapiModul[];
+  /**
+   * Kalimat ringkas per laporan milik modul untuk indeks Laporan (rancangan Tahap 5 D-25), menurut penonton. Inti
+   * memanggilnya hanya untuk laporan yang halamannya terbuka bagi penonton itu. `hariIni` = tanggal yang sama dengan
+   * hitungan mesin permintaan ini.
+   */
+  ringkasLaporan?(m: MasukanLayarModul<H, D>, p: Penonton, hariIni: Tanggal): Partial<Record<KodeLaporan, string>>;
 };
 
 /**
@@ -135,6 +224,7 @@ const modulTerdaftar = new Map<string, Modul>();
 export function daftarkanModul(m: Modul) {
   modulTerdaftar.set(m.kode, m);
   daftarkanTabelUsaha(...m.tabel);
+  if (m.tindakanTabel) daftarkanTindakanTabel(m.tindakanTabel);
 }
 
 export function ambilModul(kode: string): Modul | undefined {

@@ -390,7 +390,7 @@ Masukan: produktivitas (ton/ha) dan harga jual proyeksi (Rp/kg). Harga jual proy
 | PL-7 | Orang-HOK lahan | Σ TK-1 kegiatan terhitung di lahan itu; dan per 1.000 m² = hasilnya ÷ luas × 1.000 | AL C31, C32 |
 | PL-8 | Rencana kerja belum selesai | Banyaknya kegiatan berstatus Rencana di lahan itu | AL C33 |
 
-Parameter umur panen bawaan 68 dan 78 HST (keputusan pemilik; Excel memakai 66 dan 78). Parameter hari rambut ke panen bawaan 18 dan 24 hari. Nilai bawaan ini dipakai PL-3 dan PL-5 bila parameter tanam musim itu belum ada atau kolomnya belum diisi; parameter yang sudah diisi selalu didahulukan. Jagung manis dipanen saat masak susu, sehingga perkiraan dari tanggal keluar rambut lebih tepat daripada perkiraan dari tanggal tanam.
+Parameter umur panen bawaan 68 dan 78 HST (keputusan pemilik; Excel memakai 66 dan 78). Parameter hari rambut ke panen bawaan 18 dan 24 hari. Nilai bawaan ini dipakai PL-3 dan PL-5 bila parameter tanam musim itu belum ada atau kolomnya belum diisi; parameter yang sudah diisi selalu didahulukan. Isi awal jagung manis memuat nilai yang sama sebagai data (templat timeline), dan layar menandai nilai yang berasal dari bawaan. Jagung manis dipanen saat masak susu, sehingga perkiraan dari tanggal keluar rambut lebih tepat daripada perkiraan dari tanggal tanam.
 
 PL-2 per kegiatan memakai tanggal tanam lahan itu pada musim yang rentang tanggalnya memuat tanggal kegiatan (tanggal buka ≤ tanggal, dan ≤ tanggal tutup bila ada); bila tidak ada, musim berjalan. PL-6, PL-7, dan PL-8 hanya menghitung kegiatan bertanggal dalam musim berjalan (tanggal buka ≤ tanggal, dan ≤ tanggal tutup bila ada); bila musim berjalan belum punya tanggal buka, semua kegiatan lahan itu. Pada PL-4, fase bertanda panen hanya dipilih lewat umur panen, tidak lewat HST mulai fase.
 
@@ -473,7 +473,7 @@ Catatan:
 
 | Kode | Aturan | Cara hitung | Sumber |
 |---|---|---|---|
-| TL-1 | Tanggal kegiatan per lahan | Tanggal tanam lahan + HST baris timeline. Belum diketahui bila salah satunya kosong | TT C:H |
+| TL-1 | Tanggal kegiatan per lahan | Tanggal tanam lahan + HST baris timeline. Belum diketahui bila salah satunya kosong. Aturan Sawala: baris tanpa HST yang fasenya bertanda panen bertanggal mulai panen PL-5 lahan itu (tanggal tanam + umur panen awal PL-3; bila tanggal keluar rambut sudah dicatat, tanggal itu + hari rambut ke panen awal), dan HST efektifnya ikut dicatat; PL-3 tetap membaca HST baris apa adanya (bagian 19, nomor 29) | TT C:H |
 | TL-2 | Kebutuhan total | Dosis per 1.000 m² × luas total ÷ 1.000, dibulatkan 1 desimal | TT O |
 | TL-3 | Tangki total | bulat-atas(tangki per 1.000 m² × luas total ÷ 1.000). Bila angka tangki baris itu kosong dan jenis kerjanya punya patokan tangki per 1.000 m²: bulat-atas(luas total ÷ 1.000 × patokan itu) | TT P |
 | TL-4 | HOK per 1.000 m² | Menurut cara hitung HOK jenis kerja baris itu. "Per tangki": (tangki per 1.000 m² baris itu, atau patokan tangki per 1.000 m² jenis kerjanya) ÷ patokan tangki per orang per HOK jenis kerjanya. "Per luas": patokan HOK per 1.000 m² jenis kerjanya. "Tidak dihitung": kosong. Belum diketahui bila patokannya kosong | TT R |
@@ -481,10 +481,14 @@ Catatan:
 | TL-6 | Jadwal 14 hari | Semua pasangan (baris timeline, lahan) yang TL-1-nya antara hariIni dan hariIni + 14, diurutkan menurut tanggal, lalu urutan baris timeline, lalu urutan lahan. Tiap entri memuat: kebutuhan bahan = dosis × luas lahan ÷ 1.000, dan HOK = TL-4 × luas lahan ÷ 1.000 dibulatkan 1 desimal | TT X:AJ; Dash B152:M163 |
 | TL-7 | Butuh bahan 14 hari | Per bahan: Σ kebutuhan bahan pada entri TL-6 yang bahannya bahan itu. Dosis bersatuan kemasan dikalikan isi per kemasan | Dash E167:E180 |
 | TL-8 | Kurang | maks(0, TL-7 − sisa stok (ST-3)) | Dash G167:G180 |
+| TL-9 | Sisa kebutuhan bahan musim | Per bahan (semua bahan, urutan daftar bahan): Σ kebutuhan pasangan (baris timeline musim berjalan yang berbahan, lahan yang ikut musim itu) yang TL-1-nya pada atau sesudah hariIni, atau belum diketahui (lahan tanpa tanggal tanam: semua barisnya dihitung). Kebutuhan = dosis × luas lahan ÷ 1.000, dikali isi per kemasan bila dosisnya bersatuan kemasan. Dosis kosong, luas kosong, atau kemasan tanpa isi dihitung 0 dan dicatat sebagai belum diketahui, seperti TL-7. Kurang musim = maks(0, TL-9 − sisa stok (ST-3)) | (baru) |
+| TL-10 | Kebutuhan per 1.000 m² per bahan per musim | Σ dosis per 1.000 m² semua baris bahan itu pada timeline musim tersebut (semua HST, termasuk yang kosong), dalam satuan pakai: dosis bersatuan kemasan dikali isi per kemasan. Bila semua baris bahan itu bersatuan kemasan dan isinya belum diketahui, jumlahnya tetap dalam satuan kemasan. Bila sebagian bersatuan kemasan dan isinya belum diketahui, belum bisa dihitung. Ada baris yang dosisnya kosong: dicatat belum diketahui | (baru) |
 
 Isi awal jenis kerja mengikuti Excel: Kocor dan Semprot dihitung per tangki (hanya Semprot yang punya patokan tangki per 1.000 m²), Tabur dihitung per luas. Jenis kerja lain dapat ditambah pengguna dengan memilih salah satu dari tiga cara hitung itu.
 
-Timeline sebuah musim seluruhnya isian pengguna: dapat diisi dari templat (RANCANGAN bagian 5.6), disalin dari musim lain, atau disusun sendiri. Pos anggaran saprodi dapat disusun dari timeline: kebutuhan per 1.000 m² sebuah bahan = Σ dosis per 1.000 m² bahan itu pada timeline musim tersebut.
+Timeline sebuah musim seluruhnya isian pengguna: dapat diisi dari templat (RANCANGAN bagian 5.6), disalin dari musim lain, atau disusun sendiri. Pos anggaran saprodi dapat disusun dari timeline: kebutuhan per 1.000 m² sebuah bahan = TL-10 musim tersebut.
+
+TL-2, TL-3, dan TL-5 tetap memakai luas total semua lahan aktif, seperti Excel; di layar kolomnya bernama "Kebutuhan seluruh lahan aktif". Angka perencanaan memakai lahan yang ikut musim: TL-6 dan TL-7 (yang sudah ada), TL-9, dan pos anggaran yang disusun dari TL-10 (dibagi per lahan yang ikut). Selain jadwal 14 hari, mesin juga mencatat kegiatan berikutnya sesudah jendela itu: pasangan (baris, lahan) pertama yang TL-1-nya lebih dari hariIni + 14, dengan urutan yang sama dengan TL-6. TL-9 dan TL-10 tidak punya sel Excel dan dihitung sama di kedua mode.
 
 **Mode setia:** lahan yang luasnya kosong tidak ikut timeline (tanpa tanggal, tanpa jadwal). Excel mencocokkan bahan lewat pencarian teks (SEARCH, bagian 19 nomor 10) dan memberi faktor 0 bila satuan dosis bukan satuan pakai maupun kemasan; timeline workbook acuan kosong, sehingga keduanya belum teruji.
 
@@ -872,7 +876,7 @@ Rekap per jenis kegiatan (TK-9) dan SR-6 berubah seperti tertulis di bagian 19, 
 
 ## 19. Penyimpangan yang disengaja dari Excel
 
-Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026); nomor 24 dan 25 berasal dari keputusan pemilik 4 Desember 2026; nomor 26 menerapkan usulan bawaan RANCANGAN bagian 14, nomor 25 (Tahap 3); nomor 27 menerapkan usulan bawaan RANCANGAN bagian 14, nomor 26, dan nomor 28 berasal dari tinjauan akuntansi Tahap 4.
+Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakhir menyebut akibatnya pada angka acuan bagian 18. Nomor 1 sampai 13 adalah perbaikan teknis; nomor 14 sampai 23 berasal dari keputusan pemilik sesudah tinjauan bisnis dan pertanian (3 Desember 2026); nomor 24 dan 25 berasal dari keputusan pemilik 4 Desember 2026; nomor 26 menerapkan usulan bawaan RANCANGAN bagian 14, nomor 25 (Tahap 3); nomor 27 menerapkan usulan bawaan RANCANGAN bagian 14, nomor 26; nomor 28 berasal dari tinjauan akuntansi Tahap 4; dan nomor 29 berasal dari tinjauan kecocokan rancangan Tahap 5 (dilaporkan ke pemilik).
 
 | No | Di Excel | Di Sawala | Akibat pada angka acuan |
 |---|---|---|---|
@@ -904,6 +908,7 @@ Di luar mode setia, Sawala berbeda dari Excel pada hal-hal berikut. Kolom terakh
 | 26 | Hutang yang dibayar lebih memberi sisa negatif, dan sisa itu ikut mengurangi hutang tersisa (HT-4) serta hutang jatuh tempo 30 hari (DN-1). | HT-4 dan DN-1 hanya menjumlah sisa positif. Kelebihan bayar ditampilkan di Lengkapi data untuk dibetulkan. Golongan hutang (HT-6) dan neraca tetap memakai sisa bertanda, sehingga neraca tetap seimbang. | Tidak ada (workbook tidak punya hutang lebih bayar). |
 | 27 | Seluruh piutang Pengelola dikurangkan dari bagian Pengelola (I80:I82); bila piutangnya negatif (Pengelola sudah mengembalikan lebih dari yang ia pakai), yang dibayarkan ikut bertambah. | Per musim ditutup, piutang dipotong = min(BH-4, maks(0, saldo piutang)) bila BH-4 ≥ 0. Saldo negatif tidak dipotong dan dibawa ke musim berikutnya; Lengkapi data dan pemeriksaan sebelum tutup buku menampilkannya. BH-4 negatif tetap dipotong penuh. | Tidak ada (pada workbook saldo piutang Pengelola tidak negatif). |
 | 28 | Penyusutan alat yang dipotong dari bagi hasil (G76) = AS-3 tanpa batas nilai perolehan. | Saat tutup buku, BH-2 tiap aset dibatasi sisa nilai bukunya, min(AS-2, maks(0, AS-1 − AS-4 aset itu)), seperti AS-4 (nomor 9), sehingga Σ BH-2 sebuah aset tidak melebihi nilai perolehannya. | Tidak ada pada angka acuan (BH-2 musim terbuka tetap AS-3). |
+| 29 | Baris Panen tanpa HST tidak pernah bertanggal (TL-1 kosong), sehingga panen tidak muncul di jadwal 14 hari. | Baris tanpa HST yang fasenya bertanda panen bertanggal mulai panen PL-5 lahan itu (TL-1), sehingga panen ikut jadwal, panel Hari ini, dan kegiatan berikutnya. TL-2 sampai TL-5 dan PL-3 tidak berubah. | Tidak ada (timeline workbook kosong). |
 
 Angka menurut aturan Sawala untuk nomor 15, 18, 19, dan 21 ada di bagian 18.11.
 

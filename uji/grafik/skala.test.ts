@@ -35,7 +35,7 @@ import type {
   Nada,
 } from "@/inti/tampil/dashboard/jenis";
 import { TEKS_KEBUTUHAN_KOSONG } from "@/inti/tampil/dashboard/teks";
-import { GrafikAnggaranKategori } from "@/app/k/[usahaId]/_dashboard/grafik-anggaran";
+import { GrafikAnggaranKategori, TEKS_GRAFIK_ANGGARAN } from "@/app/k/[usahaId]/_dashboard/grafik-anggaran";
 import { GrafikArusKas } from "@/app/k/[usahaId]/_dashboard/grafik-arus";
 import { GrafikDanaMingguan } from "@/app/k/[usahaId]/_dashboard/grafik-dana-minggu";
 import { GrafikKebutuhanDana } from "@/app/k/[usahaId]/_dashboard/grafik-kebutuhan";
@@ -491,6 +491,56 @@ describe("GrafikAnggaranKategori (AG-6, AG-7)", () => {
     const h = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, id: null }));
     expect(h).not.toContain('id="');
   });
+
+  // Tahap 5 kritik ux W-10: prop teks opsional untuk Kartu lahan; bawaan tidak berubah.
+  it("prop teks bawaan = teks Dashboard; markup sama dengan tanpa prop", () => {
+    const tanpa = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN }));
+    const bawaan = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, ...TEKS_GRAFIK_ANGGARAN, tabel: undefined }));
+    expect(bawaan).toBe(tanpa);
+    expect(tanpa).toContain(">Realisasi dibanding rencana, per kategori<");
+    expect(tanpa).toContain("Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.");
+    expect(tanpa).toContain(">Realisasi dibanding rencana per kategori (Rp)<");
+    expect(tanpa).toMatch(/<th scope="col"[^>]*>Kategori<\/th>/);
+  });
+
+  it("judul, keterangan, labelBaris, caption diganti (Kartu lahan); teks bawaan hilang", () => {
+    const h = renderToStaticMarkup(
+      createElement(GrafikAnggaranKategori, {
+        data: ANGGARAN,
+        id: null,
+        judul: "Rencana dibanding realisasi per sub kategori",
+        keterangan: "Biaya lahan A2 (langsung + bagian bersama) dibanding rencana musim Uji. Garis tegak = 100 % rencana.",
+        labelBaris: "Sub kategori",
+        caption: "Rencana dibanding realisasi per sub kategori, lahan A2 (Rp)",
+      }),
+    );
+    expect(h).toContain(">Rencana dibanding realisasi per sub kategori<");
+    expect(h).toContain("Biaya lahan A2 (langsung + bagian bersama)");
+    expect(h).toMatch(/<th scope="col"[^>]*>Sub kategori<\/th>/);
+    expect(h).toContain(">Rencana dibanding realisasi per sub kategori, lahan A2 (Rp)<");
+    expect(h).not.toContain("per kategori<");
+    expect(h).not.toContain("Biaya Pemodal");
+    expect(h).not.toMatch(/>Kategori<\/th>/);
+    // Judul pengganti juga dipakai keadaan kosong.
+    const kosong = renderToStaticMarkup(
+      createElement(GrafikAnggaranKategori, {
+        data: { baris: [], total: { rencana: 0, realisasi: 0, selisih: 0, rasio: null }, total_melebihi: false, belum_diklasifikasi: { rencana: 0, realisasi: 0 }, pos_belum_diketahui: 0 },
+        id: null,
+        judul: "Rencana dibanding realisasi per sub kategori",
+      }),
+    );
+    expect(kosong).toContain(">Rencana dibanding realisasi per sub kategori<");
+  });
+
+  it("tabel: null = tanpa kembaran (satu tabel di layar); node = pengganti kembaran", () => {
+    const tanpaTabel = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, id: null, tabel: null }));
+    expect(tanpaTabel).not.toContain("Lihat sebagai tabel");
+    expect(tanpaTabel).not.toContain("<table");
+    expect(tanpaTabel).toContain("104%");
+    const ganti = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, id: null, tabel: createElement("table", { id: "tabel-g" }) }));
+    expect(ganti).toContain('<table id="tabel-g"></table>');
+    expect(ganti).not.toContain("Lihat sebagai tabel");
+  });
 });
 
 // ATURAN 18.8.
@@ -599,6 +649,8 @@ describe("kebersihan impor (rancangan §8 G, K-8)", () => {
     for (const f of berkas) {
       const isi = readFileSync(f, "utf8");
       expect(isi, f).not.toMatch(/from "@\/inti\/akses/);
+      // Tahap 5 §7: grafik menerima bagian DTO lewat prop, tidak pernah mengimpor modul.
+      expect(isi, f).not.toMatch(/from "@\/modul/);
       expect(isi, f).not.toMatch(/from "@\/inti\/tampil\/dashboard"/);
       expect(isi, f).not.toMatch(/from "@\/inti\/tampil\/dashboard\/(index|muat|potong|gerbang|lengkapi)"/);
       expect(isi, f).not.toMatch(/server-only/);

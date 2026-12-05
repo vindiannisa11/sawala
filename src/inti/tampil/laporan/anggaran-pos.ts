@@ -40,6 +40,7 @@ import {
   type KelompokPos,
   type LahanPos,
   type PilihanSaring,
+  teksBagiLahan,
 } from "./anggaran-pos-jenis";
 
 /**
@@ -63,9 +64,15 @@ function hrefTahun(dasar: string, tahun: Id): string {
   return `${hrefAnggaran(dasar)}?tahun=${encodeURIComponent(tahun)}`;
 }
 
-export function potongPosAnggaran(p: Penonton, hasil: HasilDashboard, q: SaringPos = {}): DtoPosAnggaran | null {
+/**
+ * `posSusun` (Tahap 5 D-14) = id pos yang disusun dari timeline (`asal = 'susun'`; kolom yang tidak dimuat mesin, dibaca
+ * halaman lewat `muatAsalPos`). Kalimat pembagian per musim memakai keikutsertaan inti (`data.masukan_modul`), sumber
+ * yang sama dengan pembagian mesin (`ix.unit_ikut`).
+ */
+export function potongPosAnggaran(p: Penonton, hasil: HasilDashboard, q: SaringPos = {}, posSusun: ReadonlySet<Id> = new Set()): DtoPosAnggaran | null {
   if (p.peran !== "pemodal" || !bolehLaporan(p, "anggaran")) return null;
   const { data } = hasil;
+  const musimBerlahan = new Set((data.masukan_modul?.keikutsertaan ?? []).map((x) => x.siklus_id));
   const ag = hasil.inti.anggaran;
   const dasar = dasarUsaha(p.usaha_id);
 
@@ -146,6 +153,7 @@ export function potongPosAnggaran(p: Penonton, hasil: HasilDashboard, q: SaringP
       jumlah,
       belum_diketahui: belum,
       terkunci: terkunci(siklus_id) ? PESAN_POS_TERKUNCI : null,
+      dari_timeline: posSusun.has(pos.id),
     };
   }
 
@@ -222,8 +230,8 @@ export function potongPosAnggaran(p: Penonton, hasil: HasilDashboard, q: SaringP
     pilihan_form: {
       sub_kategori,
       musim: [
-        { id: null, nama: NAMA_KELOMPOK_UMUM, terkunci: false },
-        ...urutSiklus.map((s) => ({ id: s.id, nama: s.nama, terkunci: terkunci(s.id) })),
+        { id: null, nama: NAMA_KELOMPOK_UMUM, terkunci: false, bagi_lahan: teksBagiLahan(false) },
+        ...urutSiklus.map((s) => ({ id: s.id, nama: s.nama, terkunci: terkunci(s.id), bagi_lahan: teksBagiLahan(musimBerlahan.has(s.id)) })),
       ],
       satuan: data.satuan.filter((s) => s.aktif || satuanDipakai.has(s.id)).map((s) => ({ id: s.id, nama: s.nama, aktif: s.aktif })),
       lahan_aktif: lahanAktif.map((u) => ({ id: u.id, kode: u.kode, ukuran: u.ukuran })),

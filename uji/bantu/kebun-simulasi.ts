@@ -351,7 +351,8 @@ export async function semaiKebunSimulasi(db: A.Db, hariIni: Tanggal): Promise<Ke
 // ---------------------------------------------------------------------------
 
 /** Folder ekspor: harus di luar repo (salinan pola `kebun-acuan.ts`). Dibuat bila belum ada. */
-function folderLuarRepo(folder: string): string {
+/** Folder tujuan ekspor walkthrough; menolak folder di dalam repo (dipakai juga `eksporAgronomi`). */
+export function folderLuarRepo(folder: string): string {
   const repo = path.resolve(import.meta.dirname, "..", "..");
   const tujuan = path.resolve(folder);
   const relatif = path.relative(repo, tujuan);
@@ -362,7 +363,7 @@ function folderLuarRepo(folder: string): string {
 }
 
 /** Sandi acak untuk Pemodal dan Pengelola (lewat tautan atur ulang admin, seperti alur nyata). */
-async function akunAcak(db: A.Db, kb: KebunSimulasi): Promise<{ peran: string; pengenal: string; sandi: string }[]> {
+export async function akunAcak(db: A.Db, kb: Pick<KebunSimulasi, "k">): Promise<{ peran: string; pengenal: string; sandi: string }[]> {
   const akun: { peran: string; pengenal: string; sandi: string }[] = [];
   for (const [peran, p] of [
     ["Pemodal", kb.k.pemodal],
@@ -391,7 +392,8 @@ function datar(x: unknown, jalur: string, keluar: string[]): string[] {
   return keluar;
 }
 
-function bagian(judul: string, dto: unknown): string[] {
+/** Satu bagian berkas angka harapan: judul lalu tabel daun DTO (dipakai juga `eksporAgronomi`). */
+export function bagian(judul: string, dto: unknown): string[] {
   if (dto == null) return [`## ${judul}`, "", "(tertutup / null)", ""];
   return [`## ${judul}`, "", "| Ruas | Nilai |", "|---|---|", ...datar(dto, "", []), ""];
 }

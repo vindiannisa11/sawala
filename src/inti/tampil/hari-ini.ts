@@ -24,7 +24,7 @@ import * as A from "@/inti/akses";
 import { kegiatan, transaksi } from "@/inti/skema";
 import type { HasilHitungUsaha } from "@/inti/akses";
 import type { StatusSorotan, Tanggal, TransaksiHitung } from "@/inti/hitung/jenis";
-import { seninDari } from "@/inti/hitung/bantu";
+import { seninDari, tambahHari } from "@/inti/hitung/bantu";
 import { label } from "@/inti/hitung/label";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { SATU_HARI } from "@/inti/waktu";
@@ -128,9 +128,26 @@ export type PanelHariIni = {
   judul: string;
   /** Istilah umur dari modul (misalnya "HST"); null bila modul tidak menyatakan. */
   istilah_umur: string | null;
-  unit: { lahan: string; umur: number | null; fase: string | null; panen: string | null }[];
+  unit: {
+    unit_id: string;
+    lahan: string;
+    umur: number | null;
+    fase: string | null;
+    panen: string | null;
+    /**
+     * Tombol "Catat keluar rambut" (rancangan Tahap 5 D-16): hanya bila kait menyatakannya, penonton boleh
+     * `catat_tanam`, dan musim berjalan tidak terkunci. `min` = sehari sesudah tanggal tanam (hari ini - umur + 1),
+     * karena keluar rambut harus sesudah tanam.
+     */
+    rambut: { href: string; siklus_id: string; min: Tanggal | null } | null;
+  }[];
   jadwal: { lahan: string | null; uraian: string; keterangan: string | null }[];
   catatan: string | null;
+  /**
+   * Lahan ikut musim berjalan yang belum bertanggal tanam (temuan walkthrough S-3), atau null. `href` hanya bila
+   * penonton boleh `catat_tanam` dan musim berjalan tidak terkunci; selain itu teks tanpa tautan.
+   */
+  tanpa_tanggal: { lahan: string[]; href: string | null } | null;
 };
 
 export type DtoHariIni = {
@@ -234,7 +251,7 @@ function nilaiTx(t: Pick<TransaksiHitung, "jumlah" | "kuantitas" | "harga_satuan
 }
 
 /** Bagian dana (hero), juga dipakai Dashboard Pemodal (`potongDashboard`, kartu "Dana operasional cukup"). */
-export function potongDanaHariIni(hasil: HasilHitungUsaha): DanaHariIni {
+export function potongDanaHariIni(hasil: Pick<HasilHitungUsaha, "data" | "inti">): DanaHariIni {
   const k = hasil.inti.kartu.sisa_dana_operasional;
   const d = hasil.inti.dana;
   const sr2 = hasil.inti.sorotan.sorotan.find((s) => s.kode === "SR-2");
@@ -470,18 +487,44 @@ function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, u
   if (!layar) return null;
   let p: PanelModulHariIni | null;
   try {
-    p = layar.panelHariIni(hasil.modul, hariIni);
+    // Masukan dipersempit (rancangan Tahap 5 §5.4; kritik bocor S-2): dari data inti hanya bahan dan satuan, sebagai
+    // objek baru; transaksi, tutup buku, dan hasil inti tidak diteruskan ke kait yang tidak menerima penonton.
+    p = layar.panelHariIni(
+      { hasil: hasil.modul, data_modul: hasil.data_modul, data: { bahan: hasil.data.bahan, satuan: hasil.data.satuan } },
+      hariIni,
+    );
   } catch (e) {
     // Panel tambahan tidak boleh menjatuhkan layar utama.
     console.error(e);
     return null;
   }
   if (!p) return null;
+  // Tombol keluar rambut (Tahap 5 D-16): kait memberi jalur relatif dasar kebun; inti memasang dasar dan gerbang izin.
+  const siklus = hasil.data.pengaturan.siklus_berjalan_id;
+  const terkunci =
+    !!siklus && (hasil.data.siklus.some((s) => s.id === siklus && s.status === "ditutup") || hasil.data.tutup_buku.some((t) => t.siklus_id === siklus));
+  const bolehRambut = !!siklus && !terkunci && A.bolehKx(kx, "catat_tanam");
   return {
     judul: p.judul,
     istilah_umur: layar.istilahUmur?.singkat ?? null,
-    unit: p.unit.map((x) => ({ lahan: unitKode.get(x.unit_id) ?? "?", umur: x.umur, fase: x.fase, panen: x.panen })),
+    unit: p.unit.map((x) => ({
+      unit_id: x.unit_id,
+      lahan: unitKode.get(x.unit_id) ?? "?",
+      umur: x.umur,
+      fase: x.fase,
+      panen: x.panen,
+      rambut:
+        bolehRambut && siklus && x.rambut?.href
+          ? { href: `/k/${kx.usaha_id}${x.rambut.href}`, siklus_id: siklus, min: x.umur != null ? tambahHari(hariIni, 1 - x.umur) : null }
+          : null,
+    })),
     jadwal: p.jadwal.map((x) => ({ lahan: x.unit_id ? (unitKode.get(x.unit_id) ?? null) : null, uraian: x.uraian, keterangan: x.keterangan })),
     catatan: p.catatan,
+    tanpa_tanggal: p.tanpa_tanggal?.unit_id.length
+      ? {
+          lahan: p.tanpa_tanggal.unit_id.map((id) => unitKode.get(id) ?? "?"),
+          href: bolehRambut && p.tanpa_tanggal.href ? `/k/${kx.usaha_id}${p.tanpa_tanggal.href}` : null,
+        }
+      : null,
   };
 }

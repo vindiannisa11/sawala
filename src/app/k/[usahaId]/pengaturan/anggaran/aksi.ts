@@ -6,9 +6,11 @@
  *
  * - `aksiSimpanPos`: Tambah pos (tanpa `id`) dan Ubah pos (isian `id`), beserta baris per lahannya.
  * - `aksiHapusPos`: hapus pos beserta baris per lahannya; pos yang sudah terhapus menjawab "sudah dihapus".
+ * - `aksiLepasPos` (Tahap 5, kritik bocor S-9): pos susun dari timeline menjadi pos biasa. Skemanya `.strict()`, jadi
+ *   hanya `id` yang diteruskan (bukan seluruh FormData).
  */
 import { TidakDitemukan } from "@/inti/akses";
-import { hapusPosAnggaran, simpanPosAnggaran } from "@/inti/catat/anggaran/anggaran";
+import { hapusPosAnggaran, lepasDariTimeline, simpanPosAnggaran } from "@/inti/catat/anggaran/anggaran";
 import type { HasilAksi } from "@/app/_server/aksi";
 import { jalankanLembar, teksIsian } from "../../buku/_lembar/jalankan";
 
@@ -30,5 +32,12 @@ export async function aksiHapusPos(usahaId: string, _sebelum: HasilAksi, fd: For
       if (e instanceof TidakDitemukan) return { pesan: "Pos ini sudah dihapus." };
       throw e;
     }
+  });
+}
+
+export async function aksiLepasPos(usahaId: string, _sebelum: HasilAksi, fd: FormData): Promise<HasilAksi> {
+  return jalankanLembar(usahaId, fd, async (kx, isian, opsi) => {
+    const h = await lepasDariTimeline(kx, { id: teksIsian(isian, "id") }, { kunci: opsi.kunci });
+    return { pesan: h.ulang ? "Pos ini sudah dilepas sebelumnya." : "Pos dilepas dari timeline. Sekarang pos ini bisa diubah seperti pos lain." };
   });
 }

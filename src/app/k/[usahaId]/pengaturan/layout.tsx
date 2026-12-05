@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { konteksKini } from "../../../_server/sesi";
 import { Kartu } from "@/ui/dasar";
+import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import { MenuPengaturan } from "./menu";
 
 /** Pengaturan hanya untuk Pemodal (RANCANGAN §3.2: mengatur lahan, musim, kategori, parameter, ambang sorotan, anggota). */
@@ -17,6 +18,25 @@ export default async function TataLetakPengaturan({ children, params }: { childr
     );
   }
   const d = `/k/${usahaId}/pengaturan`;
+  // Rancangan Tahap 5 §6.2 "Pengaturan › Agronomi": kelompok baru sesudah "Kebun", hanya untuk kebun bermodul tanaman.
+  // Butir "Parameter" (inti) TIDAK diganti nama (keputusan kritik ux W-11): teks lama yang menyebut "Pengaturan ›
+  // Parameter" tetap benar, dan "Parameter tanam" di kelompok Agronomi sudah cukup membedakan.
+  const dasar = `/k/${usahaId}`;
+  const agronomi =
+    kx.usaha.modul === "tanaman"
+      ? [
+          {
+            judul: "Agronomi",
+            butir: [
+              { label: "Parameter tanam", href: hrefAgronomi(dasar, "parameter") },
+              { label: "Fase", href: hrefAgronomi(dasar, "fase") },
+              { label: "Jenis kerja", href: hrefAgronomi(dasar, "jenis-kerja") },
+              { label: "Templat timeline", href: hrefAgronomi(dasar, "templat") },
+              { label: "Pustaka", href: hrefAgronomi(dasar, "pustaka") },
+            ],
+          },
+        ]
+      : [];
   const kelompok = [
     {
       judul: "Kebun",
@@ -30,6 +50,7 @@ export default async function TataLetakPengaturan({ children, params }: { childr
         { label: "Ambang sorotan", href: `${d}/ambang` },
       ],
     },
+    ...agronomi,
     {
       judul: "Daftar pilihan",
       butir: [

@@ -18,8 +18,8 @@ import { kegiatan } from "../skema/operasional";
 import { buangBerkasTertunda, lupakanBerkasTertunda, pindahkanBerkasTertunda } from "./berkas";
 import { type Konteks, wajibBoleh } from "./konteks";
 import type { Tindakan } from "./izin";
-import { semuaTabelUsaha, tabelUsahaBernama, type TabelUsaha } from "./tabel";
-import { GalatData, TidakDitemukan } from "./galat";
+import { semuaTabelUsaha, tabelUsahaBernama, tindakanTabelSah, type TabelUsaha } from "./tabel";
+import { AksesDitolak, GalatData, TidakDitemukan } from "./galat";
 import { waktuSekarang } from "../skema/kolom";
 
 type Baris<T extends TabelUsaha> = T["$inferSelect"];
@@ -238,8 +238,17 @@ export async function pilihanDipakaiAtribut(kx: Konteks, pilihan_id: string, db:
   return ada.length > 0;
 }
 
+/**
+ * Peta tindakan per tabel modul (rancangan Tahap 5 D-6; kritik bocor W-1): verba di luar peta, atau kolom `ubah` di luar
+ * allowlist tindakan itu, ditolak sebelum basis data dibaca. Pesan tanpa angka. Tabel tanpa peta (inti) tidak diperiksa.
+ */
+function wajibTindakanTabel(tabel: TabelUsaha, verba: "buat" | "ubah" | "hapus", tindakan: Tindakan, isi?: Record<string, unknown>) {
+  if (!tindakanTabelSah(getTableName(tabel), verba, tindakan, isi ? Object.keys(isi) : [])) throw new AksesDitolak();
+}
+
 export async function buat<T extends TabelUsaha>(kx: Konteks, tindakan: Tindakan, tabel: T, nilai: Isian<T>): Promise<Baris<T>> {
   wajibBoleh(kx, tindakan);
+  wajibTindakanTabel(tabel, "buat", tindakan);
   const isi = bersihkan(tabel, nilai as Record<string, unknown>);
   const kerja = async (db: DbAtauTx) => {
     await periksaRujukan(kx, db, tabel, isi);
@@ -279,6 +288,7 @@ export async function ubah<T extends TabelUsaha>(
 ): Promise<Baris<T>> {
   wajibBoleh(kx, tindakan);
   const isi = bersihkan(tabel, nilai as Record<string, unknown>);
+  wajibTindakanTabel(tabel, "ubah", tindakan, isi);
   const kerja = async (db: DbAtauTx) => {
     const lama = await ambil(kx, tabel, id, { db });
     if (!lama) throw new TidakDitemukan();
@@ -339,6 +349,7 @@ export async function hapus<T extends TabelUsaha>(
   opsi: OpsiUbah<T> = {},
 ): Promise<void> {
   wajibBoleh(kx, tindakan);
+  wajibTindakanTabel(tabel, "hapus", tindakan);
   await jalankan(kx, async (db) => {
     const lama = await ambil(kx, tabel, id, { db });
     if (!lama) throw new TidakDitemukan();

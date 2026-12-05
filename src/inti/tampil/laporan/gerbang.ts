@@ -31,7 +31,10 @@ export const GERBANG_HALAMAN: Readonly<Record<HalamanLaporan, Syarat>> = {
   tenaga_kerja: { semua: ["T"] },
   stok: "selalu",
   harga_jual: { semua: ["L"] },
-  /** Proyeksi (Tahap 5) mengikuti sakelar "neraca, investasi, anggaran, dan proyeksi". */
+  /**
+   * Kelayakan dan proyeksi (rancangan Tahap 5 D-25) mengikuti sakelar "neraca, investasi, anggaran, dan proyeksi".
+   * Halamannya milik modul (`/laporan/kelayakan`); elemen di dalamnya bergerbang `GERBANG_TANAMAN`.
+   */
   kelayakan: { semua: ["N"] },
   aset: { semua: ["N"] },
 };
@@ -135,8 +138,9 @@ export const URUTAN_LAPORAN: readonly KodeLaporan[] = [
 
 /**
  * Laporan yang halamannya terbuka bagi penonton (D-3), urut indeks, TANPA `stok` (selalu ada, tidak menghitung untuk
- * menampilkan baris Lainnya) dan `kelayakan` (Tahap 5). Kosong → baris Laporan di Lainnya tersembunyi.
+ * menampilkan baris Lainnya). Kelayakan ikut sejak Tahap 5 (D-25): halaman N yang sungguhan. Kosong → baris Laporan di
+ * Lainnya tersembunyi.
  */
 export function daftarLaporan(p: PenontonGerbang): KodeLaporan[] {
-  return URUTAN_LAPORAN.filter((k) => k !== "stok" && k !== "kelayakan" && bolehHalaman(p, k));
+  return URUTAN_LAPORAN.filter((k) => k !== "stok" && bolehHalaman(p, k));
 }

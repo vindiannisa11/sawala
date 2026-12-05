@@ -8,8 +8,8 @@
  *
  * Tingkat:
  * - wajib (menghalangi tutup, diperiksa ulang oleh perintah): P-1..P-7;
- * - saran (tanda "!", tidak menghalangi): S-1, S-2, S-4..S-10 (S-3 "semua lahan sudah dipanen" butuh data modul,
- *   ditunda ke Tahap 5);
+ * - saran (tanda "!", tidak menghalangi): S-1, S-2, S-4..S-10 (S-3 "semua lahan sudah dipanen" butuh kait modul di
+ *   dalam `pratinjauTutup`; ditunda ke Tahap 6, rancangan Tahap 5 §1 "Deferred to Tahap 6");
  * - info: I-1, I-2.
  *
  * Setiap butir dihitung sendiri-sendiri: kegagalan satu butir tidak menyembunyikan yang lain.

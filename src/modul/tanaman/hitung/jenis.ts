@@ -18,6 +18,10 @@ export type TanamHitung = {
   unit_id: Id;
   tanggal_tanam: Tanggal | null;
   tanggal_keluar_rambut: Tanggal | null;
+  /** Diteruskan untuk layar (Tahap 5); tidak dipakai aturan hitung. Opsional agar pembaca workbook tidak berubah. */
+  varietas?: string | null;
+  /** Diteruskan untuk layar (Tahap 5); tidak dipakai aturan hitung. */
+  catatan?: string | null;
 };
 
 export type ParameterTanamHitung = {
@@ -61,6 +65,8 @@ export type FaseTanamHitung = {
   /** null: fase label timeline saja (tidak ikut PL-4). */
   hst_mulai: number | null;
   tanda_panen: boolean;
+  /** Fase pemicu tombol "Catat keluar rambut" (rancangan Tahap 5 D-16); tidak dipakai aturan hitung. */
+  tanda_rambut?: boolean | null;
   urutan: number;
 };
 
@@ -88,6 +94,8 @@ export type TimelineHitung = {
   satuan_dosis: SatuanBeli;
   tangki_per_1000: number | null;
   jenis_kerja_id: Id | null;
+  /** Teks cara aplikasi untuk layar (Tahap 5); tidak dipakai aturan hitung. */
+  cara_aplikasi?: string | null;
 };
 
 export type DataTanaman = {
@@ -178,10 +186,18 @@ export type HasilProyeksi = {
   sensitivitas: { produktivitas: number[]; harga: number[]; laba: number[][] };
 };
 
+/**
+ * TL-1 satu lahan. `hst_efektif` hanya ada pada baris panen tanpa HST yang diberi tanggal dari PL-5 (aturan Sawala,
+ * ATURAN §14 TL-1): selisih hari tanggal tanam ke tanggal itu, null bila tanggal tanam kosong (tanggal dari rambut).
+ * `dari_rambut` (baris yang sama): tanggal itu dihitung dari tanggal keluar rambut (PL-5 `dari_rambut`), bukan dari umur
+ * panen awal; layar memakainya untuk menyebut sumber HST efektif (temuan tinjauan W-2).
+ */
+export type TanggalBarisLahan = { unit_id: Id; tanggal: Tanggal | null; hst_efektif?: number | null; dari_rambut?: boolean };
+
 /** TL-1 sampai TL-5 per baris timeline. */
 export type BarisTimeline = {
   timeline_id: Id;
-  /** TL-1 per lahan ikut; null bila tanggal tanam atau HST kosong. */ tanggal: { unit_id: Id; tanggal: Tanggal | null }[];
+  /** TL-1 per lahan ikut; null bila tanggal tanam atau HST kosong. */ tanggal: TanggalBarisLahan[];
   /** TL-2 */ kebutuhan_total: number | null;
   /** TL-3 */ tangki_total: number | null;
   /** TL-4 */ hok_per_1000: number | null;
@@ -201,8 +217,26 @@ export type HasilJadwal = {
    * TL-7, TL-8 per bahan (semua bahan, urutan data.bahan). belum_diketahui: banyaknya entri TL-6 bahan itu yang
    * kebutuhannya belum diketahui (dosis atau luas kosong, atau dosis per kemasan tanpa isi); dihitung 0 dalam butuh.
    */
-  butuh_bahan: { bahan_id: Id; butuh: number; belum_diketahui: number; sisa_stok: number; kurang: number }[];
+  butuh_bahan: ButuhBahan[];
+  /**
+   * TL-9 sisa kebutuhan bahan musim berjalan per bahan (semua bahan, urutan data.bahan): pasangan (baris ber-bahan,
+   * lahan ikut) yang TL-1-nya ≥ hariIni atau belum diketahui. belum_diketahui: banyaknya pasangan yang kebutuhannya
+   * belum diketahui (dosis atau luas kosong, atau dosis per kemasan tanpa isi); dihitung 0 dalam butuh.
+   */
+  butuh_musim: ButuhBahan[];
+  /** Kegiatan timeline berikutnya sesudah jendela TL-6 (TL-1 > hariIni + 14 pertama, urutan TL-6); null bila tidak ada. */
+  berikutnya: { timeline_id: Id; unit_id: Id; tanggal: Tanggal } | null;
 };
+
+/** Kebutuhan satu bahan (TL-7/8, TL-9). */
+export type ButuhBahan = { bahan_id: Id; butuh: number; belum_diketahui: number; sisa_stok: number; kurang: number };
+
+/**
+ * TL-10 kebutuhan per 1.000 m² satu bahan pada satu musim. `satuan` 'kemasan' hanya bila semua baris bahan itu
+ * berdosis per kemasan dan isi kemasannya kosong; per_1000 null bila baris campuran dan isi kemasan kosong.
+ * belum_diketahui: ada baris bahan itu yang dosisnya kosong (dihitung 0).
+ */
+export type KebutuhanPer1000 = { per_1000: number | null; satuan: "pakai" | "kemasan"; belum_diketahui: boolean };
 
 export type HasilTanaman = {
   pantau: HasilPantau;

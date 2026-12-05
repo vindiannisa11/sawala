@@ -50,6 +50,11 @@ export type BarisPos = {
   belum_diketahui: "harga_kosong" | "kuantitas_kosong" | null;
   /** PESAN_TERKUNCI bila musimnya ditutup (baca saja). */
   terkunci: string | null;
+  /**
+   * Pos disusun dari timeline (`asal = 'susun'`, rancangan Tahap 5 D-14): cara, satuan, musim, dan kuantitas per lahan
+   * dibaca saja di formulir; uraian, kelompok, sub kategori, dan harga tetap bisa diubah.
+   */
+  dari_timeline: boolean;
 };
 
 export type KelompokPos = {
@@ -90,8 +95,11 @@ export type DtoPosAnggaran = {
   pilihan_form: {
     /** label "Kategori › Sub"; sub nonaktif hanya bila dipakai pos. */
     sub_kategori: { id: Id; label: string; aktif: boolean }[];
-    /** Umum (id null) lebih dulu, lalu musim menurut urutan; musim ditutup `terkunci` (tidak bisa dipilih). */
-    musim: { id: Id | null; nama: string; terkunci: boolean }[];
+    /**
+     * Umum (id null) lebih dulu, lalu musim menurut urutan; musim ditutup `terkunci` (tidak bisa dipilih). `bagi_lahan`
+     * = kalimat pembagian pos tanpa rincian lahan (total, lumpsum) untuk musim itu (`teksBagiLahan`).
+     */
+    musim: { id: Id | null; nama: string; terkunci: boolean; bagi_lahan: string }[];
     satuan: { id: Id; nama: string; aktif: boolean }[];
     lahan_aktif: { id: Id; kode: string; ukuran: number | null }[];
   };
@@ -136,8 +144,27 @@ export const NAMA_SARING_PERSIAPAN = "Persiapan";
 export const NAMA_SARING_UMUM = "Umum";
 export const NAMA_SARING_SEMUA_TAHUN = "Semua tahun";
 
-/** Kritik ux S-9: lahan yang ikut musim baru ada di Tahap 5 (D-17). */
+/** Pos tanpa rincian lahan pada Umum, atau pada musim yang belum mencatat lahan yang ikut (kritik ux S-9 Tahap 4). */
 export const TEKS_BAGI_LAHAN = "Dibagi ke semua lahan aktif menurut luasnya.";
+/**
+ * Pos tanpa rincian lahan pada musim yang mencatat lahan yang ikut (rancangan Tahap 5 §6.3): rencana dibagi ke lahan
+ * yang ikut musim itu menurut luasnya, sama dengan pembagian mesin (PL-33, `pembagianBersamaSiklus`).
+ */
+export const TEKS_BAGI_LAHAN_IKUT = "Dibagi ke lahan yang ikut musim menurut luasnya.";
+
+/** Kalimat pembagian untuk satu musim; `berlahan` = musim itu punya catatan lahan yang ikut. */
+export function teksBagiLahan(berlahan: boolean): string {
+  return berlahan ? TEKS_BAGI_LAHAN_IKUT : TEKS_BAGI_LAHAN;
+}
+
+/**
+ * Pos susun dari timeline (rancangan Tahap 5 D-14). Sama persis dengan PESAN_POS_SUSUN di `catat/anggaran/anggaran.ts`
+ * (uji menegaskan kesamaannya); tidak diimpor agar berkas ini tetap aman untuk klien.
+ */
+export const TEKS_POS_SUSUN = "Diatur dari timeline. Ubah dosis di timeline lalu susun ulang.";
+export const LABEL_DARI_TIMELINE = "Dari timeline";
+export const TEKS_LEPAS_TIMELINE =
+  "Pos ini menjadi pos biasa: kuantitas, harga, dan sub kategorinya tetap, lalu bisa diubah di sini. Susun ulang dari timeline tidak lagi memperbaruinya.";
 export const TEKS_POS_KOSONG = "Belum ada pos anggaran. Tambahkan pos pertama.";
 export const TEKS_KELOMPOK_KOSONG = "Belum ada pos di sini.";
 /** Kritik ux S-9: kebun "mulai kosong" belum punya sub kategori, padahal sub kategori wajib (D-18). */
