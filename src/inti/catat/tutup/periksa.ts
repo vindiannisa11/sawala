@@ -8,13 +8,22 @@
  *
  * Tingkat:
  * - wajib (menghalangi tutup, diperiksa ulang oleh perintah): P-1..P-7;
- * - saran (tanda "!", tidak menghalangi): S-1, S-2, S-4..S-10 (S-3 "semua lahan sudah dipanen" butuh kait modul di
- *   dalam `pratinjauTutup`; ditunda ke Tahap 6, rancangan Tahap 5 §1 "Deferred to Tahap 6");
+ * - saran (tanda "!", tidak menghalangi): S-1..S-10. S-3 "semua lahan sudah dipanen" (rancangan Tahap 6 D-29) murni
+ *   inti: datanya (penjualan per lahan, `ix.unit_ikut`) sudah ada di `DataHitung`, jadi tidak ada kait modul di dalam
+ *   `pratinjauTutup` (D-33). Saran khas modul kelak (mis. "keluar rambut belum dicatat") lewat proyektor halaman
+ *   `src/inti/tampil/laporan/tutup-buku.ts` saja, hanya tingkat saran/info, sehingga perintah (yang memeriksa ulang
+ *   butir wajib di dalam `tkx`) dan sidik tidak berubah;
  * - info: I-1, I-2.
+ *
+ * Kunci kegiatan per lahan (D-28; kritik benar BB-6, BB-7): himpunan lahan musim yang DITUTUP dihitung satu fungsi,
+ * `unitDicakupTutup`, dipakai I-2, S-5, pratinjau (sidik dan hitungan kunci), dan perintah (kolom
+ * `tutup_buku.unit_dicakup`). Himpunan tersimpan hanya dibaca untuk musim LAIN yang sudah ditutup (`kunciLain`) dan
+ * proyektor batal.
  *
  * Setiap butir dihitung sendiri-sendiri: kegagalan satu butir tidak menyembunyikan yang lain.
  */
 import type {
+  DataHitung,
   HasilHitungInti,
   HasilSusunTutupBuku,
   Id,
@@ -26,6 +35,7 @@ import type {
 import { siklusDitutup } from "@/inti/hitung/indeks";
 import { tanggalTutupTerakhir } from "@/inti/hitung/bagi-hasil";
 import { alasanBelumLengkap } from "@/inti/hitung/transaksi";
+import { kegiatanDalamJendela, type JendelaKegiatan } from "@/inti/catat/bersama/kunci-kegiatan";
 
 export const KODE_PERIKSA = [
   "P-1",
@@ -37,6 +47,7 @@ export const KODE_PERIKSA = [
   "P-7",
   "S-1",
   "S-2",
+  "S-3",
   "S-4",
   "S-5",
   "S-6",
@@ -61,6 +72,7 @@ export const TINGKAT_PERIKSA: Readonly<Record<KodePeriksa, TingkatPeriksa>> = {
   "P-7": "wajib",
   "S-1": "saran",
   "S-2": "saran",
+  "S-3": "saran",
   "S-4": "saran",
   "S-5": "saran",
   "S-6": "saran",
@@ -77,8 +89,10 @@ export const TINGKAT_PERIKSA: Readonly<Record<KodePeriksa, TingkatPeriksa>> = {
  * (rupiah, kg, atau hitungan lain; arti per kode di bawah); `ids` = id baris penyebab (transaksi, penjualan, kegiatan,
  * siklus, aset). Info selalu `lulus: true`.
  *
- * Arti `nilai`: P-3 panen kg; S-1 selisih neraca (bila selisih); S-6 perkiraan upah belum dicatat; S-7 saldo piutang;
- * S-9 saldo rugi tutup buku terakhir; S-10 siklus per tahun (`banyak` = musim penanggung yang ada).
+ * Arti `nilai`: P-3 panen kg; S-1 selisih neraca (bila selisih); S-3 banyaknya penjualan musim ini tanpa lahan (`banyak`
+ * = lahan ikut tanpa penjualan ber-berat, `ids` = id lahannya); S-6 perkiraan upah belum dicatat; S-7 saldo piutang;
+ * S-9 saldo rugi tutup buku terakhir; S-10 siklus per tahun (`banyak` = musim penanggung yang ada); I-2 banyaknya lahan
+ * yang dicakup kunci per lahan (null = kunci menurut tanggal saja).
  */
 export type ButirPeriksa = {
   kode: KodePeriksa;
@@ -149,20 +163,36 @@ function butir(kode: KodePeriksa, lulus: boolean, banyak: number | null = null, 
   return { kode, tingkat, lulus: tingkat === "info" ? true : lulus, banyak, nilai, ids };
 }
 
-function dalamRentang(t: Tanggal, dari: Tanggal | null, sampai: Tanggal): boolean {
-  return dari != null && t >= dari && t <= sampai;
+/**
+ * Himpunan lahan yang dicakup tutup buku `siklus_id` (rancangan Tahap 6 D-28; kritik benar BB-6): id lahan dari catatan
+ * keikutsertaan modul (`masukan_modul.keikutsertaan`) untuk musim itu, unik dan terurut; null bila musim itu tidak punya
+ * catatan keikutsertaan sama sekali. null = kunci kegiatan menurut tanggal saja, sehingga lahan yang dinonaktifkan
+ * sebelum tutup (yang tidak lagi masuk `ix.unit_ikut` cadangan "semua lahan aktif") tetap terkunci seperti sebelum
+ * Tahap 6. Satu-satunya sumber himpunan musim yang sedang ditutup: I-2, S-5, sidik pratinjau, dan kolom
+ * `tutup_buku.unit_dicakup` yang ditulis perintah.
+ */
+export function unitDicakupTutup(data: Pick<DataHitung, "masukan_modul">, siklus_id: Id): Id[] | null {
+  const ikut = (data.masukan_modul?.keikutsertaan ?? []).filter((x) => x.siklus_id === siklus_id).map((x) => x.unit_id);
+  return ikut.length ? [...new Set(ikut)].sort() : null;
+}
+
+/** Jendela kunci kegiatan musim yang akan ditutup pada T (null bila musim belum punya tanggal buka). */
+function jendelaTutup(buka: Tanggal | null, T: Tanggal, unit: readonly Id[] | null): JendelaKegiatan[] {
+  return buka ? [{ buka, tutup: T, unit: unit ? new Set(unit) : null }] : [];
 }
 
 /** Penilai kunci yang sudah berlaku tanpa tutup buku satu musim (lihat `kunciLain`). */
 export type KunciLain = {
   transaksi: (t: { id: Id; siklus_id: Id | null }) => boolean;
-  kegiatan: (tanggal: Tanggal) => boolean;
+  /** Aturan per lahan `kunci-kegiatan.ts` (rancangan Tahap 6 D-28). */
+  kegiatan: (g: { tanggal: Tanggal; unit_id?: Id | null }) => boolean;
 };
 
 /**
  * Kunci yang tetap berlaku bila `kecuali_siklus_id` TIDAK ditutup (temuan walkthrough W-2). Aturannya sama dengan kunci
  * musim (`catat/bersama/kunci-musim.ts`): transaksi terkunci bila musimnya ditutup ATAU id-nya dicakup tutup buku berlaku
- * mana pun; kegiatan terkunci bila tanggalnya di [tanggal buka, tanggal tutup] musim produksi yang ditutup.
+ * mana pun; kegiatan terkunci bila tanggalnya di [tanggal buka, tanggal tutup] musim produksi yang ditutup dan lahannya
+ * dicakup himpunan tersimpan `unit_dicakup` tutup buku itu (null, atau musim 'ditutup' tanpa tutup buku = tanggal saja).
  *
  * `transaksi_dicakup` mesin kumulatif (BH-7 memuat semua kasbon pribadi ≤ T; sewa dan persiapan dibagi ke beberapa musim
  * penanggung), jadi baris yang sudah terkunci tutup buku lain ikut tercantum lagi. Pratinjau (baris yang BARU terkunci)
@@ -172,27 +202,30 @@ export type KunciLain = {
 export function kunciLain(
   data: {
     siklus: readonly SiklusHitung[];
-    tutup_buku: readonly Pick<TutupBukuHitung, "siklus_id" | "tanggal_tutup" | "transaksi_dicakup">[];
+    tutup_buku: readonly (Pick<TutupBukuHitung, "siklus_id" | "tanggal_tutup" | "transaksi_dicakup"> & Partial<Pick<TutupBukuHitung, "unit_dicakup">>)[];
   },
   kecuali_siklus_id: Id,
 ): KunciLain {
   const tutup = new Map<Id, Tanggal>();
+  const unit = new Map<Id, ReadonlySet<Id> | null>();
   const dicakup = new Set<Id>();
   for (const t of data.tutup_buku) {
     if (t.siklus_id === kecuali_siklus_id) continue;
     tutup.set(t.siklus_id, t.tanggal_tutup);
+    unit.set(t.siklus_id, t.unit_dicakup ? new Set(t.unit_dicakup) : null);
     for (const id of t.transaksi_dicakup) dicakup.add(id);
   }
   const ditutup = data.siklus.filter((s) => s.id !== kecuali_siklus_id && (siklusDitutup(s) || tutup.has(s.id)));
   const idDitutup = new Set(ditutup.map((s) => s.id));
-  const jendela: [Tanggal, Tanggal][] = [];
+  // Himpunan tersimpan per tutup buku (D-28); tidak ada (baris lama, musim 'ditutup' tanpa tutup buku) = tanggal saja.
+  const jendela: JendelaKegiatan[] = [];
   for (const s of ditutup) {
     const akhir = s.tanggal_tutup ?? tutup.get(s.id) ?? null;
-    if (s.jenis === "produksi" && s.tanggal_buka && akhir) jendela.push([s.tanggal_buka, akhir]);
+    if (s.jenis === "produksi" && s.tanggal_buka && akhir) jendela.push({ buka: s.tanggal_buka, tutup: akhir, unit: unit.get(s.id) ?? null });
   }
   return {
     transaksi: (t) => (t.siklus_id != null && idDitutup.has(t.siklus_id)) || dicakup.has(t.id),
-    kegiatan: (tanggal) => jendela.some(([buka, akhir]) => tanggal >= buka && tanggal <= akhir),
+    kegiatan: (g) => kegiatanDalamJendela({ tanggal: g.tanggal, unit_id: g.unit_id ?? null }, jendela),
   };
 }
 
@@ -257,6 +290,15 @@ export function periksaTutup(
     out.push(butir("S-2", ids.length === 0, ids.length, null, ids));
   }
 
+  // S-3 (Tahap 6 D-29): setiap lahan ikut musim ini (`ix.unit_ikut`; tanpa catatan keikutsertaan = semua lahan aktif)
+  // sudah punya penjualan musim ini dengan berat > 0. Lulus bila gagal panen. `nilai` = penjualan tanpa lahan, yang
+  // mungkin berasal dari lahan yang tercantum.
+  const jualMusim = ix.penjualan.filter((p) => p.siklus_id === siklus_id);
+  const dipanen = new Set(jualMusim.filter((p) => p.unit_id != null && (p.berat_kg ?? 0) > 0).map((p) => p.unit_id));
+  const belumPanen = produksi && !s?.gagal_panen ? (ix.unit_ikut.get(siklus_id) ?? []).filter((u) => !dipanen.has(u)) : [];
+  const tanpaLahan = jualMusim.filter((p) => p.unit_id == null).length;
+  out.push(butir("S-3", belumPanen.length === 0, belumPanen.length, tanpaLahan, belumPanen));
+
   // S-4: data musim ini belum lengkap (angkanya akan beku): transaksi dalam cakupan dengan alasan Lengkapi, dan bila
   // "potong penyusutan" menyala, aset tanpa tanggal perolehan atau tanpa umur (L-26, L-27).
   const kurang = ix.transaksi.filter((t) => dalamCakupan(t) && alasanBelumLengkap(t).length > 0).map((t) => t.id);
@@ -265,8 +307,10 @@ export function periksaTutup(
     : [];
   out.push(butir("S-4", kurang.length + asetKurang.length === 0, kurang.length + asetKurang.length, null, [...kurang, ...asetKurang]));
 
-  // S-5: kegiatan berstatus rencana di [tanggal buka, T]; sesudah ditutup tidak bisa ditandai selesai.
-  const rencana = ix.kegiatan.filter((g) => g.status === "rencana" && dalamRentang(g.tanggal, buka, T)).map((g) => g.id);
+  // S-5: kegiatan berstatus rencana yang akan terkunci tutup ini (aturan per lahan D-28, himpunan musim ini; kritik benar
+  // BB-7): sesudah ditutup tidak bisa ditandai selesai. Rencana lahan lain tetap bisa diubah, jadi tidak dihitung.
+  const jendela = jendelaTutup(buka, T, unitDicakupTutup(data, siklus_id));
+  const rencana = ix.kegiatan.filter((g) => g.status === "rencana" && kegiatanDalamJendela(g, jendela)).map((g) => g.id);
   out.push(butir("S-5", rencana.length === 0, rencana.length, null, rencana));
 
   // S-6: perkiraan upah belum dicatat (KA-8).
@@ -300,11 +344,12 @@ export function periksaTutup(
   // I-1: kasbon pribadi dan biaya umum sesudah T pindah ke musim berikutnya (BH-7, LB-8).
   out.push(butir("I-1", true));
 
-  // I-2: kegiatan di [tanggal buka, T] yang ikut terkunci (kunci menurut tanggal, D-17); kegiatan yang sudah terkunci
-  // jendela musim lain yang ditutup tidak dihitung lagi (temuan walkthrough W-2).
+  // I-2: kegiatan di [tanggal buka, T] yang ikut terkunci (D-17; per lahan sejak Tahap 6 D-28: lahan musim ini dan
+  // kegiatan tanpa lahan); kegiatan yang sudah terkunci jendela musim lain yang ditutup tidak dihitung lagi (temuan
+  // walkthrough W-2). Hitungan ini = banyaknya kegiatan yang ditolak perintah sesudah tutup.
   const lain = kunciLain(data, siklus_id);
-  const kegiatan = ix.kegiatan.filter((g) => dalamRentang(g.tanggal, buka, T) && !lain.kegiatan(g.tanggal)).map((g) => g.id);
-  out.push(butir("I-2", true, kegiatan.length, null, kegiatan));
+  const kegiatan = ix.kegiatan.filter((g) => kegiatanDalamJendela(g, jendela) && !lain.kegiatan(g)).map((g) => g.id);
+  out.push(butir("I-2", true, kegiatan.length, jendela[0]?.unit ? jendela[0].unit.size : null, kegiatan));
 
   return out;
 }

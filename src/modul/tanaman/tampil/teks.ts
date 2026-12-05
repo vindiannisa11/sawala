@@ -8,7 +8,7 @@
  *   Pemodal ("Minta Pemodal …"), bukan diarahkan ke Pengaturan.
  */
 import type { Tanggal } from "../../../inti/hitung/jenis";
-import { formatAngka } from "../../../inti/angka";
+import { formatAngka, formatRupiah } from "../../../inti/angka";
 import { frasaMusim, rupiahBertanda, tanggalPendek } from "../../../inti/tampil/teks-umum";
 import { labelTanaman } from "../hitung/label";
 import type { KodeFase, StatusPanen } from "../hitung/jenis";
@@ -283,6 +283,39 @@ export function teksJadwalTanpaTimeline(namaMusim: string): string {
 export function teksJadwalTanpaEntri(akhir: Tanggal, berikutnya: { tanggal: Tanggal; kegiatan: string } | null): string {
   const awal = `Tidak ada kegiatan terjadwal sampai ${tanggalPendek(akhir)}.`;
   return berikutnya ? `${awal} Kegiatan berikutnya: ${tanggalPendek(berikutnya.tanggal)}, ${berikutnya.kegiatan}.` : awal;
+}
+
+/**
+ * Baris total perkiraan belanja di bawah daftar belanja (D-31, penonton N; temuan walkthrough Tahap 6 W-1). Nama bahan
+ * dari data. `utama` dicetak tebal; `tambahan` keterangan redup (null bila tidak ada).
+ * - Semua baris kurang berharga: "Perkiraan belanja kurang Rp X".
+ * - Sebagian berharga: angka + "(belum termasuk: A, B)".
+ * - Tidak satu pun baris kurang berharga: tanpa angka, "… belum bisa dihitung: harga A, B belum ada." dan/atau
+ *   "kebutuhan C belum diketahui" (baris berharga yang kebutuhannya belum diketahui; bukan "Rp 0").
+ */
+export function teksPerkiraanBelanja(t: {
+  jumlah: number;
+  sebagian: boolean;
+  berharga: boolean;
+  tanpa_harga: readonly string[];
+  belum_diketahui?: readonly string[];
+}): {
+  utama: string;
+  tambahan: string | null;
+} {
+  // Murni dan tidak pernah melempar (kepala berkas): masukan rusak diperlakukan kosong.
+  const daftar = (x: unknown) => (Array.isArray(x) ? x : []).filter(Boolean).join(", ");
+  const nama = daftar(t?.tanpa_harga);
+  const belum = daftar(t?.belum_diketahui);
+  const jumlah = Number.isFinite(t?.jumlah) ? t.jumlah : 0;
+  if (t?.sebagian && !t.berharga) {
+    const sebab = [nama ? `harga ${nama} belum ada` : "", belum ? `kebutuhan ${belum} belum diketahui` : ""].filter(Boolean).join("; ");
+    return { utama: `Perkiraan belanja kurang belum bisa dihitung: ${sebab || "harga belum ada"}.`, tambahan: null };
+  }
+  const utama = `Perkiraan belanja kurang ${formatRupiah(jumlah)}`;
+  if (!t?.sebagian) return { utama, tambahan: null };
+  const kecuali = [nama, belum ? `kebutuhan ${belum} yang belum diketahui` : ""].filter(Boolean).join("; ");
+  return { utama, tambahan: kecuali ? `(belum termasuk: ${kecuali})` : "(sebagian harga belum ada)" };
 }
 
 /** Daftar belanja kosong dalam jendela `hari` hari. */

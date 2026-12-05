@@ -80,6 +80,7 @@ import {
   potongKartuProyeksi,
   potongKelayakan,
   potongLahan,
+  potongLiniMasa,
   potongPustaka,
   potongTimeline,
 } from "@/modul/tanaman/tampil";
@@ -585,11 +586,12 @@ describe("Tahap 5: penanda Modul Tanaman (catatan tanam, timeline, pustaka, temp
     expect(uang.lahan).toEqual(expect.arrayContaining(["bu_lahan", "harga_proyeksi", "produktivitas"]));
     expect(uang.kartu).toEqual(expect.arrayContaining(["bu_lahan"]));
     expect(uang.kelayakan).toEqual(expect.arrayContaining(["harga_proyeksi", "produktivitas"]));
-    // Timeline, Jadwal, Pustaka, opsi templat: tanpa rupiah untuk siapa pun (rancangan §5.1, §5.2).
-    expect(Object.keys(uang).sort()).toEqual([...BAGIAN_UANG_N, "proyeksi"].sort());
-    // Harga satuan pos, uraian pos, dan uraian baris Kas Pemodal bukan isi DTO Tanaman (D-14; B-6).
+    // Timeline, Pustaka, opsi templat: tanpa rupiah untuk siapa pun (rancangan §5.1, §5.2). Tahap 6 D-31 (§8.5):
+    // Jadwal memuat harga pos (bahan belanja) untuk penonton N, jadi Pemodal melihat `harga_pos` hanya di Jadwal.
+    expect(Object.keys(uang).sort()).toEqual([...BAGIAN_UANG_N, "jadwal", "proyeksi"].sort());
+    expect(uang.jadwal).toEqual(["harga_pos"]);
+    // Uraian pos dan uraian baris Kas Pemodal bukan isi DTO Tanaman (D-14; B-6).
     const semua = cariUang(keluar);
-    expect(semua).not.toContain("harga_pos");
     expect(semua).not.toContain(PENANDA_UANG_TEKS.pos);
     expect(semua).not.toContain(PENANDA_UANG_TEKS.kas);
     // Penanda memang sampai ke tempatnya (kalau tidak, sapuan lulus karena kosong).
@@ -631,7 +633,9 @@ describe("Tahap 5: penanda Modul Tanaman (catatan tanam, timeline, pustaka, temp
     const uang = uangPer(keluar);
     expect(keluar.kelayakan).not.toBeNull();
     expect(keluar.proyeksi).toBeNull();
-    expect(Object.keys(uang).sort()).toEqual(BAGIAN_UANG_N);
+    // Tahap 6 D-31: harga pos di Jadwal ikut gerbang N.
+    expect(Object.keys(uang).sort()).toEqual([...BAGIAN_UANG_N, "jadwal"].sort());
+    expect(uang.jadwal).toEqual(["harga_pos"]);
     expect(uang.kartu).toEqual(expect.arrayContaining(["bu_lahan"]));
     expect(cariUang(keluar)).not.toContain(PENANDA_UANG_TEKS.kas);
     expect(cariUang(keluar)).not.toContain(PENANDA_UANG_TEKS.pos);
@@ -657,5 +661,134 @@ describe("Tahap 5: penanda Modul Tanaman (catatan tanam, timeline, pustaka, temp
     } finally {
       await A.hapus(P, "atur_usaha", T.timeline, baris.id);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 6 (rancangan §8.5; slice TJ): Jadwal (rupiah, terlewat, status), lini masa dashboard, baris TL-11 Hari ini
+// ---------------------------------------------------------------------------
+
+/** Nilai di bawah setiap kunci yang cocok `pola` (rekursif), untuk memeriksa kunci ada tetapi bernilai null. */
+function cariKunci(x: unknown, pola: RegExp, keluar: unknown[] = []): unknown[] {
+  if (Array.isArray(x)) for (const v of x) cariKunci(v, pola, keluar);
+  else if (x && typeof x === "object") {
+    for (const [kunciObj, v] of Object.entries(x)) {
+      if (pola.test(kunciObj)) keluar.push(v);
+      cariKunci(v, pola, keluar);
+    }
+  }
+  return keluar;
+}
+
+/** Nama kunci yang cocok `pola` (rekursif). */
+function namaKunci(x: unknown, pola: RegExp, keluar: string[] = []): string[] {
+  if (Array.isArray(x)) for (const v of x) namaKunci(v, pola, keluar);
+  else if (x && typeof x === "object") {
+    for (const [kunciObj, v] of Object.entries(x)) {
+      if (pola.test(kunciObj)) keluar.push(kunciObj);
+      namaKunci(v, pola, keluar);
+    }
+  }
+  return keluar;
+}
+
+const KUNCI_RUPIAH = /^(rupiah|harga_satuan|perkiraan_kurang|total_kurang_rupiah)$/;
+
+describe("Tahap 6: Jadwal rupiah/terlewat, lini masa, TL-11 × Pemodal dan 8 kombinasi T/L/N", () => {
+  let barisTerlewat = "";
+  let barisKurang = "";
+  let bahanKurang = "";
+  /** Bahan sintetis tanpa stok untuk baris TL-11 hari ini (bukan stok minus, jadi tidak disaring ST-MINUS). */
+  const BAHAN_TL = "Bahan-TL-QZ22";
+  beforeAll(async () => {
+    // Baris HST 2 dari tanam 2026-11-25 → 2026-11-27, di dalam jendela Terlewat [2026-11-19, 2026-12-02].
+    barisTerlewat = ((await A.buat(P, "atur_usaha", T.timeline, { siklus_id: id.tMusim, hst: 2, kegiatan: PENANDA_TANAMAN.timeline, urutan: 3 })) as any).id;
+    // Baris HST 8 → 2026-12-03 (= HARI) dengan bahan yang belum pernah dibeli: TL-11 memberi baris Perlu perhatian, agar
+    // pemeriksaan "tanpa uang di baris TL" tidak lulus karena kosong.
+    bahanKurang = ((await A.buat(P, "atur_usaha", S.bahan, { nama: BAHAN_TL, satuan_pakai_id: id.kg })) as any).id;
+    barisKurang = ((await A.buat(P, "atur_usaha", T.timeline, { siklus_id: id.tMusim, hst: 8, kegiatan: "Kurang hari ini", bahan_id: bahanKurang, dosis_per_1000: 5, urutan: 4 })) as any).id;
+  });
+  afterAll(async () => {
+    if (barisTerlewat) await A.hapus(P, "atur_usaha", T.timeline, barisTerlewat);
+    if (barisKurang) await A.hapus(P, "atur_usaha", T.timeline, barisKurang);
+    if (bahanKurang) await A.hapus(P, "atur_usaha", S.bahan, bahanKurang);
+  });
+
+  async function sapuTahap6(kx: A.Konteks) {
+    const hasil = await A.hitungUsaha(kx, { hariIni: HARI });
+    const m = masukanTanaman(hasil);
+    const p = penontonDari(kx);
+    const b = bolehTanamanKx(kx);
+    const jadwal = potongJadwal(m, p, b, HARI);
+    return {
+      jadwal,
+      terlewat: jadwal.terlewat,
+      lini_masa: potongLiniMasa(m, p, b, HARI),
+      hariIni: potongHariIni(kx, hasil, HARI, await muatHariIni(kx, HARI)),
+    };
+  }
+
+  async function sebagai(s: { T?: boolean; L?: boolean; N?: boolean }) {
+    const atur = { lihat_semua_transaksi: !!s.T, lihat_laba_bagi_hasil: !!s.L, lihat_neraca_anggaran: !!s.N };
+    await A.ubahPengaturanUsaha(P, atur as any);
+    try {
+      return await sapuTahap6(await A.konteksUsaha(u.db, k.pengelola, k.usaha));
+    } finally {
+      await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: false } as any);
+    }
+  }
+
+  function periksa(nama: string, x: Awaited<ReturnType<typeof sapuTahap6>>, n: boolean) {
+    // Terlewat selalu (kontrol positif teks); baris TL-11 hari ini selalu (kontrol positif, nama bahan dari data).
+    expect(teksDi(x.terlewat), nama).toContain(PENANDA_TANAMAN.timeline);
+    const tl = x.hariIni.perhatian.filter((y) => y.kode === "TL-KURANG-HARI-INI");
+    expect(tl.length, nama).toBeGreaterThan(0);
+    expect(teksDi(tl), nama).toContain(BAHAN_TL);
+    // Harga pos (D-31) hanya N/Pemodal; kunci rupiah selalu ada, nilainya null tanpa N.
+    expect(ANGKA_UANG.harga_pos.test(teksDi(x.jadwal)), nama).toBe(n);
+    const rupiah = cariKunci(x.jadwal, KUNCI_RUPIAH);
+    expect(rupiah.length, nama).toBeGreaterThan(0);
+    if (!n) expect(rupiah.filter((v) => v !== null), nama).toEqual([]);
+    // Uang BU lahan dan uraian Kas Pemodal tidak pernah di lini masa, terlewat, atau baris Hari ini.
+    for (const bagian of [x.lini_masa, x.terlewat, x.hariIni.perhatian, x.hariIni.panel]) {
+      expect(ANGKA_UANG.bu_lahan.test(teksDi(bagian)), nama).toBe(false);
+      expect(teksDi(bagian), nama).not.toContain(PENANDA_UANG_TEKS.kas);
+      expect(teksDi(bagian), nama).not.toContain(PENANDA_UANG_TEKS.pos);
+    }
+    expect(namaKunci(x.lini_masa, /rupiah|biaya|harga|nilai/), nama).toEqual([]);
+  }
+
+  it("Pemodal: harga pos di Jadwal, terlewat memuat penanda, lini masa ada tanpa kunci uang", async () => {
+    const x = await sapuTahap6(P);
+    periksa("pemodal", x, true);
+    expect(x.lini_masa).not.toBeNull();
+    expect(x.jadwal.total_kurang_rupiah).not.toBeNull();
+    expect(x.jadwal.href_anggaran).not.toBeNull();
+  });
+
+  it("8 kombinasi T/L/N Pengelola: harga pos hanya bila N; terlewat selalu; tautan Anggaran tidak pernah", async () => {
+    for (const T_ of [false, true])
+      for (const L of [false, true])
+        for (const N of [false, true]) {
+          const nama = `T${+T_}L${+L}N${+N}`;
+          const x = await sebagai({ T: T_, L, N });
+          periksa(nama, x, N);
+          expect(x.jadwal.total_kurang_rupiah === null, nama).toBe(!N);
+          expect(x.jadwal.href_anggaran, nama).toBeNull();
+          // Operasional saja: penanda Kas Pemodal lama juga tidak ada di keluaran baru.
+          if (!T_ && !L && !N) expect(penandaDi(teksDi(x)), nama).toEqual([]);
+        }
+  });
+
+  it("kop cetak Pengelola: nama kebun dan label peran, tanpa nama Pemodal", async () => {
+    const { KopCetak } = await import("@/app/k/[usahaId]/laporan/_bagian/kop-cetak");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const html = renderToStaticMarkup(createElement(KopCetak, { namaKebun: G.usaha.nama, peran: G.peran, saatAwal: "3 Des 2026 10.00 WIB" }));
+    expect(html).toContain(G.usaha.nama);
+    expect(html).toContain("Pengelola");
+    expect(P.pengguna.nama.length).toBeGreaterThan(0);
+    expect(html).not.toContain(P.pengguna.nama);
+    expect(html).not.toContain(G.pengguna.nama);
   });
 });

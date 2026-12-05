@@ -30,7 +30,26 @@ export const JENIS_KIRIM_KEBUN_BARU = "kebun_baru";
  * dalam transaksi, sesudah pencarian kunci.
  */
 export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru, opsi: { kunci?: string } = {}): Promise<string> {
-  const { hasil } = await sekaliKirimPengguna(db, p.id, opsi.kunci, JENIS_KIRIM_KEBUN_BARU, async (tx) => {
+  return (await buatUsahaLengkap(db, p, isian, opsi)).usaha_id;
+}
+
+/** Peringatan isi awal modul (bentuk `Peringatan` perintah catat; lapisan akses tidak mengimpor `catat`). */
+export type PeringatanIsiAwal = { kode: string; pesan: string };
+
+/**
+ * `buatUsaha` beserta peringatan isi awal modul (rancangan Tahap 6 §3.2, D-10; catatan-akun §2.5): misalnya bahan isi
+ * awal modul yang tidak ada di isi awal inti. Urutan transaksi tidak berubah. Kiriman ulang (`ulang: true`) mengembalikan
+ * kebun yang pertama tanpa peringatan: buku kiriman hanya menyimpan id, dan peringatan sudah tampil pada jawaban pertama
+ * (atau hilang bersama jawaban yang tidak sampai; isinya tetap terlihat di Pengaturan › Agronomi).
+ */
+export async function buatUsahaLengkap(
+  db: Db,
+  p: PenggunaMasuk,
+  isian: IsianUsahaBaru,
+  opsi: { kunci?: string } = {},
+): Promise<{ usaha_id: string; peringatan: PeringatanIsiAwal[]; ulang: boolean }> {
+  let peringatan: PeringatanIsiAwal[] = [];
+  const { hasil, ulang } = await sekaliKirimPengguna(db, p.id, opsi.kunci, JENIS_KIRIM_KEBUN_BARU, async (tx) => {
     if (!(await bolehBuatUsaha(tx, p))) throw new AksesDitolak("Akun Anda belum boleh membuat kebun. Minta undangan Pemodal dari admin situs.");
     const nama = isian.nama.trim();
     if (nama.length < 2 || nama.length > 80) throw new GalatData("Nama kebun harus 2 sampai 80 huruf.");
@@ -64,12 +83,12 @@ export async function buatUsaha(db: Db, p: PenggunaMasuk, isian: IsianUsahaBaru,
     if (pilihanIsi) {
       const peta = await salinIsiAwal(kx, pilihanIsi.inti);
       // Isi awal modul (rancangan Tahap 5 D-26) di transaksi yang sama: galat membatalkan pembuatan kebun. Peringatannya
-      // (misalnya bahan isi awal modul yang tidak ada di isi awal inti) belum punya tempat tampil di Buat kebun.
-      if (modul.salinIsiAwal) await modul.salinIsiAwal(kx, pilihanIsi.modul, peta);
+      // dikembalikan ke Buat kebun (rancangan Tahap 6 §3.2).
+      if (modul.salinIsiAwal) peringatan = (await modul.salinIsiAwal(kx, pilihanIsi.modul, peta)).map((w) => ({ kode: w.kode, pesan: w.pesan }));
     }
     return { usaha_id: u.id, hasil: { usaha: u.id } };
   });
-  return hasil.usaha;
+  return { usaha_id: hasil.usaha, peringatan: ulang ? [] : peringatan, ulang };
 }
 
 /**
@@ -152,8 +171,15 @@ export async function subKategoriJatah(kx: Konteks): Promise<SubKategoriJatah | 
 
 /** Kolom pengaturan yang boleh diubah lewat layar Pengaturan. */
 export type IsianPengaturan = Partial<
-  Omit<typeof pengaturan_usaha.$inferInsert, "id" | "usaha_id" | "dibuat_pada" | "diubah_pada" | "dibuat_oleh">
+  Omit<typeof pengaturan_usaha.$inferInsert, "id" | "usaha_id" | "dibuat_pada" | "diubah_pada" | "dibuat_oleh" | "parameter_diperiksa_pada">
 >;
+
+/**
+ * Opsi `ubahPengaturanUsaha`. `parameterDiperiksa` (rancangan Tahap 6 D-9; kritik BB-1/W-1): HANYA aksi halaman
+ * Parameter yang mengirim true, sehingga `parameter_diperiksa_pada` diisi saat Pemodal menyimpan parameter (walau tidak
+ * ada yang diubah). Simpan ambang, sakelar akses, buka musim, dan tutup buku tidak mengisinya.
+ */
+export type OpsiUbahPengaturan = { parameterDiperiksa?: boolean };
 
 /**
  * Isi `ambang_sorotan` yang akan ditulis (rancangan Tahap 3 D-18): null/kosong → null (semua nilai bawaan); teks JSON
@@ -175,13 +201,14 @@ function ambangUntukDitulis(v: unknown): string | null {
 }
 
 /** Mengubah pengaturan usaha (parameter, sakelar akses, ambang sorotan). Hanya Pemodal. */
-export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan) {
+export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan, opsi: OpsiUbahPengaturan = {}) {
   wajibBoleh(kx, "atur_usaha");
   const isi: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(nilai)) {
-    if (["id", "usaha_id", "dibuat_pada", "diubah_pada", "dibuat_oleh"].includes(k) || v === undefined) continue;
+    if (["id", "usaha_id", "dibuat_pada", "diubah_pada", "dibuat_oleh", "parameter_diperiksa_pada"].includes(k) || v === undefined) continue;
     isi[k] = v;
   }
+  if (opsi.parameterDiperiksa === true) isi.parameter_diperiksa_pada = new Date().toISOString();
   if ("ambang_sorotan" in isi) isi.ambang_sorotan = ambangUntukDitulis(isi.ambang_sorotan);
   return kx.db.transaction(async (tx) => {
     // Diperiksa di dalam transaksi agar musim tidak terhapus di antara pemeriksaan dan penyimpanan.

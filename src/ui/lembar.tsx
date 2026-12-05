@@ -26,7 +26,7 @@ export function Lembar({ buka, onTutup, judul, children }: { buka: boolean; onTu
         // Ketuk di luar isi (latar) menutup lembar.
         if (e.target === ref.current) onTutup();
       }}
-      className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md"
+      className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md print:hidden"
     >
       <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-kartu border border-garis bg-kartu p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-kartu">
         <div className="flex items-start justify-between gap-3">

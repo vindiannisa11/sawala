@@ -109,5 +109,12 @@ export const JANGKAR_DASHBOARD = [
 
 export type JangkarDashboard = (typeof JANGKAR_DASHBOARD)[number];
 
+/**
+ * Jangkar kartu Lini masa musim (rancangan Tahap 6 D-25). Sengaja DI LUAR `JANGKAR_DASHBOARD`: kartu itu milik modul
+ * (hanya kebun Tanaman dengan musim berjalan bertanggal tanam), sedangkan daftar inti dirender setiap dashboard dan diuji
+ * tepat sekali per jangkar.
+ */
+export const JANGKAR_LINI_MASA = "lini-masa";
+
 /** Urutan tampil sorotan (D-7): KRITIS, PERHATIAN, INFO, OK. Angka kecil = lebih dulu. */
 export const PERINGKAT_STATUS_SOROTAN: Record<StatusSorotan, number> = { kritis: 0, perhatian: 1, info: 2, ok: 3 };

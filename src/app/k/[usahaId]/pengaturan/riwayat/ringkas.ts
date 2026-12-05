@@ -42,6 +42,9 @@ export const LABEL_TABEL: Record<string, string> = {
   templat_fase: "Fase templat timeline",
   templat_timeline_baris: "Baris templat timeline",
   pustaka: "Pustaka",
+  // Tahap 6: tanda "Tidak dikerjakan" jadwal (D-27) dan baris sistem pemulihan cadangan (D-4).
+  jadwal_abaikan: "Jadwal tidak dikerjakan",
+  sistem: "Sistem",
 };
 
 export function labelTabel(nama: string): string {

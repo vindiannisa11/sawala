@@ -36,6 +36,16 @@
  *   ≥ hariIni atau belum diketahui (semua sisa musim, bukan jendela 14 hari).
  * - TL-10 (tanpa sel Excel; `kebutuhanPer1000Musim`): Σ dosis per 1.000 m² semua baris bahan itu pada satu musim
  *   (semua HST, termasuk HST kosong), dalam satuan pakai.
+ * - TL-11 (tanpa sel Excel; rancangan Tahap 6 D-26, kritik BB-8): kurang hari ini. Per bahan (urutan data.bahan): Σ
+ *   kebutuhan entri TL-6 bertanggal hariIni yang TIDAK tertaut kegiatan selesai (TL-12; tertaut rencana tetap dihitung),
+ *   × faktor satuan dosis; kurang = maks(0, butuh − ST-3). Hanya bahan yang punya entri seperti itu DAN kurang > 0:
+ *   bahan bersisa stok negatif tanpa entri hari ini tidak ikut; entri yang kebutuhannya belum diketahui dihitung 0 dan
+ *   dicacah di belum_diketahui (tidak pernah menjadi peringatan sendiri).
+ * - TL-12 (tanpa sel Excel; D-27): kaitan dan terlewat. Entri TL-6 mendapat kegiatan tertaut (`rujukan_modul` = baris,
+ *   lahan sama atau kegiatan tanpa lahan; selesai > rencana, lalu tanggal paling awal, lalu id). Terlewat = pasangan
+ *   (baris musim berjalan, lahan ikut) dengan TL-1 di [maks(tanggal buka musim, hariIni − 14), hariIni − 1], tanpa
+ *   kegiatan tertaut (rencana pun dihitung tertaut), fase bukan panen, dan tidak ada di jadwal_abaikan musim itu.
+ *   TL-11 dan TL-12 sama di kedua mode; timeline workbook acuan kosong sehingga hasilnya kosong di mode setia.
  *
  * Mode setia: lahan yang luasnya kosong tidak ikut timeline (Excel mengosongkan slot lahan tanpa luas: tanpa tanggal,
  * tanpa jadwal). Baris panen tanpa HST tetap tanpa tanggal (Excel). Kemasan tanpa isi menyumbang 0 seperti N(W) Excel;
@@ -44,7 +54,7 @@
  * bahan lewat SEARCH teks (19 no. 10) dan memberi faktor 0 bila satuan dosis bukan satuan pakai maupun kemasan;
  * timeline workbook acuan kosong sehingga keduanya tidak teruji.
  */
-import type { BahanHitung, KonteksHitung, HasilHitungInti, Id, UnitHitung } from "../../../inti/hitung/jenis";
+import type { BahanHitung, KegiatanHitung, KonteksHitung, HasilHitungInti, Id, Tanggal, UnitHitung } from "../../../inti/hitung/jenis";
 import { bagiAman, bulat, bulatAtas, selisihHari, tambahHari, urutkan } from "../../../inti/hitung/bantu";
 import { unitIkutSiklus } from "../../../inti/hitung/indeks";
 import type {
@@ -52,9 +62,12 @@ import type {
   ButuhBahan,
   DataTanaman,
   EntriJadwal,
+  EntriTerlewat,
   HasilJadwal,
   JenisKerjaHitung,
   KebutuhanPer1000,
+  KurangHariIni,
+  StatusCatatJadwal,
   TanamHitung,
   TanggalBarisLahan,
   TimelineHitung,
@@ -63,6 +76,9 @@ import { perkiraanPanen, umurPanen } from "./pantau";
 
 /** Panjang jendela jadwal (TL-6): hariIni sampai hariIni + 14. */
 export const HARI_JADWAL = 14;
+
+/** Panjang jendela Terlewat (TL-12): hariIni − 14 sampai hariIni − 1, tidak sebelum tanggal buka musim. */
+export const HARI_TERLEWAT = 14;
 
 type Hok = { nilai: number | null; belum_diketahui: boolean };
 
@@ -184,7 +200,7 @@ export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilH
 
   const mulai = k.opsi.hariIni;
   const akhir = tambahHari(mulai, HARI_JADWAL);
-  type Calon = EntriJadwal & { _baris: number; _lahan: number; _bahan: Id | null; _kemasan: boolean };
+  type Calon = Omit<EntriJadwal, "kegiatan_id" | "status_catat"> & { _baris: number; _lahan: number; _bahan: Id | null; _kemasan: boolean };
   const calon: Calon[] = [];
   let berikutnya: (HasilJadwal["berikutnya"] & { _baris: number; _lahan: number }) | null = null;
   const tl9 = new Map<Id, { butuh: number; belum_diketahui: number }>();
@@ -243,7 +259,35 @@ export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilH
   const butuh_bahan = daftarButuh(k, butuh, sisa);
   const butuh_musim = daftarButuh(k, tl9, sisa);
 
-  const jadwal: EntriJadwal[] = urut.map(({ timeline_id, unit_id, tanggal, kebutuhan_bahan, hok }) => ({ timeline_id, unit_id, tanggal, kebutuhan_bahan, hok }));
+  // TL-12: kaitan entri ↔ kegiatan (dihitung sebelum TL-11, yang membuang entri tertaut kegiatan selesai).
+  const kait = kaitanKegiatan(k);
+  const jadwal: EntriJadwal[] = urut.map(({ timeline_id, unit_id, tanggal, kebutuhan_bahan, hok }) => {
+    const g = kait(timeline_id, unit_id);
+    return { timeline_id, unit_id, tanggal, kebutuhan_bahan, hok, kegiatan_id: g?.id ?? null, status_catat: g?.status ?? null };
+  });
+
+  // TL-11: entri hari ini yang tidak tertaut kegiatan selesai (rencana tetap dihitung; kritik BB-8).
+  const hariIni = new Map<Id, { butuh: number; belum_diketahui: number }>();
+  urut.forEach((e, i) => {
+    if (e.tanggal !== mulai || e._bahan == null || jadwal[i].status_catat === "selesai") return;
+    const faktor = faktorDosis(k, e._bahan, e._kemasan);
+    const x = hariIni.get(e._bahan) ?? { butuh: 0, belum_diketahui: 0 };
+    if (e.kebutuhan_bahan == null || faktor == null) x.belum_diketahui += 1;
+    else x.butuh += e.kebutuhan_bahan * faktor;
+    hariIni.set(e._bahan, x);
+  });
+  const kurang_hari_ini: KurangHariIni[] = [];
+  for (const bhn of k.data.bahan) {
+    const x = hariIni.get(bhn.id);
+    if (!x) continue;
+    const sisa_stok = sisa.get(bhn.id) ?? 0;
+    const kurang = Math.max(0, x.butuh - sisa_stok);
+    if (kurang > 0) kurang_hari_ini.push({ bahan_id: bhn.id, butuh: x.butuh, sisa_stok, kurang, belum_diketahui: x.belum_diketahui });
+  }
+
+  // TL-12: terlewat.
+  const terlewat = s ? daftarTerlewat(k, d, s, timeline, baris, kait) : [];
+
   const b = berikutnya as (HasilJadwal["berikutnya"] & { _baris: number; _lahan: number }) | null;
   return {
     siklus_id: s,
@@ -252,7 +296,64 @@ export function hitungJadwal(k: KonteksHitung, d: DataTanaman, inti: Pick<HasilH
     butuh_bahan,
     butuh_musim,
     berikutnya: b ? { timeline_id: b.timeline_id, unit_id: b.unit_id, tanggal: b.tanggal } : null,
+    kurang_hari_ini,
+    terlewat,
   };
+}
+
+type KegiatanTertaut = { id: Id; status: StatusCatatJadwal; tanggal: Tanggal };
+
+/**
+ * TL-12 kaitan: kegiatan hidup dengan `rujukan_modul` = id baris timeline dan lahan = lahan pasangan, atau tanpa lahan
+ * (berlaku untuk semua lahan ikut, *(pemilik)* D-27). Tanggal kegiatan tidak harus sama dengan TL-1. Bila beberapa:
+ * selesai didahulukan atas rencana, lalu tanggal paling awal, lalu id (kritik BB-9).
+ */
+function kaitanKegiatan(k: KonteksHitung): (timeline_id: Id, unit_id: Id) => KegiatanTertaut | null {
+  const perBaris = new Map<Id, KegiatanHitung[]>();
+  for (const g of k.data.kegiatan) {
+    if (!g.rujukan_modul) continue;
+    const xs = perBaris.get(g.rujukan_modul) ?? [];
+    xs.push(g);
+    perBaris.set(g.rujukan_modul, xs);
+  }
+  const lebihDulu = (a: KegiatanHitung, b: KegiatanHitung) =>
+    (a.status === "selesai" ? 0 : 1) - (b.status === "selesai" ? 0 : 1) || (a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return (timeline_id, unit_id) => {
+    const xs = (perBaris.get(timeline_id) ?? []).filter((g) => g.unit_id == null || g.unit_id === unit_id);
+    if (xs.length === 0) return null;
+    const g = [...xs].sort(lebihDulu)[0];
+    return { id: g.id, status: g.status, tanggal: g.tanggal };
+  };
+}
+
+/** TL-12 terlewat untuk musim berjalan `s` (urutan tanggal, lalu urutan baris, lalu urutan lahan). */
+function daftarTerlewat(
+  k: KonteksHitung,
+  d: DataTanaman,
+  s: Id,
+  timeline: TimelineHitung[],
+  baris: BarisTimeline[],
+  kait: (timeline_id: Id, unit_id: Id) => KegiatanTertaut | null,
+): EntriTerlewat[] {
+  const hariIni = k.opsi.hariIni;
+  const buka = k.ix.siklus.get(s)?.tanggal_buka ?? null;
+  const batasJendela = tambahHari(hariIni, -HARI_TERLEWAT);
+  const dari = buka != null && buka > batasJendela ? buka : batasJendela;
+  const sampai = tambahHari(hariIni, -1);
+  const fasePanen = new Set(d.fase_tanam.filter((f) => f.siklus_id === s && f.tanda_panen).map((f) => f.id));
+  const abaikan = new Set((d.abaikan ?? []).filter((a) => a.siklus_id === s).map((a) => `${a.timeline_id}|${a.unit_id}`));
+  const calon: (EntriTerlewat & { _baris: number; _lahan: number })[] = [];
+  timeline.forEach((t, iBaris) => {
+    if (t.fase_id != null && fasePanen.has(t.fase_id)) return;
+    baris[iBaris].tanggal.forEach(({ unit_id, tanggal: tg }, iLahan) => {
+      if (tg == null || tg < dari || tg > sampai) return;
+      if (abaikan.has(`${t.id}|${unit_id}`) || kait(t.id, unit_id)) return;
+      calon.push({ timeline_id: t.id, unit_id, tanggal: tg, _baris: iBaris, _lahan: iLahan });
+    });
+  });
+  return urutkan(calon, (a, b) => (a.tanggal < b.tanggal ? -1 : a.tanggal > b.tanggal ? 1 : a._baris - b._baris || a._lahan - b._lahan)).map(
+    ({ timeline_id, unit_id, tanggal }) => ({ timeline_id, unit_id, tanggal }),
+  );
 }
 
 /**

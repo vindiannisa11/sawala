@@ -6,7 +6,7 @@ import { asc, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Konteks } from "../../../inti/akses/konteks";
 import { daftar } from "../../../inti/akses/data";
-import { tanam, parameter_tanam, fase_tanam, jenis_kerja, timeline } from "../skema";
+import { tanam, parameter_tanam, fase_tanam, jenis_kerja, timeline, jadwal_abaikan } from "../skema";
 import {
   SENSITIVITAS_HARGA_BAWAAN,
   SENSITIVITAS_PRODUKTIVITAS_BAWAAN,
@@ -34,12 +34,13 @@ export function bacaDaftarSensitivitas(teks: string | null, bawaan: readonly num
 const rowid = sql`rowid`;
 
 export async function muatDataTanaman(kx: Konteks): Promise<DataTanaman> {
-  const [baris_tanam, baris_parameter, baris_fase, baris_jenis_kerja, baris_timeline] = await Promise.all([
+  const [baris_tanam, baris_parameter, baris_fase, baris_jenis_kerja, baris_timeline, baris_abaikan] = await Promise.all([
     daftar(kx, tanam, { urut: [asc(tanam.dibuat_pada), rowid] }),
     daftar(kx, parameter_tanam, { urut: [asc(parameter_tanam.dibuat_pada), rowid] }),
     daftar(kx, fase_tanam, { urut: [asc(fase_tanam.urutan), asc(fase_tanam.dibuat_pada), rowid] }),
     daftar(kx, jenis_kerja, { urut: [asc(jenis_kerja.urutan), asc(jenis_kerja.dibuat_pada), rowid] }),
     daftar(kx, timeline, { urut: [asc(timeline.urutan), asc(timeline.dibuat_pada), rowid] }),
+    daftar(kx, jadwal_abaikan, { urut: [asc(jadwal_abaikan.dibuat_pada), rowid] }),
   ]);
   return {
     tanam: baris_tanam.map((t) => ({
@@ -105,5 +106,6 @@ export async function muatDataTanaman(kx: Konteks): Promise<DataTanaman> {
       jenis_kerja_id: t.jenis_kerja_id,
       cara_aplikasi: t.cara_aplikasi,
     })),
+    abaikan: baris_abaikan.map((a) => ({ id: a.id, siklus_id: a.siklus_id, timeline_id: a.timeline_id, unit_id: a.unit_id })),
   };
 }

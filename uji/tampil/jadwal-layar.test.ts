@@ -23,13 +23,18 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock("next/offline", () => ({ useOffline: () => false }));
+
 import "@/modul";
-import { kebunKelayakan, jalankanKebun, type KebunUji } from "../bantu/data-kelayakan";
+import { createElement } from "react";
+import { FormKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/form";
+import type { OpsiKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
+import { kebunKelayakan, jalankanKebun, posUji, type KebunUji } from "../bantu/data-kelayakan";
 import { HARI_INI_ACUAN } from "../bantu/data-hitung";
 import { isianDariJadwal, masukanTanaman, potongJadwal } from "@/modul/tanaman/tampil";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { saringIsianJadwal } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
-import { rinciEntri } from "@/app/k/[usahaId]/jadwal/bagian";
+import { HariJadwal, rinciEntri } from "@/app/k/[usahaId]/jadwal/bagian";
 import { petunjukKebutuhanBelum } from "@/modul/tanaman/tampil/teks";
 import HalamanJadwal from "@/app/k/[usahaId]/jadwal/page";
 
@@ -171,7 +176,7 @@ describe("halaman Jadwal", () => {
   });
 
   it("rinci entri: HOK belum diketahui bila ada jenis kerja tanpa HOK; tanpa satuan HOK memakai cadangan", () => {
-    const e = { unit_id: "A", kode: "A", hst: 12, timeline_id: "t", kegiatan: "x", bahan: null, kebutuhan: null, satuan: null, jenis_kerja: NAMA.kerja, hok: null, href_catat: null };
+    const e = { unit_id: "A", kode: "A", hst: 12, timeline_id: "t", kegiatan: "x", bahan: null, kebutuhan: null, satuan: null, jenis_kerja: NAMA.kerja, hok: null, href_catat: null, status_catat: null, href_kegiatan: null };
     expect(rinciEntri(e, { satuanHok: NAMA.hok, istilahUmur: "HST" })).toEqual([NAMA.kerja, `${NAMA.hok} belum diketahui`, "12 HST"]);
     expect(rinciEntri({ ...e, bahan: NAMA.bahan }, { satuanHok: null, istilahUmur: "" })).toContain(`${NAMA.bahan}, kebutuhan belum diketahui`);
   });
@@ -246,5 +251,144 @@ describe("isian awal Catat kegiatan dari jadwal (bocor S-4)", () => {
     const b = d.belanja.find((x) => x.bahan_id === "b1")!;
     expect(b.kurang).toBeGreaterThan(0);
     expect(b.href_belanja).toBe("/k/u1/catatan/belanja?bahan=b1");
+  });
+});
+
+/**
+ * Tahap 6 (rancangan §8.7 TJ; D-27, D-31): bagian Terlewat, chip status catat, perkiraan rupiah hanya N dan di bawah
+ * jumlah (kolom yang sama), tombol cetak dan kop. Kebun sintetis: baris t0 HST 5 → 2026-11-25 (lahan A, di jendela
+ * Terlewat 11-18..12-01); pos anggaran musim s1 untuk bahan b1 berharga 777 per satuan pakai.
+ */
+describe("halaman Jadwal Tahap 6 (TJ)", () => {
+  const HARGA = 777;
+  const kebun6 = (ubah?: (x: KebunUji) => void) =>
+    kebun((x) => {
+      x.tanaman.timeline.unshift({ id: "t0", siklus_id: "s1", urutan: 0, hst: 5, fase_id: "f1", kegiatan: "Lewat Gamma", bahan_id: null, dosis_per_1000: null, satuan_dosis: "pakai", tangki_per_1000: null, jenis_kerja_id: null });
+      x.inti.anggaran_pos.push(posUji("pB1", { siklus_id: "s1", bahan_id: "b1", satuan_id: "sk", harga_satuan: HARGA, cara_kuantitas: "per_ukuran", asal: "susun" }));
+      ubah?.(x);
+    });
+
+  it("Terlewat (1) di atas hari-hari, dengan Catat dan Tidak dikerjakan untuk Pengelola; kop dan tombol cetak", async () => {
+    pasang(kx("pengelola"), kebun6());
+    const html = await jadwal();
+    expect(html).toContain('id="terlewat"');
+    expect(html).toContain("Terlewat (1)");
+    expect(html).toContain("Lewat Gamma");
+    expect(html).toContain("Tidak dikerjakan");
+    expect(html).toContain("/catatan/kegiatan?dari=jadwal&amp;baris=t0&amp;lahan=A&amp;tanggal=2026-11-25");
+    expect(html.indexOf('id="terlewat"')).toBeLessThan(html.indexOf(NAMA.kegiatan));
+    // Kontrol Terlewat tidak ikut tercetak; kop cetak memuat nama kebun dan label peran.
+    // Perbaikan tinjauan Tahap 6 (temuan 13): di HP (di bawah sm) dua tombol berada di baris sendiri (basis-full,
+    // sejajar teks lewat pl-12), sehingga nama kegiatan tidak terjepit jadi kolom sempit.
+    const divTombol = /<div class="([^"]*print:hidden[^"]*)"><a [^>]*>Catat<\/a>/.exec(html)?.[1] ?? "";
+    expect(divTombol.split(" ")).toEqual(expect.arrayContaining(["basis-full", "pl-12", "sm:basis-auto", "sm:shrink-0", "sm:pl-0", "print:hidden"]));
+    expect(divTombol.split(" ")).not.toContain("shrink-0");
+    expect(html).toContain("Cetak");
+    expect(html).toContain("Kebun Uji");
+  });
+
+  it("chip Sudah dicatat dan Catat hilang bila entri tertaut kegiatan selesai", async () => {
+    const x = kebun6((k) => {
+      k.inti.kegiatan.push({ id: "kg1", tanggal: HARI_INI_ACUAN, unit_id: "A", jenis_kegiatan_id: null, uraian: "x", jumlah_pekerja: null, pekerja_harian: false, porsi_hok: null, status: "selesai", kondisi: null, rujukan_modul: "t1" });
+    });
+    const d = potongJadwal(masukanTanaman(hasilDari(x) as any), penontonDari(kx("pengelola") as any), boleh(kx("pengelola")), HARI_INI_ACUAN);
+    const e = d.hari[0].entri.find((y) => y.timeline_id === "t1")!;
+    expect([e.status_catat, e.href_catat, e.href_kegiatan]).toEqual(["selesai", null, null]);
+    // Halaman membaca pembuat kegiatan tertaut lewat lapisan akses (DB); di sini cukup komponen hari.
+    const label = { satuanHok: NAMA.hok, istilahUmur: "HST" };
+    const html = renderToStaticMarkup(HariJadwal({ hari: d.hari[0], label }));
+    expect(html).toContain("Sudah dicatat");
+    const boleh1 = potongJadwal(masukanTanaman(hasilDari(x) as any), penontonDari(kx("pengelola") as any), boleh(kx("pengelola")), HARI_INI_ACUAN, {
+      kegiatanBoleh: new Set(["kg1"]),
+    });
+    expect(boleh1.hari[0].entri.find((y) => y.timeline_id === "t1")!.href_kegiatan).toBe("/k/u1/catatan/kegiatan/kg1");
+    expect(renderToStaticMarkup(HariJadwal({ hari: boleh1.hari[0], label }))).toContain("Lihat catatan");
+  });
+
+  it("rupiah hanya N: Pemodal dan Pengelola N melihat perkiraan di bawah Kurang; T/L/Ops tidak (kunci tetap ada, null)", async () => {
+    pasang(kx("pemodal"), kebun6());
+    const html = await jadwal();
+    const d = potongJadwal(masukanTanaman(hasilDari(kebun6()) as any), penontonDari(kx("pemodal") as any), boleh(kx("pemodal")), HARI_INI_ACUAN);
+    const b = d.belanja.find((y) => y.bahan_id === "b1")!;
+    const perkiraan = Math.round(b.kurang * HARGA);
+    expect(b.rupiah).toEqual({ harga_satuan: HARGA, perkiraan_kurang: perkiraan });
+    const angkaRp = new Intl.NumberFormat("id-ID").format(perkiraan);
+    expect(html).toContain("Perkiraan belanja kurang");
+    expect(html).toContain("Atur harga di Anggaran");
+    // HP: harga di bawah jumlah Kurang, di sel yang sama (tanpa kolom baru).
+    expect(html).toMatch(new RegExp(`<td class="num py-2\.5 text-right">(?:(?!</td>).)*${angkaRp.replace(".", "\.")}(?:(?!</td>).)*</td>`));
+    expect((html.match(/<th scope="col"/g) ?? []).length).toBe(4);
+
+    pasang(kx("pengelola", { N: true }), kebun6());
+    const n = await jadwal();
+    expect(n).toContain("Perkiraan belanja kurang");
+    expect(n).not.toContain("Atur harga di Anggaran");
+
+    for (const s of [{}, { T: true }, { L: true }, { T: true, L: true }]) {
+      pasang(kx("pengelola", s), kebun6());
+      const h = await jadwal();
+      expect(h).not.toContain("Perkiraan belanja kurang");
+      expect(h).not.toContain(angkaRp);
+      const dto = potongJadwal(masukanTanaman(hasilDari(kebun6()) as any), penontonDari(kx("pengelola", s) as any), boleh(kx("pengelola")), HARI_INI_ACUAN);
+      expect(dto.belanja.every((y) => "rupiah" in y && y.rupiah === null)).toBe(true);
+      expect(dto.total_kurang_rupiah).toBeNull();
+    }
+  });
+
+  it("isian dari jadwal membawa rujukan_modul baris itu; musim terkunci → tanpa kaitan", () => {
+    const m = masukanTanaman(hasilDari(kebun()) as any);
+    const isi = isianDariJadwal(m, boleh(kx("pengelola")), HARI_INI_ACUAN, { baris: "t1", lahan: "A" });
+    expect(isi!.rujukan_modul).toBe("t1");
+    const opsi = { lahan: [{ id: "A", kode: "A", nama: "A", nonaktif: false }], bahan: [] };
+    expect(saringIsianJadwal(isi, opsi)!.rujukan_modul).toBe("t1");
+    const kunci = masukanTanaman(
+      hasilDari(
+        kebun((x) => {
+          x.inti.siklus = x.inti.siklus.map((s) => (s.id === "s1" ? { ...s, status: "ditutup" } : s));
+        }),
+      ) as any,
+    );
+    expect(isianDariJadwal(kunci, boleh(kx("pengelola")), HARI_INI_ACUAN, { baris: "t1", lahan: "A" })?.rujukan_modul ?? null).toBeNull();
+  });
+});
+
+/** W-4: formulir Catat kegiatan dari jadwal mengirim `rujukan_modul` (isian tersembunyi), hanya catatan baru. */
+describe("formulir Catat kegiatan: isian rujukan_modul (Tahap 6 W-4)", () => {
+  const opsi: OpsiKegiatan = {
+    hariIni: HARI_INI_ACUAN,
+    lahan: [
+      { id: "A", kode: "A", nama: "A", nonaktif: false },
+      { id: "B", kode: "B", nama: "B", nonaktif: false },
+    ],
+    jenis: [{ id: "k1", nama: "Siram", nonaktif: false }],
+    bahan: [],
+    satuan: [],
+    atribut: [],
+    umur: null,
+    tanam: {},
+    saranUraian: [],
+    saranPerJenis: {},
+    lahanTerakhir: null,
+    bolehTambah: false,
+  };
+  const stub = async () => null as any;
+  const isianAwal = { unit_id: "A", tanggal: HARI_INI_ACUAN, status: "selesai" as const, uraian: "Siram", bahan: [], jenis_kegiatan_id: "k1", rujukan_modul: "t1" };
+  const render = (o: Record<string, unknown>) =>
+    renderToStaticMarkup(createElement(FormKegiatan, { usahaId: "u1", penggunaId: "p1", adaNavBawah: true, opsi, aksi: stub, aksiTambah: stub, ...o } as any));
+  const ISIAN = /<input type="hidden" name="rujukan_modul" value="t1"\/>/;
+
+  it("catatan baru dari jadwal: isian tersembunyi rujukan_modul = baris itu", () => {
+    expect(render({ isianAwal })).toMatch(ISIAN);
+  });
+  it("tanpa rujukan (isian lama) atau tanpa isian jadwal: tidak ada isian rujukan_modul", () => {
+    expect(render({ isianAwal: { ...isianAwal, rujukan_modul: null } })).not.toContain('name="rujukan_modul"');
+    expect(render({})).not.toContain('name="rujukan_modul"');
+  });
+  it("formulir ubah (awal ada) tidak pernah mengirim rujukan_modul (Ubah biasa mempertahankan kaitan)", () => {
+    const awal = {
+      id: "kg1", versi: "v1", tanggal: HARI_INI_ACUAN, unit_id: "A", jenis_kegiatan_id: "k1", uraian: "Siram", jumlah_pekerja: null,
+      pekerja_harian: false, porsi_hok: null, status: "selesai", kondisi: null, atribut: {}, bahan: [], pakaiLama: {}, foto: [],
+    };
+    expect(render({ awal, isianAwal })).not.toContain('name="rujukan_modul"');
   });
 });

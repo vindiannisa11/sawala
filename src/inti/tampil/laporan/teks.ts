@@ -88,6 +88,8 @@ export type MasukanTeksPeriksa = {
   musim?: string;
   /** Nama musim menurut id (P-2, S-9). */
   namaMusim?: (id: Id) => string | undefined;
+  /** Kode lahan menurut id (S-3, Tahap 6 D-29). */
+  namaUnit?: (id: Id) => string | undefined;
   tanggal?: Tanggal | null;
   tanggal_buka?: Tanggal | null;
   batas?: { min: Tanggal | null; max: Tanggal };
@@ -145,6 +147,18 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
       return b.lulus
         ? { judul: "Semua entri sudah diperiksa", ket: null }
         : { judul: `${n} entri belum diperiksa`, ket: "Bisa ditutup tanpa memeriksa, tetapi disarankan diperiksa." };
+    case "S-3": {
+      if (b.lulus) return { judul: "Semua lahan musim ini sudah ada penjualan", ket: null };
+      const lahan = b.ids.map((id) => m.namaUnit?.(id)).filter((x): x is string => !!x);
+      const tanpa = aman(b.nilai);
+      return {
+        judul: `${n} lahan belum ada penjualan${lahan.length ? `: ${lahan.join(", ")}` : ""}`,
+        ket:
+          tanpa > 0
+            ? `${formatAngka(tanpa, 0)} penjualan musim ini tanpa lahan, jadi lahan itu mungkin sudah dipanen. Bisa ditutup bila semua lahan memang sudah dipanen.`
+            : "Pastikan semua lahan sudah dipanen. Bisa ditutup tanpa ini.",
+      };
+    }
     case "S-4":
       return b.lulus
         ? { judul: "Data musim ini lengkap", ket: null }
@@ -190,7 +204,11 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
     }
     case "I-2":
       return n > 0
-        ? { judul: `${n} kegiatan bertanggal ${rentang(m.tanggal_buka, T)} ikut terkunci`, ket: null }
+        ? {
+            judul: `${n} kegiatan bertanggal ${rentang(m.tanggal_buka, T)} ikut terkunci`,
+            // Tahap 6 D-28: `nilai` = banyaknya lahan musim ini (null = kunci menurut tanggal saja).
+            ket: b.nilai != null ? "Hanya kegiatan lahan musim ini dan kegiatan tanpa lahan. Kegiatan lahan lain tetap bisa diubah." : null,
+          }
         : { judul: JUDUL_PERIKSA["I-2"], ket: "Tidak ada kegiatan di rentang musim ini." };
   }
 }
@@ -292,6 +310,21 @@ export function teksIndeksAnggaran(m: { rencana: number; rasio: number | null; p
   if (!(aman(m.rencana) > 0) || m.rasio == null) return TEKS_KOSONG.anggaran.replace(/\.$/, "");
   const n = aman(m.pos_belum_diketahui);
   return `${teksPersen(m.rasio)} rencana terpakai${n > 0 ? ` · ${n} pos belum diketahui` : ""}`;
+}
+
+/** Kartu "Lima sub kategori paling melebihi rencana" bila daftarnya kosong (temuan walkthrough Tahap 6 W-2). */
+export function teksPalingMelebihiKosong(adaBelumLengkap: boolean): string {
+  return adaBelumLengkap ? "Tidak ada pos dengan rencana lengkap yang melebihi rencana." : "Tidak ada pos yang melebihi rencana.";
+}
+
+/**
+ * Sub kategori yang melebihi rencana tetapi rencananya belum lengkap (W-2): "Melebihi rencana yang belum lengkap:
+ * Pupuk 118%, Obat lebih Rp 50.000." Persen bila rencana > 0, selain itu selisih rupiah. null bila daftar kosong.
+ */
+export function teksMelebihiBelumLengkap(baris: readonly { nama: string; rasio: number | null; lebih: number }[]): string | null {
+  if (!Array.isArray(baris) || !baris.length) return null;
+  const isi = baris.map((b) => `${b.nama} ${b.rasio != null && Number.isFinite(b.rasio) ? teksPersen(b.rasio) : `lebih ${formatRupiah(aman(b.lebih))}`}`);
+  return `Melebihi rencana yang belum lengkap: ${isi.join(", ")}.`;
 }
 
 export function teksIndeksKebutuhan(perlu: number): string {

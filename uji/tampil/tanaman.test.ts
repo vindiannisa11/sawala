@@ -13,6 +13,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { konfigDaftar } from "@/app/k/[usahaId]/pengaturan/_editor/konfigurasi";
 import { tujuanSorotan } from "@/inti/tampil/dashboard/tujuan";
+import { susunLangkahPersiapan } from "@/inti/tampil/persiapan";
+import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
 import { lengkapiTanaman } from "@/modul/tanaman/layar/lengkapi";
 import { hrefAgronomi, hrefJadwal, hrefLahanJangkar, hrefTemplat } from "@/modul/tanaman/tampil/tujuan";
 import { boleh, bolehLihat, type SakelarAkses, type Tampilan } from "@/inti/akses/izin";
@@ -551,6 +553,40 @@ describe("bentuk href", () => {
     expect(halamanAda("/k/u1/pengaturan/daftar/jenis-kerja")).toBe(false);
     expect(halamanAda("/k/u1/pengaturan/daftar/bahan#baris-b1")).toBe(true);
     expect(halamanAda("/k/u1/lahan/tidak/ada")).toBe(false);
+  });
+
+  it("href baru Tahap 6 menunjuk page.tsx yang ada (S-10; slice D)", () => {
+    const href = new Set<string>();
+    const d = semua(M, PEMODAL, bolehDari(PEMODAL, true));
+    for (const t of d.jadwal.terlewat) href.add(t.href_catat ?? hrefJadwal("/k/u1"));
+    if (d.jadwal.href_anggaran) href.add(d.jadwal.href_anggaran);
+    // Jangkar Terlewat, chip "Lihat catatan" (kegiatan tertaut), atur harga di Anggaran, kartu sub × musim Anggaran.
+    href.add(`${hrefJadwal("/k/u1")}#terlewat`);
+    href.add("/k/u1/catatan/kegiatan/g1");
+    href.add("/k/u1/pengaturan/anggaran");
+    href.add("/k/u1/laporan/anggaran?musim=s1");
+    // Langkah persiapan (D-10) termasuk langkah modul Templat timeline (href relatif + dasar).
+    const langkah = susunLangkahPersiapan(
+      {
+        musim: [],
+        lahan: [],
+        kategori: [],
+        jumlah_tahun_usaha: 0,
+        jumlah_bahan: 0,
+        parameter_diperiksa: false,
+        ada_kiriman_dana: false,
+        jumlah_pengelola: 0,
+        modul: [{ kode: "templat", judul: "Templat timeline", ket: "", selesai: false, href: hrefAgronomi("", "templat"), opsional: true }],
+      },
+      "/k/u1",
+      NAMA_PERAN_KATEGORI,
+    );
+    for (const l of langkah) href.add(l.href);
+    const tanpaHalaman = [...href].filter((h) => !halamanAda(h));
+    expect(tanpaHalaman).toEqual([]);
+    expect(href.size).toBeGreaterThanOrEqual(10);
+    // Halaman admin di luar kebun.
+    expect(fs.existsSync(path.join(process.cwd(), "src", "app", "admin", "akun", "page.tsx"))).toBe(true);
   });
 });
 

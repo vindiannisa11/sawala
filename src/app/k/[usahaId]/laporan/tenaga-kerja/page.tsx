@@ -49,11 +49,11 @@ export default async function LaporanTenagaKerja({ params }: { params: Promise<{
 
   return (
     <>
-      {kepala}
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.tenaga_kerja} cetak={!kosong || !!dto.upah} />
       {kosong ? (
         <Kartu>
           <p className="text-[15px] text-redup">{TEKS_KOSONG.tenaga_kerja}</p>
-          <TautanTombol href={hrefCatat} ragam="utama" className="self-start">
+          <TautanTombol href={hrefCatat} ragam="utama" className="self-start print:hidden">
             Catat kegiatan
           </TautanTombol>
         </Kartu>
@@ -69,7 +69,7 @@ export default async function LaporanTenagaKerja({ params }: { params: Promise<{
       {dto.upah && <KartuUpah upah={dto.upah} kasbon={dto.kasbon} />}
 
       {!kosong && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start print:grid-cols-1">
           <GrafikPeringkat
             judul="Orang-HOK per jenis kegiatan"
             satuan="Orang-HOK"

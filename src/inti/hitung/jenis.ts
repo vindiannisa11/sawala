@@ -26,6 +26,7 @@ import type {
   TERKAIT_HUTANG,
   CARA_KUANTITAS,
   CARA_PEMBULATAN,
+  ASAL_POS,
 } from "../skema/pembukuan";
 import type { STATUS_KEGIATAN } from "../skema/operasional";
 
@@ -214,6 +215,11 @@ export type KegiatanHitung = {
   porsi_hok: number | null;
   status: StatusKegiatan;
   kondisi: string | null;
+  /**
+   * Rujukan baris modul (rancangan Tahap 6 D-27; misalnya baris timeline). Mesin inti tidak membacanya; dipakai TL-12
+   * modul. Opsional agar pembaca workbook dan data uji tidak berubah.
+   */
+  rujukan_modul?: Id | null;
 };
 
 export type PemakaianBahanHitung = { id: Id; kegiatan_id: Id; bahan_id: Id; jumlah: number | null };
@@ -235,6 +241,12 @@ export type AnggaranPosHitung = {
   /** null berarti Umum. */
   siklus_id: Id | null;
   urutan: number;
+  /**
+   * Bahan pos susun dan asal pos (rancangan Tahap 6 D-31; kritik BB-4): dimuat untuk harga daftar belanja modul, tidak
+   * dibaca mesin anggaran. Opsional agar pembaca workbook tidak berubah.
+   */
+  bahan_id?: Id | null;
+  asal?: (typeof ASAL_POS)[number] | null;
 };
 
 /**
@@ -339,6 +351,11 @@ export type TutupBukuHitung = {
   angka: AngkaTutupBuku;
   /** Transaksi yang angkanya (seluruh atau sebagian) masuk musim ini; entrinya terkunci. */
   transaksi_dicakup: Id[];
+  /**
+   * Lahan yang ikut musim saat ditutup (rancangan Tahap 6 D-28): kunci kegiatan per lahan. null/tidak ada = kunci
+   * menurut tanggal saja (baris lama). Tidak dibaca mesin hitung.
+   */
+  unit_dicakup?: Id[] | null;
 };
 
 export type PembayaranBagiHasilHitung = { id: Id; tanggal: Tanggal; siklus_id: Id; jumlah_dibayar: number };
@@ -735,6 +752,17 @@ export type HasilAnggaran = {
   persen_bu_dari_rencana: number | null;
   /** AG-11 */
   kumulatif_mingguan: { minggu: Tanggal; kumulatif: number; persen: number | null }[];
+  /**
+   * AG-12: rencana dibanding realisasi per (musim, sub kategori). Musim seperti AG-5 (rujukan tak dikenal = Umum, null);
+   * urutan musim AG-5, lalu urutan baris AG-6. Hanya pasangan yang punya pos atau realisasi. Σ per sub atas semua musim
+   * = baris AG-6 sub itu.
+   */
+  per_musim_sub: (BarisRencanaRealisasi & { siklus_id: Id | null; kategori_id: Id; sub_kategori_id: Id })[];
+  /**
+   * AG-12 (kritik BB-10): bagian tiap musim AG-5 yang tidak masuk sub kategori terdaftar (pos dan transaksi tanpa sub
+   * kategori yang dikenal), sehingga Σ per_musim_sub musim itu + baris ini = baris AG-5 musim itu. Semua musim AG-5.
+   */
+  per_musim_belum_diklasifikasi: { siklus_id: Id | null; rencana: number; realisasi: number; pos_belum_diketahui: number }[];
 };
 
 // --- AK (arus-kas.ts) -------------------------------------------------------

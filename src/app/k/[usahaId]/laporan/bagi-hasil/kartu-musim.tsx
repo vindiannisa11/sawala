@@ -74,10 +74,18 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
   );
 }
 
-/** Kartu satu musim: judul nama musim, keping BH-6, keterangan tanggal tutup dan parameter (D-8). */
+/**
+ * Kartu satu musim: judul nama musim, keping BH-6, keterangan tanggal tutup dan parameter (D-8). Tidak terbelah di
+ * antara dua halaman cetak (`cetak-utuh`, Tahap 6 ux W-5: Bagi hasil mencetak kartu ini, bukan tabel laptop).
+ */
 export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: MusimBagiHasil; judul?: ReactNode; keterangan?: ReactNode; catatan?: ReactNode }) {
   return (
-    <Kartu judul={judul ?? m.nama} keterangan={keterangan ?? keteranganMusimBagiHasil(m)} aksi={<ChipStatus nada={m.status.nada} label={m.status.label} />}>
+    <Kartu
+      judul={judul ?? m.nama}
+      keterangan={keterangan ?? keteranganMusimBagiHasil(m)}
+      aksi={<ChipStatus nada={m.status.nada} label={m.status.label} />}
+      className="cetak-utuh"
+    >
       <IsiBagiHasilMusim m={m} />
       {catatan && <p className="text-xs leading-relaxed text-redup">{catatan}</p>}
     </Kartu>

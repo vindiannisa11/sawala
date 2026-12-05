@@ -26,7 +26,7 @@ export function BarSimpan({
 }) {
   return (
     <div
-      className={`sticky z-[5] -mx-4 border-t border-garis bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border ${
+      className={`sticky z-[5] -mx-4 border-t border-garis bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border print:hidden ${
         diAtasNav ? "bottom-[calc(4rem+env(safe-area-inset-bottom))]" : "bottom-[env(safe-area-inset-bottom)]"
       }`}
     >

@@ -17,6 +17,10 @@
  * modul `.strict()`) → perintah dengan `{hariIni, kunci}`.
  *
  * `siapkanKebunKosong` memakai pengenal tetap, jadi setiap kebun memakai basis data `dbUji()` sendiri.
+ *
+ * Tahap 6 (slice S, rancangan Tahap 6 §8.1, §8.3): `idUsaha`/`peringatanUsaha` (bentuk hasil `buatUsaha` lama dan
+ * baru), `catatKegiatanTertaut`, `abaikanJadwalPerintah`, `batalAbaikanJadwalPerintah` (perintah nyata, slice D),
+ * `sisipAbaikanFixture` (hanya uji isolasi). Ekspor walkthrough Tahap 6 (§8.9, slice D): `eksporBersama`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,10 +34,15 @@ import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import type { OpsiCatat, Peringatan } from "@/inti/catat/bersama/hasil";
 import { bukaMusim } from "@/inti/catat/musim/musim";
 import { catatBelanja } from "@/inti/catat/belanja/belanja";
+import { kirimDana } from "@/inti/catat/dana/dana";
+import { potongLaporanAnggaran } from "@/inti/tampil/laporan/anggaran";
+import { susunAnggaranDariTimeline } from "@/modul/tanaman/catat/susun-anggaran";
+import { randomBytes } from "node:crypto";
 import { catatKegiatan } from "@/inti/catat/kegiatan/kegiatan";
 import { tambahDaftarLapangan } from "@/inti/catat/daftar/daftar";
 import * as T from "@/modul/tanaman/skema";
 import { aturLahanMusim, catatTanam } from "@/modul/tanaman/catat/tanam";
+import { abaikanJadwal, batalAbaikanJadwal } from "@/modul/tanaman/catat/jadwal-abaikan";
 import { salinParameterTanam, simpanParameterTanam } from "@/modul/tanaman/catat/parameter";
 import { salinFase, tambahFase } from "@/modul/tanaman/catat/fase";
 import { simpanBarisTimeline, terapkanTemplat } from "@/modul/tanaman/catat/timeline";
@@ -46,6 +55,7 @@ import { muatPratinjauSusun } from "@/modul/tanaman/catat/susun-muat";
 import {
   bolehTanamanKx,
   masukanTanaman,
+  potongLiniMasa,
   muatOpsiTimeline,
   muatPustaka,
   muatSidikTimeline,
@@ -93,9 +103,11 @@ function tambahKeFormData(fd: FormData, nama: string, v: NilaiIsian) {
 }
 
 /** Jalur Server Action tanpa Next (lihat kepala berkas). */
-export async function kirim<H>(kx: A.Konteks, perintah: Perintah<H>, isian: IsianUji, hariIni: Tanggal, kunci: string): Promise<H> {
+export async function kirim<H>(kx: A.Konteks, perintah: Perintah<H>, isian: IsianUji, hariIni: Tanggal, kunci: string, foto: Blob[] = []): Promise<H> {
   const fd = new FormData();
   for (const [nama, nilai] of Object.entries(isian)) tambahKeFormData(fd, nama, nilai);
+  // Foto seperti <input type=file name=foto> (slice D, ekspor walkthrough Tahap 6).
+  for (const f of foto) fd.append("foto", f, "nota.jpg");
   fd.append("kunci_kirim", kunci);
   fd.append("pengguna_draf", kx.pengguna.id);
   fd.append("usaha_draf", kx.usaha_id);
@@ -159,7 +171,7 @@ async function kebunBaru(opsi: { isi_awal: string | null; nama: string }, tempat
   let k: KebunAgronomi["k"];
   if (tempat.pendahulu) {
     const { pemodal, pengelola, admin } = tempat.pendahulu.k;
-    const usaha = await A.buatUsaha(tempat.db, pemodal, { nama: opsi.nama, modul: "tanaman", isi_awal: opsi.isi_awal });
+    const usaha = idUsaha(await A.buatUsaha(tempat.db, pemodal, { nama: opsi.nama, modul: "tanaman", isi_awal: opsi.isi_awal }));
     const kxPemodal = await A.konteksUsaha(tempat.db, pemodal, usaha);
     const und = await A.buatUndanganAnggota(kxPemodal, { peran: "pengelola", nama_usulan: pengelola.nama });
     await A.terimaUndanganAkunAda(tempat.db, und.token, pengelola);
@@ -169,6 +181,80 @@ async function kebunBaru(opsi: { isi_awal: string | null; nama: string }, tempat
     k = await siapkanKebunKosong(tempat.db, opsi);
   }
   return { u, k, P: k.kxPemodal, G: k.kxPengelola, id: {}, langkah: {}, nomor: 0, kosong_awal: {} };
+}
+
+/**
+ * Id kebun dari hasil `A.buatUsaha`. Rancangan Tahap 6 §3.2 (slice AK): `buatUsaha` berubah dari id (teks) menjadi
+ * `{usaha_id, peringatan}`; pembantu ini menerima kedua bentuk agar uji tetap jalan sebelum dan sesudah AK mendarat.
+ */
+export function idUsaha(r: unknown): string {
+  if (typeof r === "string") return r;
+  const id = (r as { usaha_id?: unknown } | null)?.usaha_id;
+  if (typeof id !== "string") throw new Error("Hasil buatUsaha tidak dikenal.");
+  return id;
+}
+
+/** Peringatan dari hasil `A.buatUsaha` bentuk baru; null bila masih bentuk lama (id teks, sebelum slice AK). */
+export function peringatanUsaha(r: unknown): unknown[] | null {
+  if (typeof r === "string") return null;
+  const w = (r as { peringatan?: unknown } | null)?.peringatan;
+  return Array.isArray(w) ? w : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tahap 6: kaitan kegiatan ke jadwal dan "Tidak dikerjakan" (rancangan Tahap 6 D-27, §3.4; slice S)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Catat kegiatan (perintah `catatKegiatan`, jalur kiriman) yang tertaut ke satu baris timeline (`rujukan_modul`,
+ * D-27; kait `rujukanKegiatan.periksa` memvalidasi). Mengembalikan id kegiatan. Slice D: pengganti `A.ubah` dihapus;
+ * kaitan yang tidak tersimpan lewat perintah adalah galat uji.
+ */
+export async function catatKegiatanTertaut(
+  kb: KebunAgronomi,
+  kx: A.Konteks,
+  isian: IsianUji,
+  rujukan: string,
+  hariIni: Tanggal,
+): Promise<string> {
+  const h = await kirim(kx, catatKegiatan, { ...isian, rujukan_modul: rujukan }, hariIni, kunciBaru(kb));
+  const baris = await A.ambil(kx, S.kegiatan, h.id);
+  if (baris?.rujukan_modul !== rujukan) throw new Error("catatKegiatan tidak menyimpan rujukan_modul.");
+  return h.id;
+}
+
+/**
+ * "Tidak dikerjakan" (D-27) lewat perintah nyata `abaikanJadwal` (jalur kiriman, kunci baru). Mengembalikan id baris.
+ * `kunci` boleh diberikan untuk uji idempotensi.
+ */
+export async function abaikanJadwalPerintah(
+  kb: KebunAgronomi,
+  kx: A.Konteks,
+  isian: { siklus_id: string; timeline_id: string; unit_id: string; alasan?: string | null },
+  hariIni: Tanggal,
+  kunci: string = kunciBaru(kb),
+): Promise<{ id: string; ulang: boolean }> {
+  const h = await kirim(kx, abaikanJadwal, { alasan: "", ...isian }, hariIni, kunci);
+  return { id: h.id, ulang: h.ulang };
+}
+
+/** Batalkan "Tidak dikerjakan" lewat perintah nyata `batalAbaikanJadwal`. */
+export async function batalAbaikanJadwalPerintah(kb: KebunAgronomi, kx: A.Konteks, id: string, hariIni: Tanggal, kunci: string = kunciBaru(kb)): Promise<{ ulang: boolean }> {
+  const h = await kirim(kx, batalAbaikanJadwal, { id }, hariIni, kunci);
+  return { ulang: h.ulang };
+}
+
+/**
+ * Sisipan FIXTURE `jadwal_abaikan` lewat `A.buat` (tindakan `catat_kegiatan`), hanya untuk uji isolasi yang memakai id
+ * `isiSemuaTabel` (lahannya belum tentu ikut musim, jadi perintah `abaikanJadwal` menolak). Alur memakai
+ * `abaikanJadwalPerintah`.
+ */
+export async function sisipAbaikanFixture(
+  kx: A.Konteks,
+  isian: { siklus_id: string; timeline_id: string; unit_id: string; alasan?: string | null },
+): Promise<string> {
+  const r = (await A.buat(kx, "catat_kegiatan", T.jadwal_abaikan, { alasan: null, ...isian } as never)) as { id: string };
+  return r.id;
 }
 
 /** Daftar yang harus kosong pada kebun tanpa isi awal (inti dan modul tanaman). */
@@ -708,4 +794,240 @@ export async function eksporAgronomi(folder: string, hariIni: Tanggal): Promise<
     "utf8",
   );
   return [berkasDb, berkasMd, berkasAkun];
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ekspor walkthrough Tahap 6 "Siap dipakai bersama" (rancangan Tahap 6 §8.9 langkah 1; keputusan kritik §3; slice D)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Satu sandi uji acak (tidak pernah dicetak; hanya ditulis ke berkas akun di luar repo). */
+const sandiAcak = () => `uji-${randomBytes(12).toString("base64url")}`;
+
+/** Foto nota sintetis (JPEG minimal, magic bytes sah). */
+const FOTO_NOTA = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]);
+
+/** Ringkasan seed walkthrough untuk pemanggil uji (tanpa sandi). */
+export type HasilEksporBersama = {
+  berkas: string[];
+  terlewat_awal: number;
+  terlewat_akhir: number;
+  foto: string;
+  usaha: number;
+};
+
+const PERIKSA_BERSAMA = [
+  "## Daftar periksa (rancangan Tahap 6 §8.9 langkah 3; keputusan kritik W-6)",
+  "",
+  "Server: `sawala-bersama` (`npm run start:produksi -- -p 3106`, build D dengan SAWALA_URL=http://localhost:3106).",
+  "Preset HP (375×812), lalu desktop:",
+  "- [ ] Admin: /admin ringkasan situs, Undangan belum dipakai (Ganti tautan, Cabut), Cadangan terakhir; /admin/akun.",
+  "- [ ] Pemodal Tiga: buka tautan undangan terbuka di berkas akun, daftar, kartu \"Akun siap\", buat kebun, langkah persiapan",
+  "      sampai semua hijau, undang Pengelola.",
+  "- [ ] Pengelola Dua (Kebun Dua): Hari ini menampilkan spanduk \"Pemodal masih menyiapkan kebun\" DI ATAS formulir;",
+  "      sesudah Pemodal Dua membuat lahan dan membuka musim, spanduk hilang; catat satu hari.",
+  "- [ ] Kebun Templat · Jadwal: Terlewat (#terlewat), Tidak dikerjakan + Batalkan, Catat dari Terlewat mendarat terisi,",
+  "      chip Sudah dicatat/Direncanakan, rupiah belanja hanya untuk penonton N (ganti setelan cepat Pengelola).",
+  "- [ ] Dashboard Pemodal: kartu Lini masa musim; Laporan › Anggaran kartu Per sub kategori dengan pemilih musim.",
+  "- [ ] Cetak: jalankan `simulasi-cetak.js` (folder ini) di Laba, Bagi hasil, Kelayakan (1.030 px), Jadwal, Stok.",
+  "- [ ] Konsol: NOL galat CSP di semua halaman di atas, juga satu URL acak (404) dan /sehat.",
+  "- [ ] Foto nota belanja Pengelola (Buku › Transaksi) terbuka.",
+  "",
+];
+
+/**
+ * Menulis `bersama-<hariIni>.db`, folder `berkas` (foto nota), `bersama-<hariIni>.md` (angka harapan, tanpa sandi)
+ * dan `akun-bersama.md` (admin, Pemodal, Pemodal Dua, Pengelola, Pengelola Dua dengan sandi acak, plus satu tautan
+ * undangan Pemodal baru yang masih terbuka) ke `folder` di luar repo.
+ *
+ * Isi (hariIni = hari server, `tanggalWib()`):
+ * - Kebun Templat (§8.2 Tahap 5) siap pakai: parameter diperiksa, dana operasional dikirim, susun pos (Urea 3.000/kg);
+ *   Pengelola mencatat belanja NPK dari dana operasional DENGAN foto nota. Terlewat pada hariIni: pasangan pertama
+ *   ditandai Tidak dikerjakan, yang kedua dicatat (tertaut), sisanya dibiarkan untuk walkthrough; entri jadwal pertama
+ *   di jendela mendapat kegiatan rencana tertaut (chip Direncanakan).
+ * - Pemodal Dua (dari undangan admin) dengan "Kebun Dua" kosong (langkah persiapan 1) dan Pengelola Dua.
+ */
+export async function eksporBersama(folder: string, hariIni: Tanggal): Promise<HasilEksporBersama> {
+  const tujuan = folderLuarRepo(folder);
+  const berkasDb = path.join(tujuan, `bersama-${hariIni}.db`);
+  for (const akhiran of ["", "-wal", "-shm"]) fs.rmSync(berkasDb + akhiran, { force: true });
+  const folderBerkas = path.join(tujuan, "berkas");
+  fs.rmSync(folderBerkas, { recursive: true, force: true });
+  fs.mkdirSync(folderBerkas, { recursive: true });
+  const berkasAkun = path.join(tujuan, "akun-bersama.md");
+  const berkasMd = path.join(tujuan, `bersama-${hariIni}.md`);
+  const berkasLama = process.env.SAWALA_BERKAS_DIR;
+  process.env.SAWALA_BERKAS_DIR = folderBerkas;
+
+  const { client, db } = await A.bukaDb("file:" + berkasDb.split(path.sep).join("/"));
+  const akun: { peran: string; pengenal: string; sandi: string }[] = [];
+  let tautanTerbuka = "";
+  let isi: string[] = [];
+  let terlewat_awal = 0;
+  let terlewat_akhir = 0;
+  let foto = "";
+  let usaha = 0;
+  try {
+    const kb = await siapkanKebunTemplat({ db });
+    const { id } = kb;
+    const admin = kb.k.admin;
+
+    // Kebun Templat siap pakai (kartu persiapan tertutup): dana operasional, parameter diperiksa.
+    await kirim(kb.P, kirimDana, { tanggal: TANGGAL_TEMPLAT.buka, jumlah: rp(2_000_000), uraian: "Kiriman awal musim" }, TANGGAL_TEMPLAT.buka, kunciBaru(kb));
+    const g = kb.P.pengaturan;
+    await A.ubahPengaturanUsaha(
+      kb.P,
+      {
+        upah_per_hok: g.upah_per_hok,
+        porsi_pengelola: g.porsi_pengelola,
+        potong_biaya_umum: g.potong_biaya_umum,
+        potong_penyusutan: g.potong_penyusutan,
+        perlakuan_rugi: g.perlakuan_rugi,
+        jatah_pribadi_per_minggu: g.jatah_pribadi_per_minggu,
+        siklus_per_tahun: g.siklus_per_tahun,
+        masa_manfaat_persiapan_milik_tahun: g.masa_manfaat_persiapan_milik_tahun,
+        siklus_berjalan_id: g.siklus_berjalan_id,
+      },
+      { parameterDiperiksa: true },
+    );
+    await segarkan(kb);
+
+    // Susun pos dari timeline (Urea 3.000/kg; lainnya tanpa harga) → belanja rupiah untuk N dan kartu sub × musim.
+    const pra = (await muatPratinjauSusun(kb.P, await A.hitungUsaha(kb.P, { hariIni }), id.s1))!;
+    const pilih = (k: string, o: Record<string, NilaiIsian> = {}) => ({ bahan_id: id[k], pilih: true, sub_kategori_id: id.subPupuk, ...o });
+    await kirim(
+      kb.P,
+      susunAnggaranDariTimeline,
+      { siklus_id: id.s1, sidik: pra.sidik, pilihan: [pilih("urea", { harga_satuan: rp(3000) }), pilih("npk"), pilih("sp36"), pilih("kcl"), pilih("kandang")] },
+      hariIni,
+      kunciBaru(kb),
+    );
+
+    // Pengelola: belanja NPK 25 kg × 12.000 dari dana operasional, dengan foto nota (dibuka di latihan pulih).
+    const kemarin = tambahHari(hariIni, -1);
+    const belanja = await kirim(
+      kb.G,
+      catatBelanja,
+      {
+        tanggal: kemarin,
+        sub_kategori_id: id.subPupuk,
+        bahan_id: id.npk,
+        satuan_beli: "pakai",
+        kuantitas: 25,
+        harga_satuan: rp(12_000),
+        jumlah: rp(300_000),
+        lingkup_unit: "umum",
+        siklus_id: id.s1,
+        status: "lunas",
+        sumber_dana: "dana_operasional",
+        dibayar_ke: "Toko Tani Contoh",
+      },
+      kemarin,
+      kunciBaru(kb),
+      [new Blob([FOTO_NOTA], { type: "image/jpeg" })],
+    );
+    const [lamp] = await db.select({ berkas: S.lampiran.berkas }).from(S.lampiran).where(eq(S.lampiran.usaha_id, kb.k.usaha));
+    if (!lamp) throw new Error(`Foto nota belanja ${belanja.id} tidak tersimpan.`);
+    foto = path.join(folderBerkas, ...lamp.berkas.split("/"));
+    if (!fs.existsSync(foto)) throw new Error("Berkas foto nota tidak ada di folder berkas walkthrough.");
+
+    // Terlewat dan chip pada hariIni server.
+    const j0 = (await A.hitungUsaha(kb.P, { hariIni })).modul as { jadwal: { terlewat: { timeline_id: string; unit_id: string; tanggal: string }[]; jadwal: { timeline_id: string; unit_id: string; tanggal: string }[] } };
+    terlewat_awal = j0.jadwal.terlewat.length;
+    const [t1, t2] = j0.jadwal.terlewat;
+    if (t1) await abaikanJadwalPerintah(kb, kb.G, { siklus_id: id.s1, timeline_id: t1.timeline_id, unit_id: t1.unit_id, alasan: "Hujan" }, hariIni);
+    if (t2) await catatKegiatanTertaut(kb, kb.G, { tanggal: t2.tanggal, unit_id: t2.unit_id, status: "selesai", uraian: "Dikerjakan, dicatat terlambat" }, t2.timeline_id, hariIni);
+    const e1 = j0.jadwal.jadwal[0];
+    if (e1) await catatKegiatanTertaut(kb, kb.G, { tanggal: e1.tanggal, unit_id: e1.unit_id, status: "rencana" }, e1.timeline_id, hariIni);
+    terlewat_akhir = ((await A.hitungUsaha(kb.P, { hariIni })).modul as typeof j0).jadwal.terlewat.length;
+
+    // Pemodal Dua lewat undangan admin, Kebun Dua kosong (langkah 1), Pengelola Dua.
+    const und2 = await A.buatUndanganPemodalBaru(db, admin, "Pemodal Dua");
+    const sandiP2 = sandiAcak();
+    const sesiP2 = await A.terimaUndanganAkunBaru(db, und2.token, { nama: "Pemodal Dua", pengenal: "pemodal.dua@contoh.test", sandi: sandiP2 });
+    const P2 = (await A.penggunaDariToken(db, sesiP2.token))!;
+    const dua = await A.buatUsahaLengkap(db, P2, { nama: "Kebun Dua", modul: "tanaman", isi_awal: null });
+    const kxP2 = await A.konteksUsaha(db, P2, dua.usaha_id);
+    const undG2 = await A.buatUndanganAnggota(kxP2, { peran: "pengelola", nama_usulan: "Pengelola Dua" });
+    const sandiG2 = sandiAcak();
+    const sesiG2 = await A.terimaUndanganAkunBaru(db, undG2.token, { nama: "Pengelola Dua", pengenal: "pengelola.dua@contoh.test", sandi: sandiG2 });
+    const G2 = (await A.penggunaDariToken(db, sesiG2.token))!;
+    const kxG2 = await A.konteksUsaha(db, G2, dua.usaha_id);
+    await A.keluar(db, sesiP2.token);
+    await A.keluar(db, sesiG2.token);
+
+    // Sandi acak semua akun (admin lewat tautan atur ulang CLI, seperti "admin lupa sandi").
+    const sandiAdmin = sandiAcak();
+    await A.aturUlangSandi(db, (await A.buatTautanAturUlangAdmin(db, null, admin.id)).token, sandiAdmin);
+    akun.push({ peran: "Admin situs", pengenal: admin.pengenal_masuk, sandi: sandiAdmin });
+    akun.push(...(await akunAcak(db, kb)).map((a) => ({ ...a, peran: `${a.peran} (Kebun Templat)` })));
+    akun.push({ peran: "Pemodal Dua (Kebun Dua)", pengenal: P2.pengenal_masuk, sandi: sandiP2 });
+    akun.push({ peran: "Pengelola Dua (Kebun Dua)", pengenal: G2.pengenal_masuk, sandi: sandiG2 });
+
+    // Tautan undangan Pemodal baru yang masih terbuka (langkah walkthrough "Pemodal Tiga mendaftar").
+    const und3 = await A.buatUndanganPemodalBaru(db, admin, "Pemodal Tiga");
+    tautanTerbuka = `http://localhost:3106/undangan/${und3.token}`;
+
+    const [n] = await db.select({ n: sql<number>`count(*)` }).from(S.usaha);
+    usaha = Number(n.n);
+    if (usaha !== 2) throw new Error(`Basis data walkthrough berisi ${usaha} kebun, bukan 2.`);
+
+    await segarkan(kb);
+    const pengelolaOps = { ...kb.G, pengaturan: { ...kb.G.pengaturan, lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: false } };
+    const hasilP = await A.hitungUsaha(kb.P, { hariIni });
+    const mP = masukanTanaman(hasilP);
+    const mOps = masukanTanaman(await A.hitungUsaha(pengelolaOps, { hariIni }));
+    isi = [
+      "# Kebun Templat (siap pakai)",
+      "",
+      `Terlewat pada ${hariIni}: ${terlewat_awal} pasangan sebelum seed; sesudah 1 ditandai Tidak dikerjakan dan 1 dicatat: ${terlewat_akhir}.`,
+      "Hari ini tidak ada entri jadwal (HST tidak jatuh pada baris timeline), jadi baris Perlu perhatian TL-KURANG-HARI-INI",
+      "tidak muncul hari ini; itu diuji di uji/alur/agronomi-tunda.test.ts (2026-12-16).",
+      "",
+      ...bagian("Kebun Templat · Pemodal › Jadwal", potongJadwal(mP, penontonDari(kb.P), bolehTanamanKx(kb.P), hariIni)),
+      ...bagian("Kebun Templat · Pengelola Operasional saja › Jadwal (rupiah null)", potongJadwal(mOps, penontonDari(pengelolaOps), bolehTanamanKx(pengelolaOps), hariIni)),
+      ...bagian("Kebun Templat · Pemodal › Dashboard › Lini masa", potongLiniMasa(mP, penontonDari(kb.P), bolehTanamanKx(kb.P), hariIni)),
+      ...bagian("Kebun Templat · Pemodal › Laporan › Anggaran (Musim Hujan)", potongLaporanAnggaran(penontonDari(kb.P), hasilP, { musim: id.s1 })),
+      ...bagian("Kebun Templat · Pengelola › Hari ini", potongHariIni(kb.G, await A.hitungUsaha(kb.G, { hariIni }), hariIni, await muatHariIni(kb.G, hariIni))),
+      "# Kebun Dua (kosong, langkah persiapan 1)",
+      "",
+      ...bagian("Kebun Dua · Pengelola Dua › Hari ini (kebun_siap)", { kebun_siap: (await potongHariIni(kxG2, await A.hitungUsaha(kxG2, { hariIni }), hariIni, await muatHariIni(kxG2, hariIni))).kebun_siap }),
+      ...bagian("Kebun Dua · Pemodal Dua › Peringatan isi awal saat dibuat", dua.peringatan),
+    ];
+  } finally {
+    await client.execute("PRAGMA wal_checkpoint(TRUNCATE)").catch(() => undefined);
+    client.close();
+    if (berkasLama === undefined) delete process.env.SAWALA_BERKAS_DIR;
+    else process.env.SAWALA_BERKAS_DIR = berkasLama;
+  }
+
+  const md = [
+    `# Walkthrough Tahap 6 "Siap dipakai bersama", hariIni ${hariIni} (dibuat uji/alur/bersama-jalan.test.ts)`,
+    "",
+    `- Basis data: \`${berkasDb}\`.`,
+    `- Folder berkas (SAWALA_BERKAS_DIR): \`${folderBerkas}\` (satu foto nota).`,
+    `- Akun uji dan tautan undangan terbuka: \`${berkasAkun}\` (sandi acak; jangan disalin ke repo).`,
+    "- Angka dihitung untuk hariIni di atas. Hari lain: ekspor ulang dengan",
+    "  `SAWALA_ALUR_KELUAR=<folder ini> npx vitest run uji/alur/bersama-jalan.test.ts` lalu sesuaikan launch.json.",
+    "",
+    ...PERIKSA_BERSAMA,
+    ...isi,
+  ].join("\n");
+  fs.writeFileSync(berkasMd, md, "utf8");
+  fs.writeFileSync(
+    berkasAkun,
+    [
+      "# Akun uji walkthrough Tahap 6 (sandi acak; jangan disalin ke repo)",
+      "",
+      "| Akun | Pengenal | Sandi uji |",
+      "|---|---|---|",
+      ...akun.map((a) => `| ${a.peran} | ${a.pengenal} | ${a.sandi} |`),
+      "",
+      "Tautan undangan Pemodal baru yang masih terbuka (Pemodal Tiga, berlaku 7 hari, sekali pakai):",
+      "",
+      tautanTerbuka,
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  return { berkas: [berkasDb, berkasMd, berkasAkun], terlewat_awal, terlewat_akhir, foto, usaha };
 }

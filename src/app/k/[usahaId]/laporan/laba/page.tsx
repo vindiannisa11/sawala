@@ -51,7 +51,7 @@ export default async function LaporanLaba({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.laba} musim={nama} />
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.laba} musim={nama} cetak={dto.semua.length > 0} />
       <TampilanLaba dto={dto} dasar={dasar} pemodal={kx.peran === "pemodal"} />
     </>
   );

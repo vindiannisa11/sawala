@@ -16,6 +16,7 @@
 import type { Id, ParameterTutupBuku, Tanggal } from "@/inti/hitung/jenis";
 import { jumlahDari } from "@/inti/hitung/bantu";
 import { bolehJadiBerjalan, kunciLain, type ButirPeriksa } from "@/inti/catat/tutup/periksa";
+import { kegiatanDalamJendela } from "@/inti/catat/bersama/kunci-kegiatan";
 import type { HasilPratinjau } from "@/inti/catat/tutup/pratinjau";
 import type { HasilDashboard } from "@/inti/tampil/dashboard/potong";
 import type { Penonton } from "@/inti/tampil/dashboard/jenis";
@@ -120,6 +121,7 @@ export function potongTutupBuku(p: Penonton, hasil: HasilDashboard, hariIni: Tan
   const lb = hasil.inti.laba.musim;
   const siklus = new Map(hasil.data.siklus.map((s) => [s.id, s]));
   const nama = (id: Id) => siklus.get(id)?.nama ?? "";
+  const kodeUnit = new Map(hasil.data.unit.map((u) => [u.id, u.kode]));
   const terpilih = pilihMusimTutup(hasil, m.musim);
   const tanggalTutup = new Map(hasil.inti.bagi_hasil.musim.map((x) => [x.siklus_id, x.tanggal_tutup]));
 
@@ -173,14 +175,16 @@ export function potongTutupBuku(p: Penonton, hasil: HasilDashboard, hariIni: Tan
       const sisa = mBh?.sisa_dibayar ?? null;
       // Entri yang terbuka lagi bila dibatalkan (ux S-4): hanya hitungan, id tidak dikirim (B-6). Baris yang tetap
       // terkunci tutup buku berlaku lain (transaksi_dicakup kumulatif) tidak ikut (temuan walkthrough W-2).
+      // Kegiatan memakai himpunan lahan tersimpan tutup buku ini (Tahap 6 D-28; null = tanggal saja).
       const dicakup = new Set(tb.transaksi_dicakup);
       const lain = kunciLain(hasil.data, s.id);
+      const jendela = s.tanggal_buka
+        ? [{ buka: s.tanggal_buka, tutup: tb.tanggal_tutup, unit: tb.unit_dicakup ? new Set(tb.unit_dicakup) : null }]
+        : [];
       const banyakEntri =
         hasil.data.transaksi.filter((t) => (dicakup.has(t.id) || t.siklus_id === s.id) && !lain.transaksi(t)).length +
         hasil.data.penjualan.filter((x) => x.siklus_id === s.id).length +
-        (s.tanggal_buka
-          ? hasil.data.kegiatan.filter((g) => g.tanggal >= s.tanggal_buka! && g.tanggal <= tb.tanggal_tutup && !lain.kegiatan(g.tanggal)).length
-          : 0);
+        hasil.data.kegiatan.filter((g) => kegiatanDalamJendela(g, jendela) && !lain.kegiatan(g)).length;
       ditutup = {
         tutup_buku_id: tb.id,
         tanggal: tb.tanggal_tutup,
@@ -216,7 +220,14 @@ export function potongTutupBuku(p: Penonton, hasil: HasilDashboard, hariIni: Tan
     .filter((x) => x.r < 9 && !(x.b.kode === "P-4" && x.b.lulus && !adaJual))
     .sort((a, b) => a.r - b.r || a.i - b.i)
     .map(({ b }) => {
-      const t = teksPeriksa(b, { musim: s.nama, namaMusim: (id) => siklus.get(id)?.nama, tanggal: T, tanggal_buka: s.tanggal_buka, batas: pr?.batas });
+      const t = teksPeriksa(b, {
+        musim: s.nama,
+        namaMusim: (id) => siklus.get(id)?.nama,
+        namaUnit: (id) => kodeUnit.get(id),
+        tanggal: T,
+        tanggal_buka: s.tanggal_buka,
+        batas: pr?.batas,
+      });
       return {
         kode: b.kode,
         tingkat: b.tingkat,

@@ -1,3 +1,5 @@
+import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
+
 /**
  * Bentuk token tautan undangan dan atur ulang: 32 bita acak dalam base64url (43 karakter).
  * Diperiksa sebelum token dipakai, terutama sebelum disusun menjadi alamat pengalihan.
@@ -15,5 +17,5 @@ export function tokenDari(fd: FormData): string | null {
 }
 
 export function labelPeran(peran: string | null): string {
-  return peran === "pemodal" ? "Pemodal" : "Pengelola";
+  return NAMA_PERAN[peran === "pemodal" ? "pemodal" : "pengelola"];
 }

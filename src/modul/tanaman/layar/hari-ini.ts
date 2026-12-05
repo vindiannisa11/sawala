@@ -14,11 +14,11 @@
  *
  * Tidak ada nama bahan, fase, jenis kerja, atau satuan di sini: semuanya dari data (catatan kebun kosong H3, H4).
  */
-import type { JadwalPanelModul, MasukanPanelModul, PanelModulHariIni, UnitPanelModul } from "../../../inti/kontrak/modul";
+import type { JadwalPanelModul, MasukanPanelModul, PanelModulHariIni, PerhatianPanelModul, UnitPanelModul } from "../../../inti/kontrak/modul";
 import type { DataHitung, Tanggal } from "../../../inti/hitung/jenis";
 import type { DataTanaman, FaseTanamHitung, HasilTanaman, PantauUnit, TimelineHitung } from "../hitung/jenis";
 import { labelTanaman } from "../hitung/label";
-import { hrefLahan } from "../tampil/tujuan";
+import { hrefCatatDariJadwal, hrefLahan } from "../tampil/tujuan";
 
 /** Masukan panel yang sudah dipersempit (runtime: objek baru, bukan hasil atau data utuh). */
 export type MasukanPanelTanaman = Pick<HasilTanaman, "pantau" | "jadwal"> &
@@ -144,7 +144,7 @@ export function panelHariIniTanaman(hasil: MasukanPanelTanaman, hariIni: Tanggal
 
   const jadwal: JadwalPanelModul[] = (hasil.jadwal?.jadwal ?? [])
     .filter((j) => j.tanggal === hariIni)
-    .map((j) => {
+    .map((j): JadwalPanelModul => {
       const t = timeline.get(j.timeline_id);
       const rinci: string[] = [];
       const b = t?.bahan_id ? bahan.get(t.bahan_id) : undefined;
@@ -157,14 +157,55 @@ export function panelHariIniTanaman(hasil: MasukanPanelTanaman, hariIni: Tanggal
       const jk = t?.jenis_kerja_id ? jenisKerja.get(t.jenis_kerja_id) : undefined;
       if (jk) rinci.push(jk);
       if (j.hok != null) rinci.push(`${angka(j.hok)} ${namaHok}`);
-      return { unit_id: j.unit_id, uraian: t?.kegiatan?.trim() || URAIAN_JADWAL_TANPA_TEKS, keterangan: rinci.length ? rinci.join(" · ") : null };
+      const tertaut = j.kegiatan_id != null;
+      return {
+        unit_id: j.unit_id,
+        uraian: t?.kegiatan?.trim() || URAIAN_JADWAL_TANPA_TEKS,
+        keterangan: rinci.length ? rinci.join(" · ") : null,
+        // W-4: Catat dari Hari ini menaut `rujukan_modul` lewat isian jadwal; relatif (inti memasang dasar dan memeriksa
+        // catat_kegiatan serta kunci musim). Hilang sesudah tertaut.
+        href_catat: tertaut ? null : hrefCatatDariJadwal("", { timeline_id: j.timeline_id, unit_id: j.unit_id, tanggal: j.tanggal }),
+        status_catat: tertaut ? (j.status_catat ?? null) : null,
+      };
     });
-  if (!unit.length && !jadwal.length) return null;
+  const perhatian = perhatianKurangHariIni(hasil);
+  if (!unit.length && !jadwal.length && !perhatian.length) return null;
   // Temuan walkthrough S-3: lahan yang ikut musim berjalan (baris tanam musim itu; tanpa baris tanam sama sekali =
   // semua lahan aktif, KD-3) tetapi belum bertanggal tanam disebut di panel, menuju halaman Lahan musim itu.
   const ikut = (u: PantauUnit) => rambut.size === 0 || rambut.has(u.unit_id);
   const tanpa = (hasil.pantau?.unit ?? []).filter((u) => u.tanggal_tanam == null && ikut(u)).map((u) => u.unit_id);
   const panel: PanelModulHariIni = { judul: "Tanaman", unit, jadwal, catatan: null };
   if (siklus && tanpa.length > 0) panel.tanpa_tanggal = { unit_id: tanpa, href: hrefLahan("", siklus) };
+  if (perhatian.length) panel.perhatian = perhatian;
   return panel;
+}
+
+/** Kode baris Perlu perhatian dari TL-11 (rancangan Tahap 6 D-26). */
+export const KODE_KURANG_HARI_INI = "TL-KURANG-HARI-INI";
+
+/**
+ * Baris "Perlu perhatian" dari TL-11 `kurang_hari_ini` (rancangan Tahap 6 D-26; kritik BB-8): satu baris per bahan yang
+ * kurang untuk jadwal hari ini, teks dari nama bahan dan satuan pakai di data. Bahan tanpa kebutuhan terhitung (butuh 0:
+ * stok minus atau hanya kebutuhan belum diketahui) tidak diberi baris; stok minus sudah punya baris ST sendiri.
+ * Penyaringan ganda terhadap ST-MINUS/ST-BELUM-DIBELI/kurang_stok rencana dilakukan inti (`potongHariIni`).
+ */
+export function perhatianKurangHariIni(hasil: Pick<MasukanPanelTanaman, "jadwal" | "bahan" | "satuan">): PerhatianPanelModul[] {
+  const bahan = new Map(hasil.bahan.map((b) => [b.id, b]));
+  const satuan = new Map(hasil.satuan.map((s) => [s.id, s.nama]));
+  const out: PerhatianPanelModul[] = [];
+  for (const x of hasil.jadwal?.kurang_hari_ini ?? []) {
+    if (!(x.kurang > 0) || !(x.butuh > 0)) continue;
+    const b = bahan.get(x.bahan_id);
+    if (!b) continue;
+    const sat = satuan.get(b.satuan_pakai_id) ?? "";
+    const n = (v: number) => [angka(v), sat].filter(Boolean).join(" ");
+    const belum = x.belum_diketahui > 0 ? " Sebagian kebutuhan belum diketahui." : "";
+    out.push({
+      kode: KODE_KURANG_HARI_INI,
+      berat: "perhatian",
+      teks: `Hari ini butuh ${n(x.butuh)} ${b.nama}, sisa stok ${n(Math.max(0, x.sisa_stok))}.${belum}`,
+      bahan_id: x.bahan_id,
+    });
+  }
+  return out;
 }

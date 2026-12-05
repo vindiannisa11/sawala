@@ -1,6 +1,6 @@
 /**
  * Uji keluarga AG (anggaran, ATURAN §10) dengan data buatan kecil.
- * Kode: AG-1, AG-2, AG-3, AG-4, AG-5, AG-6, AG-7, AG-8, AG-9 (baris Belum diklasifikasi), AG-10, AG-11.
+ * Kode: AG-1, AG-2, AG-3, AG-4, AG-5, AG-6, AG-7, AG-8, AG-9 (baris Belum diklasifikasi), AG-10, AG-11, AG-12.
  * Kasus tepi: nilai kosong (kebutuhan, luas, kuantitas, harga, lumpsum, jumlah transaksi), lahan tidak aktif,
  * cara_pembulatan atas_per_unit dan bulat_total, Kasbon Pengelola, seri AG-8, pergantian tahun (minggu AK-1),
  * serta mode setia dan Sawala pada AG-11.
@@ -507,5 +507,97 @@ describe("AG-7 pecahan biner", () => {
     expect(baris.status).toBe("sesuai");
     expect(statusAnggaran({ rencana: 3300.0000000000005, realisasi: 3300, pos_belum_diketahui: 0 })).toBe("sesuai");
     expect(statusAnggaran({ rencana: 3300, realisasi: 3300.01, pos_belum_diketahui: 0 })).toBe("melebihi");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// AG-12 musim × sub kategori (rancangan Tahap 6 D-30; kritik benar B-10, B-11). Tanpa sel Excel, tidak di MESIN_AG.
+// ---------------------------------------------------------------------------
+
+describe("AG-12: musim × sub kategori", () => {
+  const S0 = {
+    id: "s0",
+    nama: "Persiapan",
+    komoditas: null,
+    jenis: "persiapan" as const,
+    tahun_usaha_id: "th1",
+    tanggung_biaya_bersama: false,
+    status: "terbuka" as const,
+    tanggal_buka: "2026-08-01",
+    tanggal_tutup: null,
+    gagal_panen: false,
+    urutan: 0,
+  };
+  const dAg12 = () =>
+    data({
+      siklus: [...dataHitungUji().siklus, S0],
+      anggaran_pos: [
+        pos({ siklus_id: "s1", sub_kategori_id: "sTk1", kuantitas_total: 10 }),
+        pos({ siklus_id: "s1", sub_kategori_id: "sSap", kuantitas_total: null }),
+        pos({ siklus_id: "s0", sub_kategori_id: "sTk1", kuantitas_total: 3 }),
+        pos({ siklus_id: "s0", sub_kategori_id: "sTanah", kuantitas_total: 7 }),
+        pos({ siklus_id: null, sub_kategori_id: "sOps", kuantitas_total: 2 }),
+        // Sub tidak dikenal → sisa belum diklasifikasi musim s1.
+        pos({ siklus_id: "s1", sub_kategori_id: "hilang", kuantitas_total: 4 }),
+      ],
+      transaksi: [
+        tr({ siklus_id: "s1", sub_kategori_id: "sTk1", jumlah: 12_000 }),
+        tr({ siklus_id: "s1", sub_kategori_id: "sSewa", jumlah: 500 }),
+        tr({ siklus_id: "s0", sub_kategori_id: "sTanah", jumlah: 6000 }),
+        tr({ siklus_id: null, sub_kategori_id: "sKas", jumlah: 2000 }),
+        tr({ siklus_id: "s1", sub_kategori_id: null, jumlah: 900 }),
+        // Rujukan siklus tidak dikenal → Umum (kunci AG-5).
+        tr({ siklus_id: "lenyap", sub_kategori_id: "sOps", jumlah: 100 }),
+      ],
+    });
+
+  it("baris hanya untuk pasangan (musim, sub) yang punya pos atau realisasi; urutan musim AG-5 lalu sub AG-6", () => {
+    const h = hitung(dAg12());
+    expect(h.per_musim_sub.map((b) => `${b.siklus_id ?? "umum"} ${b.sub_kategori_id}`)).toEqual([
+      "s0 sTanah",
+      "s0 sTk1",
+      "s1 sTk1",
+      "s1 sSap",
+      "s1 sSewa",
+      "umum sOps",
+      "umum sKas",
+    ]);
+    const s1Tk = h.per_musim_sub.find((b) => b.siklus_id === "s1" && b.sub_kategori_id === "sTk1")!;
+    expect(s1Tk).toMatchObject({ kategori_id: "kTk", rencana: 10_000, realisasi: 12_000, selisih: -2000, status: "melebihi" });
+    expect(h.per_musim_sub.find((b) => b.sub_kategori_id === "sSap")).toMatchObject({ pos_belum_diketahui: 1, status: "rencana_belum_lengkap" });
+    expect(h.per_musim_sub.find((b) => b.sub_kategori_id === "sKas")).toMatchObject({ realisasi: 2000, status: "piutang" });
+  });
+
+  it("identitas: Σ musim per sub = AG-6; Σ sub per musim + belum diklasifikasi = AG-5", () => {
+    const h = hitung(dAg12());
+    for (const b of h.per_sub_kategori) {
+      const xs = h.per_musim_sub.filter((x) => x.sub_kategori_id === b.sub_kategori_id);
+      expect(xs.reduce((n, x) => n + x.rencana, 0), b.sub_kategori_id).toBeCloseTo(b.rencana, 9);
+      expect(xs.reduce((n, x) => n + x.realisasi, 0), b.sub_kategori_id).toBeCloseTo(b.realisasi, 9);
+      expect(xs.reduce((n, x) => n + x.pos_belum_diketahui, 0), b.sub_kategori_id).toBe(b.pos_belum_diketahui);
+    }
+    expect(h.per_musim_belum_diklasifikasi.map((b) => b.siklus_id)).toEqual(h.per_musim.map((b) => b.siklus_id));
+    for (const m of h.per_musim) {
+      const xs = h.per_musim_sub.filter((x) => x.siklus_id === m.siklus_id);
+      const sisa = h.per_musim_belum_diklasifikasi.find((x) => x.siklus_id === m.siklus_id)!;
+      expect(xs.reduce((n, x) => n + x.rencana, 0) + sisa.rencana, String(m.siklus_id)).toBeCloseTo(m.rencana, 9);
+      expect(xs.reduce((n, x) => n + x.realisasi, 0) + sisa.realisasi, String(m.siklus_id)).toBeCloseTo(m.realisasi, 9);
+      expect(xs.reduce((n, x) => n + x.pos_belum_diketahui, 0) + sisa.pos_belum_diketahui).toBe(m.pos_belum_diketahui);
+    }
+    expect(h.per_musim_belum_diklasifikasi.find((x) => x.siklus_id === "s1")).toEqual({ siklus_id: "s1", rencana: 4000, realisasi: 900, pos_belum_diketahui: 0 });
+    expect(h.per_musim_belum_diklasifikasi.find((x) => x.siklus_id === null)).toEqual({ siklus_id: null, rencana: 0, realisasi: 0, pos_belum_diketahui: 0 });
+  });
+
+  it("tanpa pos dan transaksi: tidak ada baris sub; sisa nol per musim; setia sama", () => {
+    const h = hitung(data());
+    expect(h.per_musim_sub).toEqual([]);
+    expect(h.per_musim_belum_diklasifikasi).toEqual([
+      { siklus_id: "s1", rencana: 0, realisasi: 0, pos_belum_diketahui: 0 },
+      { siklus_id: null, rencana: 0, realisasi: 0, pos_belum_diketahui: 0 },
+    ]);
+    const setia = hitung(dAg12(), { setia: true });
+    const sawala = hitung(dAg12());
+    expect(setia.per_musim_sub).toEqual(sawala.per_musim_sub);
+    expect(setia.per_musim_belum_diklasifikasi).toEqual(sawala.per_musim_belum_diklasifikasi);
   });
 });

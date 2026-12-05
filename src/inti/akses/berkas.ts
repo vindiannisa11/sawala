@@ -1,19 +1,20 @@
 /**
- * Penyimpanan berkas lampiran (foto nota dan foto kegiatan, Tahap 2 §6.1). Hanya di server (node:fs).
+ * Penyimpanan berkas lampiran (foto nota dan foto kegiatan, Tahap 2 §6.1). Hanya di server.
  *
- * - Akar: SAWALA_BERKAS_DIR, atau data/berkas di folder kerja. Dibaca setiap kali dipakai (uji mengganti nilainya).
- * - Jalur: lampiran/<usaha_id>/<32 heks>.<ext>. Nama berkas dari HP tidak pernah dipakai.
+ * - Penyimpanan lewat antarmuka `PenyimpananBerkas` (rancangan Tahap 6 D-7, `penyimpanan.ts`); kini hanya lokal:
+ *   akar SAWALA_BERKAS_DIR, atau data/berkas di folder kerja, dibaca setiap kali dipakai (uji mengganti nilainya).
+ * - Kunci: lampiran/<usaha_id>/<32 heks>.<ext>. Nama berkas dari HP tidak pernah dipakai.
  * - Jenis dari magic bytes (JPEG, PNG, WebP), paling besar 2 MB. Jenis dari klien tidak dipercaya.
- * - Ditulis ke *.tmp lalu di-rename, sehingga berkas tidak pernah setengah jadi.
- * - Setiap jalur diperiksa tetap di dalam akar (path.resolve + awalan), dan usaha_id di jalur harus usaha konteks.
- * - Berkas yang ditulis di dalam transaksi dicatat per transaksi; bila transaksi gagal, `dalamTransaksi` (data.ts)
- *   menghapusnya lagi (Kritik 16). Berkas lampiran yang dihapus lunak tetap di disk (bisa dipulihkan dari riwayat).
+ * - Penyimpanan lokal menulis ke *.tmp lalu menautkan, sehingga berkas tidak pernah setengah jadi.
+ * - Setiap kunci diperiksa di SINI (pola + usaha_id = usaha konteks) sebelum menyentuh penyimpanan (kritik aman AB-16),
+ *   dan penyimpanan lokal memeriksa lagi bahwa jalurnya tetap di dalam akar.
+ * - Berkas yang ditulis di dalam transaksi dicatat per transaksi sebagai KUNCI (catatan-ops T7); bila transaksi gagal,
+ *   `dalamTransaksi` (data.ts) menghapusnya lagi (Kritik 16). Berkas lampiran yang dihapus lunak tetap disimpan.
  */
-import fs from "node:fs/promises";
-import path from "node:path";
 import { randomBytes } from "node:crypto";
 import type { Konteks } from "./konteks";
 import { GalatData, TidakDitemukan } from "./galat";
+import { akarPenyimpananLokal, GalatKunciPenyimpanan, penyimpananAplikasi, type PenyimpananBerkas } from "./penyimpanan";
 
 export const BATAS_FOTO_BYTE = 2 * 1024 * 1024;
 /** Paling banyak foto per catatan (K-5). */
@@ -22,12 +23,9 @@ export const FOTO_PER_ENTRI = 3;
 export type JenisGambar = { mime: "image/jpeg" | "image/png" | "image/webp"; ext: "jpg" | "png" | "webp" };
 export type BerkasTersimpan = { berkas: string; jenis_mime: JenisGambar["mime"]; ukuran: number };
 
-/**
- * Folder akar berkas lampiran (mutlak). Komentar turbopackIgnore: jalur ditentukan saat berjalan (data pengguna di
- * luar kode), jadi build tidak perlu melacak isi folder ini ke keluaran server.
- */
+/** Folder akar berkas lampiran lokal (mutlak). */
 export function akarBerkas(): string {
-  return path.resolve(/*turbopackIgnore: true*/ process.env.SAWALA_BERKAS_DIR ?? path.join(process.cwd(), "data", "berkas"));
+  return akarPenyimpananLokal();
 }
 
 /** Jenis gambar dari magic bytes, atau null bila bukan JPEG/PNG/WebP. */
@@ -44,14 +42,22 @@ export function jenisGambar(b: Uint8Array): JenisGambar | null {
 const POLA_USAHA = /^[A-Za-z0-9-]{1,100}$/;
 const POLA_BERKAS = /^lampiran\/([A-Za-z0-9-]{1,100})\/[0-9a-f]{32}\.(jpg|png|webp)$/;
 
-/** Jalur mutlak dari jalur relatif yang sudah diperiksa; galat bila keluar dari akar atau bukan milik usaha konteks. */
-function jalurAman(kx: Konteks, berkas: string): string {
+/** Kunci yang sudah diperiksa: pola baku dan milik usaha konteks; selain itu TidakDitemukan. */
+function kunciAman(kx: Konteks, berkas: string): string {
   const m = POLA_BERKAS.exec(berkas);
   if (!m || m[1] !== kx.usaha_id) throw new TidakDitemukan("Berkas tidak ditemukan.");
-  const akar = akarBerkas();
-  const penuh = path.resolve(akar, berkas);
-  if (!penuh.startsWith(akar + path.sep)) throw new TidakDitemukan("Berkas tidak ditemukan.");
-  return penuh;
+  return berkas;
+}
+
+/** Penyimpanan aplikasi; kunci yang ditolak penyimpanan juga menjadi TidakDitemukan. */
+async function denganPenyimpanan<R>(kerja: (p: PenyimpananBerkas) => Promise<R>): Promise<R> {
+  const p = penyimpananAplikasi();
+  try {
+    return await kerja(p);
+  } catch (e) {
+    if (e instanceof GalatKunciPenyimpanan) throw new TidakDitemukan("Berkas tidak ditemukan.");
+    throw e;
+  }
 }
 
 async function bacaIsi(isi: Blob | Uint8Array | ArrayBuffer): Promise<Uint8Array> {
@@ -65,16 +71,17 @@ async function bacaIsi(isi: Blob | Uint8Array | ArrayBuffer): Promise<Uint8Array
 // Berkas tertunda per transaksi (dibersihkan bila transaksi gagal)
 // ---------------------------------------------------------------------------
 
-const tertunda = new WeakMap<object, string[]>();
+type BerkasTertunda = { kunci: string; penyimpanan: PenyimpananBerkas };
+const tertunda = new WeakMap<object, BerkasTertunda[]>();
 
 function dalamTx(db: unknown): db is object {
   return typeof db === "object" && db !== null && typeof (db as { rollback?: unknown }).rollback === "function";
 }
 
-/** Mencatat berkas yang baru ditulis di dalam transaksi `db`. Di luar transaksi tidak dicatat. */
-export function catatBerkasTertunda(db: unknown, jalurPenuh: string) {
+/** Mencatat kunci berkas yang baru ditulis di dalam transaksi `db`. Di luar transaksi tidak dicatat. */
+export function catatBerkasTertunda(db: unknown, kunci: string, penyimpanan: PenyimpananBerkas = penyimpananAplikasi()) {
   if (!dalamTx(db)) return;
-  tertunda.set(db, [...(tertunda.get(db) ?? []), jalurPenuh]);
+  tertunda.set(db, [...(tertunda.get(db) ?? []), { kunci, penyimpanan }]);
 }
 
 /** Memindahkan catatan berkas dari transaksi bersarang ke transaksi luarnya (savepoint yang berhasil). */
@@ -93,7 +100,7 @@ export function lupakanBerkasTertunda(db: object) {
 export async function buangBerkasTertunda(db: object) {
   const daftar = tertunda.get(db) ?? [];
   tertunda.delete(db);
-  await Promise.all(daftar.map((p) => fs.rm(p, { force: true }).catch(() => undefined)));
+  await Promise.all(daftar.map((b) => b.penyimpanan.hapus(b.kunci).catch(() => undefined)));
 }
 
 // ---------------------------------------------------------------------------
@@ -101,7 +108,7 @@ export async function buangBerkasTertunda(db: object) {
 // ---------------------------------------------------------------------------
 
 /**
- * Menyimpan satu foto untuk usaha konteks. Mengembalikan jalur relatif (untuk `lampiran.berkas`), jenis, dan ukuran.
+ * Menyimpan satu foto untuk usaha konteks. Mengembalikan kunci (untuk `lampiran.berkas`), jenis, dan ukuran.
  * Bila dipanggil dengan konteks transaksi, berkas dihapus lagi saat transaksi itu gagal.
  */
 export async function simpanBerkasLampiran(kx: Konteks, isi: Blob | Uint8Array | ArrayBuffer): Promise<BerkasTersimpan> {
@@ -111,33 +118,23 @@ export async function simpanBerkasLampiran(kx: Konteks, isi: Blob | Uint8Array |
   if (b.length > BATAS_FOTO_BYTE) throw new GalatData("Foto terlalu besar (paling besar 2 MB).");
   const jenis = jenisGambar(b);
   if (!jenis) throw new GalatData("Berkas bukan foto (JPG, PNG, atau WebP).");
-  const berkas = `lampiran/${kx.usaha_id}/${randomBytes(16).toString("hex")}.${jenis.ext}`;
-  const penuh = jalurAman(kx, berkas);
-  await fs.mkdir(path.dirname(penuh), { recursive: true });
-  const sementara = `${penuh}.tmp`;
-  try {
-    await fs.writeFile(sementara, b, { flag: "wx" });
-    await fs.rename(sementara, penuh);
-  } catch (e) {
-    await fs.rm(sementara, { force: true }).catch(() => undefined);
-    throw e;
-  }
-  catatBerkasTertunda(kx.db, penuh);
+  const berkas = kunciAman(kx, `lampiran/${kx.usaha_id}/${randomBytes(16).toString("hex")}.${jenis.ext}`);
+  const penyimpanan = penyimpananAplikasi();
+  await penyimpanan.tulis(berkas, b, jenis.mime);
+  catatBerkasTertunda(kx.db, berkas, penyimpanan);
   return { berkas, jenis_mime: jenis.mime, ukuran: b.length };
 }
 
-/** Isi berkas lampiran milik usaha konteks. Jalur usaha lain, jalur rusak, atau berkas hilang: TidakDitemukan. */
+/** Isi berkas lampiran milik usaha konteks. Kunci usaha lain, kunci rusak, atau berkas hilang: TidakDitemukan. */
 export async function bacaBerkasLampiran(kx: Konteks, berkas: string): Promise<Uint8Array> {
-  const penuh = jalurAman(kx, berkas);
-  try {
-    return new Uint8Array(await fs.readFile(/*turbopackIgnore: true*/ penuh));
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException)?.code === "ENOENT") throw new TidakDitemukan("Berkas tidak ditemukan.");
-    throw e;
-  }
+  const kunci = kunciAman(kx, berkas);
+  const isi = await denganPenyimpanan((p) => p.baca(kunci));
+  if (!isi) throw new TidakDitemukan("Berkas tidak ditemukan.");
+  return isi;
 }
 
-/** Menghapus berkas lampiran milik usaha konteks dari disk (pembersihan). Berkas yang tidak ada diabaikan. */
+/** Menghapus berkas lampiran milik usaha konteks (pembersihan). Berkas yang tidak ada diabaikan. */
 export async function hapusBerkasLampiran(kx: Konteks, berkas: string): Promise<void> {
-  await fs.rm(jalurAman(kx, berkas), { force: true });
+  const kunci = kunciAman(kx, berkas);
+  await denganPenyimpanan((p) => p.hapus(kunci));
 }

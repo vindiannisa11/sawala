@@ -62,8 +62,8 @@ export default async function LaporanKebutuhanDana({ params }: { params: Promise
 
   return (
     <>
-      {kepala}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start">
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.kebutuhan_dana} cetak />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start print:grid-cols-1">
         <GrafikKebutuhanDana data={g} id={null} adaRencana={g.ada_rencana} adaHutang={g.ada_hutang} />
         {!kosong && <Rincian dto={dto} hariIni={hariIni} tombolKirim={kirim ? <LembarKirimDana {...kirim} /> : null} />}
       </div>

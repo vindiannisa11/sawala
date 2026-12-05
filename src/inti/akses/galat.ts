@@ -14,6 +14,18 @@ export class GalatData extends Error {
   }
 }
 
+/**
+ * Kaitan modul (mis. baris jadwal) yang dikirim tidak bisa dipakai: barisnya sudah tidak ada, musimnya terkunci, atau
+ * lahannya tidak ikut. Dilempar kait modul `rujukanKegiatan.periksa`. Catat kegiatan BARU menangkapnya dan menyimpan
+ * tanpa kaitan dengan peringatan (perbaikan tinjauan Tahap 6); Ubah tetap menolak.
+ */
+export class GalatRujukanModul extends GalatData {
+  constructor(pesan: string) {
+    super(pesan);
+    this.name = "GalatRujukanModul";
+  }
+}
+
 /** Baris tidak ditemukan di usaha ini (termasuk bila ada di usaha lain: sengaja tidak dibedakan). */
 export class TidakDitemukan extends Error {
   constructor(pesan = "Data tidak ditemukan.") {

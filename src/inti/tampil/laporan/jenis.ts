@@ -266,6 +266,12 @@ export type DtoLaporanAnggaran = {
   per_musim_total: AngkaAnggaran & { banyak_pos: number };
   /** AG-8 "Lima sub kategori paling melebihi rencana"; `href` ke Buku › Transaksi hanya T∧N. */
   paling_melebihi: { nama: string; kategori: string; rencana: number; realisasi: number; lebih: number; href: string | null }[];
+  /**
+   * Temuan walkthrough Tahap 6 W-2: sub kategori AG-6 yang realisasinya melebihi rencana tetapi dikecualikan AG-8 karena
+   * rencananya belum lengkap (status `rencana_belum_lengkap`), terbesar dulu. Hanya untuk kalimat jujur di kartu AG-8;
+   * angka mesin tidak berubah. `rasio` null bila rencana 0.
+   */
+  melebihi_belum_lengkap: { nama: string; kategori: string; rasio: number | null; lebih: number }[];
   /** AG-6 per kategori beserta sub-nya (AvR baris "Total {kategori}" dan baris sub). */
   per_sub: (AngkaAnggaran & {
     kategori: string;
@@ -274,6 +280,15 @@ export type DtoLaporanAnggaran = {
   })[];
   /** AG-9 (AvR 54, Dash 37): tanpa rasio. */
   belum_diklasifikasi: { rencana: number; realisasi: number; selisih: number; status: Status } | null;
+  /**
+   * Pemilih musim kartu "Per sub kategori" (rancangan Tahap 6 D-30): "Semua musim" (bawaan, = `per_sub` AG-6), setiap
+   * musim AG-5, lalu "Umum". Tautan server `?musim=` (id | "umum").
+   */
+  pilihan_musim_sub: PilihanMusimSub[];
+  /** Pilihan aktif sebagai teks ("Semua musim" / nama musim / "Umum"); tercetak walau pemilih disembunyikan (kritik ux W-7). */
+  judul_musim_sub: string;
+  /** AG-12 untuk musim terpilih; null bila "Semua musim" (kartu memakai `per_sub`). */
+  per_musim_sub: AnggaranMusimSub | null;
   /** Pemodal: `hrefAnggaran`. */
   href_ubah: string | null;
 };
@@ -283,10 +298,29 @@ export const KUNCI_DTO_ANGGARAN = [
   "per_musim",
   "per_musim_total",
   "paling_melebihi",
+  "melebihi_belum_lengkap",
   "per_sub",
   "belum_diklasifikasi",
+  "pilihan_musim_sub",
+  "judul_musim_sub",
+  "per_musim_sub",
   "href_ubah",
 ] as const satisfies readonly (keyof DtoLaporanAnggaran)[];
+
+/** Satu pilihan pemilih musim kartu sub kategori; `id` null = "Semua musim". */
+export type PilihanMusimSub = { id: Id | "umum" | null; nama: string; terpilih: boolean; href: string };
+
+/**
+ * AG-12 satu musim (atau Umum): baris sub kategori per kategori dalam urutan AG-6, tanpa subtotal kategori (AG-12 tidak
+ * memberi status per kategori per musim, dan proyektor tidak menghitung ulang AG-7). `total` = baris AG-5 musim itu;
+ * `belum_diklasifikasi` = bagian AG-5 yang tidak masuk sub kategori terdaftar (kritik benar BB-10), null bila 0.
+ * `href` baris ke Buku › Transaksi bersaring sub dan musim hanya T∧N.
+ */
+export type AnggaranMusimSub = {
+  total: AngkaAnggaran;
+  kelompok: { kategori: string; baris: (AngkaAnggaran & { nama: string; href: string | null })[] }[];
+  belum_diklasifikasi: { rencana: number; realisasi: number; selisih: number; pos_belum_diketahui: number } | null;
+};
 
 // ---------------------------------------------------------------------------
 // Tenaga kerja (halaman T; bagian kegiatan selalu)

@@ -12,6 +12,7 @@
  *   (`usePathname`); `cacheComponents` mati (next.config), jadi tidak perlu batas Suspense.
  * - Urutan DOM: menu, lalu isi (sama dengan Pengaturan). Isi selalu di elemen yang sama agar halaman anak tidak
  *   dipasang ulang saat kelas grid berganti.
+ * - Cetak (Tahap 6 D-23): menu tidak dicetak dan grid jatuh ke satu kolom (A4 mendatar ±1.030 px melewati `lg`).
  *
  * Hanya menerima objek polos (label, href, tanda); tidak mengimpor `@/inti/tampil/laporan` (indeks itu mengekspor
  * ulang pemuat server).
@@ -30,7 +31,7 @@ export function KerangkaLaporan({ indeks, kelompok, children }: { indeks: string
   const jalur = usePathname() ?? "";
   const denganMenu = kelompok.length > 0 && jalur !== indeks;
   return (
-    <div className={denganMenu ? "grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]" : "flex flex-col"}>
+    <div className={denganMenu ? "grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)] print:grid-cols-1" : "flex flex-col"}>
       {denganMenu && <MenuLaporan kelompok={kelompok} jalur={jalur} />}
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </div>
@@ -39,7 +40,7 @@ export function KerangkaLaporan({ indeks, kelompok, children }: { indeks: string
 
 function MenuLaporan({ kelompok, jalur }: { kelompok: KelompokMenuLaporan[]; jalur: string }) {
   return (
-    <nav aria-label="Menu laporan" className="hidden flex-col gap-4 rounded-kartu border border-garis bg-white p-3 lg:sticky lg:top-4 lg:flex lg:self-start">
+    <nav aria-label="Menu laporan" className="hidden flex-col gap-4 rounded-kartu border border-garis bg-white p-3 lg:sticky lg:top-4 lg:flex lg:self-start print:hidden">
       {kelompok.map((k) => (
         <div key={k.judul} className="flex flex-col gap-0.5">
           <span className="px-2 text-xs font-bold uppercase tracking-wide text-redup">{k.judul}</span>

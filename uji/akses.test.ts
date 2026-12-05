@@ -36,6 +36,11 @@ beforeAll(async () => {
   k = await siapkanDuaKebun(u.db);
   idA = await isiSemuaTabel(k.kxA);
   idB = await isiSemuaTabel(k.kxB);
+  // Tahap 6 (D-27): tabel modul jadwal_abaikan diisi di sini (perlengkapan bersama `uji/bantu/kebun.ts` milik slice lain).
+  for (const [kx, id] of [[k.kxA, idA], [k.kxB, idB]] as const) {
+    const r: any = await A.buat(kx, "catat_kegiatan", T.jadwal_abaikan, { siklus_id: id.siklus, timeline_id: id.timeline, unit_id: id.unit, alasan: null });
+    id.jadwal_abaikan = r.id;
+  }
 });
 afterAll(() => u?.tutup());
 
@@ -74,7 +79,7 @@ describe("isolasi antar-kebun", () => {
     "nota", "hutang", "aset", "transaksi", "lampiran", "dana_operasional", "penjualan", "anggaran_pos",
     "anggaran_pos_unit", "tutup_buku", "pembayaran_bagi_hasil", "kegiatan", "pemakaian_bahan", "tanam",
     "parameter_tanam", "fase_tanam", "jenis_kerja", "timeline", "templat_timeline", "templat_fase",
-    "templat_timeline_baris", "pustaka",
+    "templat_timeline_baris", "pustaka", "jadwal_abaikan",
   ];
 
   it("daftar tabel uji isolasi sama dengan semua tabel milik usaha (tabel baru wajib masuk daftar)", () => {
@@ -336,6 +341,15 @@ describe("batas peran", () => {
       await ditolak("parameter", () => A.ubah(G, "ubah_timeline", T.parameter_tanam, idA.parameter_tanam, { umur_panen_awal_hst: 1 }));
       await ditolak("fase", () => A.buat(G, "ubah_timeline", T.fase_tanam, { siklus_id: idA.siklus, nama: "X" }));
       await ditolak("templat fase", () => A.hapus(G, "ubah_timeline", T.templat_fase, idA.templat_fase));
+    });
+
+    it("jadwal_abaikan (Tahap 6 D-27): hanya catat_kegiatan/atur_usaha; ubah_timeline ditolak, tidak ada kolom yang bisa diubah", async () => {
+      const G = penuh();
+      await ditolak("ubah_timeline buat jadwal_abaikan", () =>
+        A.buat(G, "ubah_timeline", T.jadwal_abaikan, { siklus_id: idA.siklus, timeline_id: idA.timeline, unit_id: idA.unit, alasan: null }),
+      );
+      await ditolak("ubah_timeline hapus jadwal_abaikan", () => A.hapus(G, "ubah_timeline", T.jadwal_abaikan, idA.jadwal_abaikan));
+      await ditolak("catat_tanam hapus jadwal_abaikan", () => A.hapus(G, "catat_tanam", T.jadwal_abaikan, idA.jadwal_abaikan));
     });
 
     it("kolom yang diizinkan tetap bisa ditulis (catat_tanam: tanggal; ubah_timeline: isi baris)", async () => {

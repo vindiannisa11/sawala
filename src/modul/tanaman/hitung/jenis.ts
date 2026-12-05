@@ -98,15 +98,23 @@ export type TimelineHitung = {
   cara_aplikasi?: string | null;
 };
 
+/** Pasangan (baris timeline, lahan) yang ditandai "Tidak dikerjakan" (tabel jadwal_abaikan, rancangan Tahap 6 D-27). */
+export type JadwalAbaikanHitung = { id: Id; siklus_id: Id; timeline_id: Id; unit_id: Id };
+
 export type DataTanaman = {
   tanam: TanamHitung[];
   parameter_tanam: ParameterTanamHitung[];
   fase_tanam: FaseTanamHitung[];
   jenis_kerja: JenisKerjaHitung[];
   timeline: TimelineHitung[];
+  /**
+   * Baris hidup jadwal_abaikan (TL-12). Opsional agar pembaca workbook dan data uji lama tidak berubah; kosong = tidak
+   * ada yang diabaikan. Pemuat aplikasi selalu mengisinya.
+   */
+  abaikan?: JadwalAbaikanHitung[];
 };
 
-export const DATA_TANAMAN_KOSONG: DataTanaman = { tanam: [], parameter_tanam: [], fase_tanam: [], jenis_kerja: [], timeline: [] };
+export const DATA_TANAMAN_KOSONG: DataTanaman = { tanam: [], parameter_tanam: [], fase_tanam: [], jenis_kerja: [], timeline: [], abaikan: [] };
 
 // ===========================================================================
 // Hasil
@@ -206,8 +214,32 @@ export type BarisTimeline = {
   /** TL-5 */ hok_total: number | null;
 };
 
-/** TL-6 satu entri. */
-export type EntriJadwal = { timeline_id: Id; unit_id: Id; tanggal: Tanggal; kebutuhan_bahan: number | null; hok: number | null };
+/** Status catatan kegiatan yang tertaut ke pasangan (baris, lahan) (TL-12). */
+export type StatusCatatJadwal = "selesai" | "rencana";
+
+/**
+ * TL-6 satu entri. `kegiatan_id`/`status_catat` (TL-12): kegiatan hidup yang `rujukan_modul`-nya baris ini dan lahannya
+ * lahan ini (atau tanpa lahan); selesai didahulukan atas rencana, lalu tanggal paling awal, lalu id. null bila tidak ada.
+ */
+export type EntriJadwal = {
+  timeline_id: Id;
+  unit_id: Id;
+  tanggal: Tanggal;
+  kebutuhan_bahan: number | null;
+  hok: number | null;
+  kegiatan_id: Id | null;
+  status_catat: StatusCatatJadwal | null;
+};
+
+/**
+ * TL-11 satu bahan: kebutuhan hari ini yang belum tertutup catatan selesai. `butuh` = Σ kebutuhan entri TL-6 bertanggal
+ * hariIni yang tidak tertaut ke kegiatan selesai (entri tertaut rencana tetap dihitung), dalam satuan pakai.
+ * `belum_diketahui` = banyaknya entri itu yang kebutuhannya belum diketahui (dihitung 0). Hanya bahan dengan kurang > 0.
+ */
+export type KurangHariIni = { bahan_id: Id; butuh: number; sisa_stok: number; kurang: number; belum_diketahui: number };
+
+/** TL-12 satu pasangan (baris, lahan) yang terlewat tanpa catatan. */
+export type EntriTerlewat = { timeline_id: Id; unit_id: Id; tanggal: Tanggal };
 
 export type HasilJadwal = {
   siklus_id: Id | null;
@@ -226,6 +258,13 @@ export type HasilJadwal = {
   butuh_musim: ButuhBahan[];
   /** Kegiatan timeline berikutnya sesudah jendela TL-6 (TL-1 > hariIni + 14 pertama, urutan TL-6); null bila tidak ada. */
   berikutnya: { timeline_id: Id; unit_id: Id; tanggal: Tanggal } | null;
+  /** TL-11: kekurangan bahan untuk entri jadwal hari ini (urutan data.bahan). */
+  kurang_hari_ini: KurangHariIni[];
+  /**
+   * TL-12: pasangan (baris, lahan ikut) musim berjalan dengan TL-1 di [maks(tanggal buka musim, hariIni − 14),
+   * hariIni − 1] yang tidak tertaut kegiatan apa pun, bukan fase panen, dan tidak diabaikan. Urutan seperti TL-6.
+   */
+  terlewat: EntriTerlewat[];
 };
 
 /** Kebutuhan satu bahan (TL-7/8, TL-9). */

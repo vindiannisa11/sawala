@@ -25,7 +25,12 @@ import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
 import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
-import { masukanTanaman, potongKartuProyeksi } from "@/modul/tanaman/tampil";
+import Link from "next/link";
+import { ambilModul } from "@/inti/kontrak/modul";
+import { JANGKAR_LINI_MASA } from "@/inti/tampil/dashboard/nama";
+import { LiniMasa } from "@/ui/grafik/pita-fase";
+import { bolehTanamanKx, masukanTanaman, potongKartuProyeksi, potongLiniMasa } from "@/modul/tanaman/tampil";
+import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
 import { hitungKini } from "../../../_server/hitung";
 import { aksiKirimDana } from "../buku/dana/aksi";
 import { LembarKirimDana } from "../buku/dana/lembar-kirim";
@@ -60,6 +65,9 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   const tautanSusun = kx.peran === "pemodal" && bolehKx(kx, "atur_usaha") ? hrefAnggaran(dasar) : null;
   // Tahap 5 D-22: kartu Proyeksi laba dari proyektor modul (bergerbang Pemodal sendiri); hanya kebun Tanaman (D-1).
   const proyeksi = kx.usaha.modul === "tanaman" ? potongKartuProyeksi(masukanTanaman(hasil), penonton, hariIni) : null;
+  // Tahap 6 D-25: kartu Lini masa musim (pantau, selalu) dari proyektor modul; hanya kebun Tanaman.
+  const modul = ambilModul(kx.usaha.modul);
+  const liniMasa = kx.usaha.modul === "tanaman" ? potongLiniMasa(masukanTanaman(hasil), penonton, bolehTanamanKx(kx), hariIni) : null;
   const d = dto.dana;
   const cukup = teksCukupHari(d.cukup_hari, d.laju_per_hari);
   const sisipanDana = (
@@ -83,7 +91,30 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
         musim={dto.musim}
         tombol={kirim ? <LembarKirimDana {...kirim} /> : null}
       />
-      <KeputusanDashboard kebutuhan={dto.kebutuhan} dana={dto.dana} sorotan={dto.sorotan} proyeksi={proyeksi} />
+      <KeputusanDashboard
+        kebutuhan={dto.kebutuhan}
+        dana={dto.dana}
+        sorotan={dto.sorotan}
+        proyeksi={proyeksi}
+        // Temuan walkthrough Tahap 6 S-3: judul netral sebelum ada kiriman maupun belanja dana operasional.
+        adaDana={hasil.inti.dana.diterima !== 0 || hasil.inti.dana.dibelanjakan !== 0}
+      />
+
+      {liniMasa && (
+        <LiniMasa
+          id={JANGKAR_LINI_MASA}
+          judul="Lini masa musim"
+          keterangan={`Fase tiap ${(modul?.istilah.unit ?? "Lahan").toLowerCase()} musim berjalan menurut tanggal tanamnya.`}
+          sisipan={
+            <Link href={hrefLahan(dasar)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+              {`${modul?.istilah.unit_jamak ?? "Lahan"} ›`}
+            </Link>
+          }
+          data={liniMasa}
+          satuan={modul?.layar?.istilahUmur?.singkat ?? ""}
+          labelUnit={modul?.istilah.unit ?? "Lahan"}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_1fr]">
         {/* aside-A: sorotan dan entri baru (di HP tetap dekat atas) */}

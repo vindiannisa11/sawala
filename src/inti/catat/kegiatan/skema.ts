@@ -93,9 +93,20 @@ export const SkemaKegiatan = z.object({
   bahan: zDaftarBahan,
   foto: zFoto,
   hapus_foto: zIdLarik,
+  /**
+   * Kaitan ke baris modul (rancangan Tahap 6 D-27; misalnya baris timeline "Catat dari jadwal"). `zId` memetakan "tidak
+   * dikirim" dan "kosong" sama-sama ke null; perintah membedakan keduanya dari isian mentah (`rujukanDikirim`): kunci
+   * yang tidak ada = nilai tersimpan tetap (Ubah biasa, Tandai selesai), kunci kosong = kaitan dilepas.
+   */
+  rujukan_modul: zId("baris jadwal"),
 });
 
 export type IsianKegiatan = z.infer<typeof SkemaKegiatan>;
+
+/** Apakah isian mentah membawa kunci `rujukan_modul` (dikirim formulir, walau kosong). */
+export function rujukanDikirim(isian: unknown): boolean {
+  return !!isian && typeof isian === "object" && Object.prototype.hasOwnProperty.call(isian, "rujukan_modul");
+}
 
 /**
  * Isian Tandai selesai (alur S7). Isian yang kosong memakai nilai rencana:

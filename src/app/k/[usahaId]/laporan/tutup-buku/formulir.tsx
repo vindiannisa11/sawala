@@ -148,8 +148,9 @@ export function FormulirTutup({
     });
   };
 
+  // Kontrol, bukan isi laporan: tidak dicetak (Tahap 6 D-23).
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 print:hidden">
       {formulir && (
         <form
           action={alamat}

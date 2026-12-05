@@ -36,6 +36,7 @@ import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { nilaiIsian, type Draf } from "@/ui/draf/rekaman";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { PilihFoto } from "@/ui/foto/pilih-foto";
+import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { SISI_NOTA } from "@/ui/foto/kecilkan";
 import type { IsianAwal, NotaAwal, OpsiBelanja } from "./muat";
 import type { HasilKirimUmum } from "@/inti/catat/bersama/hasil";
@@ -648,10 +649,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
             <span className="text-sm font-bold">Foto nota tersimpan</span>
             <div className="flex flex-wrap gap-2">
               {ubah.foto.map((id) => (
-                <a key={id} href={`/k/${usahaId}/lampiran/${id}`} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-20 w-20 rounded-lg border border-garis object-cover" />
-                </a>
+                <FotoLampiran key={id} src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-20 w-20 rounded-lg border border-garis" />
               ))}
             </div>
           </div>

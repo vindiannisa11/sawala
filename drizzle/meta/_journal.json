@@ -36,6 +36,13 @@
       "when": 1796436528098,
       "tag": "0004_tahap5_agronomi",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796465697235,
+      "tag": "0005_tahap6_bersama",
+      "breakpoints": true
     }
   ]
 }

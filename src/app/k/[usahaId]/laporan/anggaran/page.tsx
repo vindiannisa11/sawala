@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { hitungKini } from "../../../../_server/hitung";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
-import { potongLaporanAnggaran } from "@/inti/tampil/laporan/anggaran";
+import { kunciMusimSub, potongLaporanAnggaran } from "@/inti/tampil/laporan/anggaran";
 import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
-import type { AngkaAnggaran, DtoLaporanAnggaran, Status } from "@/inti/tampil/laporan/jenis";
+import type { AngkaAnggaran, AnggaranMusimSub, DtoLaporanAnggaran, Status } from "@/inti/tampil/laporan/jenis";
 import { NAMA_LAPORAN, TEKS_KOSONG } from "@/inti/tampil/laporan/nama";
+import { teksMelebihiBelumLengkap, teksPalingMelebihiKosong } from "@/inti/tampil/laporan/teks";
 import { rupiahBertanda, teksPersen } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
 import { ChipStatus, Kartu, TautanTombol } from "@/ui/dasar";
@@ -15,8 +17,15 @@ import { potongMeter } from "@/ui/grafik/skala";
 import { GrafikAnggaranKategori } from "../../_dashboard/grafik-anggaran";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
+import { PemilihMusimSub } from "./pemilih-sub";
 
 export const metadata: Metadata = { title: "Laporan · Anggaran vs realisasi" };
+
+type Cari = Promise<Record<string, string | string[] | undefined>>;
+
+function satu(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+}
 
 /** Skala meter ringkasan: 0-150 % rencana, sama dengan meter kategori Dashboard. */
 const SKALA_METER = 1.5;
@@ -34,14 +43,24 @@ const SKALA_METER = 1.5;
  *
  * Kosong memakai syarat yang sama dengan grafik kategori (rencana, realisasi, dan belum diklasifikasi semuanya 0),
  * supaya halaman dan grafik tidak saling bertentangan. Tabel berada di dalam `overflow-x-auto` (375 px).
+ *
+ * Tahap 6:
+ * - D-30: kartu 5 punya pemilih musim (`?musim=` id | "umum"; kosong = Semua musim, AG-6 seperti sebelumnya). Nilai
+ *   tidak dikenal → 404 sesudah gerbang (pola Laba).
+ * - D-23 cetak: tombol "Cetak / Simpan PDF" hanya di cabang terbuka berisi; kartu HP per kategori `print:hidden`, tabel
+ *   laptop `print:block` (tabel tegak, kritik ux W-5). Kepala TIDAK diberi musim (kartu AG-4/AG-5 mencakup semua musim);
+ *   musim kartu sub kategori tercetak di judul kartu (kritik ux W-7).
  */
-export default async function LaporanAnggaran({ params }: { params: Promise<{ usahaId: string }> }) {
+export default async function LaporanAnggaran({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Cari }) {
   const { usahaId } = await params;
   const { kx, hasil } = await hitungKini(usahaId);
   const dasar = `/k/${usahaId}`;
   const p = penontonDari(kx);
   const kepala = <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.anggaran} />;
-  const dto = bolehHalaman(p, "anggaran") ? potongLaporanAnggaran(p, hasil) : null;
+  const boleh = bolehHalaman(p, "anggaran");
+  const musim = boleh ? satu((await searchParams)?.musim) : "";
+  if (musim && kunciMusimSub(hasil, musim) === false) notFound();
+  const dto = boleh ? potongLaporanAnggaran(p, hasil, { musim: musim || null }) : null;
   if (!dto) {
     return (
       <>
@@ -72,16 +91,16 @@ export default async function LaporanAnggaran({ params }: { params: Promise<{ us
 
   return (
     <>
-      {kepala}
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.anggaran} cetak />
       <Ringkasan dto={dto} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] lg:items-start">
         <GrafikAnggaranKategori data={g} id={null} tautanSusun={dto.href_ubah} />
-        <PalingMelebihi baris={dto.paling_melebihi} />
+        <PalingMelebihi baris={dto.paling_melebihi} belumLengkap={dto.melebihi_belum_lengkap} />
       </div>
       <PerMusim dto={dto} />
       <PerSub dto={dto} />
       {dto.href_ubah && (
-        <TautanTombol href={dto.href_ubah} className="self-start">
+        <TautanTombol href={dto.href_ubah} className="self-start print:hidden">
           Ubah anggaran
         </TautanTombol>
       )}
@@ -152,11 +171,17 @@ function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
   );
 }
 
-function PalingMelebihi({ baris }: { baris: DtoLaporanAnggaran["paling_melebihi"] }) {
+/**
+ * AG-8 apa adanya, ditambah kalimat jujur untuk sub kategori yang melebihi rencana tetapi dikecualikan AG-8 karena
+ * rencananya belum lengkap (temuan walkthrough Tahap 6 W-2), sehingga kartu tidak bertentangan dengan kartu sub
+ * kategori dan sorotan Dashboard.
+ */
+function PalingMelebihi({ baris, belumLengkap }: { baris: DtoLaporanAnggaran["paling_melebihi"]; belumLengkap: DtoLaporanAnggaran["melebihi_belum_lengkap"] }) {
+  const catatan = teksMelebihiBelumLengkap(belumLengkap);
   return (
     <Kartu judul="Lima sub kategori paling melebihi rencana" className="min-w-0">
       {baris.length === 0 ? (
-        <p className="text-sm text-redup">Tidak ada pos yang melebihi rencana.</p>
+        <p className="text-sm text-redup">{teksPalingMelebihiKosong(belumLengkap.length > 0)}</p>
       ) : (
         <ol className="flex flex-col">
           {baris.map((b, i) => (
@@ -181,6 +206,7 @@ function PalingMelebihi({ baris }: { baris: DtoLaporanAnggaran["paling_melebihi"
           ))}
         </ol>
       )}
+      {catatan && <p className="text-sm text-oker-teks">{catatan}</p>}
     </Kartu>
   );
 }
@@ -278,14 +304,28 @@ function NamaSub({ nama, href }: { nama: string; href: string | null }) {
   );
 }
 
+/**
+ * Kartu 5. Judul memuat pilihan musim aktif sebagai teks (kritik ux W-7): pemilih disembunyikan saat dicetak, jadi
+ * kertas tetap menyebut musim yang ditampilkan. "Semua musim" = AG-6 (`per_sub`); musim terpilih = AG-12.
+ */
 function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
+  const judul = `Per sub kategori · ${dto.judul_musim_sub}`;
+  if (dto.per_musim_sub) {
+    return (
+      <Kartu judul={judul} keterangan="Pos dan transaksi musim ini saja.">
+        <PemilihMusimSub pilihan={dto.pilihan_musim_sub} />
+        <SubSatuMusim m={dto.per_musim_sub} />
+      </Kartu>
+    );
+  }
   const bk = dto.belum_diklasifikasi;
   const adaBk = bk != null && (bk.rencana !== 0 || bk.realisasi !== 0);
   const adaBertanda = dto.per_sub.some((k) => k.bertanda);
   return (
-    <Kartu judul="Per sub kategori" keterangan={adaBertanda ? "* Ada pos rencana yang jumlahnya belum diketahui." : undefined}>
-      {/* HP: satu <details> per kategori */}
-      <div className="flex flex-col lg:hidden">
+    <Kartu judul={judul} keterangan={adaBertanda ? "* Ada pos rencana yang jumlahnya belum diketahui." : undefined}>
+      <PemilihMusimSub pilihan={dto.pilihan_musim_sub} />
+      {/* HP: satu <details> per kategori. Cetak memakai tabel laptop (lebih ringkas, catatan-cetak §0.2). */}
+      <div className="flex flex-col lg:hidden print:hidden">
         {dto.per_sub.map((k, ki) => (
           <details key={`${ki}-${k.kategori}`} className="group border-t border-garis/60 first:border-t-0">
             {/* Penanda bawaan hilang karena flex/list-none (dan Safari memakai ::-webkit-details-marker): chevron sendiri. */}
@@ -336,8 +376,8 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
         )}
       </div>
 
-      {/* Laptop: satu tabel bergolongan kategori */}
-      <div className="hidden overflow-x-auto lg:block">
+      {/* Laptop (dan cetak, tabel tegak 6 kolom): satu tabel bergolongan kategori */}
+      <div className="hidden overflow-x-auto lg:block print:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Rencana dan realisasi anggaran per sub kategori (Rp)</caption>
           <thead>
@@ -400,5 +440,129 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
         </table>
       </div>
     </Kartu>
+  );
+}
+
+/**
+ * AG-12 satu musim (Tahap 6 D-30). Tanpa subtotal kategori (AG-12 tidak memberinya); baris "Jumlah musim ini" = AG-5
+ * musim itu, dan "Belum diklasifikasi" = sisanya (kritik benar BB-10), sehingga baris-baris kartu menjumlah ke AG-5.
+ * HP: daftar per kategori; laptop dan cetak: satu tabel.
+ */
+function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
+  const bk = m.belum_diklasifikasi;
+  if (m.kelompok.length === 0 && !bk) return <p className="text-sm text-redup">Belum ada pos atau realisasi untuk musim ini.</p>;
+  return (
+    <>
+      <div className="flex flex-col gap-3 lg:hidden print:hidden">
+        {m.kelompok.map((k, ki) => (
+          <div key={`${ki}-${k.kategori}`} className="flex flex-col">
+            <h3 className="text-sm font-extrabold">{k.kategori}</h3>
+            <ul className="flex flex-col pl-3">
+              {k.baris.map((s, i) => (
+                <li key={`${s.nama}-${i}`} className={`flex items-start justify-between gap-2 py-1.5 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
+                  <span className="min-w-0 break-words text-sm">
+                    <NamaSub nama={s.nama} href={s.href} />
+                    <span className="block text-xs text-redup">
+                      {formatRupiah(s.realisasi)} dari {formatRupiah(s.rencana)} · {persen(s.rasio)}
+                      {s.pos_belum_diketahui > 0 ? ` · ${s.pos_belum_diketahui} pos belum diketahui` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0">
+                    <ChipAnggaran status={s.status} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {bk && (
+          <p className="border-t border-garis/60 pt-2 text-sm">
+            <span className="font-bold">Belum diklasifikasi</span>
+            <span className="block text-xs text-redup">
+              Realisasi {formatRupiah(bk.realisasi)} · rencana {formatRupiah(bk.rencana)}
+              {bk.pos_belum_diketahui > 0 ? ` · ${bk.pos_belum_diketahui} pos belum diketahui` : ""}
+            </span>
+          </p>
+        )}
+        <div className="flex items-start justify-between gap-2 border-t border-garis pt-2">
+          <span className="min-w-0 break-words text-sm font-bold">
+            Jumlah musim ini
+            <span className="block text-xs font-normal text-redup">
+              {formatRupiah(m.total.realisasi)} dari {formatRupiah(m.total.rencana)} · {persen(m.total.rasio)}
+            </span>
+          </span>
+          <span className="shrink-0">
+            <ChipAnggaran status={m.total.status} />
+          </span>
+        </div>
+      </div>
+
+      <div className="hidden overflow-x-auto lg:block print:block">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">Rencana dan realisasi anggaran per sub kategori untuk musim terpilih (Rp)</caption>
+          <thead>
+            <tr className="border-b border-garis text-left">
+              <th scope="col" className={`${SEL} font-bold`}>Sub kategori</th>
+              <th scope="col" className={`${SEL} text-right font-bold`}>Rencana</th>
+              <th scope="col" className={`${SEL} text-right font-bold`}>Realisasi</th>
+              <th scope="col" className={`${SEL} text-right font-bold`}>Selisih</th>
+              <th scope="col" className={`${SEL} text-right font-bold`}>%</th>
+              <th scope="col" className={`${SEL} font-bold`}>Status</th>
+            </tr>
+          </thead>
+          {m.kelompok.map((k, ki) => (
+            <tbody key={`${ki}-${k.kategori}`}>
+              <tr className="border-b border-garis bg-latar">
+                <th scope="rowgroup" colSpan={6} className={`${SEL} text-left font-extrabold`}>
+                  {k.kategori}
+                </th>
+              </tr>
+              {k.baris.map((s, i) => (
+                <tr key={`${s.nama}-${i}`} className={`border-b border-garis/60 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
+                  <th scope="row" className={`${SEL} pl-5 text-left font-semibold`}>
+                    <NamaSub nama={s.nama} href={s.href} />
+                    {s.pos_belum_diketahui > 0 && <span className="text-xs font-normal text-redup"> · {s.pos_belum_diketahui} pos belum diketahui</span>}
+                  </th>
+                  <td className={SEL_ANGKA}>{formatRupiah(s.rencana)}</td>
+                  <td className={SEL_ANGKA}>{formatRupiah(s.realisasi)}</td>
+                  <td className={SEL_ANGKA}>{rupiahBertanda(s.selisih)}</td>
+                  <td className={SEL_ANGKA}>{persen(s.rasio)}</td>
+                  <td className={SEL}>
+                    <ChipAnggaran status={s.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+          <tfoot>
+            {bk && (
+              <tr className="border-b border-garis/60">
+                <th scope="row" className={`${SEL} text-left font-extrabold`}>
+                  Belum diklasifikasi
+                  {bk.pos_belum_diketahui > 0 && <span className="text-xs font-normal text-redup"> · {bk.pos_belum_diketahui} pos belum diketahui</span>}
+                </th>
+                <td className={SEL_ANGKA}>{formatRupiah(bk.rencana)}</td>
+                <td className={SEL_ANGKA}>{formatRupiah(bk.realisasi)}</td>
+                <td className={SEL_ANGKA}>{rupiahBertanda(bk.selisih)}</td>
+                <td className={SEL_ANGKA}>—</td>
+                <td className={SEL} />
+              </tr>
+            )}
+            <tr className="font-bold">
+              <th scope="row" className={`${SEL} text-left`}>
+                Jumlah musim ini
+              </th>
+              <td className={SEL_ANGKA}>{formatRupiah(m.total.rencana)}</td>
+              <td className={SEL_ANGKA}>{formatRupiah(m.total.realisasi)}</td>
+              <td className={SEL_ANGKA}>{rupiahBertanda(m.total.selisih)}</td>
+              <td className={SEL_ANGKA}>{persen(m.total.rasio)}</td>
+              <td className={SEL}>
+                <ChipAnggaran status={m.total.status} />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </>
   );
 }

@@ -111,3 +111,47 @@ export const riwayat = sqliteTable(
   },
   (t) => [index("riwayat_usaha_waktu").on(t.usaha_id, t.waktu), index("riwayat_baris").on(t.tabel, t.baris_id)],
 );
+
+/**
+ * Ember pembatas percobaan masuk (rancangan Tahap 6 D-13, catatan-aman W1). Dibagi antarproses dan antarinstans, jadi
+ * disimpan di basis data, bukan di memori. Waktu dalam milidetik epoch (bukan teks WIB). Bukan data kebun: tanpa
+ * `usaha_id`, dikosongkan saat pulihkan (D-4).
+ * `kunci` misalnya `p:<pengenal>|ip:<ip>`, `ip:<ip>`, `p:<pengenal>`, `ganti:<pengguna_id>`.
+ */
+export const percobaan_masuk = sqliteTable("percobaan_masuk", {
+  kunci: text("kunci").primaryKey(),
+  gagal: integer("gagal").notNull(),
+  mulai_ms: integer("mulai_ms").notNull(),
+  kunci_sampai_ms: integer("kunci_sampai_ms"),
+});
+
+/** Jenis baris jejak akun (D-21). */
+export const JENIS_JEJAK = [
+  "masuk",
+  "gagal",
+  "terkunci",
+  "keluar_semua",
+  "ganti_sandi",
+  "atur_ulang",
+  "undangan_dipakai",
+  "dinonaktifkan",
+] as const;
+export type JenisJejak = (typeof JENIS_JEJAK)[number];
+
+/**
+ * Jejak akun (rancangan Tahap 6 D-21, catatan-aman W7/W8): peristiwa tingkat akun, tidak pernah ditulis ke `riwayat`
+ * kebun. IP dipotong (IPv4 /24, IPv6 /48), UA paling panjang 120 huruf. `pengguna_id` kosong untuk percobaan dengan
+ * pengenal yang tidak dikenal. Disimpan 90 hari.
+ */
+export const jejak_akun = sqliteTable(
+  "jejak_akun",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    pengguna_id: text("pengguna_id").references(() => pengguna.id),
+    jenis: text("jenis", { enum: JENIS_JEJAK }).notNull(),
+    ip_ringkas: text("ip_ringkas"),
+    ua_ringkas: text("ua_ringkas"),
+    waktu_ms: integer("waktu_ms").notNull(),
+  },
+  (t) => [index("jejak_akun_pengguna_waktu").on(t.pengguna_id, t.waktu_ms), index("jejak_akun_waktu").on(t.waktu_ms)],
+);

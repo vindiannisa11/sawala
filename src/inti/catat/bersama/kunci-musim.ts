@@ -4,7 +4,8 @@
  *
  * - transaksi: musimnya ditutup, ATAU id-nya dicakup tutup buku yang berlaku (biaya Umum yang ikut dibebankan).
  * - penjualan: musimnya ditutup.
- * - kegiatan (beserta pemakaian bahan dan lampirannya): tanggalnya di dalam rentang musim produksi yang ditutup.
+ * - kegiatan (beserta pemakaian bahan dan lampirannya): tanggalnya di dalam rentang musim produksi yang ditutup
+ *   (aturan per lahan `kunci-kegiatan.ts`, rancangan Tahap 6 D-28; tanpa himpunan lahan = tanggal saja).
  * - nota: salah satu transaksi hidup di dalamnya terkunci.
  * - anggaran_pos: musimnya ditutup (rancangan Tahap 4 D-18, catatan anggaran-aset A4), agar AG-5 musim yang sudah
  *   ditutup tetap. Pos Umum (tanpa musim) tidak pernah terkunci. Baris per lahan (anggaran_pos_unit) tidak punya musim;
@@ -14,8 +15,9 @@
 import { isNull } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { siklus, tutup_buku } from "@/inti/skema";
-import { bacaTransaksiDicakup } from "@/inti/hitung/simpanan";
+import { bacaTransaksiDicakup, bacaUnitDicakup } from "@/inti/hitung/simpanan";
 import type { Tanggal } from "@/inti/hitung/jenis";
+import { kegiatanDalamJendela, type JendelaKegiatan } from "./kunci-kegiatan";
 
 export const PESAN_TERKUNCI = "Musim ini sudah ditutup bukunya.";
 
@@ -28,6 +30,11 @@ export type KonteksKunci = {
   tutup: Map<string, Tanggal>;
   /** Id transaksi yang dicakup tutup buku berlaku. */
   dicakup: Set<string>;
+  /**
+   * Lahan yang dicakup tutup buku berlaku per musim (rancangan Tahap 6 D-28, `tutup_buku.unit_dicakup`). Tidak ada
+   * atau null = kunci kegiatan menurut tanggal saja (baris lama, atau musim tanpa catatan keikutsertaan saat tutup).
+   */
+  unit?: Map<string, ReadonlySet<string> | null>;
 };
 
 /**
@@ -41,12 +48,24 @@ type BarisTransaksiKunci = { id?: string | null; siklus_id?: string | null };
 
 export type BarisKunci =
   | BarisTransaksiKunci
-  | { tanggal?: Tanggal | null }
+  | { tanggal?: Tanggal | null; unit_id?: string | null }
   | { transaksi: BarisTransaksiKunci[] }
   | Record<string, unknown>;
 
 /** Konteks kunci kosong (tidak ada musim ditutup). */
-export const KONTEKS_KUNCI_KOSONG: KonteksKunci = { siklus: new Map(), tutup: new Map(), dicakup: new Set() };
+export const KONTEKS_KUNCI_KOSONG: KonteksKunci = { siklus: new Map(), tutup: new Map(), dicakup: new Set(), unit: new Map() };
+
+/** Jendela kunci kegiatan: musim produksi yang ditutup dengan tanggal buka dan tutup (D-28). */
+export function jendelaKegiatanKunci(ctx: KonteksKunci): JendelaKegiatan[] {
+  const hasil: JendelaKegiatan[] = [];
+  for (const s of ctx.siklus.values()) {
+    if (s.jenis !== "produksi" || !musimDitutup(ctx, s.id)) continue;
+    const buka = s.tanggal_buka;
+    const tutup = s.tanggal_tutup ?? ctx.tutup.get(s.id) ?? null;
+    if (buka && tutup) hasil.push({ buka, tutup, unit: ctx.unit?.get(s.id) ?? null });
+  }
+  return hasil;
+}
 
 function musimDitutup(ctx: KonteksKunci, id: string | null | undefined): boolean {
   if (!id) return false;
@@ -75,15 +94,8 @@ export function alasanTerkunci(tabel: TabelKunci, baris: BarisKunci, ctx: Kontek
     case "bermusim":
       return musimDitutup(ctx, (baris as BarisTransaksiKunci).siklus_id) ? PESAN_TERKUNCI : null;
     case "kegiatan": {
-      const t = (baris as { tanggal?: Tanggal | null }).tanggal;
-      if (!t) return null;
-      for (const s of ctx.siklus.values()) {
-        if (s.jenis !== "produksi" || !musimDitutup(ctx, s.id)) continue;
-        const buka = s.tanggal_buka;
-        const tutup = s.tanggal_tutup ?? ctx.tutup.get(s.id) ?? null;
-        if (buka && tutup && t >= buka && t <= tutup) return PESAN_TERKUNCI;
-      }
-      return null;
+      const g = baris as { tanggal?: Tanggal | null; unit_id?: string | null };
+      return kegiatanDalamJendela({ tanggal: g.tanggal, unit_id: g.unit_id ?? null }, jendelaKegiatanKunci(ctx)) ? PESAN_TERKUNCI : null;
     }
     case "nota": {
       const isi = (baris as { transaksi?: BarisTransaksiKunci[] }).transaksi ?? [];
@@ -114,12 +126,17 @@ export async function muatKonteksKunci(kx: A.Konteks): Promise<KonteksKunci> {
     A.daftar(kx, siklus),
     A.daftar(kx, tutup_buku, { saring: isNull(tutup_buku.dibatalkan_pada) }),
   ]);
-  const ctx: KonteksKunci = { siklus: new Map(), tutup: new Map(), dicakup: new Set() };
+  // unit: himpunan tersimpan `tutup_buku.unit_dicakup` (D-28); NULL (baris lama) atau musim 'ditutup' tanpa tutup buku
+  // = kunci tanggal saja.
+  const unit = new Map<string, ReadonlySet<string> | null>();
+  const ctx: KonteksKunci = { siklus: new Map(), tutup: new Map(), dicakup: new Set(), unit };
   for (const s of musim) {
     ctx.siklus.set(s.id, { id: s.id, jenis: s.jenis, status: s.status, tanggal_buka: s.tanggal_buka, tanggal_tutup: s.tanggal_tutup });
   }
   for (const t of tutup) {
     ctx.tutup.set(t.siklus_id, t.tanggal_tutup);
+    const lahan = bacaUnitDicakup(t.unit_dicakup);
+    unit.set(t.siklus_id, lahan ? new Set(lahan) : null);
     for (const id of bacaTransaksiDicakup(t.transaksi_dicakup)) ctx.dicakup.add(id);
   }
   return ctx;

@@ -65,6 +65,12 @@ export const pengaturan_usaha = sqliteTable(
     lihat_semua_transaksi: integer("lihat_semua_transaksi", { mode: "boolean" }).notNull().default(false),
     lihat_laba_bagi_hasil: integer("lihat_laba_bagi_hasil", { mode: "boolean" }).notNull().default(false),
     lihat_neraca_anggaran: integer("lihat_neraca_anggaran", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Saat Pemodal terakhir menyimpan halaman Parameter (rancangan Tahap 6 D-9; kritik BB-1/W-1). Hanya diisi lewat
+     * `ubahPengaturanUsaha(kx, nilai, { parameterDiperiksa: true })`, tidak oleh simpan ambang, sakelar akses, atau
+     * buka musim. Kosong = langkah persiapan "Parameter dan bagi hasil" belum selesai. Nilai bawaan kolom di atas tetap.
+     */
+    parameter_diperiksa_pada: text("parameter_diperiksa_pada"),
   },
   (t) => [
     uniqueIndex("pengaturan_usaha_usaha").on(t.usaha_id),

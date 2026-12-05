@@ -25,6 +25,9 @@ import { ambilModul } from "@/inti/kontrak/modul";
  *
  * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
  * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
+ *
+ * Cetak (Tahap 6 D-23): kepala, menu bawah, spanduk, dan antrean tidak dicetak; `<main>` tanpa padding dan lebar maks.
+ * Kop cetak dipasang oleh halaman yang bisa dicetak (Laporan, Stok, Jadwal), bukan di sini.
  */
 export default async function TataLetakKebun({ children, params }: { children: React.ReactNode; params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
@@ -64,7 +67,7 @@ export default async function TataLetakKebun({ children, params }: { children: R
   };
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-garis bg-white">
+      <header className="border-b border-garis bg-white print:hidden">
         <div className="mx-auto flex min-h-16 w-full max-w-[1280px] flex-wrap items-stretch gap-x-6 px-4 sm:px-7 lg:flex-nowrap">
           <div className="flex min-h-16 items-center gap-3">
             <Link href="/?pilih" className="text-[19px] font-extrabold tracking-tight text-hijau-tua no-underline">
@@ -82,7 +85,7 @@ export default async function TataLetakKebun({ children, params }: { children: R
       </header>
       {/* Pengelola: ruang untuk menu bawah (4rem + safe area) dan bar simpan lengket di atasnya (BarSimpan diAtasNav). */}
       <main
-        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-6 sm:px-7 ${pengelola ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-10"}`}
+        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-6 sm:px-7 print:max-w-none print:gap-3 print:p-0 ${pengelola ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-10"}`}
       >
         <SpandukLuring />
         <Antrean usahaId={usahaId} penggunaId={kx.pengguna.id} aksi={aksi} />

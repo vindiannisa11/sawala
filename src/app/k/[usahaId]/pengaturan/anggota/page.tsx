@@ -5,6 +5,7 @@ import { Centang, Chip, JudulHalaman, Kartu } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiCabutUndangan, aksiKeluarkan, aksiSetelanCepat, aksiTautanAturUlang, aksiUbahAkses, aksiUndang } from "./aksi";
 import { FormAturUlang, FormUndang } from "./form";
+import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
 
 export const metadata: Metadata = { title: "Anggota dan akses" };
 
@@ -16,7 +17,7 @@ function tanggal(iso: string, f: Intl.DateTimeFormat) {
   return Number.isNaN(d.getTime()) ? "—" : f.format(d);
 }
 
-const LABEL_PERAN = { pemodal: "Pemodal", pengelola: "Pengelola" } as const;
+const LABEL_PERAN = NAMA_PERAN;
 
 const SETELAN: { kode: keyof typeof SETELAN_CEPAT; judul: string; ket: string }[] = [
   { kode: "operasional_saja", judul: "Operasional saja", ket: "Ketiga sakelar lihat dimatikan." },

@@ -4,11 +4,11 @@
  */
 export * from "./jenis";
 export { bolehTanaman, bolehAksi, GERBANG_TANAMAN, AKSI_TANAMAN, type ElemenTanaman, type AksiTanaman } from "./gerbang";
-export { potongLahan, musimProduksi, pilihMusimTanaman } from "./lahan";
+export { potongLahan, potongLiniMasa, musimProduksi, pilihMusimTanaman } from "./lahan";
 export { potongKartuLahan } from "./kartu";
 export { potongKelayakan, potongKartuProyeksi, ringkasKelayakan } from "./kelayakan";
 export { potongTimeline, susunOpsiTimeline, pratinjauSalin, type OpsiPotongTimeline, type TemplatSumber } from "./timeline";
-export { potongJadwal, isianDariJadwal } from "./jadwal";
+export { potongJadwal, isianDariJadwal, hargaSatuanPakai, type OpsiJadwal } from "./jadwal";
 export { potongPustaka, potongHalamanPustaka, type SumberPustaka } from "./pustaka";
 export {
   masukanTanaman,

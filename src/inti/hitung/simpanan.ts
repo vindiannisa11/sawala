@@ -160,3 +160,14 @@ export function bacaTransaksiDicakup(teks: string): Id[] {
   if (!hasil.success) throw new Error("Isi tutup_buku.transaksi_dicakup tidak sah.");
   return hasil.data;
 }
+
+/**
+ * Kolom tutup_buku.unit_dicakup (rancangan Tahap 6 D-28): kosong (baris lama) → null = kunci kegiatan menurut tanggal
+ * saja; selain itu daftar id lahan. Rusak: galat (tidak dibuang diam-diam).
+ */
+export function bacaUnitDicakup(teks: string | null): Id[] | null {
+  if (teks == null || teks.trim() === "") return null;
+  const hasil = SkemaDicakup.safeParse(bacaJson(teks, "tutup_buku.unit_dicakup"));
+  if (!hasil.success) throw new Error("Isi tutup_buku.unit_dicakup tidak sah.");
+  return hasil.data;
+}

@@ -47,12 +47,16 @@ export function keadaanJatah(p: {
 }): KeadaanJatah {
   const pemodal = p.peran === "pemodal";
   const mati = (alasan: string): KeadaanJatah => ({ siap: false, nilai: null, alasan, sub_kategori_id: p.subJatah?.sub.id ?? null });
-  if (!p.subJatah) return mati(pemodal ? "Tandai sub kategori jatah di Pengaturan › Daftar." : "Jatah belum diatur Pemodal.");
+  // Temuan walkthrough Tahap 6 S-2: kalimat Pengelola menyebut tombolnya, bukan jatahnya; jumlah jatah per minggu bisa
+  // sudah diisi (tampil "Rp 0 / Rp 400.000") walau sub kategori jatah belum ditandai.
+  if (!p.subJatah) {
+    return mati(pemodal ? "Tandai sub kategori jatah di Pengaturan › Daftar." : "Tombol jatah belum bisa dipakai: Pemodal belum menandai sub kategori jatah.");
+  }
   if (!p.subJatah.siap) {
     return mati(
       pemodal
         ? `Sub kategori jatah ${p.subJatah.sub.nama} nonaktif atau bukan Kasbon Pengelola lagi. Periksa di Pengaturan › Daftar.`
-        : "Jatah belum diatur Pemodal.",
+        : "Tombol jatah belum bisa dipakai: sub kategori jatah perlu diperiksa Pemodal.",
     );
   }
   if (p.sisaJatah == null) return mati(pemodal ? "Isi jatah pribadi per minggu di Pengaturan › Parameter." : "Jatah belum diisi.");

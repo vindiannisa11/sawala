@@ -167,7 +167,7 @@ export function PelacakMinggu({ label, minggu, children }: { label: string; ming
           <div
             key={`pita-${j}`}
             aria-hidden="true"
-            className="pointer-events-none absolute bg-latar"
+            className="pointer-events-none absolute bg-latar print:hidden"
             style={{ left: k.kiri + (aktif.indeks * k.lebar) / n, top: k.atas, width: k.lebar / n, height: k.tinggi }}
           />
         ))}
@@ -180,14 +180,14 @@ export function PelacakMinggu({ label, minggu, children }: { label: string; ming
               key={`silang-${j}`}
               aria-hidden="true"
               data-tanda=""
-              className="pointer-events-none absolute w-px bg-tinta"
+              className="pointer-events-none absolute w-px bg-tinta print:hidden"
               style={{ left: k.kiri + ((aktif.indeks + 0.5) * k.lebar) / n, top: k.atas, height: k.tinggi }}
             />
           ))}
       {isi && pertama && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute z-20 flex flex-col gap-1 rounded-[10px] border border-garis bg-kartu px-3 py-2 text-xs shadow-sm"
+          className="pointer-events-none absolute z-20 flex flex-col gap-1 rounded-[10px] border border-garis bg-kartu px-3 py-2 text-xs shadow-sm print:hidden"
           style={{ top: pertama.atas, left: kiriTooltip, width: lebarTooltip }}
         >
           <p className="font-semibold text-redup">{isi.judul}</p>

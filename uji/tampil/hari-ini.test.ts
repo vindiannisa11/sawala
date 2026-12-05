@@ -241,7 +241,7 @@ describe("potongHariIni: jatah", () => {
   it("sub jatah tidak ditandai → tombol mati dengan penjelasan sesuai peran", async () => {
     await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { tanda_jatah: false });
     try {
-      expect((await dto(G)).jatah).toMatchObject({ siap_tombol: false, alasan_mati: "Jatah belum diatur Pemodal." });
+      expect((await dto(G)).jatah).toMatchObject({ siap_tombol: false, alasan_mati: "Tombol jatah belum bisa dipakai: Pemodal belum menandai sub kategori jatah." });
       expect((await dto(P)).jatah.alasan_mati).toMatch(/Pengaturan › Daftar/);
     } finally {
       await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { tanda_jatah: true });
@@ -378,7 +378,16 @@ describe("panel modul (Tanaman, K-12/K-15)", () => {
     };
     const p = panelHariIni(masukanPanel(hasil), HARI)!;
     expect(p.unit).toEqual([{ unit_id: "u1", umur: 32, fase: "Belum tanam", panen: "Menuju panen mulai 8 Jan, 36 hari lagi", rambut: null }]);
-    expect(p.jadwal).toEqual([{ unit_id: "u1", uraian: "Kegiatan dari timeline", keterangan: "kebutuhan bahan 2,5 · 3 HOK" }]);
+    // Tahap 6 W-4: entri belum tertaut membawa href_catat RELATIF (inti memasang dasar dan gerbang).
+    expect(p.jadwal).toEqual([
+      {
+        unit_id: "u1",
+        uraian: "Kegiatan dari timeline",
+        keterangan: "kebutuhan bahan 2,5 · 3 HOK",
+        href_catat: `/catatan/kegiatan?dari=jadwal&baris=t&lahan=u1&tanggal=${HARI}`,
+        status_catat: null,
+      },
+    ]);
   });
 });
 
@@ -433,7 +442,15 @@ describe("panel Tanaman Tahap 5 (JP)", () => {
   it("nama dari data: fase, kegiatan, bahan + satuan dosis kemasan, jenis kerja, satuan HOK", () => {
     const p = panelHariIni(masukan("u1"), HARI)!;
     expect(p.unit[0]).toMatchObject({ unit_id: "u1", umur: 40, fase: NAMA.fase });
-    expect(p.jadwal).toEqual([{ unit_id: "u1", uraian: NAMA.kegiatan, keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan} · ${NAMA.kerja} · 1,5 ${NAMA.hok}` }]);
+    expect(p.jadwal).toEqual([
+      {
+        unit_id: "u1",
+        uraian: NAMA.kegiatan,
+        keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan} · ${NAMA.kerja} · 1,5 ${NAMA.hok}`,
+        href_catat: `/catatan/kegiatan?dari=jadwal&baris=t1&lahan=u1&tanggal=${HARI}`,
+        status_catat: null,
+      },
+    ]);
     // Kode 'panen' memakai nama fase bertanda panen milik pengguna.
     const panen = panelHariIni(masukan("u1", { unit: { fase: { kode: "panen", fase_id: "fp" } } }), HARI)!;
     expect(panen.unit[0].fase).toBe(NAMA.fasePanen);
@@ -516,3 +533,91 @@ describe("panel Tanaman Tahap 5 (JP)", () => {
     expect(teks).not.toContain("Isi ›");
   });
 });
+
+/**
+ * Tahap 6 (rancangan §8.7 TJ; D-26, W-3, W-4; kritik BB-8): spanduk kebun belum siap, baris Perlu perhatian dari TL-11
+ * (tanpa duplikat terhadap ST-MINUS, ST-BELUM-DIBELI, dan kurang_stok rencana hari ini), Catat dari jadwal di panel.
+ * Hasil hitung kebun uji ditambah bahan sintetis dan hasil modul buatan (fungsi proyektor murni atas `hasil`).
+ */
+describe("Hari ini Tahap 6 (TJ)", () => {
+  it("kebun_siap: Pemodal selalu true; Pengelola mengikuti predikat F0 kebunSiap; spanduk di atas formulir", async () => {
+    const { kebunSiap } = await import("@/inti/tampil/persiapan");
+    const hasil = await A.hitungUsaha(G, { hariIni: HARI });
+    expect((await dto(P)).kebun_siap).toBe(true);
+    expect((await dto(G)).kebun_siap).toBe(kebunSiap({ musim: hasil.data.siklus, lahan: hasil.data.unit, kategori: hasil.data.kategori }));
+    // Tanpa musim terbuka: Pengelola melihat spanduk.
+    const tanpaMusim = { ...hasil, data: { ...hasil.data, siklus: hasil.data.siklus.map((s) => ({ ...s, status: "rencana" as const })) } } as any;
+    expect(potongHariIni(G, tanpaMusim, HARI, await muatHariIni(G, HARI)).kebun_siap).toBe(false);
+    expect(potongHariIni(P, tanpaMusim, HARI, await muatHariIni(P, HARI)).kebun_siap).toBe(true);
+
+    const { SpandukBelumSiap } = await import("@/app/k/[usahaId]/_hari-ini/tampilan");
+    const { TEKS_SPANDUK_BELUM_SIAP } = await import("@/inti/tampil/persiapan");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    expect(renderToStaticMarkup(createElement(SpandukBelumSiap, { siap: false }))).toContain(TEKS_SPANDUK_BELUM_SIAP.ket);
+    expect(renderToStaticMarkup(createElement(SpandukBelumSiap, { siap: true }))).toBe("");
+  });
+
+  it("TL-11: satu baris per bahan kurang; tanpa duplikat ST-MINUS / ST-BELUM-DIBELI / kurang_stok rencana hari ini; butuh 0 dilewati", async () => {
+    const asli = await A.hitungUsaha(G, { hariIni: HARI });
+    const masuk = await muatHariIni(G, HARI);
+    const hasil = structuredClone(asli) as any;
+    const bahan = (idb: string, nama: string) => ({ ...hasil.data.bahan.find((b: any) => b.id === id.bahan), id: idb, nama, batas_menipis: null });
+    hasil.data.bahan.push(bahan("bX", "Bahan-TL-X"), bahan("bY", "Bahan-TL-Y"), bahan("bZ", "Bahan-TL-Z"), bahan("bW", "Bahan-TL-W"));
+    const stok = (bahan_id: string, sisa: number, status: string) => ({ ...hasil.inti.stok.bahan[0], bahan_id, sisa, status });
+    hasil.inti.stok.bahan.push(stok("bX", 0, "belum_dibeli"), stok("bY", -1, "minus"), stok("bZ", 1, "cukup"), stok("bW", -4, "minus"));
+    // Rencana hari ini memakai Z melebihi sisa → kurang_stok rencana sudah menyebut Z.
+    const rencanaZ = { ...masuk.kegiatan.find((x) => x.status === "rencana")!, id: "kz", tanggal: HARI, unit_id: null };
+    hasil.data.pemakaian_bahan.push({ id: "pz", kegiatan_id: "kz", bahan_id: "bZ", jumlah: 5 });
+    const kurang = (bahan_id: string, butuh: number, sisa: number) => ({ bahan_id, butuh, sisa_stok: sisa, kurang: butuh - sisa, belum_diketahui: 0 });
+    hasil.modul = {
+      pantau: { siklus_id: null, unit: [], hst_kegiatan: [] },
+      jadwal: {
+        siklus_id: null, baris: [], butuh_bahan: [], terlewat: [], berikutnya: null,
+        jadwal: [{ timeline_id: "t", unit_id: id.lahan, tanggal: HARI, kebutuhan_bahan: 1, hok: null, kegiatan_id: null, status_catat: null }],
+        // id.bahan: sudah punya baris ST (minus/belum dibeli dengan sisa < 0) dari kebun uji.
+        kurang_hari_ini: [kurang("bX", 3, 0), kurang("bY", 2, -1), kurang("bZ", 5, 1), kurang(id.bahan, 4, -2), { ...kurang("bW", 0, -4), belum_diketahui: 1 }],
+      },
+    };
+    hasil.data_modul = { tanam: [], parameter_tanam: [], fase_tanam: [], jenis_kerja: [], timeline: [], abaikan: [] };
+    // Catat dari jadwal hanya dengan musim berjalan yang tidak terkunci.
+    hasil.data.pengaturan.siklus_berjalan_id = "s";
+    hasil.data.tutup_buku = [];
+    const d = potongHariIni(G, hasil, HARI, { ...masuk, kegiatan: [...masuk.kegiatan, rencanaZ as any] });
+    const tl = d.perhatian.filter((x) => x.kode === "TL-KURANG-HARI-INI");
+    expect(tl.map((x) => x.teks)).toEqual([`Hari ini butuh 3 ${await namaSatuan()} Bahan-TL-X, sisa stok 0 ${await namaSatuan()}.`]);
+    expect(tl[0].berat).toBe("perhatian");
+    // Baris TL sesudah baris stok, sebelum W-JATAH.
+    const kode = d.perhatian.map((x) => x.kode);
+    expect(kode.indexOf("TL-KURANG-HARI-INI")).toBeGreaterThan(kode.lastIndexOf("ST-MINUS"));
+    if (kode.includes("W-JATAH")) expect(kode.indexOf("TL-KURANG-HARI-INI")).toBeLessThan(kode.indexOf("W-JATAH"));
+    // Panel: Catat dari jadwal (relatif kait → berawalan dasar kebun) untuk Pengelola catat_kegiatan.
+    expect(d.panel!.jadwal[0]).toMatchObject({
+      href_catat: `/k/${G.usaha_id}/catatan/kegiatan?dari=jadwal&baris=t&lahan=${id.lahan}&tanggal=${HARI}`,
+      status_catat: null,
+    });
+    // Musim berjalan terkunci (tutup buku) → tanpa tautan Catat.
+    hasil.data.tutup_buku = [{ ...(asli.data.tutup_buku[0] ?? {}), siklus_id: "s" }];
+    expect(potongHariIni(G, hasil, HARI, masuk).panel!.jadwal[0].href_catat).toBeNull();
+  });
+
+  it("panel: entri tertaut → chip Sudah dicatat tanpa Catat (tampilan)", async () => {
+    const { KartuPanelModul } = await import("@/app/k/[usahaId]/_hari-ini/tampilan");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const panel = {
+      judul: "Tanaman", istilah_umur: "HST", unit: [], catatan: null, tanpa_tanggal: null,
+      jadwal: [
+        { lahan: "L1", uraian: "Siram", keterangan: null, href_catat: null, status_catat: "selesai" as const },
+        { lahan: "L2", uraian: "Pupuk", keterangan: null, href_catat: "/k/u/catatan/kegiatan?dari=jadwal&baris=t2", status_catat: null },
+      ],
+    };
+    const html = renderToStaticMarkup(createElement(KartuPanelModul, { panel }));
+    expect(html).toContain("Sudah dicatat");
+    expect((html.match(/>Catat</g) ?? []).length).toBe(1);
+  });
+});
+
+async function namaSatuan() {
+  return (await A.ambil(P, S.satuan, id.kg))!.nama;
+}

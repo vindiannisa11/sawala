@@ -88,21 +88,31 @@ export function KeputusanDashboard({
   dana,
   sorotan,
   proyeksi = null,
+  adaDana = true,
 }: {
   kebutuhan: DtoDashboard["kebutuhan"];
   dana: DtoDashboard["dana"];
   sorotan: SorotanDash[];
   /** Kartu Proyeksi laba (Tahap 5 D-22); null/tidak ada = tidak dirender. */
   proyeksi?: DtoProyeksiDashboard;
+  /**
+   * Sudah ada kiriman dana operasional atau belanjanya (DO-1 atau DO-2 bukan 0). false: judul kartu dana netral
+   * (judul bawaan `HeroDana`), bukan "Dana operasional cukup" di atas Rp 0 (temuan walkthrough Tahap 6 S-3). Judul
+   * juga netral bila ada talangan atau status SR-2 kritis.
+   */
+  adaDana?: boolean;
 }) {
   const sr9 = sorotan.find((s) => s.kode === "SR-9") ?? null;
+  // "Dana operasional cukup" hanya bila dana memang tidak bermasalah: sudah ada data, tanpa talangan, dan SR-2 tidak
+  // kritis. Selain itu judul netral bawaan `HeroDana`, supaya judul tidak bertentangan dengan chip Talangan (poles S-3).
+  const cukup = adaDana && !(dana.talangan > 0) && dana.status !== "kritis";
   const banyak = 1 + (kebutuhan ? 1 : 0) + (proyeksi ? 1 : 0);
   return (
     <div className={`grid gap-4 ${GRID_KARTU[banyak]}`}>
       {kebutuhan && <KartuKebutuhan kebutuhan={kebutuhan} sr9={sr9} />}
       <HeroDana
         dana={dana}
-        judul="Dana operasional cukup"
+        judul={cukup ? "Dana operasional cukup" : undefined}
         pesanTalangan={`Pengelola menalangi ${formatRupiah(dana.talangan)}. Kirim dana operasional sekarang.`}
       >
         <Link href={jangkar("dana-operasional")} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">

@@ -17,7 +17,7 @@ import type { DataHitung, HasilSusunTutupBuku, Id, Tanggal } from "@/inti/hitung
 import { buatKonteksHitung } from "@/inti/hitung/indeks";
 import { hitungIntiDariKonteks } from "@/inti/hitung/mesin";
 import { susunTutupBuku } from "@/inti/hitung/bagi-hasil";
-import { batasTanggalTutup, kunciLain, periksaTutup, tanggalTutupSah, wajibLulus, type ButirPeriksa } from "./periksa";
+import { batasTanggalTutup, kunciLain, periksaTutup, tanggalTutupSah, unitDicakupTutup, wajibLulus, type ButirPeriksa } from "./periksa";
 import { sidikTutup } from "./sidik";
 
 export type MasukanPratinjau = {
@@ -44,7 +44,7 @@ export type KunciTutup = {
   biaya_umum: number;
   /** Bagian transaksi_dicakup yang berjenis Piutang Pengelola (kasbon pribadi, BH-7). */
   kasbon_pribadi: number;
-  /** Kegiatan bertanggal di [tanggal buka, T] (kunci menurut tanggal). */
+  /** Kegiatan bertanggal di [tanggal buka, T] yang ikut terkunci (= I-2; per lahan bila `unit_dicakup` ada, D-28). */
   kegiatan: number;
   /** Penjualan musim ini. */
   penjualan: number;
@@ -61,6 +61,11 @@ export type HasilPratinjau = {
   /** Batas isian tanggal (D-12). */
   batas: { min: Tanggal | null; max: Tanggal };
   kunci: KunciTutup | null;
+  /**
+   * Himpunan lahan yang akan dikunci (`unitDicakupTutup`; rancangan Tahap 6 D-28, kritik benar BB-6): null = kunci
+   * kegiatan menurut tanggal saja. Ikut sidik bila tidak null; perintah menyimpannya ke `tutup_buku.unit_dicakup`.
+   */
+  unit_dicakup: Id[] | null;
 };
 
 export function pratinjauTutup(m: MasukanPratinjau): HasilPratinjau {
@@ -93,12 +98,14 @@ export function pratinjauTutup(m: MasukanPratinjau): HasilPratinjau {
     };
   }
 
+  const unit_dicakup = unitDicakupTutup(m.data, m.siklus_id);
   return {
     periksa,
     boleh,
     hasil,
-    sidik: boleh && hasil?.boleh ? sidikTutup(hasil.angka, hasil.transaksi_dicakup, T) : null,
+    sidik: boleh && hasil?.boleh ? sidikTutup(hasil.angka, hasil.transaksi_dicakup, T, unit_dicakup) : null,
     batas: batasTanggalTutup(k, m.siklus_id),
     kunci,
+    unit_dicakup,
   };
 }

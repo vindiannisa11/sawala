@@ -73,7 +73,7 @@ export function BatalTutupBuku({
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 print:hidden">
       <button
         type="button"
         onClick={() => {

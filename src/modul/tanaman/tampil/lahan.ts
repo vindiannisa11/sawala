@@ -482,6 +482,21 @@ function liniMasa(c: KonteksLahan, pantau: PantauDto[]): LiniMasaDto {
 // ===========================================================================
 
 /**
+ * Lini masa musim berjalan untuk kartu dashboard (rancangan Tahap 6 D-25, §4.2): PERSIS `potongLahan(...).lini_masa`
+ * musim berjalan (pembangun yang sama, bukan salinan). null bila kebun tidak punya musim berjalan atau lini masa belum
+ * punya sumbu (belum ada tanggal tanam). Data pantau saja (selalu), tanpa rupiah.
+ */
+export function potongLiniMasa(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: Tanggal): LiniMasaDto | null {
+  const c = konteksLahan(m, p, b, hariIni, null);
+  if (!c.musim || !c.berjalan) return null;
+  const l = liniMasa(
+    c,
+    c.k.ix.unit_aktif.map((u) => pantauLahan(c, u)),
+  );
+  return l.sumbu ? l : null;
+}
+
+/**
  * DtoLahan untuk musim `musimId` (bawaan: musim berjalan). Id musim yang tidak dikenal atau musim persiapan jatuh ke
  * musim berjalan; halaman memanggil `notFound()` lebih dulu bila `?musim=` tidak ada di `hasil.data.siklus`.
  */

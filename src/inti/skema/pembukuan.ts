@@ -239,6 +239,11 @@ export const tutup_buku = sqliteTable(
     angka: text("angka").notNull(),
     /** JSON: daftar id transaksi yang dicakup. */
     transaksi_dicakup: text("transaksi_dicakup").notNull(),
+    /**
+     * JSON string[]: lahan yang ikut musim saat tutup buku (rancangan Tahap 6 D-28), untuk kunci kegiatan per lahan.
+     * Kosong (baris lama) = kunci menurut tanggal saja. Bukan bagian sidik (bukan uang).
+     */
+    unit_dicakup: text("unit_dicakup"),
     ditutup_oleh: text("ditutup_oleh").references(() => pengguna.id),
     dibatalkan_pada: text("dibatalkan_pada"),
     dibatalkan_oleh: text("dibatalkan_oleh").references(() => pengguna.id),

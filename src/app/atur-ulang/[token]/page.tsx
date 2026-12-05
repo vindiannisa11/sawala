@@ -4,6 +4,7 @@ import { db } from "../../_server/sesi";
 import { HalamanSempit, Isian, Kartu, Label, TautanTombol } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { tokenSah } from "../../undangan/token";
+import { pesanTautanTidakSah } from "../../undangan/pesan-tautan";
 import { aksiAturUlang } from "./aksi";
 
 // Token ada di alamat halaman: jangan pernah dikirim lewat header Referer.
@@ -11,15 +12,18 @@ export const metadata: Metadata = { title: "Atur ulang kata sandi", referrer: "n
 
 export default async function HalamanAturUlang({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const info: InfoUndangan = tokenSah(token) ? await infoUndangan(await db(), token) : { sah: false, alasan: "Tautan tidak dikenal." };
-  const alasan = !info.sah ? info.alasan : info.jenis !== "atur_ulang_sandi" ? "Tautan ini bukan tautan atur ulang kata sandi." : null;
+  const info: InfoUndangan = tokenSah(token) ? await infoUndangan(await db(), token) : { sah: false, alasan: "Tautan tidak dikenal.", kode: "tidak_dikenal" };
 
-  if (!info.sah || alasan) {
+  if (!info.sah || info.jenis !== "atur_ulang_sandi") {
+    // Pesan per `kode` (rancangan Tahap 6 D-11); tanpa nama kebun atau pembuat (kritik aman AB-17).
+    const m = info.sah
+      ? { judul: "Tautan tidak berlaku", isi: "Tautan ini bukan tautan atur ulang kata sandi.", saran: "Buka tautan yang Anda terima untuk mengatur ulang kata sandi." }
+      : pesanTautanTidakSah(info.kode, info.alasan, "atur_ulang");
     return (
-      <HalamanSempit judul="Tautan tidak berlaku">
+      <HalamanSempit judul={m.judul}>
         <Kartu>
-          <p className="text-[15px]">{alasan}</p>
-          <p className="text-sm text-redup">Minta tautan atur ulang yang baru kepada Pemodal kebun Anda atau admin situs.</p>
+          <p className="text-[15px]">{m.isi}</p>
+          <p className="text-sm text-redup">{m.saran}</p>
           <div>
             <TautanTombol href="/masuk">Ke halaman Masuk</TautanTombol>
           </div>

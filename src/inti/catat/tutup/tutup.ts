@@ -7,7 +7,8 @@
  * - Di dalam `sekaliKirim`: `A.muatDataHitung(tkx)` lalu `pratinjauTutup` (fungsi yang sama dengan halaman, D-9).
  *   Butir wajib yang gagal → GalatData dengan kalimatnya; sidik berbeda → PESAN_SIDIK_BASI. Angka yang disimpan adalah
  *   `pratinjau.hasil.angka`, objek yang sama yang di-sidik (akuntansi W-2).
- * - Menulis tutup_buku (angka v2, transaksi_dicakup terurut, ditutup_oleh) dan siklus {status: ditutup, tanggal_tutup}.
+ * - Menulis tutup_buku (angka v2, transaksi_dicakup terurut, unit_dicakup Tahap 6 D-28, ditutup_oleh) dan siklus
+ *   {status: ditutup, tanggal_tutup}.
  *   Bila `berjalan_baru` diisi, musim berjalan ikut diganti dalam kiriman yang sama (ux W-2). "Sudah ditutup" di dalam
  *   tulisan aman (BEGIN IMMEDIATE) dan didukung indeks unik `tutup_buku_berlaku` (0003).
  *
@@ -103,6 +104,9 @@ export async function tutupBukuMusim(kx: A.Konteks, isian: unknown, opsi: OpsiCa
         tanggal_tutup: T,
         angka: tulisAngkaTutupBuku(p.hasil.angka),
         transaksi_dicakup: JSON.stringify(dicakup),
+        // Tahap 6 D-28 (kritik benar BB-6): himpunan lahan yang sama dengan yang di-sidik dan dihitung I-2; null =
+        // kunci kegiatan menurut tanggal saja. Bukan angka, jadi tidak masuk `angka`.
+        unit_dicakup: p.unit_dicakup ? JSON.stringify(p.unit_dicakup) : null,
         ditutup_oleh: tkx.pengguna.id,
       });
     } catch (e) {

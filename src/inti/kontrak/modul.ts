@@ -92,6 +92,11 @@ export type Modul = {
    * Galat membatalkan pembuatan kebun. Peringatan (misalnya bahan yang tidak ditemukan) dikembalikan, tidak dilempar.
    */
   salinIsiAwal?(kx: Konteks, isi: unknown, peta: PetaIsiAwal): Promise<Peringatan[]>;
+  /**
+   * Langkah persiapan kebun milik modul (rancangan Tahap 6 D-10; kritik ux W-2: tanpa "Tanggal tanam"), disisipkan
+   * sesudah langkah inti "Tahun usaha dan musim". Hanya untuk kartu persiapan Pemodal. Kosong: tidak ada langkah modul.
+   */
+  langkahPersiapan?(kx: Konteks): Promise<LangkahModul[]>;
 };
 
 /** Isian tambahan catatan kegiatan yang disimpan di `kegiatan.atribut` (JSON { kunci: pilihan_id }). */
@@ -122,8 +127,27 @@ export type UnitPanelModul = {
   rambut?: { href: string } | null;
 };
 
-/** Satu baris jadwal hari ini di panel modul. */
-export type JadwalPanelModul = { unit_id: string | null; uraian: string; keterangan: string | null };
+/**
+ * Satu baris jadwal hari ini di panel modul.
+ * `href_catat` (rancangan Tahap 6, kritik ux W-4): tautan "Catat" dari jadwal, RELATIF terhadap dasar kebun (seperti
+ * `rambut.href`), atau null bila sudah tertaut catatan. Inti memasang awalan dan hanya menampilkannya bila penonton
+ * boleh `catat_kegiatan` dan musim berjalan tidak terkunci. `status_catat`: catatan yang sudah tertaut (TL-12), untuk
+ * chip "Sudah dicatat"/"Direncanakan". Keduanya opsional; tidak ada = perilaku lama.
+ */
+export type JadwalPanelModul = {
+  unit_id: string | null;
+  uraian: string;
+  keterangan: string | null;
+  href_catat?: string | null;
+  status_catat?: "selesai" | "rencana" | null;
+};
+
+/**
+ * Satu baris "Perlu perhatian" dari modul (rancangan Tahap 6 D-26). Teks sudah jadi, hanya memakai nama dari data; elemen
+ * "selalu" (stok dan jadwal terlihat semua peran). `bahan_id` dipakai inti untuk membuang baris yang sama dengan
+ * peringatan stok (ST-MINUS, ST-BELUM-DIBELI) atau `kurang_stok` rencana hari yang sama.
+ */
+export type PerhatianPanelModul = { kode: string; berat: "perhatian" | "kritis"; teks: string; bahan_id?: string | null };
 
 /** DTO kecil panel modul layar Hari ini; tidak memuat hasil hitung mentah. */
 export type PanelModulHariIni = {
@@ -138,6 +162,24 @@ export type PanelModulHariIni = {
    * penonton boleh `catat_tanam` dan musim berjalan tidak terkunci (selain itu teks tanpa tautan).
    */
   tanpa_tanggal?: { unit_id: string[]; href: string } | null;
+  /** Baris tambahan "Perlu perhatian" (TL-11, D-26), atau tidak ada/kosong. */
+  perhatian?: PerhatianPanelModul[];
+};
+
+/**
+ * Satu langkah persiapan milik modul (rancangan Tahap 6 D-10; kritik ux W-2). `href` RELATIF terhadap dasar kebun.
+ * `opsional`: tampil berlabel "Opsional" dan tidak ikut syarat "semua langkah selesai" (misalnya Templat timeline).
+ */
+export type LangkahModul = { kode: string; judul: string; ket: string; selesai: boolean; href: string; opsional?: boolean };
+
+/**
+ * Pemeriksa rujukan kegiatan ke baris modul (rancangan Tahap 6 D-27). Dipanggil perintah kegiatan di dalam transaksi
+ * tulis (`kx` = konteks transaksi) hanya bila `rujukan_modul` yang dikirim berbeda dari yang tersimpan (kritik BB-9).
+ * Mengembalikan nilai yang disimpan (id baris), atau melempar GalatData bila baris tidak ada, milik kebun lain, atau
+ * musimnya terkunci. Tidak pernah "lolos" diam-diam.
+ */
+export type RujukanKegiatanModul = {
+  periksa(kx: Konteks, rujukan: string, isian: { unit_id: string | null; tanggal: Tanggal }): Promise<string | null>;
 };
 
 /**
@@ -202,6 +244,8 @@ export type LayarModul<H = unknown, D = unknown> = {
    * hitungan mesin permintaan ini.
    */
   ringkasLaporan?(m: MasukanLayarModul<H, D>, p: Penonton, hariIni: Tanggal): Partial<Record<KodeLaporan, string>>;
+  /** Pemeriksa `kegiatan.rujukan_modul` (D-27). Kosong: modul tidak menerima rujukan (perintah menolak isian itu). */
+  rujukanKegiatan?: RujukanKegiatanModul;
 };
 
 /**

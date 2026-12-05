@@ -13,6 +13,25 @@
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { bulat, selisihHari } from "@/inti/hitung/bantu";
 import { formatAngka, formatRupiah } from "@/inti/angka";
+import type { Peran } from "@/inti/skema/akun";
+import type { PeranKategori } from "@/inti/skema/induk";
+
+/** Nama peran anggota untuk layar, cetak, dan undangan (rancangan Tahap 6, kritik ux S-6). Satu sumber. */
+export const NAMA_PERAN: Record<Peran, string> = { pemodal: "Pemodal", pengelola: "Pengelola" };
+
+/** Petunjuk kecil di samping tombol "Cetak / Simpan PDF" (layar saja; rancangan Tahap 6 §7, catatan-cetak §4). */
+export const PETUNJUK_CETAK = "Matikan 'Header dan footer' di dialog cetak agar alamat situs tidak ikut tercetak.";
+
+/** Nama peran kategori (rancangan Tahap 6, kritik ux S-1). Satu sumber untuk editor Parameter dan Persiapan. */
+export const NAMA_PERAN_KATEGORI: Record<PeranKategori, string> = {
+  tanah: "Tanah",
+  tenaga_kerja: "Tenaga Kerja",
+  saprodi: "Saprodi",
+  alat: "Alat",
+  infrastruktur: "Infrastruktur",
+  sewa: "Sewa",
+  kasbon_pengelola: "Kasbon Pengelola",
+};
 
 /** Angka dengan tanda minus tipografis (−3,5), bukan tanda hubung. */
 export function angkaBertanda(n: number): string {

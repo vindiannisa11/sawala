@@ -57,17 +57,18 @@ export default async function LaporanHargaJual({ params }: { params: Promise<{ u
   }
 
   const kartu = musim.length <= BATAS_KARTU;
+  // Cetak (Tahap 6 D-23, ux W-5): selalu tabel tegak (6 kolom), kartu HP tidak dicetak.
   return (
     <>
-      {kepala}
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.harga_jual} cetak />
       {kartu && (
-        <div className="flex flex-col gap-3 lg:hidden">
+        <div className="flex flex-col gap-3 lg:hidden print:hidden">
           {musim.map((m) => (
             <KartuMusim key={m.siklus_id} m={m} />
           ))}
         </div>
       )}
-      <div className={kartu ? "hidden lg:block" : ""}>
+      <div className={kartu ? "hidden lg:block print:block" : ""}>
         <TabelHarga musim={musim} />
       </div>
     </>
@@ -133,7 +134,7 @@ function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
               <th scope="col" className={`${SEL} text-right font-bold`}>Terendah</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Tertinggi</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Bersih/kg</th>
-              <th scope="col" className={`${SEL} font-bold`}>
+              <th scope="col" className={`${SEL} font-bold print:hidden`}>
                 <span className="sr-only">Tautan</span>
               </th>
             </tr>
@@ -149,7 +150,7 @@ function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
                 <td className={SEL_ANGKA}>{formatRupiah(m.terendah)}</td>
                 <td className={SEL_ANGKA}>{formatRupiah(m.tertinggi)}</td>
                 <td className={SEL_ANGKA}>{formatRupiah(m.bersih_per_kg)}</td>
-                <td className={SEL}>
+                <td className={`${SEL} print:hidden`}>
                   {m.href && (
                     <Link href={m.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
                       Lihat penjualan ›

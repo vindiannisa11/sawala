@@ -15,15 +15,15 @@
  * - Peringatan simpan baris (tetap tersimpan): dosis kosong, isi kemasan kosong, patokan HOK jenis kerja kosong, lebih
  *   dari satu baris panen ber-HST.
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import * as A from "../../../inti/akses";
-import { bahan, satuan, siklus } from "../../../inti/skema";
+import { bahan, kegiatan, satuan, siklus } from "../../../inti/skema";
 import type { HasilCatat, OpsiCatat, Peringatan } from "../../../inti/catat/bersama/hasil";
 import { pesanGalatZod } from "../../../inti/catat/bersama/form";
 import { kirimanTerdahulu } from "../../../inti/catat/belanja/belanja";
 import { alasanTerkunci, muatKonteksKunci, type KonteksKunci } from "../../../inti/catat/bersama/kunci-musim";
-import { fase_tanam, jenis_kerja, parameter_tanam, templat_fase, templat_timeline, templat_timeline_baris, timeline } from "../skema";
+import { fase_tanam, jadwal_abaikan, jenis_kerja, parameter_tanam, templat_fase, templat_timeline, templat_timeline_baris, timeline } from "../skema";
 import { sidikTimeline } from "./sidik-timeline";
 import {
   HST_MAKS,
@@ -59,6 +59,7 @@ import {
   PESAN_TEMPLAT_KOSONG,
   PESAN_TEMPLAT_TIDAK_ADA,
   peringatanBahanHilang,
+  peringatanKaitanLepas,
   peringatanFaseDitambah,
   peringatanFaseHstBentrok,
   peringatanFaseTandaDilepas,
@@ -124,6 +125,66 @@ function syarat(ctx: KonteksKunci) {
 /** Baris hidup satu musim. */
 async function barisMusim(tkx: A.Konteks, siklus_id: string): Promise<BarisTimeline[]> {
   return A.daftar(tkx, timeline, { saring: eq(timeline.siklus_id, siklus_id) });
+}
+
+/** Kunci padanan baris lama → baris baru saat susun "ganti": HST, bahan, dan kegiatan (nama baku). */
+function kunciPadanan(t: Pick<BarisTimeline, "hst" | "bahan_id" | "kegiatan">): string {
+  return `${t.hst ?? ""}|${t.bahan_id ?? ""}|${bakuNama(t.kegiatan ?? "")}`;
+}
+
+/** Peta id baris lama → id baris baru, hanya untuk kunci padanan yang tunggal di kedua sisi (tidak pernah menebak). Murni. */
+export function petaPadananTimeline(
+  lama: readonly Pick<BarisTimeline, "id" | "hst" | "bahan_id" | "kegiatan">[],
+  baru: readonly Pick<BarisTimeline, "id" | "hst" | "bahan_id" | "kegiatan">[],
+): Map<string, string> {
+  const kelompok = (xs: typeof lama) => {
+    const m = new Map<string, string[]>();
+    for (const x of xs) m.set(kunciPadanan(x), [...(m.get(kunciPadanan(x)) ?? []), x.id]);
+    return m;
+  };
+  const l = kelompok(lama);
+  const b = kelompok(baru);
+  const peta = new Map<string, string>();
+  for (const [k, ids] of l) {
+    const bs = b.get(k);
+    if (ids.length === 1 && bs?.length === 1) peta.set(ids[0], bs[0]);
+  }
+  return peta;
+}
+
+/**
+ * Susun ulang "ganti" (TL-12, perbaikan tinjauan Tahap 6): kaitan `kegiatan.rujukan_modul` dan tanda
+ * `jadwal_abaikan` yang menunjuk baris lama dipindah ke baris baru yang sepadan (petaPadananTimeline), di transaksi yang
+ * sama dan lewat lapisan akses (riwayat tercatat). Tanpa padanan tunggal, atau kegiatan di rentang terkunci: kaitan
+ * kegiatan dibiarkan menunjuk baris lama, dan tanda abaikan dihapus lunak (dihitung `lepas` untuk peringatan).
+ */
+async function pindahkanKaitan(tkx: A.Konteks, ctx: KonteksKunci, lama: readonly BarisTimeline[], baru: readonly BarisTimeline[]) {
+  let pindah = 0;
+  let lepas = 0;
+  if (!lama.length) return { pindah, lepas };
+  const peta = petaPadananTimeline(lama, baru);
+  const idLama = lama.map((t) => t.id);
+  for (const g of await A.daftar(tkx, kegiatan, { saring: inArray(kegiatan.rujukan_modul, idLama) })) {
+    const ke = g.rujukan_modul ? peta.get(g.rujukan_modul) : undefined;
+    if (!ke || alasanTerkunci("kegiatan", { tanggal: g.tanggal, unit_id: g.unit_id }, ctx)) {
+      lepas += 1;
+      continue;
+    }
+    await A.ubah(tkx, "catat_kegiatan", kegiatan, g.id, { rujukan_modul: ke });
+    pindah += 1;
+  }
+  for (const a of await A.daftar(tkx, jadwal_abaikan, { saring: inArray(jadwal_abaikan.timeline_id, idLama) })) {
+    // Baris abaikan lama selalu dihapus lunak (ia merujuk baris yang akan dihapus); dibuat ulang bila ada padanan.
+    const ke = peta.get(a.timeline_id);
+    await A.hapus(tkx, "catat_kegiatan", jadwal_abaikan, a.id);
+    if (!ke) {
+      lepas += 1;
+      continue;
+    }
+    await A.buat(tkx, "catat_kegiatan", jadwal_abaikan, { siklus_id: a.siklus_id, timeline_id: ke, unit_id: a.unit_id, alasan: a.alasan });
+    pindah += 1;
+  }
+  return { pindah, lepas };
 }
 
 /** Urutan tampil D-9: HST (kosong paling akhir), urutan, id. Fungsi murni. */
@@ -442,8 +503,10 @@ async function tulisSalinan(
   for (const id of new Set(sumber.baris.map((b) => b.bahan_id).filter((x): x is string => !!x))) if (await A.ambil(tkx, bahan, id)) bahanHidup.add(id);
   for (const id of new Set(sumber.baris.map((b) => b.jenis_kerja_id).filter((x): x is string => !!x))) if (await A.ambil(tkx, jenis_kerja, id)) jkHidup.add(id);
 
-  // Ganti: hapus lunak baris hidup lebih dulu.
-  if (cara === "ganti") for (const t of await barisMusim(tkx, s.id)) await A.hapus(tkx, TINDAKAN, timeline, t.id, { syarat: syarat(ctx) });
+  // Ganti: baris hidup lama dihapus lunak SESUDAH baris baru ditulis dan kaitannya dipindah (jadwal_abaikan merujuk
+  // baris timeline dengan kunci tamu, jadi baris lama yang masih dirujuk tidak bisa dihapus lebih dulu).
+  const lamaGanti = cara === "ganti" ? await barisMusim(tkx, s.id) : [];
+  const baruGanti: BarisTimeline[] = [];
 
   let urutan = maksUrutan(await barisMusim(tkx, s.id));
   let bahanHilang = 0;
@@ -465,7 +528,7 @@ async function tulisSalinan(
     const jenis_kerja_id = b.jenis_kerja_id && jkHidup.has(b.jenis_kerja_id) ? b.jenis_kerja_id : null;
     if (b.bahan_id && !bahan_id) bahanHilang += 1;
     if (b.jenis_kerja_id && !jenis_kerja_id) jkHilang += 1;
-    await A.buat(tkx, TINDAKAN, timeline, {
+    const baru = await A.buat(tkx, TINDAKAN, timeline, {
       siklus_id: s.id,
       urutan: ++urutan,
       hst: b.hst,
@@ -478,7 +541,13 @@ async function tulisSalinan(
       jenis_kerja_id,
       cara_aplikasi: b.cara_aplikasi,
     });
+    if (cara === "ganti") baruGanti.push(baru);
     ditulis += 1;
+  }
+  if (cara === "ganti") {
+    const dipindah = await pindahkanKaitan(tkx, ctx, lamaGanti, baruGanti);
+    if (dipindah.lepas) peringatan.push({ kode: "W-TL-KAITAN-LEPAS", pesan: peringatanKaitanLepas(dipindah.lepas) });
+    for (const t of lamaGanti) await A.hapus(tkx, TINDAKAN, timeline, t.id, { syarat: syarat(ctx) });
   }
   if (bahanHilang) peringatan.push({ kode: "W-TL-BAHAN-HILANG", pesan: peringatanBahanHilang(bahanHilang) });
   if (jkHilang) peringatan.push({ kode: "W-TL-JK-HILANG", pesan: peringatanJenisKerjaHilang(jkHilang) });

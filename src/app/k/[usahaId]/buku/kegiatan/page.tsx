@@ -8,6 +8,8 @@ import { orangHok } from "@/inti/hitung/indeks";
 import { selisihHari, tambahHari } from "@/inti/hitung/bantu";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { uraiAtribut } from "@/inti/catat/kegiatan/kegiatan";
+import { unitDicakupTutup } from "@/inti/catat/tutup/periksa";
+import { lahanDalamCakupan } from "@/inti/catat/bersama/kunci-kegiatan";
 import { Chip, GAYA_ISIAN, Kartu, TautanTombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
@@ -42,7 +44,13 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
     harian: satuParam(sp.harian),
     dari: sp.dari === undefined ? tambahHari(hariIni, -(HARI_BAWAAN - 1)) : satuParam(sp.dari),
     sampai: satuParam(sp.sampai),
+    cakupan: satuParam(sp.cakupan),
   };
+  // `cakupan=<musim>` (dari baris S-5 Tutup buku): lahan ikut musim itu + kegiatan tanpa lahan, aturan D-28 yang sama
+  // dengan S-5. Id yang bukan musim kebun ini diabaikan (tanpa saringan lahan).
+  const musimCakupan = q.cakupan ? hasil.data.siklus.find((s) => s.id === q.cakupan) : undefined;
+  const unitCakupan = musimCakupan ? unitDicakupTutup(hasil.data, musimCakupan.id) : null;
+  const himpunanCakupan = unitCakupan ? new Set(unitCakupan) : null;
   const halaman = Math.max(1, Math.floor(Number(satuParam(sp.halaman)) || 1));
   const tanggalBaik = (t: string) => (/^\d{4}-\d{2}-\d{2}$/.test(t) ? t : "");
   const dari = tanggalBaik(q.dari);
@@ -67,7 +75,8 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
       (!q.lahan || (q.lahan === "umum" ? !k.unit_id : k.unit_id === q.lahan)) &&
       (!q.jenis || k.jenis_kegiatan_id === q.jenis) &&
       (!q.status || k.status === q.status) &&
-      (!q.harian || (q.harian === "ya" ? k.pekerja_harian : !k.pekerja_harian)),
+      (!q.harian || (q.harian === "ya" ? k.pekerja_harian : !k.pekerja_harian)) &&
+      lahanDalamCakupan(k.unit_id, himpunanCakupan),
   );
 
   // TK-3 / TK-4 / TK-13 atas semua baris tersaring yang selesai (sama dengan mesin bila tanpa saringan).
@@ -150,6 +159,14 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
           </div>
         </details>
         {sp.dari === undefined && <p className="text-xs text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
+        {musimCakupan && (
+          <>
+            <input type="hidden" name="cakupan" value={musimCakupan.id} />
+            <p className="text-xs text-redup">
+              Hanya lahan yang ikut {musimCakupan.nama} dan kegiatan tanpa lahan (sama dengan pemeriksaan Tutup buku). Atur ulang untuk melihat semua lahan.
+            </p>
+          </>
+        )}
       </form>
 
       <div className="grid grid-cols-3 gap-3">

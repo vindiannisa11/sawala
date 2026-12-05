@@ -312,10 +312,13 @@ Empat cara kuantitas dijelaskan di RANCANGAN bagian 5.4. Satu pos di Excel (Obat
 | AG-9 | Belum diklasifikasi | Rencana = total rencana − Σ rencana sembilan kategori. Realisasi = Σ realisasi sembilan kategori − Σ realisasi semua sub kategori, yaitu transaksi yang pasangan kategori dan sub kategorinya tidak ada di daftar | AvR 54 |
 | AG-10 | Persen biaya usahatani dari rencana | Σ BU ÷ (rencana kategori Tenaga Kerja + Saprodi + Sewa) | Dash H7 |
 | AG-11 | Biaya kumulatif | Untuk tiap minggu (AK-1): pengeluaran kumulatif ÷ total rencana | Dash B184:G191 |
+| AG-12 | Per musim dan sub kategori | Untuk tiap musim AG-5 (urutan musim, lalu Umum; rujukan musim yang tidak dikenal dihitung Umum) dan tiap sub kategori AG-6 (urutan AG-6): rencana = Σ jumlah pos musim dan sub itu, realisasi = Σ jumlah transaksi musim dan sub itu; selisih, persen, dan status seperti AG-6 dan AG-7 (Kasbon Pengelola → "Piutang"). Hanya pasangan yang punya pos atau transaksi. Per musim juga dicatat sisa "belum diklasifikasi": pos dan transaksi musim itu yang sub kategorinya tidak ada di daftar. Σ semua musim sebuah sub = baris AG-6 sub itu; Σ sub sebuah musim + sisanya = baris AG-5 musim itu | (baru) |
 
 Pada ringkasan per kategori, nama kategori diberi tanda `*` bila rencananya masih punya pos yang belum diketahui.
 
 Pos anggaran berjenis Biaya Umum diberi musim seperti pos lain, agar perkiraan biaya umum musim (PR-3) punya rencana pembandingnya.
+
+AG-12 tidak punya sel Excel (rancangan Tahap 6 D-30) dan dihitung sama di kedua mode; ia tidak termasuk peta sel kecocokan anggaran.
 
 **Mode setia:** AG-11 memakai 8 minggu (bagian 15), dan persennya 0 bila total rencana 0. Excel (AvR I54) juga memeringkat baris "Belum diklasifikasi" pada AG-8 bila ada realisasinya; mesin mengikuti AG-8 (sub kategori saja). Workbook acuan tidak punya realisasi belum diklasifikasi, sehingga hasilnya sama.
 
@@ -483,6 +486,10 @@ Catatan:
 | TL-8 | Kurang | maks(0, TL-7 − sisa stok (ST-3)) | Dash G167:G180 |
 | TL-9 | Sisa kebutuhan bahan musim | Per bahan (semua bahan, urutan daftar bahan): Σ kebutuhan pasangan (baris timeline musim berjalan yang berbahan, lahan yang ikut musim itu) yang TL-1-nya pada atau sesudah hariIni, atau belum diketahui (lahan tanpa tanggal tanam: semua barisnya dihitung). Kebutuhan = dosis × luas lahan ÷ 1.000, dikali isi per kemasan bila dosisnya bersatuan kemasan. Dosis kosong, luas kosong, atau kemasan tanpa isi dihitung 0 dan dicatat sebagai belum diketahui, seperti TL-7. Kurang musim = maks(0, TL-9 − sisa stok (ST-3)) | (baru) |
 | TL-10 | Kebutuhan per 1.000 m² per bahan per musim | Σ dosis per 1.000 m² semua baris bahan itu pada timeline musim tersebut (semua HST, termasuk yang kosong), dalam satuan pakai: dosis bersatuan kemasan dikali isi per kemasan. Bila semua baris bahan itu bersatuan kemasan dan isinya belum diketahui, jumlahnya tetap dalam satuan kemasan. Bila sebagian bersatuan kemasan dan isinya belum diketahui, belum bisa dihitung. Ada baris yang dosisnya kosong: dicatat belum diketahui | (baru) |
+| TL-11 | Kurang hari ini | Per bahan (urutan daftar bahan): Σ kebutuhan bahan (seperti TL-7) pada entri TL-6 bertanggal hariIni yang tidak tertaut kegiatan selesai (TL-12; entri yang tertaut kegiatan rencana tetap dihitung). Kurang = maks(0, Σ itu − sisa stok (ST-3)). Hanya bahan yang kurangnya > 0 yang dicatat, beserta banyaknya kebutuhan yang belum diketahui; bahan tanpa entri hari ini tidak dicatat walau stoknya minus | (baru) |
+| TL-12 | Kaitan kegiatan dan terlewat | Kaitan: kegiatan hidup yang rujukan barisnya = baris timeline itu dan lahannya = lahan pasangan, atau tanpa lahan (berlaku untuk semua lahan yang ikut). Tanggal kegiatan tidak harus sama dengan TL-1. Bila beberapa: kegiatan selesai didahulukan atas rencana, lalu tanggal paling awal, lalu id. Tiap entri TL-6 mencatat kegiatan tertaut dan statusnya. Terlewat: pasangan (baris timeline musim berjalan, lahan yang ikut) yang TL-1-nya di antara maks(tanggal buka musim, hariIni − 14) dan hariIni − 1, bukan berfase panen, tidak tertaut kegiatan (selesai atau rencana), dan tidak ditandai "Tidak dikerjakan" untuk musim itu; diurutkan seperti TL-6 | (baru) |
+
+TL-11 dan TL-12 tidak punya sel Excel (rancangan Tahap 6 D-26, D-27) dan dihitung sama di kedua mode.
 
 Isi awal jenis kerja mengikuti Excel: Kocor dan Semprot dihitung per tangki (hanya Semprot yang punya patokan tangki per 1.000 m²), Tabur dihitung per luas. Jenis kerja lain dapat ditambah pengguna dengan memilih salah satu dari tiga cara hitung itu.
 

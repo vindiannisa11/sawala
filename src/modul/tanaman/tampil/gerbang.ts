@@ -68,6 +68,10 @@ export type ElemenTanaman =
   | "jadwal"
   /** TL-7/8 */
   | "belanja_bahan"
+  /** Perkiraan rupiah belanja kurang dari harga pos anggaran (rancangan Tahap 6 D-31; BB-3 *(pemilik)*). */
+  | "belanja_bahan.rupiah"
+  /** Tautan "atur harga di Anggaran" di bawah total perkiraan belanja. */
+  | "belanja_bahan.href_anggaran"
   | "belanja.href_belanja"
   | "templat"
   | "pustaka"
@@ -115,6 +119,8 @@ export const GERBANG_TANAMAN: Readonly<Record<ElemenTanaman, Syarat>> = {
   kebutuhan_musim: "selalu",
   jadwal: "selalu",
   belanja_bahan: "selalu",
+  "belanja_bahan.rupiah": N,
+  "belanja_bahan.href_anggaran": "pemodal",
   "belanja.href_belanja": "pemodal",
   templat: "selalu",
   pustaka: "selalu",
@@ -139,7 +145,12 @@ export type AksiTanaman =
   | "timeline.fase"
   | "timeline.susun"
   | "timeline.href_atur"
-  | "jadwal.href_catat";
+  | "jadwal.href_catat"
+  /**
+   * Kontrol yang menaut ke baris jadwal (Tahap 6 D-27): Catat pada Terlewat dan Hari ini, "Tidak dikerjakan", Batalkan.
+   * Ikut terkunci karena pemeriksa rujukan dan `jadwal_abaikan` (bermusim) menolak musim yang ditutup.
+   */
+  | "jadwal.tautan";
 
 /**
  * Tindakan tiap kontrol dan apakah kontrol itu mati bila musimnya terkunci (D-7). "Simpan sebagai templat" boleh dari
@@ -157,6 +168,7 @@ export const AKSI_TANAMAN: Readonly<Record<AksiTanaman, { tindakan: keyof BolehT
   "timeline.susun": { tindakan: "atur_usaha", kunci: true },
   "timeline.href_atur": { tindakan: "atur_usaha", kunci: false },
   "jadwal.href_catat": { tindakan: "catat_kegiatan", kunci: false },
+  "jadwal.tautan": { tindakan: "catat_kegiatan", kunci: true },
 };
 
 /** Apakah kontrol tulis ini tampil: tindakannya boleh, dan (bila kontrol ikut terkunci) musimnya tidak terkunci. */

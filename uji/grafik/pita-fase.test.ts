@@ -464,10 +464,12 @@ describe("LiniMasa (§7.1)", () => {
     expect(a2).toMatch(/data-nomor-fase=""[^>]*>1</);
   });
 
-  it("hari ini: satu garis per lajur bertanggal, satu label, legenda", () => {
+  it("hari ini: satu garis per lajur bertanggal, tepat satu label tanpa legenda (walkthrough Tahap 6 S-1)", () => {
     expect(h.match(/data-hari-ini=""/g)).toHaveLength(2);
-    expect(h.match(/>Hari ini</g)?.length).toBeGreaterThanOrEqual(1);
-    expect(h).toContain("<span>Hari ini</span>");
+    // "Hari ini" tampil sekali saja: label di atas garis penanda; tanpa butir legenda berulang.
+    expect(h.match(/Hari ini/g)).toHaveLength(1);
+    expect(h).toMatch(/<span class="[^"]*font-bold[^"]*"[^>]*>Hari ini<\/span>/);
+    expect(h).not.toContain("<span>Hari ini</span>");
   });
 
   it("tick tanggal: tahun pada label pertama", () => {

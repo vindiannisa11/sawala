@@ -27,7 +27,7 @@ import { alasanTerkunci, muatKonteksKunci, type KonteksKunci } from "../bersama/
 import { syaratEntri } from "../bersama/syarat";
 import { lampirkanFoto, hapusLampiranPemilik } from "../bersama/lampiran";
 import { peringatanTanggal, gabungPeringatan } from "../bersama/peringatan";
-import { SkemaKegiatan, SkemaTandaiSelesai, SkemaHapusKegiatan, type IsianKegiatan } from "./skema";
+import { SkemaKegiatan, SkemaTandaiSelesai, SkemaHapusKegiatan, rujukanDikirim, type IsianKegiatan } from "./skema";
 import {
   gabungBahan,
   peringatanStok,
@@ -35,6 +35,7 @@ import {
   peringatanBahanGanda,
   peringatanBahanKosong,
   peringatanPorsi,
+  peringatanRujukanLepas,
   type BahanPeringatan,
 } from "./peringatan";
 
@@ -219,9 +220,35 @@ async function samakanPemakaian(tkx: A.Konteks, kegiatan_id: string, target: Bar
   for (const r of ada) if (!dipakai.has(r.id)) await A.hapus(tkx, TINDAKAN, pemakaian_bahan, r.id);
 }
 
+export const PESAN_RUJUKAN_TIDAK_DIDUKUNG = "Kebun ini tidak memakai kaitan jadwal. Catat tanpa kaitan jadwal.";
+
+/**
+ * Nilai `rujukan_modul` yang ditulis (rancangan Tahap 6 D-27, §3.4; kritik BB-9), diputuskan di dalam transaksi tulis
+ * terhadap nilai tersimpan `lama`:
+ * - `kirim` undefined (kunci tidak dikirim) → undefined: kolom tidak disentuh;
+ * - null → null (dilepas), tanpa pemeriksaan;
+ * - sama dengan yang tersimpan → undefined: tidak diperiksa ulang (kaitan lama yang barisnya sudah dihapus atau musimnya
+ *   ditutup tetap tersimpan dan diabaikan mesin);
+ * - selain itu → kait modul `rujukanKegiatan.periksa` (GalatRujukanModul bila baris tidak ada, kebun lain, terkunci, atau
+ *   lahan tidak ikut). Catat baru menangkapnya dan menyimpan tanpa kaitan (W-RUJUKAN-LEPAS); Ubah menolak.
+ */
+async function rujukanTulis(
+  tkx: A.Konteks,
+  kirim: string | null | undefined,
+  lama: string | null,
+  isian: { unit_id: string | null; tanggal: Tanggal },
+): Promise<string | null | undefined> {
+  if (kirim === undefined || kirim === lama) return undefined;
+  if (kirim === null) return null;
+  const kait = ambilModul(tkx.usaha.modul)?.layar?.rujukanKegiatan;
+  if (!kait) throw new A.GalatData(PESAN_RUJUKAN_TIDAK_DIDUKUNG);
+  return kait.periksa(tkx, kirim, isian);
+}
+
 /** Nilai kolom kegiatan dari isian (whitelist §3.3: tanpa dibuat_oleh, tanpa kolom sistem). */
-function nilaiKegiatan(d: IsianKegiatan, atribut: string | null | undefined) {
+function nilaiKegiatan(d: IsianKegiatan, atribut: string | null | undefined, rujukan?: string | null) {
   return {
+    ...(rujukan === undefined ? {} : { rujukan_modul: rujukan }),
     tanggal: d.tanggal,
     unit_id: d.unit_id,
     jenis_kegiatan_id: d.jenis_kegiatan_id,
@@ -235,8 +262,8 @@ function nilaiKegiatan(d: IsianKegiatan, atribut: string | null | undefined) {
   };
 }
 
-function wajibTidakTerkunci(tanggal: Tanggal, ctx: KonteksKunci) {
-  const alasan = alasanTerkunci("kegiatan", { tanggal }, ctx);
+function wajibTidakTerkunci(g: { tanggal: Tanggal; unit_id: string | null }, ctx: KonteksKunci) {
+  const alasan = alasanTerkunci("kegiatan", { tanggal: g.tanggal, unit_id: g.unit_id }, ctx);
   if (alasan) throw new A.GalatData(alasan);
 }
 
@@ -246,7 +273,7 @@ function wajibTidakTerkunci(tanggal: Tanggal, ctx: KonteksKunci) {
 
 /**
  * Catat kegiatan baru (alur S2). `isian` = objek dari uraiFormData (lihat skema.ts); `id` diabaikan.
- * Peringatan: W-TGL, W-STOK, W-HARIAN-0, W-BAHAN-GANDA, W-BAHAN-KOSONG, W-PORSI. Tawaran upah bila selesai dengan
+ * Peringatan: W-TGL, W-STOK, W-HARIAN-0, W-BAHAN-GANDA, W-BAHAN-KOSONG, W-PORSI, W-RUJUKAN-LEPAS. Tawaran upah bila selesai dengan
  * pekerja harian.
  */
 export async function catatKegiatan(kx: A.Konteks, isian: unknown, opsi: OpsiCatat): Promise<HasilCatat> {
@@ -257,11 +284,23 @@ export async function catatKegiatan(kx: A.Konteks, isian: unknown, opsi: OpsiCat
 
   const { bahan: bhn, ganda } = gabungBahan(d.bahan);
   const { namaBahan, atribut } = await periksaRujukanKegiatan(kx, { ...d, bahan: bhn }, { kegiatan: null, bahanLama: new Set() });
-  wajibTidakTerkunci(d.tanggal, await muatKonteksKunci(kx));
+  wajibTidakTerkunci({ tanggal: d.tanggal, unit_id: d.unit_id ?? null }, await muatKonteksKunci(kx));
   const stok = await bahanPeringatanStok(kx, { status: d.status, bahan: bhn }, opsi);
 
+  let rujukanLepas = false;
   const { hasil, ulang } = await A.sekaliKirim(kx, opsi.kunci, JENIS_KIRIM_KEGIATAN.simpan, async (tkx) => {
-    const k = await A.buat(tkx, TINDAKAN, kegiatan, nilaiKegiatan(d, atribut));
+    // Kaitan jadwal yang sudah tidak berlaku (baris dihapus atau disusun ulang, musim ditutup, lahan tidak ikut) tidak
+    // menolak catatan baru, termasuk draf luring yang dikirim belakangan: disimpan tanpa kaitan + W-RUJUKAN-LEPAS.
+    rujukanLepas = false;
+    let rujukan: string | null | undefined;
+    try {
+      rujukan = await rujukanTulis(tkx, d.rujukan_modul, null, { unit_id: d.unit_id ?? null, tanggal: d.tanggal });
+    } catch (e) {
+      if (!(e instanceof A.GalatRujukanModul)) throw e;
+      rujukan = null;
+      rujukanLepas = true;
+    }
+    const k = await A.buat(tkx, TINDAKAN, kegiatan, nilaiKegiatan(d, atribut, rujukan));
     for (const b of bhn) await A.buat(tkx, TINDAKAN, pemakaian_bahan, { kegiatan_id: k.id, bahan_id: b.bahan_id, jumlah: b.jumlah });
     await lampirkanFoto(tkx, TINDAKAN, { jenis: "kegiatan", id: k.id }, d.foto);
     return { kegiatan: k.id };
@@ -272,7 +311,10 @@ export async function catatKegiatan(kx: A.Konteks, isian: unknown, opsi: OpsiCat
     id: hasil.kegiatan,
     ids: hasil,
     ulang: false,
-    peringatan: peringatanKegiatan({ ...d, bahan: bhn }, { hariIni: opsi.hariIni, ganda, namaBahan, stok }),
+    peringatan: [
+      ...peringatanKegiatan({ ...d, bahan: bhn }, { hariIni: opsi.hariIni, ganda, namaBahan, stok }),
+      ...(rujukanLepas ? peringatanRujukanLepas() : []),
+    ],
     ...(tawaran ? { tawaran } : {}),
   };
 }
@@ -286,7 +328,7 @@ async function ubahInti(
   bentuk: (lama: BarisKegiatan, pakaiLama: BarisPemakaianBahan[]) => IsianKegiatan,
   opsi: OpsiCatat,
   jenis: string,
-  pilihan: { atributTetap?: boolean; hanyaRencana?: boolean } = {},
+  pilihan: { atributTetap?: boolean; hanyaRencana?: boolean; rujukan?: string | null } = {},
 ): Promise<HasilCatat> {
   const lama = await A.ambil(kx, kegiatan, id);
   if (!lama) throw new A.TidakDitemukan("Catatan kegiatan tidak ditemukan.");
@@ -294,7 +336,7 @@ async function ubahInti(
   const d = bentuk(lama, pakaiLama);
   const ctx = await muatKonteksKunci(kx);
   const syarat = syaratEntri<BarisKegiatan>(kx, "kegiatan", ctx);
-  syarat(lama, { tanggal: d.tanggal }); // entri sendiri + kunci musim baris lama dan tanggal baru, sebelum apa pun
+  syarat(lama, { tanggal: d.tanggal, unit_id: d.unit_id ?? null }); // entri sendiri + kunci musim baris lama dan tanggal baru, sebelum apa pun
 
   const { bahan: bhn, ganda } = gabungBahan(d.bahan);
   const { namaBahan, atribut } = await periksaRujukanKegiatan(
@@ -315,7 +357,8 @@ async function ubahInti(
     const kini = await A.ambil(tkx, kegiatan, id);
     if (!kini) throw new A.TidakDitemukan("Catatan kegiatan tidak ditemukan.");
     if (pilihan.hanyaRencana && kini.status === "selesai") throw new A.GalatData(PESAN_SUDAH_SELESAI);
-    await A.ubah(tkx, TINDAKAN, kegiatan, id, nilaiKegiatan(d, atribut), { syarat: syaratEntri<BarisKegiatan>(tkx, "kegiatan", ctx) });
+    const rujukan = await rujukanTulis(tkx, pilihan.rujukan, kini.rujukan_modul ?? null, { unit_id: d.unit_id ?? null, tanggal: d.tanggal });
+    await A.ubah(tkx, TINDAKAN, kegiatan, id, nilaiKegiatan(d, atribut, rujukan), { syarat: syaratEntri<BarisKegiatan>(tkx, "kegiatan", ctx) });
     await samakanPemakaian(tkx, id, bhn);
     for (const lid of d.hapus_foto) await A.hapus(tkx, TINDAKAN, lampiran, lid);
     await lampirkanFoto(tkx, TINDAKAN, { jenis: "kegiatan", id }, d.foto);
@@ -345,7 +388,8 @@ export async function ubahKegiatan(kx: A.Konteks, isian: unknown, opsi: OpsiCata
   A.wajibBoleh(kx, TINDAKAN);
   const lalu = await kirimanLalu(kx, opsi, JENIS_KIRIM_KEGIATAN.simpan);
   if (lalu) return hasilUlang(lalu);
-  return ubahInti(kx, d.id, () => d, opsi, JENIS_KIRIM_KEGIATAN.simpan);
+  // Kaitan jadwal hanya berubah bila formulir mengirim kuncinya (D-27): Ubah biasa tidak membawanya.
+  return ubahInti(kx, d.id, () => d, opsi, JENIS_KIRIM_KEGIATAN.simpan, { rujukan: rujukanDikirim(isian) ? d.rujukan_modul : undefined });
 }
 
 /** Satu pintu untuk Server Action formulir kegiatan (§3.2 "Edits share the create action"): ada `id` → ubah. */
@@ -387,6 +431,8 @@ export async function tandaiSelesai(kx: A.Konteks, isian: unknown, opsi: OpsiCat
         bahan: bahanAkhir,
         foto: s.foto,
         hapus_foto: [],
+        // Tidak dipakai: Tandai selesai tidak mengirim `pilihan.rujukan`, jadi kaitan tersimpan tetap (D-27).
+        rujukan_modul: null,
       };
     },
     opsi,

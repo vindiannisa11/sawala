@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { konteksKini } from "../../../_server/sesi";
+import { tautanMasukan } from "../../../_server/masukan";
 import { Kartu } from "@/ui/dasar";
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import { MenuPengaturan } from "./menu";
@@ -71,10 +72,22 @@ export default async function TataLetakPengaturan({ children, params }: { childr
       ],
     },
   ];
+  // Rancangan Tahap 6 D-24: tautan masukan di kaki Pengaturan, hanya bila nomor admin diisi (SAWALA_KONTAK_ADMIN).
+  const masukan = tautanMasukan();
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
       <MenuPengaturan kelompok={kelompok} />
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {children}
+        {masukan && (
+          <p className="text-sm text-redup print:hidden">
+            Ada saran atau kendala?{" "}
+            <a href={masukan} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+              Kirim masukan ke admin
+            </a>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -60,7 +60,7 @@ export function NavKebun({ menu, gaya }: { menu: Butir[]; gaya: "atas" | "bawah"
     );
   }
   return (
-    <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-10 border-t border-garis bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-10 border-t border-garis bg-white pb-[env(safe-area-inset-bottom)] print:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {menu.map((b) => (
           <li key={b.href}>

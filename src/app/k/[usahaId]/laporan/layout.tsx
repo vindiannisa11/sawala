@@ -3,6 +3,8 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { bolehHalaman, daftarLaporan, URUTAN_LAPORAN } from "@/inti/tampil/laporan/gerbang";
 import { KELOMPOK_LAPORAN, NAMA_LAPORAN, URUTAN_KELOMPOK } from "@/inti/tampil/laporan/nama";
 import { hrefIndeksLaporan, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
+import { saatCetakWib } from "@/inti/waktu";
+import { KopCetak } from "./_bagian/kop-cetak";
 import { KerangkaLaporan, type KelompokMenuLaporan } from "./menu";
 
 /**
@@ -13,6 +15,9 @@ import { KerangkaLaporan, type KelompokMenuLaporan } from "./menu";
  * dijalankan di sini.
  *
  * Layout tidak melindungi anak: setiap `page.tsx` memeriksa gerbangnya sendiri dan menampilkan kartu tertutup.
+ *
+ * Kop cetak (Tahap 6 D-23): hanya tampil saat dicetak; nama kebun dan label peran saja (tanpa nama pengguna). Jam
+ * cetak awal = saat permintaan, diisi ulang di klien saat `beforeprint`.
  */
 export default async function TataLetakLaporan({ children, params }: { children: React.ReactNode; params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
@@ -28,8 +33,11 @@ export default async function TataLetakLaporan({ children, params }: { children:
   })).filter((g) => g.butir.length > 0);
 
   return (
-    <KerangkaLaporan indeks={hrefIndeksLaporan(dasar)} kelompok={kelompok}>
-      {children}
-    </KerangkaLaporan>
+    <>
+      <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
+      <KerangkaLaporan indeks={hrefIndeksLaporan(dasar)} kelompok={kelompok}>
+        {children}
+      </KerangkaLaporan>
+    </>
   );
 }

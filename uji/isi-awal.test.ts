@@ -2,7 +2,7 @@
  * Isi awal dan prinsip "data, bukan kode" (RANCANGAN §2.3 butir 7; §12 uji tanpa isi awal; rancangan Tahap 5 §8.8
  * T-SCAN: daftar nama diturunkan dari isi awal inti + agronomi, jalur pindaian Tahap 5, penjaga angka agronomi).
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -14,6 +14,16 @@ import { siapkanDuaKebun } from "./bantu/kebun";
 import { isiAwalJagungManis } from "@/modul/tanaman/templat/jagung-manis";
 import { isiAwalAgronomiJagungManis } from "@/modul/tanaman/templat/jagung-manis-agronomi";
 import { PARAMETER_PANEN_BAWAAN, SENSITIVITAS_HARGA_BAWAAN, SENSITIVITAS_PRODUKTIVITAS_BAWAAN } from "@/modul/tanaman/hitung/jenis";
+import { eq } from "drizzle-orm";
+import { daftarkanModul } from "@/inti/kontrak/modul";
+import { modulTanaman } from "@/modul/tanaman";
+import type { IsiAwalTanaman, TemplatIsiAwal } from "@/modul/tanaman/templat/jenis";
+import { pasangIsiAwalAgronomi, pratinjauIsiAwalAgronomi, pratinjauIsiAwalDari, rencanaIsiAwal } from "@/modul/tanaman/catat/isi-awal";
+import { muatPustaka } from "@/modul/tanaman/tampil/muat";
+import { siapkanKebunKosong } from "./bantu/kebun";
+
+// Pemuat layar (`muatPustaka`) bertanda server-only; di uji, penanda itu dikosongkan seperti uji alur lainnya.
+vi.mock("server-only", () => ({}));
 
 let u: Awaited<ReturnType<typeof dbUji>>;
 let k: Awaited<ReturnType<typeof siapkanDuaKebun>>;
@@ -286,6 +296,19 @@ describe("T-SCAN Tahap 5: nama isi awal hanya di src/modul/tanaman/templat (ranc
     expect(semuaBerkas(path.join(AKAR, RUMAH_ISI_AWAL)).length).toBeGreaterThan(0);
   });
 
+  it("berkas baru Tahap 6 ikut dipindai (rancangan Tahap 6 §8.8): kait layar persiapan dan rujukan, jadwal abaikan, rute Jadwal", () => {
+    const semua = new Set(berkas().map(relatif));
+    for (const f of ["src/modul/tanaman/layar/persiapan.ts", "src/modul/tanaman/layar/rujukan.ts"]) {
+      expect(fs.existsSync(path.join(AKAR, f)), f).toBe(true);
+      expect(semua.has(f), f).toBe(true);
+    }
+    // Dibuat slice lain; ikut dipindai begitu ada.
+    const jadwalAbaikan = "src/modul/tanaman/catat/jadwal-abaikan.ts";
+    if (fs.existsSync(path.join(AKAR, jadwalAbaikan))) expect(semua.has(jadwalAbaikan)).toBe(true);
+    const rute = semuaBerkas(path.join(AKAR, "src/app/k/[usahaId]/jadwal")).map(relatif);
+    for (const f of rute) expect(semua.has(f), f).toBe(true);
+  });
+
   it("tidak ada nama bahan, jenis kegiatan, fase, jenis kerja, templat, kegiatan, atau pustaka isi awal di jalur pindaian", () => {
     expect(berkas().flatMap((f) => periksa(f))).toEqual([]);
   });
@@ -348,7 +371,10 @@ describe("T-SCAN Tahap 5: penjaga angka agronomi di src/modul/tanaman/{catat,tam
    * - HARI_JADWAL: jendela jadwal (RANCANGAN §7.2), aturan tampilan, bukan angka tanaman (dijaga bila 14 kelak dilarang);
    * - HARI_TANAM_JAUH: peringatan tanggal tanam lebih dari 30 hari ke depan, pemeriksaan tanggal umum (cocok S-9).
    */
-  const KONSTANTA_BOLEH = new Set(["HARI_JADWAL", "HARI_TANAM_JAUH"]);
+  // - HARI_TERLEWAT: batas umur baris Terlewat (rancangan Tahap 6 §8.8, TL-12), aturan tampilan jadwal seperti
+  //   HARI_JADWAL. Kini berada di src/modul/tanaman/hitung (di luar penjaga ini); dicantumkan agar penjaga yang kelak
+  //   diperluas ke hitung/ tidak menandainya.
+  const KONSTANTA_BOLEH = new Set(["HARI_JADWAL", "HARI_TANAM_JAUH", "HARI_TERLEWAT"]);
   const JALUR = ["src/modul/tanaman/catat", "src/modul/tanaman/tampil", "src/modul/tanaman/layar"];
 
   function periksaAngka(berkas: string, teks = fs.readFileSync(berkas, "utf8")): string[] {
@@ -466,3 +492,119 @@ function buatPemeriksa(nama: readonly string[], izin: ReadonlySet<string>) {
 function semuaBerkasTs(dir: string): string[] {
   return semuaBerkas(dir);
 }
+
+// ---------------------------------------------------------------------------
+// Rancangan Tahap 6 D-32 (§8.3 baris Tabel B): saluran templat arsip, diuji dengan isi awal KHUSUS UJI. Data arsip
+// sebenarnya (transkripsi workbook) belum dibuat dan menunggu pemilik; teks di bawah sengaja netral.
+// ---------------------------------------------------------------------------
+
+describe("templat arsip di isi awal (rancangan Tahap 6 D-32; kritik ux S-4)", () => {
+  const KODE_MODUL_UJI = "uji_isi_awal_arsip";
+  const bahanContoh = ag.templat[0].baris.find((b) => b.bahan)!.bahan!;
+  const templatArsip: TemplatIsiAwal = {
+    kode_asal: "uji_arsip_kedua",
+    nama: "Templat arsip uji",
+    komoditas: null,
+    keterangan: "Templat uji yang disalin dalam keadaan diarsipkan.",
+    diarsipkan: true,
+    parameter: {
+      umur_panen_awal_hst: null,
+      umur_panen_akhir_hst: null,
+      hari_rambut_ke_panen_awal: null,
+      hari_rambut_ke_panen_akhir: null,
+      potensi_hasil_min_ton_ha: null,
+      potensi_hasil_maks_ton_ha: null,
+    },
+    fase: [{ nama: "Fase uji", hst_mulai: 0 }],
+    baris: [
+      { hst: 3, fase: "Fase uji", kegiatan: "Kegiatan arsip uji 1", bahan: bahanContoh, dosis_per_1000: 2, jenis_kerja: null, cara_aplikasi: null },
+      { hst: 9, fase: "Fase uji", kegiatan: "Kegiatan arsip uji 2", bahan: null, dosis_per_1000: null, jenis_kerja: null, cara_aplikasi: null },
+    ],
+  };
+  const pustakaArsip = { judul: "Halaman arsip uji", isi: "Isi halaman uji.", sumber: null };
+  const isiUji: IsiAwalTanaman = { ...ag, templat: [...ag.templat, templatArsip], pustaka: [...ag.pustaka, pustakaArsip] };
+  const kodeIsi = isiAwalJagungManis.kode;
+  const kunciUji = (n: number) => (0x1a6d32 + n).toString(16).padStart(32, "0");
+
+  let kb: Awaited<ReturnType<typeof siapkanKebunKosong>>;
+  let kx: A.Konteks;
+
+  beforeAll(async () => {
+    daftarkanModul({ ...modulTanaman, kode: KODE_MODUL_UJI, tabel: [], tindakanTabel: undefined, isiAwal: [{ ...isiAwalJagungManis, modul: isiUji }] });
+    // Kebun dibuat dari isi awal sebenarnya (satu templat), lalu dipindah ke modul uji yang isi awalnya punya templat
+    // arsip tambahan: keadaan kebun lama sesudah data arsip kelak ditambahkan ke isi awal.
+    kb = await siapkanKebunKosong(u.db, { isi_awal: kodeIsi, nama: "Kebun Arsip Uji" });
+    await u.db.update(S.usaha).set({ modul: KODE_MODUL_UJI }).where(eq(S.usaha.id, kb.usaha));
+    kx = await A.konteksUsaha(u.db, kb.pemodal, kb.usaha);
+  });
+
+  it("isi awal sebenarnya tidak memuat templat arsip; tanpa templat arsip tawaran tidak muncul", async () => {
+    expect(ag.templat.every((t) => !t.diarsipkan)).toBe(true);
+    const pra = await pratinjauIsiAwalDari(kx, kodeIsi, ag);
+    expect(pra?.sudah_terpasang).toBe(true);
+  });
+
+  it("kebun yang baru punya templat pertama ditawari Tambahkan isi awal (menurut kode asal templat arsip)", async () => {
+    const pra = await pratinjauIsiAwalAgronomi(kx, kodeIsi);
+    expect(pra).toMatchObject({
+      kode: kodeIsi,
+      sudah_terpasang: false,
+      templat_baru: 1,
+      baris_baru: templatArsip.baris.length,
+      jenis_kerja_baru: 0,
+      pustaka_baru: 1,
+      bahan_tak_cocok: [],
+    });
+  });
+
+  it("sesudah dipasang: 2 templat, yang diarsipkan tidak tampil di Pakai templat, pustaka ada; pemasangan kedua menulis 0 baris", async () => {
+    const h = await pasangIsiAwalAgronomi(kx, { kode: kodeIsi }, { hariIni: "2026-12-05", kunci: kunciUji(1) });
+    expect(h.ulang).toBe(false);
+    expect(h.banyak).toEqual({ jenis_kerja: 0, templat: 1, fase: 1, baris: 2, pustaka: 1 });
+
+    const templat = await A.daftar(kx, T.templat_timeline);
+    expect(templat).toHaveLength(2);
+    const arsip = templat.find((t) => t.kode_asal === templatArsip.kode_asal)!;
+    expect(arsip).toMatchObject({ nama: templatArsip.nama, diarsipkan: true });
+    const utama = templat.find((t) => t.kode_asal === kodeIsi)!;
+    expect(utama.diarsipkan).toBe(false);
+    const barisArsip = (await A.daftar(kx, T.templat_timeline_baris)).filter((r) => r.templat_id === arsip.id);
+    expect(barisArsip.map((r) => r.kegiatan)).toEqual(templatArsip.baris.map((b) => b.kegiatan));
+    expect(barisArsip[0].bahan_id).not.toBeNull();
+
+    // Pakai templat dan Pustaka membaca templat tanpa arsip (muatTemplatSemua(kx, false), sama dengan muatOpsiTimeline).
+    const sumber = await muatPustaka(kx);
+    expect(sumber.templat.map((t) => t.id)).toEqual([utama.id]);
+    expect(sumber.halaman.map((p) => p.judul)).toContain(pustakaArsip.judul);
+    expect(sumber.halaman).toHaveLength(ag.pustaka.length + 1);
+
+    const pra = await pratinjauIsiAwalAgronomi(kx, kodeIsi);
+    expect(pra?.sudah_terpasang).toBe(true);
+
+    const riwayatSebelum = (await A.riwayatUsaha(kx, { batas: 10_000 })).length;
+    const h2 = await pasangIsiAwalAgronomi(kx, { kode: kodeIsi }, { hariIni: "2026-12-05", kunci: kunciUji(2) });
+    expect(h2.ulang).toBe(false);
+    expect(h2.banyak).toEqual({ jenis_kerja: 0, templat: 0, fase: 0, baris: 0, pustaka: 0 });
+    expect(h2.peringatan.map((p) => p.kode)).toEqual(["W-ISI-AWAL-ADA"]);
+    expect(await A.daftar(kx, T.templat_timeline)).toHaveLength(2);
+    expect((await A.riwayatUsaha(kx, { batas: 10_000 })).length).toBe(riwayatSebelum);
+  });
+
+  it("kritik ux S-4: pustaka bawaan yang diganti judul atau dihapus tidak memunculkan tawaran lagi", async () => {
+    const halaman = await A.daftar(kx, T.pustaka);
+    const [a, b] = halaman.filter((p) => ag.pustaka.some((x) => x.judul === p.judul));
+    await A.ubah(kx, "atur_usaha", T.pustaka, a.id, { judul: "Judul pilihan Pemodal" });
+    await A.hapus(kx, "atur_usaha", T.pustaka, b.id);
+    const pra = await pratinjauIsiAwalAgronomi(kx, kodeIsi);
+    expect(pra?.sudah_terpasang).toBe(true);
+    expect(pra?.pustaka_baru).toBe(2);
+  });
+
+  it("kode asal kembar di satu isi awal = isi awal rusak", () => {
+    const kembar: IsiAwalTanaman = { ...ag, templat: [...ag.templat, { ...templatArsip, kode_asal: ag.templat[0].kode_asal }] };
+    expect(() => rencanaIsiAwal(kembar, { bahan: [], jenis_kerja: [], templat: [], pustaka: [] })).toThrow(/Isi awal rusak/);
+  });
+
+  // Sapuan kebun kosong atas medan DTO baru Tahap 6 ada di uji/alur/kebun-kosong.test.ts ("§8.3 medan DTO Tahap 6 di
+  // kebun kosong", slice D).
+});

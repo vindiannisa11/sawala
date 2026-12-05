@@ -258,6 +258,8 @@ Nama tabel, kolom, dan istilah bisnis di kode memakai bahasa Indonesia sesuai do
 | `anggota` | Keanggotaan | `usaha_id`, `pengguna_id`, `peran` (`pemodal`, `pengelola`), `aktif` |
 | `undangan` | Tautan sekali pakai | `jenis` (anggota usaha, pemodal baru, atur ulang sandi), `usaha_id`, `peran`, `token_hash`, `kedaluwarsa`, `dipakai_pada` |
 | `riwayat` | Jejak perubahan | `pengguna_id`, `waktu`, `tabel`, `baris_id`, `aksi` (buat, ubah, hapus), `sebelum`, `sesudah` |
+| `percobaan_masuk` | Pembatas percobaan masuk (Tahap 6) | `kunci` (ember, misalnya pengenal dan IP), `gagal`, `mulai_ms`, `kunci_sampai_ms`; dikosongkan saat pemulihan cadangan |
+| `jejak_akun` | Jejak keamanan akun, terpisah dari `riwayat` kebun (Tahap 6) | `pengguna_id` (boleh kosong), `jenis` (masuk, gagal, terkunci, keluar semua, ganti sandi, atur ulang, undangan dipakai, dinonaktifkan), `ip_ringkas` (IPv4 /24, IPv6 /48), `ua_ringkas`, `waktu_ms`; disimpan 90 hari |
 
 ### 5.2 Pengaturan usaha
 
@@ -276,6 +278,7 @@ Satu baris `pengaturan_usaha` per usaha. Nilai bawaan diambil dari Kebun Gantar.
 | `siklus_berjalan_id` | Musim berjalan, dipakai kelayakan dan proyeksi | — |
 | `ambang_sorotan` | Ambang KRITIS dan PERHATIAN tiap sorotan (misalnya hutang jatuh tempo 7 dan 30 hari) | sama dengan Excel |
 | `izin_*` dan `lihat_*` | Enam sakelar di bagian 3.2 dan 3.3 | lihat bagian 3 |
+| `parameter_diperiksa_pada` | Kapan Pemodal terakhir menyimpan halaman Parameter (langkah persiapan kebun, Tahap 6). Hanya diisi oleh simpan dari halaman Parameter, bukan oleh perubahan pengaturan lain | kosong untuk kebun baru; kebun lama diisi `diubah_pada` |
 
 ### 5.3 Data induk
 
@@ -338,7 +341,7 @@ Catatan:
 | `aset` | Aset tetap yang disusutkan | `nama`, `umur_tahun`, `catatan`; nilai perolehan = jumlah transaksi yang tertaut | Neraca, bagian B |
 | `anggaran_pos` | Pos rencana anggaran | `kelompok`, `uraian`, `satuan`, `harga_satuan`, `cara_kuantitas`, `kebutuhan_per_1000`, `cara_pembulatan` (atas per lahan, atau total tanpa pembulatan), `kuantitas_total`, `jumlah`, `sub_kategori_id`, `siklus_id`, `asal` (isian, atau disusun dari timeline), `bahan_id` (bahan pos yang disusun dari timeline; tanpa kunci tamu, diperiksa perintah susun) | Rencana Anggaran |
 | `anggaran_pos_unit` | Kuantitas pos per lahan | `pos_id`, `unit_id`, `kuantitas` | Rencana Anggaran kolom F sampai K |
-| `tutup_buku` | Angka sebuah musim saat ditutup | `siklus_id`, `tanggal_tutup`, `angka` (LB-1 sampai LB-6, LB-8, BH-1 sampai BH-8, saldo piutang, piutang dipotong), `transaksi_dicakup`, `ditutup_oleh`, `dibatalkan_pada` | (baru; BH-9) |
+| `tutup_buku` | Angka sebuah musim saat ditutup | `siklus_id`, `tanggal_tutup`, `angka` (LB-1 sampai LB-6, LB-8, BH-1 sampai BH-8, saldo piutang, piutang dipotong), `transaksi_dicakup`, `unit_dicakup` (lahan yang ikut musim itu saat ditutup, untuk kunci kegiatan per lahan; kosong pada tutup buku lama = kunci menurut tanggal saja), `ditutup_oleh`, `dibatalkan_pada` | (baru; BH-9) |
 | `pembayaran_bagi_hasil` | Pembayaran tunai bagi hasil ke Pengelola | `tanggal`, `siklus_id`, `jumlah_dibayar`, `catatan` | (baru; BH-7) |
 
 `cara_kuantitas` pada pos anggaran punya empat pilihan, sesuai empat pola yang ada di tab Rencana Anggaran:
@@ -356,7 +359,7 @@ Pos anggaran berjenis Biaya Umum juga diberi musim, karena biaya umum kini dibeb
 
 | Tabel | Isi | Kolom penting | Sumber di Excel |
 |---|---|---|---|
-| `kegiatan` | Catatan kegiatan harian | `tanggal`, `unit_id`, `jenis_kegiatan_id`, `uraian`, `jumlah_pekerja`, `pekerja_harian` (Ya atau Tidak), `porsi_hok`, `status` (selesai, rencana), `kondisi`, `atribut` (data modul, misalnya cuaca) | Update Harian |
+| `kegiatan` | Catatan kegiatan harian | `tanggal`, `unit_id`, `jenis_kegiatan_id`, `uraian`, `jumlah_pekerja`, `pekerja_harian` (Ya atau Tidak), `porsi_hok`, `status` (selesai, rencana), `kondisi`, `atribut` (data modul, misalnya cuaca), `rujukan_modul` (rujukan baris modul tanpa kunci tamu, misalnya baris timeline yang dikerjakan; diperiksa modul saat diisi atau diganti) | Update Harian |
 | `pemakaian_bahan` | Bahan yang dipakai pada sebuah kegiatan | `kegiatan_id`, `bahan_id`, `jumlah` (satuan pakai) | Update Harian kolom H dan I |
 
 Satu kegiatan boleh memuat beberapa bahan. Di Excel hal ini harus dipecah menjadi beberapa baris dengan Porsi HOK dibagi.
@@ -373,6 +376,7 @@ Satu kegiatan boleh memuat beberapa bahan. Di Excel hal ini harus dipecah menjad
 | `templat_timeline`, `templat_timeline_baris` | Susunan timeline yang bisa dipakai ulang | `nama`, `komoditas`, `keterangan`, `kode_asal` (kode isi awal bila templat berasal dari isi awal; untuk "Tambahkan isi awal" yang tidak menggandakan), `diarsipkan` (arsip, bukan dihapus), dan parameter umur panen, hari rambut ke panen, serta potensi hasil (disalin ke parameter tanam musim yang memakai templat itu); baris berisi kolom yang sama dengan `timeline`, ditambah `sumber`, dengan fase disimpan sebagai nama | Referensi Timeline |
 | `templat_fase` | Fase yang dibawa templat | `templat_id`, `nama`, `hst_mulai`, `tanda_panen`, `tanda_rambut`, `urutan`; disalin ke `fase_tanam` musim yang memakai templat itu | (baru) |
 | `pustaka` | Halaman rujukan budidaya yang bisa disunting | `judul`, `isi`, `sumber` | Referensi Timeline, Ciri Kecukupan Hara |
+| `jadwal_abaikan` | Tanda "Tidak dikerjakan" untuk pasangan (baris timeline, lahan) yang terlewat (Tahap 6) | `siklus_id`, `timeline_id`, `unit_id`, `alasan`; satu baris hidup per pasangan, bisa dibatalkan (hapus lunak) lalu ditandai lagi; terkunci bila musimnya ditutup | (baru) |
 
 Tanggal tanam disimpan per lahan **dan** per musim. Di Excel hanya ada satu kolom tanggal tanam per lahan, sehingga tanggal musim lalu akan tertimpa saat musim baru dimulai. Sebuah lahan dianggap ikut sebuah musim bila punya baris `tanam` pada musim itu.
 
@@ -726,7 +730,10 @@ Versi pasti tiap pustaka ditetapkan saat Tahap 0 dimulai.
 - **Waktu.** "Hari ini" selalu dihitung dalam WIB, juga bila server kelak berjalan di zona waktu lain.
 - **Keamanan data antar-usaha.** Semua akses data melewati satu lapisan yang memeriksa keanggotaan dan menyaring `usaha_id`. Tidak ada kueri yang ditulis di luar lapisan itu. Ada uji otomatis yang memastikan anggota satu kebun tidak bisa membaca kebun lain.
 - **Foto.** Disimpan di luar folder publik dan hanya disajikan lewat rute yang memeriksa akses.
-- **Cadangan.** Basis data adalah satu berkas. Skrip cadangan menyalinnya berikut folder foto setiap hari.
+- **Cadangan.** Basis data adalah satu berkas. Skrip cadangan menyalinnya berikut folder foto setiap hari (Tahap 6: `npm run cadangan`, salinan konsisten dengan manifest dan rotasi harian, mingguan, bulanan; penjadwalannya diatur di server, lihat `docs/PASANG.md`).
+- **Pemulihan.** `npm run pulihkan` memulihkan sebuah cadangan, bawaannya ke basis data latihan; mengganti basis data yang dipakai hanya dengan pilihan eksplisit dan sesudah aplikasi dihentikan. Sesudah pemulihan, sesi dikosongkan dan undangan terbuka dinyatakan kedaluwarsa (Tahap 6).
+- **Migrasi skema.** `npm run migrasi` membuat cadangan lalu menjalankan migrasi; `GET /sehat` melaporkan basis data dan migrasi tanpa membuka rincian (Tahap 6).
+- **Kesiapan hosting.** Konfigurasi lewat variabel lingkungan dan diperiksa saat aplikasi mulai, `npm run start:produksi` mendengar di 127.0.0.1 di balik proxy, build standalone hanya bila diminta, dan foto lewat antarmuka penyimpanan (baru penyimpanan lokal). Langkah per jalur ada di `docs/PASANG.md` (Tahap 6).
 
 **Hosting.** Ditunda, tetapi Pengelola baru bisa memakai aplikasi dari kebun setelah ada hosting. Pemilik memutuskan aplikasi dikerjakan di lokal sampai selesai, sehingga hosting baru dipilih di Tahap 6. Sebelum itu aplikasi dapat dicoba dari HP lewat jaringan Wi-Fi yang sama dengan laptop. Dua jalur yang disiapkan rancangan ini: server kecil yang menjalankan aplikasi dan berkas SQLite-nya, atau hosting aplikasi terkelola dengan basis data libSQL terkelola dan penyimpanan objek untuk foto.
 

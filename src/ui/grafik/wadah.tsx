@@ -54,7 +54,7 @@ export function GrafikKartu({
       </figure>
       {tabel}
       {tautan && (
-        <Link href={tautan.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+        <Link href={tautan.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
           {tautan.teks}
         </Link>
       )}

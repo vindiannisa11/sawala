@@ -9,6 +9,8 @@
  *   LB/BH sebagai baris, kolom label lengket, `overflow-x-auto` di dalam kartu; D-26). Kolom Jumlah mengikuti Dash
  *   baris 69: LB-1..LB-5 dan panen dari `total`; baris BH tidak dijumlah (musim terbuka masih sementara).
  * - Tidak ada `id` di bagian yang dirender dua kali (HP dan laptop), jadi tidak ada jangkar ganda.
+ * - Cetak (Tahap 6 D-23, ux W-5): kartu HP `print:hidden`, tabel `print:block` (+ `cetak-lebar` bila > 4 musim);
+ *   pemilih musim dan tautan tindakan tidak dicetak.
  */
 import Link from "next/link";
 import type { DtoLaba, MusimLaba, PilihanMusim } from "@/inti/tampil/laporan/jenis";
@@ -54,6 +56,12 @@ export function teksStatusMusim(p: Pick<PilihanMusim, "status" | "tanggal_tutup"
 
 const KELAS_TAUTAN = "inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline";
 
+/**
+ * Cetak (Tahap 6 D-23, kritik ux W-5): yang dicetak tabel laptop, bukan kartu HP; sampai 4 musim muat A4 tegak, lebih
+ * dari itu tabelnya pindah ke halaman bernama `lebar` (A4 mendatar). Batas tata letak, bukan data pengguna.
+ */
+export const MUSIM_CETAK_TEGAK = 4;
+
 export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: string; pemodal: boolean }) {
   if (dto.semua.length === 0) {
     return (
@@ -62,7 +70,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
         {pemodal && (
           <>
             {" "}
-            <Link href={hrefMusimPengaturan(dasar)} className="underline">
+            <Link href={hrefMusimPengaturan(dasar)} className="underline print:hidden">
               {TEKS_LABA.buka_musim}
             </Link>
           </>
@@ -92,7 +100,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
           {pemodal && (
             <>
               {" "}
-              <Link href={hrefMusimPengaturan(dasar, m.siklus_id)} className="underline">
+              <Link href={hrefMusimPengaturan(dasar, m.siklus_id)} className="underline print:hidden">
                 {TEKS_LABA.buka_musim}
               </Link>
             </>
@@ -103,21 +111,21 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
       {m && belum > 0 && (
         <Pesan ragam="perhatian">
           {teksPenjualanBelumLengkap(belum)}{" "}
-          <Link href={hrefPenjualan(dasar, m.siklus_id)} className="underline">
+          <Link href={hrefPenjualan(dasar, m.siklus_id)} className="underline print:hidden">
             Lihat penjualan ›
           </Link>
         </Pesan>
       )}
 
       {m && !rencana && (
-        <div className="flex flex-col gap-4 lg:hidden">
+        <div className="flex flex-col gap-4 lg:hidden print:hidden">
           <PernyataanLaba musim={m} />
           <UbinPanen musim={m} />
         </div>
       )}
 
       {(m || dto.href_tutup) && (
-        <div className="flex flex-wrap gap-x-5">
+        <div className="flex flex-wrap gap-x-5 print:hidden">
           <Link href={dto.href_bagi_hasil} className={KELAS_TAUTAN}>
             {TEKS_LABA.tautan_bagi_hasil}
           </Link>
@@ -140,14 +148,14 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
               ))}
             </div>
           )}
-          {dto.biaya_umum_per_sub.some((b) => b.href) && <p className="text-xs text-redup">{TEKS_LABA_PER_SUB_TAUTAN}</p>}
+          {dto.biaya_umum_per_sub.some((b) => b.href) && <p className="text-xs text-redup print:hidden">{TEKS_LABA_PER_SUB_TAUTAN}</p>}
         </Kartu>
       )}
 
-      <div className="lg:hidden">
+      <div className="lg:hidden print:hidden">
         <DaftarSemuaMusim dto={dto} />
       </div>
-      <div className="hidden lg:block">
+      <div className={`hidden lg:block print:block${dto.semua.length > MUSIM_CETAK_TEGAK ? " cetak-lebar" : ""}`}>
         <TabelLaba dto={dto} />
       </div>
     </>

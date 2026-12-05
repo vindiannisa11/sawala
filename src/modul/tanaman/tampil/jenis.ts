@@ -485,8 +485,48 @@ export type EntriJadwalDto = {
   satuan: string | null;
   jenis_kerja: string | null;
   hok: N;
-  /** `catat_kegiatan`. */
+  /** `catat_kegiatan`; null juga bila entri sudah tertaut ke kegiatan (Tahap 6 D-27: "Catat" hilang sesudah tertaut). */
   href_catat: string | null;
+  /** TL-12 (selalu): kegiatan tertaut selesai atau rencana; chip Sudah dicatat / Direncanakan. null = belum tertaut. */
+  status_catat: "selesai" | "rencana" | null;
+  /** Tautan ke kegiatan tertaut, hanya bila penonton boleh mengubahnya (`bolehUbahEntri`); selain itu null (teks saja). */
+  href_kegiatan: string | null;
+};
+
+/** Satu pasangan Terlewat (TL-12; Tahap 6 D-27). Terlihat semua peran; kontrol hanya `catat_kegiatan` ∧ musim terbuka. */
+export type TerlewatDto = {
+  tanggal: Tanggal;
+  unit_id: Id;
+  kode: string;
+  timeline_id: Id;
+  kegiatan: string;
+  /** Catat (isian tanggal TL-1, status selesai); null tanpa `catat_kegiatan` atau musim terkunci. */
+  href_catat: string | null;
+  /** Isian lembar "Tidak dikerjakan"; null tanpa `catat_kegiatan` atau musim terkunci. */
+  abaikan: { siklus_id: Id; timeline_id: Id; unit_id: Id } | null;
+};
+
+/** Pasangan yang ditandai "Tidak dikerjakan" di musim berjalan (Batalkan). */
+export type DiabaikanDto = {
+  id: Id;
+  kode: string;
+  kegiatan: string;
+  /** TL-1 baris itu untuk lahan itu, bila diketahui. */
+  tanggal: Tanggal | null;
+  /** Tombol Batalkan: `catat_kegiatan` ∧ musim terbuka. */
+  batal: boolean;
+};
+
+/**
+ * Perkiraan rupiah satu baris belanja (Tahap 6 D-31; kritik BB-4, BB-5) dari harga pos anggaran musim berjalan yang
+ * memakai bahan itu. `harga_satuan` per satuan pakai; null bila tidak ada pos berharga yang bisa dikonversi.
+ */
+export type RupiahBelanjaDto = { harga_satuan: number | null; perkiraan_kurang: number | null };
+
+export type BarisBelanjaDto = KebutuhanBahanDto & {
+  href_belanja: string | null;
+  /** Gerbang N (`belanja_bahan.rupiah`): kunci selalu ada, nilai null bagi penonton tanpa N. */
+  rupiah: RupiahBelanjaDto | null;
 };
 
 export type DtoJadwal = {
@@ -498,10 +538,25 @@ export type DtoJadwal = {
   hari: { tanggal: Tanggal; judul: string; tanda: "hari_ini" | "besok" | null; entri: EntriJadwalDto[] }[];
   berikutnya: { tanggal: Tanggal; kode: string; kegiatan: string } | null;
   /** TL-7/8: baris dengan butuh > 0, kurang > 0, atau belum_diketahui > 0 (kritik cocok W-2). `href_belanja` Pemodal. */
-  belanja: (KebutuhanBahanDto & { href_belanja: string | null })[];
+  belanja: BarisBelanjaDto[];
+  /**
+   * Σ perkiraan_kurang yang diketahui (N; null selain itu atau bila daftar belanja kosong). `sebagian`: ada baris yang
+   * masih kurang (atau kebutuhannya belum diketahui) tetapi harganya belum ada; `tanpa_harga` = nama baris itu, urutan
+   * daftar belanja. `berharga`: ada baris yang masih kurang DAN harganya ada (temuan walkthrough Tahap 6 W-1: bila
+   * `sebagian` tanpa satu pun baris kurang berharga, `jumlah` tidak berarti dan layar tidak menulis "Rp 0").
+   * `belum_diketahui`: nama baris yang harganya ada tetapi (sebagian) kebutuhannya belum diketahui; ikut membuat
+   * `sebagian` true karena perkiraannya belum lengkap.
+   */
+  total_kurang_rupiah: { jumlah: number; sebagian: boolean; berharga: boolean; tanpa_harga: string[]; belum_diketahui: string[] } | null;
+  /** "atur harga di Anggaran" (Pemodal). */
+  href_anggaran: string | null;
   /** Petunjuk sebab kebutuhan belum diketahui, per sebab dan per peran (`petunjukKebutuhanBelum`); null bila tidak ada. */
   petunjuk_belum: string | null;
   lahan_tanpa_tanggal: { kode: string; href: string | null }[];
+  /** TL-12 musim berjalan, urut (tanggal, urutan baris). Selalu. */
+  terlewat: TerlewatDto[];
+  /** Pasangan bertanda "Tidak dikerjakan" musim berjalan (urut dibuat). Selalu. */
+  diabaikan: DiabaikanDto[];
   href_timeline: string;
   href_stok: string;
 };
@@ -514,6 +569,11 @@ export type DtoJadwal = {
  */
 export type IsianDariJadwalDto = {
   timeline_id: Id;
+  /**
+   * Kaitan yang dikirim formulir (`rujukan_modul`, Tahap 6 D-27): id baris itu, atau null bila musimnya terkunci (pemeriksa
+   * rujukan akan menolak; catatan tetap bisa disimpan tanpa kaitan).
+   */
+  rujukan_modul: Id | null;
   unit_id: Id;
   tanggal: Tanggal;
   status: "rencana" | "selesai";
@@ -567,8 +627,8 @@ export const KUNCI_DTO_TIMELINE = [
 ] as const satisfies readonly (keyof DtoTimeline)[];
 
 export const KUNCI_DTO_JADWAL = [
-  "awal", "akhir", "musim", "pesan", "kosong", "hari", "berikutnya", "belanja", "petunjuk_belum", "lahan_tanpa_tanggal",
-  "href_timeline", "href_stok",
+  "awal", "akhir", "musim", "pesan", "kosong", "hari", "berikutnya", "belanja", "total_kurang_rupiah", "href_anggaran",
+  "petunjuk_belum", "lahan_tanpa_tanggal", "terlewat", "diabaikan", "href_timeline", "href_stok",
 ] as const satisfies readonly (keyof DtoJadwal)[];
 
 export const KUNCI_DTO_PUSTAKA = ["halaman", "templat", "href_ubah"] as const satisfies readonly (keyof DtoPustaka)[];

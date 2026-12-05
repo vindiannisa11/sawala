@@ -60,7 +60,7 @@ export function TombolGagalPanen({
   };
 
   return (
-    <form className="flex flex-col items-start gap-2" onSubmit={kirim}>
+    <form className="flex flex-col items-start gap-2 print:hidden" onSubmit={kirim}>
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <input type="hidden" name="siklus_id" value={siklusId} />
       <input type="hidden" name="gagal_panen" value={nilai ? "tidak" : "ya"} />

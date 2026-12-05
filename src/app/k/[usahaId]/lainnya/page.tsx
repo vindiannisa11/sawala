@@ -3,6 +3,7 @@ import Link from "next/link";
 import { bolehKx } from "@/inti/akses";
 import { hitungKini } from "../../../_server/hitung";
 import { aksiKeluar } from "../../../masuk/aksi";
+import { tautanMasukan } from "../../../_server/masukan";
 import { teksSaldoPiutang } from "@/inti/tampil/kasbon";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { daftarLaporan } from "@/inti/tampil/laporan/gerbang";
@@ -53,6 +54,8 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
   const pemodal = kx.peran === "pemodal";
   // Laporan: Pemodal, atau Pengelola dengan sedikitnya satu laporan terbuka (§3.2 "sebatas yang boleh dilihat"; D-3).
   const bolehLaporan = daftarLaporan(penontonDari(kx)).length > 0;
+  // Rancangan Tahap 6 D-24, kritik ux S-7: tautan masukan juga di Lainnya (Pengelola jarang membuka Pengaturan).
+  const masukan = tautanMasukan();
 
   const butir: Butir[] = [
     { judul: "Kasbon pribadi", rinci: teksSaldoPiutang(piutang), href: `${dasar}/lainnya/kasbon`, ikon: IKON.kasbon },
@@ -111,6 +114,14 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
             <button className="min-h-11 rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-merah">Keluar</button>
           </form>
         </div>
+        {masukan && (
+          <p className="text-sm text-redup">
+            Ada saran atau kendala?{" "}
+            <a href={masukan} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+              Kirim masukan ke admin
+            </a>
+          </p>
+        )}
       </Kartu>
     </>
   );

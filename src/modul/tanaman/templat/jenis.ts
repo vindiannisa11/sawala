@@ -46,10 +46,18 @@ export type BarisIsiAwal = {
 
 export type TemplatIsiAwal = {
   /**
-   * Kode asal templat di kebun (`templat_timeline.kode_asal`). Isi awal memakai kode pilihan isi awalnya
-   * (`PilihanIsiAwal.kode`), sehingga layar bisa memeriksa "sudah terpasang" dengan `kode_asal === pilihan.kode`.
+   * Kode asal templat di kebun (`templat_timeline.kode_asal`), unik di dalam satu isi awal (isi awal rusak bila
+   * kembar). Templat utama memakai kode pilihan isi awalnya (`PilihanIsiAwal.kode`); templat tambahan (misalnya arsip)
+   * memakai kodenya sendiri. "Tambahkan isi awal" ditawarkan selama ada `kode_asal` isi awal yang belum ada di kebun
+   * (rancangan Tahap 6 D-32; kritik ux S-4: hanya menurut `kode_asal` templat, tidak menurut judul pustaka).
    */
   kode_asal: string;
+  /**
+   * Templat disalin dalam keadaan diarsipkan (`templat_timeline.diarsipkan`): tersimpan dan bisa dibaca atau dipulihkan
+   * di Pengaturan › Agronomi › Templat timeline, tetapi tidak tampil di pilihan Pakai templat (rancangan Tahap 6 D-32;
+   * keputusan pemilik 17: Tabel B sebagai arsip). Kosong = tidak diarsipkan.
+   */
+  diarsipkan?: boolean;
   nama: string;
   komoditas: string | null;
   keterangan: string | null;

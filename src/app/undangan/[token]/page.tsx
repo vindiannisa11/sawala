@@ -1,38 +1,53 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { infoUndangan, tampilkanPengenal, SANDI_MIN, type InfoUndangan } from "@/inti/akses";
+import { infoUndanganUntuk, tampilkanPengenal, SANDI_MIN, type InfoUndangan } from "@/inti/akses";
 import { db, penggunaKini } from "../../_server/sesi";
 import { HalamanSempit, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
-import { aksiGabung, aksiKeluarKeUndangan } from "./aksi";
+import { aksiGabung, aksiKeluarKeUndangan, aksiTerimaPemodalAkunAda } from "./aksi";
 import { FormDaftar } from "./form";
 import { tokenSah, labelPeran } from "../token";
+import { pesanTautanTidakSah } from "../pesan-tautan";
 
 // Token ada di alamat halaman: jangan pernah dikirim lewat header Referer.
 export const metadata: Metadata = { title: "Undangan", referrer: "no-referrer" };
 
-export default async function HalamanUndangan({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  const info: InfoUndangan = tokenSah(token) ? await infoUndangan(await db(), token) : { sah: false, alasan: "Tautan tidak dikenal." };
-
-  if (!info.sah) {
-    return (
-      <HalamanSempit judul="Tautan tidak berlaku">
-        <Kartu>
-          <p className="text-[15px]">{info.alasan}</p>
-          <p className="text-sm text-redup">Minta tautan baru kepada orang yang mengirimkannya.</p>
+/** Kartu tautan tidak berlaku per `kode` (rancangan Tahap 6 D-11). Tanpa nama kebun (kritik aman AB-17). */
+function TautanTidakBerlaku({ info, jenis }: { info: Extract<InfoUndangan, { sah: false }>; jenis: "undangan" | "atur_ulang" }) {
+  const m = pesanTautanTidakSah(info.kode, info.alasan, jenis);
+  return (
+    <HalamanSempit judul={m.judul}>
+      <Kartu>
+        <p className="text-[15px]">{m.isi}</p>
+        <p className="text-sm text-redup">{m.saran}</p>
+        {m.tombolMasuk && (
           <div>
             <TautanTombol href="/masuk">Ke halaman Masuk</TautanTombol>
           </div>
-        </Kartu>
-      </HalamanSempit>
-    );
+        )}
+      </Kartu>
+    </HalamanSempit>
+  );
+}
+
+export default async function HalamanUndangan({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const p = await penggunaKini();
+  const info: InfoUndangan = tokenSah(token) ? await infoUndanganUntuk(await db(), token, p) : { sah: false, alasan: "Tautan tidak dikenal.", kode: "tidak_dikenal" };
+
+  if (!info.sah) {
+    // Pengguna mengetuk lagi tautan yang sudah ia pakai (catatan-akun §2.7): langsung ke tujuannya.
+    if (info.dipakai_oleh_anda) {
+      if (info.jenis === "pemodal_baru") redirect("/kebun/baru");
+      if (info.jenis === "anggota_usaha" && info.usaha_id) redirect(`/k/${encodeURIComponent(info.usaha_id)}`);
+      redirect("/?pilih");
+    }
+    return <TautanTidakBerlaku info={info} jenis="undangan" />;
   }
 
   if (info.jenis === "atur_ulang_sandi") redirect(`/atur-ulang/${token}`);
 
-  const p = await penggunaKini();
   const kebun = info.usaha_nama ?? "kebun";
   const peran = labelPeran(info.peran);
 
@@ -63,19 +78,25 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
   }
 
   if (p && info.jenis === "pemodal_baru") {
+    // Akun yang sudah ada boleh menerima undangan Pemodal baru tanpa akun kedua (rancangan Tahap 6 D-11 *(pemilik)*).
     return (
-      <HalamanSempit judul="Undangan akun Pemodal baru">
+      <HalamanSempit judul="Undangan membuat kebun" keterangan="Anda diundang menjadi Pemodal dan membuat kebun sendiri di Sawala.">
         <Kartu>
           <p className="text-[15px]">
-            Tautan ini untuk membuat <strong>akun baru</strong>. Anda sedang masuk sebagai <strong>{p.nama}</strong> (
-            {tampilkanPengenal(p.pengenal_masuk)}).
+            Anda sedang masuk sebagai <strong>{p.nama}</strong> ({tampilkanPengenal(p.pengenal_masuk)}).
           </p>
-          <p className="text-[15px]">Bila tautan ini memang untuk orang lain, keluar dulu, lalu buka tautan ini lagi atau berikan kepada orangnya.</p>
+          <FormAksi aksi={aksiTerimaPemodalAkunAda} tombol="Pakai akun ini dan buat kebun">
+            <input type="hidden" name="token" value={token} />
+          </FormAksi>
+          <p className="text-sm text-redup">Keanggotaan Anda di kebun lain tidak berubah.</p>
+        </Kartu>
+        <Kartu judul="Tautan ini untuk orang lain?">
+          <p className="text-[15px]">Keluar dulu, lalu buka tautan ini lagi atau berikan kepada orangnya untuk membuat akun baru.</p>
           <form action={aksiKeluarKeUndangan}>
             <input type="hidden" name="token" value={token} />
             <Tombol ragam="kedua">Keluar dan buat akun baru</Tombol>
           </form>
-          <Link href="/?pilih" className="text-sm font-bold text-hijau underline">
+          <Link href="/?pilih" className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline">
             Kembali ke beranda
           </Link>
         </Kartu>
@@ -94,13 +115,11 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
       }
     >
       <FormDaftar token={token} namaUsulan={info.nama_usulan ?? ""} sandiMin={SANDI_MIN} tombol={pemodalBaru ? "Buat akun" : "Buat akun dan gabung"} />
-      {!pemodalBaru && (
-        <p className="text-sm">
-          <Link href={`/masuk?lanjut=${encodeURIComponent(`/undangan/${token}`)}`} className="font-bold text-hijau underline">
-            Sudah punya akun? Masuk dulu
-          </Link>
-        </p>
-      )}
+      <p className="text-sm">
+        <Link href={`/masuk?lanjut=${encodeURIComponent(`/undangan/${token}`)}`} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+          Sudah punya akun? Masuk dulu
+        </Link>
+      </p>
     </HalamanSempit>
   );
 }

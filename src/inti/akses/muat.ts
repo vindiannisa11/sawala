@@ -43,7 +43,7 @@ import {
 } from "../skema/pembukuan";
 import { kegiatan, pemakaian_bahan } from "../skema/operasional";
 import { MASUKAN_MODUL_KOSONG, type DataHitung, type OpsiHitung, type HasilHitungInti, type PengaturanHitung } from "../hitung/jenis";
-import { bacaAmbangSorotan, bacaAngkaTutupBuku, bacaTransaksiDicakup } from "../hitung/simpanan";
+import { bacaAmbangSorotan, bacaAngkaTutupBuku, bacaTransaksiDicakup, bacaUnitDicakup } from "../hitung/simpanan";
 import { buatKonteksHitung } from "../hitung/indeks";
 import { hitungIntiDariKonteks } from "../hitung/mesin";
 
@@ -236,6 +236,7 @@ async function bacaPotret(kx: Konteks): Promise<DataUsahaHitung> {
       porsi_hok: k.porsi_hok,
       status: k.status,
       kondisi: k.kondisi,
+      rujukan_modul: k.rujukan_modul,
     })),
     pemakaian_bahan: b_pemakaian.map((p) => ({ id: p.id, kegiatan_id: p.kegiatan_id, bahan_id: p.bahan_id, jumlah: p.jumlah })),
     anggaran_pos: b_pos.map((p) => ({
@@ -252,6 +253,8 @@ async function bacaPotret(kx: Konteks): Promise<DataUsahaHitung> {
       sub_kategori_id: p.sub_kategori_id,
       siklus_id: p.siklus_id,
       urutan: p.urutan,
+      bahan_id: p.bahan_id,
+      asal: p.asal,
     })),
     anggaran_pos_unit: b_pos_unit.map((p) => ({ id: p.id, pos_id: p.pos_id, unit_id: p.unit_id, kuantitas: p.kuantitas })),
     // Paling banyak satu tutup buku berlaku per siklus (aplikasi membatalkan yang lama sebelum menutup lagi).
@@ -262,6 +265,7 @@ async function bacaPotret(kx: Konteks): Promise<DataUsahaHitung> {
       tanggal_tutup: t.tanggal_tutup,
       angka: bacaAngkaTutupBuku(t.angka),
       transaksi_dicakup: bacaTransaksiDicakup(t.transaksi_dicakup),
+      unit_dicakup: bacaUnitDicakup(t.unit_dicakup),
     })),
     pembayaran_bagi_hasil: b_bayar.map((p) => ({
       id: p.id,

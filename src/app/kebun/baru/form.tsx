@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { aksiBuatKebun } from "./aksi";
-import { Isian, Label, Pesan } from "@/ui/dasar";
+import { Isian, Label, Pesan, TautanTombol } from "@/ui/dasar";
 import { TombolKirim } from "@/ui/form-aksi";
 import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 
@@ -16,11 +16,14 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
     { kode: "kosong", nama: "Mulai kosong", keterangan: "Tanpa kategori, bahan, dan daftar pilihan. Semua diisi sendiri." },
   ];
   const terpilih = hasil?.nilai?.isi_awal ?? semua[0].kode;
+  // Kebun sudah dibuat dengan peringatan isi awal (rancangan Tahap 6 §3.2): formulir disembunyikan agar tidak terkirim
+  // lagi dengan kunci baru (kebun kedua).
+  if (hasil?.ok && hasil.nilai?.id) return <PeringatanKebunBaru usahaId={hasil.nilai.id} peringatan={(hasil.nilai.peringatan ?? "").split("\n").filter(Boolean)} />;
   return (
     <form action={kirim} className="flex flex-col gap-4 rounded-kartu border border-garis bg-kartu p-5">
       <IsianKunci kunci={kunci} />
       <Label judul="Nama kebun" wajib>
-        <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama} placeholder="Kebun Gantar" />
+        <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama} placeholder="Kebun Sawah Utara" />
       </Label>
       <Label judul="Lokasi" bantuan="Boleh dikosongkan.">
         <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi} placeholder="Desa, kecamatan" />
@@ -41,5 +44,28 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
       <TombolKirim>Buat kebun</TombolKirim>
     </form>
+  );
+}
+
+/** Kebun sudah dibuat; peringatan isi awal ditampilkan sekali sebelum lanjut (catatan-akun §2.5). */
+export function PeringatanKebunBaru({ usahaId, peringatan }: { usahaId: string; peringatan: string[] }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-kartu border border-garis bg-kartu p-5">
+      <Pesan ragam="ok">Kebun sudah dibuat. Anda menjadi Pemodalnya.</Pesan>
+      <div role="status" className="rounded-[10px] bg-oker-muda px-3 py-2.5 text-sm font-semibold text-oker-teks">
+        <p className="font-bold">Sebagian isi awal tidak tersalin:</p>
+        <ul className="mt-1 list-disc pl-5">
+          {peringatan.map((p, i) => (
+            <li key={i}>{p}</li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-sm text-redup">Kekurangannya bisa dilengkapi sendiri di Pengaturan sesudah ini.</p>
+      <div>
+        <TautanTombol href={`/k/${encodeURIComponent(usahaId)}`} ragam="utama">
+          Lanjut ke kebun
+        </TautanTombol>
+      </div>
+    </div>
   );
 }

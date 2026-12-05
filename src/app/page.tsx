@@ -1,19 +1,30 @@
 import { redirect } from "next/navigation";
-import { usahaSaya, bolehBuatUsaha } from "@/inti/akses";
+import { usahaSaya, bolehBuatUsaha, tampilkanPengenal } from "@/inti/akses";
 import { db, wajibMasuk } from "./_server/sesi";
 import { HalamanSempit, Kartu, TautanTombol, Chip } from "@/ui/dasar";
 import Link from "next/link";
 import { aksiKeluar } from "./masuk/aksi";
+import { KartuAkunSiap, PENANDA_AKUN_BARU } from "./kebun/baru/akun-siap";
 
-/** Beranda: pilih kebun. Bila hanya satu kebun, langsung dibuka. */
+/**
+ * Beranda: pilih kebun. Bila hanya satu kebun, langsung dibuka, kecuali sesudah mendaftar lewat undangan (`?akun=baru`,
+ * kritik ux S-3): kartu "Akun siap" tampil dulu.
+ */
 export default async function Beranda({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await wajibMasuk();
   const sp = await searchParams;
+  const akunBaru = sp.akun === PENANDA_AKUN_BARU;
   const kebun = await usahaSaya(await db(), p);
   const bolehBuat = await bolehBuatUsaha(await db(), p);
-  if (kebun.length === 1 && !bolehBuat && sp.pilih === undefined) redirect(`/k/${kebun[0].id}`);
+  if (kebun.length === 1 && !bolehBuat && sp.pilih === undefined && !akunBaru) redirect(`/k/${kebun[0].id}`);
+  const keterangan = kebun.length
+    ? "Pilih kebun yang ingin dibuka."
+    : bolehBuat
+      ? "Mulai dengan membuat kebun pertama Anda."
+      : "Anda belum menjadi anggota kebun mana pun.";
   return (
-    <HalamanSempit judul={`Halo, ${p.nama}`} keterangan={kebun.length ? "Pilih kebun yang ingin dibuka." : "Anda belum menjadi anggota kebun mana pun."}>
+    <HalamanSempit judul={`Halo, ${p.nama}`} keterangan={keterangan}>
+      {akunBaru && <KartuAkunSiap pengenal={tampilkanPengenal(p.pengenal_masuk)} />}
       <div className="flex flex-col gap-3">
         {kebun.map((k) => (
           <Link key={k.id} href={`/k/${k.id}`} className="block rounded-kartu border border-garis bg-kartu p-4 hover:border-hijau">
@@ -33,7 +44,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       <div className="flex flex-wrap gap-2">
         {bolehBuat && (
           <TautanTombol href="/kebun/baru" ragam="utama">
-            Buat kebun baru
+            {kebun.length ? "Buat kebun baru" : "Buat kebun pertama"}
           </TautanTombol>
         )}
         <TautanTombol href="/akun">Akun saya</TautanTombol>

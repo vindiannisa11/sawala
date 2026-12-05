@@ -29,6 +29,10 @@ import { penontonDari } from "@/inti/tampil/dashboard";
 import { potongLengkapi } from "@/inti/tampil/dashboard/lengkapi";
 import { potongStok } from "@/inti/tampil/stok";
 import { muatHariIni, potongHariIni } from "@/inti/tampil/hari-ini";
+import { MUSIM_UMUM, potongLaporanAnggaran } from "@/inti/tampil/laporan/anggaran";
+import { susunLangkahPersiapan } from "@/inti/tampil/persiapan";
+import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
+import { ambilModul } from "@/inti/kontrak/modul";
 import { tambahDaftarLapangan } from "@/inti/catat/daftar/daftar";
 import { catatKegiatan } from "@/inti/catat/kegiatan/kegiatan";
 import { bukaMusim } from "@/inti/catat/musim/musim";
@@ -272,10 +276,13 @@ describe("§8.3 hariIni 2027-03-10 sebelum susun", () => {
     expect(p10.unit.find((u) => u.lahan === "A1")).toMatchObject({ lahan: "A1", umur: 9, fase: "Tunas", panen: "Menuju panen mulai 25 Apr, 46 hari lagi" });
     expect(p10.jadwal).toEqual([]);
     const p11 = await panel(kb.G, "2027-03-11");
-    expect(p11.jadwal).toEqual([{ lahan: "A1", uraian: "Cek hama", keterangan: "Lihat" }]);
+    // Tahap 6 (W-4): baris jadwal panel juga memuat `href_catat` dan `status_catat`; isi tautan diuji uji/tampil/hari-ini.
+    expect(p11.jadwal).toHaveLength(1);
+    expect(p11.jadwal[0]).toMatchObject({ lahan: "A1", uraian: "Cek hama", keterangan: "Lihat", status_catat: null });
     const p12 = await panel(kb.G, "2027-03-12");
     // 30 takar, Siram, HOK 1,5 dengan nama satuan bertanda HOK milik pengguna ("orang-hari").
-    expect(p12.jadwal).toEqual([{ lahan: "A2", uraian: "Siram Alfa", keterangan: "Pupuk Alfa 30 takar · Siram · 1,5 orang-hari" }]);
+    expect(p12.jadwal).toHaveLength(1);
+    expect(p12.jadwal[0]).toMatchObject({ lahan: "A2", uraian: "Siram Alfa", keterangan: "Pupuk Alfa 30 takar · Siram · 1,5 orang-hari", status_catat: null });
     // 04-26: A1 HST 56 ≥ umur panen awal 55 → fase panen memakai nama fase pengguna.
     const p26 = await panel(kb.G, "2027-04-26");
     expect(p26.unit.find((u) => u.lahan === "A1")!.fase).toBe("Petik");
@@ -297,6 +304,54 @@ describe("§8.3 hariIni 2027-03-10 sebelum susun", () => {
     expect([baris(kb.id.beta).per_1000, baris(kb.id.beta).satuan, baris(kb.id.beta).per_lahan.map((l) => l.kuantitas)]).toEqual([10, "gelas", [20, 30]]);
     expect([baris(kb.id.delta).per_1000, baris(kb.id.delta).satuan, baris(kb.id.delta).per_lahan.map((l) => l.kuantitas)]).toEqual([2, "kaleng", [4, 6]]);
   });
+});
+
+// Tahap 6 (rancangan Tahap 6 §8.8 butir 4; permintaan IA ke D): medan DTO baru ikut invarian nama di bawah.
+describe("§8.3 medan DTO Tahap 6 di kebun kosong", () => {
+  it(
+    "Jadwal terlewat/status/href, perhatian Hari ini (TL-11), langkah persiapan (kait modul), kartu sub × musim (AG-12)",
+    async () => {
+      const { hasil, m, p, b } = await hitung(kb.P, HARI);
+      // Terlewat 03-10 (jendela 02-24..03-09): A1 r1 03-01, A1 r2 03-08, A2 r1 03-05 → tidak kosong, jadi tersapu sungguh.
+      const j = simpan("jadwal-P-tahap6", potongJadwal(m, p, b, HARI));
+      expect(j.terlewat.length).toBeGreaterThan(0);
+      simpan("jadwal-G-tahap6", potongJadwal(m, penontonDari(kb.G), bolehTanamanKx(kb.G), HARI));
+      // 03-12: Siram Alfa A2 butuh Pupuk Alfa 30 takar, sisa stok 28 → baris TL-KURANG-HARI-INI dengan nama data.
+      const h12 = await A.hitungUsaha(kb.G, { hariIni: "2027-03-12" });
+      const hi = simpan("hari-ini-G-tahap6", potongHariIni(kb.G, h12, "2027-03-12", await muatHariIni(kb.G, "2027-03-12")));
+      // Kebun Alfa tidak punya kategori berperan kasbon, jadi kebun_siap boleh false; yang diperiksa hanya teks DTO.
+      expect(typeof hi.kebun_siap).toBe("boolean");
+      const tl = hi.perhatian.filter((x) => x.kode === "TL-KURANG-HARI-INI");
+      expect(tl.every((x) => x.teks.includes("Pupuk Alfa"))).toBe(true);
+      // Langkah persiapan dengan langkah modul (Templat timeline) memakai teks aplikasi dan data pengguna saja.
+      const modul = (await ambilModul(kb.P.usaha.modul)?.langkahPersiapan?.(kb.P)) ?? [];
+      expect(modul.map((l) => l.kode)).toEqual(["templat"]);
+      simpan(
+        "persiapan-P",
+        susunLangkahPersiapan(
+          {
+            musim: (await A.daftar(kb.P, S.siklus)).map((s) => ({ status: s.status })),
+            lahan: (await A.daftar(kb.P, S.unit)).map((u) => ({ aktif: u.aktif })),
+            kategori: (await A.daftar(kb.P, S.kategori)).map((k) => ({ peran: k.peran, aktif: k.aktif })),
+            jumlah_tahun_usaha: (await A.daftar(kb.P, S.tahun_usaha)).length,
+            jumlah_bahan: (await A.daftar(kb.P, S.bahan)).length,
+            parameter_diperiksa: false,
+            ada_kiriman_dana: false,
+            jumlah_pengelola: 1,
+            modul,
+          },
+          `/k/${kb.P.usaha_id}`,
+          NAMA_PERAN_KATEGORI,
+        ),
+      );
+      // AG-12: Semua musim, musim 1, dan Umum.
+      for (const musim of [null, kb.id.s1, MUSIM_UMUM]) {
+        const a = simpan(`anggaran-P-${musim ?? "semua"}`, potongLaporanAnggaran(p, hasil, { musim }));
+        expect(a).not.toBeNull();
+      }
+    },
+    WAKTU,
+  );
 });
 
 describe("§8.3 susun (E7) dan kelayakan", () => {
@@ -564,8 +619,11 @@ describe("§8.3 invarian DTO kebun kosong", () => {
   /**
    * Kata umum yang juga nama isi awal tetapi dipakai teks aplikasi sebagai istilah hitung. Kosong sejak slice D
    * menetralkan pesan Timeline "Patokan tenaga … belum diisi" (dulu menyebut "HOK", nama satuan isi awal).
+   * Tahap 6 (slice D, langkah persiapan): "Kasbon Pengelola" = label peran kategori aplikasi `NAMA_PERAN_KATEGORI`
+   * (kunci hitung `kasbon_pengelola`, kebetulan sama dengan nama kategori isi awal); "Tahun" = istilah aplikasi
+   * "Tahun usaha" di judul langkah, kebetulan sama dengan pilihan isi awal. Keduanya bukan data isi awal.
    */
-  const KATA_UMUM = new Set<string>();
+  const KATA_UMUM = new Set<string>(["Kasbon Pengelola", "Tahun"]);
 
   function daunTeks(x: unknown, out: string[] = []): string[] {
     if (typeof x === "string") out.push(x);

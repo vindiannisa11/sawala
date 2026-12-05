@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import { tampilkanPengenal, SANDI_MIN } from "@/inti/akses";
-import { wajibMasuk } from "../_server/sesi";
+import { tampilkanPengenal, bacaJejakSaya, SANDI_MIN } from "@/inti/akses";
+import { db, wajibMasuk } from "../_server/sesi";
+import { tautanMasukan } from "../_server/masukan";
 import { HalamanSempit, Isian, Kartu, Label, TautanTombol } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiGantiSandi } from "./aksi";
+import { KartuJejak, KartuKeluarSemua, TautanMasukan } from "./bagian";
 
 export const metadata: Metadata = { title: "Akun saya" };
 
 export default async function HalamanAkun() {
   const p = await wajibMasuk("/akun");
+  // Hanya jejak milik sendiri, 10 baris (D-21; keputusan kritik §2 S-9). UA tidak ditampilkan.
+  const jejak = (await bacaJejakSaya(await db(), p.id, 10)).map(({ id, jenis, ip_ringkas, waktu_ms }) => ({ id, jenis, ip_ringkas, waktu_ms }));
   return (
     <HalamanSempit judul="Akun saya">
       <Kartu judul="Data akun">
@@ -36,8 +40,11 @@ export default async function HalamanAkun() {
           </Label>
         </FormAksi>
       </Kartu>
-      <div>
+      <KartuJejak baris={jejak} />
+      <KartuKeluarSemua />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <TautanTombol href="/?pilih">Kembali ke daftar kebun</TautanTombol>
+        <TautanMasukan href={tautanMasukan()} />
       </div>
     </HalamanSempit>
   );

@@ -4,10 +4,11 @@
  * atau satuan tertanam; semuanya dari DTO.
  */
 import Link from "next/link";
-import { formatAngka } from "@/inti/angka";
+import { formatAngka, formatRupiah } from "@/inti/angka";
 import { Chip } from "@/ui/dasar";
+import { TEKS_STATUS_CATAT } from "../_hari-ini/tampilan";
 import type { DtoJadwal, EntriJadwalDto } from "@/modul/tanaman/tampil/jenis";
-import { teksBelanjaKosong, teksKebutuhanBelumDiketahui } from "@/modul/tanaman/tampil/teks";
+import { teksBelanjaKosong, teksKebutuhanBelumDiketahui, teksPerkiraanBelanja } from "@/modul/tanaman/tampil/teks";
 
 const KARTU = "flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4";
 const TAUTAN = "inline-flex min-h-11 items-center font-bold text-hijau-teks";
@@ -58,11 +59,22 @@ export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; l
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[15px] font-bold break-words">{e.kegiatan || "Kegiatan timeline"}</span>
               <span className="text-sm text-redup break-words">{rinciEntri(e, label).join(" · ")}</span>
+              {/* Tahap 6 D-27: chip status catat; tautan ke kegiatan hanya bila penonton boleh mengubahnya. */}
+              {e.status_catat && (
+                <span className="flex flex-wrap items-center gap-2">
+                  <Chip ragam={e.status_catat === "selesai" ? "ok" : "info"}>{TEKS_STATUS_CATAT[e.status_catat]}</Chip>
+                  {e.href_kegiatan && (
+                    <Link href={e.href_kegiatan} className={`${TAUTAN} text-sm print:hidden`}>
+                      Lihat catatan ›
+                    </Link>
+                  )}
+                </span>
+              )}
             </div>
             {e.href_catat && (
               <Link
                 href={e.href_catat}
-                className="inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-xl border border-[#c9cfc0] bg-white px-3 text-sm font-extrabold text-tinta"
+                className="inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-xl border border-[#c9cfc0] bg-white px-3 text-sm font-extrabold text-tinta print:hidden"
               >
                 Catat
               </Link>
@@ -85,9 +97,25 @@ function TakDiketahui() {
 }
 
 /** Daftar belanja bahan jendela jadwal (TL-7/8): Bahan · Butuh · Sisa · Kurang, tabel di dalam gulir sendiri. */
-export function DaftarBelanja({ belanja, hari, petunjuk = null }: { belanja: DtoJadwal["belanja"]; hari: number; petunjuk?: string | null }) {
+export function DaftarBelanja({
+  belanja,
+  hari,
+  petunjuk = null,
+  total = null,
+  hrefAnggaran = null,
+}: {
+  belanja: DtoJadwal["belanja"];
+  hari: number;
+  petunjuk?: string | null;
+  /** D-31 (N): total perkiraan rupiah; null bagi penonton tanpa N. */
+  total?: DtoJadwal["total_kurang_rupiah"];
+  /** "Atur harga di Anggaran" (Pemodal). */
+  hrefAnggaran?: string | null;
+}) {
   const belum = belanja.reduce((n, b) => n + b.belum_diketahui, 0);
   const catatanBelum = teksKebutuhanBelumDiketahui(belum);
+  // W-1 (walkthrough Tahap 6): tanpa "Rp 0" bila tidak satu pun bahan kurang berharga; nama bahan tanpa harga disebut.
+  const teksTotal = total ? teksPerkiraanBelanja(total) : null;
   return (
     <section className={KARTU} aria-labelledby="judul-belanja">
       <h2 id="judul-belanja" className="text-base font-extrabold">
@@ -127,7 +155,7 @@ export function DaftarBelanja({ belanja, hari, petunjuk = null }: { belanja: Dto
                         {!diketahui ? null : b.kurang > 0 ? <Chip ragam="perhatian">Kurang</Chip> : b.butuh > 0 ? <Chip ragam="ok">Cukup</Chip> : null}
                         {b.belum_diketahui > 0 && <span className="text-xs text-oker-teks">{teksKebutuhanBelumDiketahui(b.belum_diketahui)}</span>}
                         {b.href_belanja && diketahui && b.kurang > 0 && (
-                          <Link href={b.href_belanja} className={`${TAUTAN} text-sm`}>
+                          <Link href={b.href_belanja} className={`${TAUTAN} text-sm print:hidden`}>
                             Catat belanja
                           </Link>
                         )}
@@ -147,6 +175,12 @@ export function DaftarBelanja({ belanja, hari, petunjuk = null }: { belanja: Dto
                       ) : (
                         <TakDiketahui />
                       )}
+                      {/* D-31 (N): perkiraan harga di bawah jumlah, di kolom yang sama (tanpa kolom baru di HP). */}
+                      {b.rupiah && b.kurang > 0 && (
+                        <span className="block text-xs text-redup">
+                          {b.rupiah.perkiraan_kurang != null ? `≈ ${formatRupiah(b.rupiah.perkiraan_kurang)}` : "harga belum ada"}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -154,6 +188,20 @@ export function DaftarBelanja({ belanja, hari, petunjuk = null }: { belanja: Dto
             </tbody>
           </table>
         </div>
+      )}
+      {teksTotal && (
+        <p className="text-[15px]">
+          <span className="font-bold">{teksTotal.utama}</span>
+          {teksTotal.tambahan && <span className="text-sm text-redup"> {teksTotal.tambahan}</span>}
+          {hrefAnggaran && (
+            <>
+              {" "}
+              <Link href={hrefAnggaran} className={`${TAUTAN} text-sm print:hidden`}>
+                Atur harga di Anggaran ›
+              </Link>
+            </>
+          )}
+        </p>
       )}
       {catatanBelum && (
         <p className="text-sm text-oker-teks">

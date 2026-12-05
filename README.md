@@ -4,21 +4,23 @@ Pembukuan usaha tani bagi hasil antara Pemodal dan Pengelola. Pengguna pertama: 
 
 - Rancangan: [docs/RANCANGAN.md](docs/RANCANGAN.md)
 - Aturan hitung: [docs/ATURAN-HITUNG.md](docs/ATURAN-HITUNG.md)
+- Memasang di server, cadangan, dan pemulihan: [docs/PASANG.md](docs/PASANG.md) (contoh env: [docs/env.contoh](docs/env.contoh))
 
 ## Menjalankan di laptop
 
-Butuh Node.js 20 atau lebih baru.
+Butuh Node.js 20.9 atau lebih baru.
 
 ```powershell
 npm install
+npm run migrasi
 npm run dev
 ```
 
-Basis data SQLite dibuat otomatis di `data/sawala.db` (tidak masuk git), dan migrasi dijalankan saat aplikasi pertama dipakai.
+`npm run migrasi` membuat basis data SQLite `data/sawala.db` (tidak masuk git) dan memasang skemanya. Di laptop, aplikasi juga memigrasi sendiri saat pertama dipakai; skrip admin tidak, dan menolak basis data yang belum ada atau tertinggal.
 
 ### Akun pertama
 
-Pendaftaran hanya lewat undangan. Untuk memulai, buat admin situs dan undangan Pemodal dari baris perintah:
+Pendaftaran hanya lewat undangan. Untuk memulai, jalankan `npm run migrasi` (sekali), lalu buat admin situs dan undangan Pemodal dari baris perintah:
 
 ```powershell
 npm run admin -- buat-admin --nama "Nama Anda" --pengenal "email@contoh.com"
@@ -31,6 +33,18 @@ npm run admin -- undang-pemodal --nama "Nama Pemodal"
 ```
 
 Admin situs juga bisa membuat undangan dari halaman `/admin`. Pemodal lalu membuat kebun dan mengundang Pengelola dari Pengaturan › Anggota dan akses.
+
+Perintah admin lain: `daftar-undangan`, `cabut-undangan --id <id>`, `atur-ulang --pengenal <pengenal>`, `ringkasan` (`npm run admin -- --bantuan`).
+
+### Cadangan dan migrasi
+
+```powershell
+npm run cadangan                                   # snapshot ke SAWALA_CADANGAN_DIR (bawaan data/cadangan)
+npm run pulihkan -- --dari <folder snapshot> --ke <jalur baru>\sawala.db   # latihan pulih
+npm run migrasi                                    # pasang/perbarui skema (cadangan pra-migrasi otomatis)
+```
+
+Penjelasan lengkap, termasuk mode `--ganti` dan penjadwalan: [docs/PASANG.md](docs/PASANG.md) §6 sampai §8.
 
 ### Mencoba dari HP di Wi-Fi yang sama
 

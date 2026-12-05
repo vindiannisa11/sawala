@@ -16,7 +16,7 @@ import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
 import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
-import { BagianJatah, DaftarEntri, HeroDana, KartuPanelModul, PilLahan, TombolCatat } from "./_hari-ini/tampilan";
+import { BagianJatah, DaftarEntri, HeroDana, KartuPanelModul, PilLahan, SpandukBelumSiap, TombolCatat } from "./_hari-ini/tampilan";
 
 type Params = Promise<{ usahaId: string }>;
 
@@ -61,6 +61,8 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
       <div className="mx-auto flex w-full max-w-xl flex-col gap-3.5">
         <JudulHalaman judul="Hari ini" keterangan={tanggalPanjang(hariIni)} />
         <PesanHariIni />
+        {/* W-3: spanduk "Pemodal masih menyiapkan kebun" di ATAS formulir harian, bukan pengganti. */}
+        <SpandukBelumSiap siap={dto.kebun_siap} />
         <HeroDana dana={dto.dana}>
           <BagianJatah
             jatah={dto.jatah}

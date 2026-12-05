@@ -24,10 +24,16 @@ export const kegiatan = sqliteTable(
     kondisi: text("kondisi"),
     /** JSON data modul (misalnya cuaca_id). Inti tidak membaca isinya. */
     atribut: text("atribut"),
+    /**
+     * Rujukan ke baris milik modul (rancangan Tahap 6 D-27), misalnya baris timeline yang dicatat lewat "Catat dari
+     * Jadwal". Tanpa kunci tamu: inti tidak mengenal tabel modul; modul memeriksanya lewat `LayarModul.rujukanKegiatan`.
+     */
+    rujukan_modul: text("rujukan_modul"),
   },
   (t) => [
     kunciUsaha("kegiatan", t),
     index("kegiatan_usaha_tanggal").on(t.usaha_id, t.tanggal),
+    index("kegiatan_rujukan_modul").on(t.usaha_id, t.rujukan_modul),
     rujukSatuUsaha("kegiatan_unit_fk", t, t.unit_id, unit),
     rujukSatuUsaha("kegiatan_jenis_fk", t, t.jenis_kegiatan_id, jenis_kegiatan),
   ],

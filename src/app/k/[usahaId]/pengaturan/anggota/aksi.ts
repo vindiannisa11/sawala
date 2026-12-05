@@ -12,11 +12,12 @@ import {
   type Konteks,
 } from "@/inti/akses";
 import { PERAN } from "@/inti/skema";
+import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
 import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import { konteksKini, alamatAsal } from "../../../../_server/sesi";
 import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
-const LABEL_PERAN = { pemodal: "Pemodal", pengelola: "Pengelola" } as const;
+const LABEL_PERAN = NAMA_PERAN;
 
 const Id = z.string().trim().min(1, "Data tidak ditemukan.").max(64, "Data tidak ditemukan.");
 
@@ -44,7 +45,8 @@ export async function aksiUndang(usahaId: string, _: HasilAksi, fd: FormData): P
       ok: true,
       nilai: {
         tautan,
-        pesan_wa: `Undangan bergabung ke ${kx.usaha.nama} di Sawala sebagai ${LABEL_PERAN[cek.data.peran]}.`,
+        // Masa berlaku disebut di setiap pesan WhatsApp (rancangan Tahap 6 D-11).
+        pesan_wa: `Undangan bergabung ke ${kx.usaha.nama} di Sawala sebagai ${LABEL_PERAN[cek.data.peran]}. Berlaku 7 hari dan hanya bisa dipakai sekali.`,
         untuk: cek.data.nama ? `${cek.data.nama} (${LABEL_PERAN[cek.data.peran]})` : LABEL_PERAN[cek.data.peran],
       },
     };

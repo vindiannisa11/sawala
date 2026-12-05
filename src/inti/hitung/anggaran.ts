@@ -15,6 +15,8 @@
  * - AG-8 lima sub kategori paling melebihi (§10.2, AvR I, Dash H28:M32).
  * - AG-10 persen biaya usahatani dari rencana (§10.2, Dash H7).
  * - AG-11 biaya kumulatif per minggu AK-1 (§10.2, Dash B184:G191).
+ * - AG-12 musim × sub kategori (§10.2, tanpa sel Excel; rancangan Tahap 6 D-30): baris per (musim AG-5, sub AG-6) yang
+ *   punya pos atau realisasi, ditambah sisa "belum diklasifikasi" per musim. Σ musim = AG-6; Σ sub + sisa = AG-5.
  *
  * AG-9 (belum diklasifikasi) dirancang di transaksi.ts (rancang-hitung §2): realisasinya sama dengan
  * HasilTransaksi.tanpa_jenis (TX). Ruasnya ada di HasilAnggaran dan bagian rencananya memakai AG-4 dan AG-6, sehingga
@@ -275,6 +277,42 @@ export function hitungAnggaran(k: KonteksHitung): HasilAnggaran {
     return { minggu, kumulatif, persen };
   });
 
+  // AG-12 (rancangan Tahap 6 D-30; kritik BB-10): musim × sub kategori, dengan kunci musim dan urutan sub yang sama
+  // dengan AG-5 dan AG-6. Sub "terdaftar" = sub yang kategorinya ada di daftar (dasar AG-6); sisanya per musim.
+  const subTerdaftar = new Set<Id>();
+  for (const kat of data.kategori) for (const sub of subPerKategori.get(kat.id) ?? []) subTerdaftar.add(sub.id);
+  const per_musim_sub: HasilAnggaran["per_musim_sub"] = [];
+  const per_musim_belum_diklasifikasi: HasilAnggaran["per_musim_belum_diklasifikasi"] = [];
+  for (const siklus_id of [...ix.siklus_urut.map((s) => s.id), null]) {
+    const posMusim = posPerSiklus.get(siklus_id) ?? [];
+    const trMusim = trPerSiklus.get(siklus_id) ?? [];
+    const posSub = kelompokkan(posMusim, (p) => p.sub_kategori_id);
+    const trSub = kelompokkan(trMusim, (t) => t.sub_kategori_id);
+    for (const b of per_sub_kategori) {
+      const r = rekapPos(posSub.get(b.sub_kategori_id) ?? []);
+      const trs = trSub.get(b.sub_kategori_id) ?? [];
+      if (r.banyak === 0 && trs.length === 0) continue;
+      const piutang = ix.kategori.get(b.kategori_id)?.peran === "kasbon_pengelola";
+      per_musim_sub.push({
+        siklus_id,
+        kategori_id: b.kategori_id,
+        sub_kategori_id: b.sub_kategori_id,
+        ...susunBaris(r.rencana, jumlahDari(trs, (t) => t.nilai), r.belum, piutang),
+      });
+    }
+    const terdaftar = (sub: Id | null) => sub != null && subTerdaftar.has(sub);
+    const sisaPos = rekapPos(posMusim.filter((p) => !terdaftar(p.sub_kategori_id)));
+    per_musim_belum_diklasifikasi.push({
+      siklus_id,
+      rencana: sisaPos.rencana,
+      realisasi: jumlahDari(
+        trMusim.filter((t) => !terdaftar(t.sub_kategori_id)),
+        (t) => t.nilai,
+      ),
+      pos_belum_diketahui: sisaPos.belum,
+    });
+  }
+
   return {
     pos,
     total_rencana,
@@ -287,5 +325,7 @@ export function hitungAnggaran(k: KonteksHitung): HasilAnggaran {
     total,
     persen_bu_dari_rencana,
     kumulatif_mingguan,
+    per_musim_sub,
+    per_musim_belum_diklasifikasi,
   };
 }

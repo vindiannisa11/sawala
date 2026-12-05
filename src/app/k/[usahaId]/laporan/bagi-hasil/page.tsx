@@ -115,16 +115,16 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
 
   return (
     <>
-      <KepalaLaporan dasar={dasar} judul={judulBagiHasil(dto)} />
+      <KepalaLaporan dasar={dasar} judul={judulBagiHasil(dto)} cetak />
       <p className="text-[15px] text-redup">
         {dto.perlakuan_label}
         {pemodal && (
-          <>
+          <span className="print:hidden">
             {" · "}
             <Link href={`${dasar}/pengaturan/parameter`} className="font-semibold text-hijau underline">
               Ubah di Pengaturan › Parameter
             </Link>
-          </>
+          </span>
         )}
       </p>
       <TampilanBagiHasil dto={dto} tombolBayar={tombolBayar} aksiBaris={aksiBaris} />

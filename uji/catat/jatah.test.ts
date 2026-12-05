@@ -53,13 +53,17 @@ beforeAll(async () => {
 });
 afterAll(() => u?.tutup());
 
+/** Temuan walkthrough Tahap 6 S-2: kalimat Pengelola menyebut tombol jatah, bukan "jatah belum diatur". */
+const BELUM_DITANDAI = "Tombol jatah belum bisa dipakai: Pemodal belum menandai sub kategori jatah.";
+const SUB_TIDAK_SIAP = "Tombol jatah belum bisa dipakai: sub kategori jatah perlu diperiksa Pemodal.";
+
 describe("keadaanJatah (fungsi murni, K-3)", () => {
   const sub = { sub: { id: "s", nama: "Jatah" }, siap: true };
   it("mati bila belum ditandai, tidak siap, jatah kosong, atau sisa 0; pesan sesuai peran", () => {
-    expect(keadaanJatah({ subJatah: null, sisaJatah: 5, peran: "pengelola" })).toMatchObject({ siap: false, alasan: "Jatah belum diatur Pemodal." });
+    expect(keadaanJatah({ subJatah: null, sisaJatah: 5, peran: "pengelola" })).toMatchObject({ siap: false, alasan: BELUM_DITANDAI });
     expect(keadaanJatah({ subJatah: null, sisaJatah: 5, peran: "pemodal" }).alasan).toMatch(/Pengaturan › Daftar/);
     expect(keadaanJatah({ subJatah: { ...sub, siap: false }, sisaJatah: 5, peran: "pemodal" }).alasan).toMatch(/nonaktif/);
-    expect(keadaanJatah({ subJatah: { ...sub, siap: false }, sisaJatah: 5, peran: "pengelola" }).siap).toBe(false);
+    expect(keadaanJatah({ subJatah: { ...sub, siap: false }, sisaJatah: 5, peran: "pengelola" })).toMatchObject({ siap: false, alasan: SUB_TIDAK_SIAP });
     expect(keadaanJatah({ subJatah: sub, sisaJatah: null, peran: "pengelola" })).toMatchObject({ siap: false, alasan: "Jatah belum diisi." });
     expect(keadaanJatah({ subJatah: sub, sisaJatah: null, peran: "pemodal" }).alasan).toMatch(/Parameter/);
     expect(keadaanJatah({ subJatah: sub, sisaJatah: 0, peran: "pengelola" })).toMatchObject({ siap: false, nilai: null, alasan: "Jatah minggu ini sudah habis." });
@@ -69,20 +73,20 @@ describe("keadaanJatah (fungsi murni, K-3)", () => {
 
 describe("ambilSisaJatah", () => {
   it("belum ada sub bertanda → ditolak dengan pesan sesuai peran", async () => {
-    await expect(ambilSisaJatah(G, {}, opsi())).rejects.toThrow("Jatah belum diatur Pemodal.");
+    await expect(ambilSisaJatah(G, {}, opsi())).rejects.toThrow(BELUM_DITANDAI);
     await expect(ambilSisaJatah(P, {}, opsi())).rejects.toThrow(/Pengaturan › Daftar/);
   });
 
   it("sub bertanda tetapi nonaktif → ditolak", async () => {
     await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { tanda_jatah: true, aktif: false });
     expect((await A.subKategoriJatah(G))?.siap).toBe(false);
-    await expect(ambilSisaJatah(G, {}, opsi())).rejects.toThrow("Jatah belum diatur Pemodal.");
+    await expect(ambilSisaJatah(G, {}, opsi())).rejects.toThrow(SUB_TIDAK_SIAP);
     // Jumlah yang diisi tidak melewati pemeriksaan sub jatah.
-    await expect(ambilSisaJatah(G, { jumlah: 10_000 }, opsi())).rejects.toThrow("Jatah belum diatur Pemodal.");
+    await expect(ambilSisaJatah(G, { jumlah: 10_000 }, opsi())).rejects.toThrow(SUB_TIDAK_SIAP);
     await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { aktif: true });
     // Kategori yang bukan Kasbon Pengelola lagi: sub tidak siap walau aktif.
     await A.ubah(P, "atur_usaha", S.kategori, id.katKasbon, { peran: null });
-    await expect(ambilSisaJatah(G, { jumlah: 10_000 }, opsi())).rejects.toThrow("Jatah belum diatur Pemodal.");
+    await expect(ambilSisaJatah(G, { jumlah: 10_000 }, opsi())).rejects.toThrow(SUB_TIDAK_SIAP);
     await A.ubah(P, "atur_usaha", S.kategori, id.katKasbon, { peran: "kasbon_pengelola" });
     expect(await jatahRows()).toHaveLength(0);
   });

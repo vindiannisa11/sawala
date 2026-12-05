@@ -32,3 +32,11 @@ export {
   type AturanUbahTabel,
 } from "./tabel";
 export { bakukanPengenal, tampilkanPengenal, SANDI_MIN } from "./sandi";
+// Tahap 6 (stub F0; isi oleh AM/OP/AD).
+export * from "./situs";
+export * from "./jejak";
+export * from "./percobaan";
+export * from "./sehat";
+export * from "./penyimpanan";
+export * from "./cadangan";
+export * from "./pulihkan";

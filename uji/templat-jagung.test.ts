@@ -26,6 +26,18 @@ describe("isi awal agronomi jagung manis: bentuk", () => {
     expect(tpl.nama).toBe("Jagung manis, berbasis jurnal");
   });
 
+  it("rancangan Tahap 6 D-32: belum ada templat arsip (transkripsi menunggu pemilik); kode asal unik", () => {
+    expect(isi.templat.every((t) => !t.diarsipkan)).toBe(true);
+    expect(new Set(isi.templat.map((t) => t.kode_asal)).size).toBe(isi.templat.length);
+  });
+
+  it("rancangan Tahap 6 D-11: keterangan pilihan isi awal tidak menamai kebun pengguna mana pun", () => {
+    expect(isiAwalJagungManis.keterangan).not.toMatch(/Gantar/i);
+    expect(isiAwalJagungManis.keterangan).toMatch(/kebun jagung manis contoh/);
+    for (const t of isi.templat) expect(t.keterangan ?? "").not.toMatch(/Gantar/i);
+    for (const p of isi.pustaka) expect(`${p.judul} ${p.isi} ${p.sumber ?? ""}`).not.toMatch(/Gantar/i);
+  });
+
   it("18 baris (16 baris §5.6 + dua baris pantau bulai), 6 fase, 3 jenis kerja, 3 halaman pustaka", () => {
     expect(baris).toHaveLength(18);
     expect(tpl.fase).toHaveLength(6);

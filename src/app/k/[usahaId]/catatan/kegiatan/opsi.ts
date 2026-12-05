@@ -117,6 +117,11 @@ export type IsianAwalKegiatan = {
   bahan: { bahan_id: string; jumlah: number | null }[];
   /** Jenis kegiatan terpilih otomatis (temuan walkthrough S-6), atau null bila tidak ada padanan yang pasti. */
   jenis_kegiatan_id: string | null;
+  /**
+   * Id baris jadwal asal (rancangan Tahap 6 D-27), dikirim formulir sebagai `rujukan_modul` agar catatan menaut ke baris
+   * itu. null/tidak ada bila isian tidak membawa baris. Server memeriksa ulang (Modul.layar.rujukanKegiatan).
+   */
+  rujukan_modul?: string | null;
 };
 
 const kunciNama = (s: string) => s.trim().toLocaleLowerCase("id");
@@ -144,6 +149,7 @@ export function saringIsianJadwal(
     uraian: string;
     bahan: { bahan_id: string; jumlah: number | null }[];
     jenis_kerja?: string | null;
+    rujukan_modul?: string | null;
   } | null,
   opsi: Pick<OpsiKegiatan, "lahan" | "bahan"> & Partial<Pick<OpsiKegiatan, "jenis">>,
 ): IsianAwalKegiatan | null {
@@ -157,6 +163,7 @@ export function saringIsianJadwal(
     uraian: isian.uraian,
     bahan: isian.bahan.filter((b) => bahan.has(b.bahan_id)).map((b) => ({ bahan_id: b.bahan_id, jumlah: b.jumlah })),
     jenis_kegiatan_id: jenisDariJadwal(isian.jenis_kerja, opsi.jenis ?? []),
+    rujukan_modul: isian.rujukan_modul ?? null,
   };
 }
 
@@ -255,9 +262,9 @@ export async function muatOpsiKegiatan(
  * Alasan catatan hanya bisa dibaca (alur C2, C3): bukan entri sendiri (tanpa `ubah_entri_orang_lain`) atau tanggalnya
  * di musim yang sudah ditutup. null = boleh diubah dan dihapus.
  */
-export function alasanBacaSaja(kx: A.Konteks, k: Pick<BarisKegiatan, "dibuat_oleh" | "tanggal">, ctx: KonteksKunci): string | null {
+export function alasanBacaSaja(kx: A.Konteks, k: Pick<BarisKegiatan, "dibuat_oleh" | "tanggal"> & { unit_id?: string | null }, ctx: KonteksKunci): string | null {
   if (!A.bolehKx(kx, "catat_kegiatan")) return "Akun ini tidak bisa mengubah catatan kegiatan.";
-  return alasanTerkunci("kegiatan", { tanggal: k.tanggal }, ctx) ?? (bolehUbahEntri(kx, k.dibuat_oleh) ? null : PESAN_BUKAN_MILIK);
+  return alasanTerkunci("kegiatan", { tanggal: k.tanggal, unit_id: k.unit_id ?? null }, ctx) ?? (bolehUbahEntri(kx, k.dibuat_oleh) ? null : PESAN_BUKAN_MILIK);
 }
 
 /** Isian awal formulir ubah dari baris tersimpan. Pemakaian dijumlah per bahan (urutan pertama muncul). */

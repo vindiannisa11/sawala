@@ -2,13 +2,14 @@
  * Uji keluarga TL (timeline, jadwal 14 hari, belanja bahan; ATURAN §14) dengan data kecil buatan tangan:
  * TL-1, TL-2, TL-3, TL-4, TL-5, TL-6, TL-7, TL-8, cabang mode setia dan Sawala, serta kasus tepi nilai kosong,
  * kemasan tanpa isi, batas jendela 14 hari, pergantian tahun, dan sisa stok negatif. Tahap 5 (F0):
- * `barisTimelineMusim`, TL-1 baris panen bertanggal (Sawala), TL-9, TL-10, dan `berikutnya`.
+ * `barisTimelineMusim`, TL-1 baris panen bertanggal (Sawala), TL-9, TL-10, dan `berikutnya`. Tahap 6 (F0): TL-11
+ * (kurang hari ini) dan TL-12 (kaitan kegiatan, terlewat).
  *
  * Jenis kerja dibedakan lewat cara_hok dan patokan (mirip isi awal: per tangki tanpa patokan tangki, per tangki dengan
  * patokan tangki per 1.000 m², per luas), tidak lewat nama.
  */
 import { describe, it, expect } from "vitest";
-import { buatKonteksHitung, type BahanHitung, type DataHitung, type HasilStok, type UnitHitung } from "@/inti/hitung";
+import { buatKonteksHitung, type BahanHitung, type DataHitung, type HasilStok, type KegiatanHitung, type UnitHitung } from "@/inti/hitung";
 import { barisTimelineMusim, hitungJadwal, kebutuhanPer1000Musim } from "@/modul/tanaman/hitung/jadwal";
 import { masukanIntiTanaman } from "@/modul/tanaman/hitung";
 import type {
@@ -312,14 +313,14 @@ describe("TL-6 jadwal 14 hari", () => {
     });
     // L1 04/12: 0,333 × 2 = 0,666; HOK 0,75 × 2 = 1,5. L2 09/12: 0,333 × 3 = 0,999; HOK 0,75 × 3 = 2,25 → 2,3.
     expect(h.jadwal).toEqual([
-      { timeline_id: h.baris[0].timeline_id, unit_id: "L1", tanggal: "2026-12-04", kebutuhan_bahan: expect.closeTo(0.666, 9), hok: 1.5 },
-      { timeline_id: h.baris[0].timeline_id, unit_id: "L2", tanggal: "2026-12-09", kebutuhan_bahan: expect.closeTo(0.999, 9), hok: 2.3 },
+      { timeline_id: h.baris[0].timeline_id, unit_id: "L1", tanggal: "2026-12-04", kebutuhan_bahan: expect.closeTo(0.666, 9), hok: 1.5, kegiatan_id: null, status_catat: null },
+      { timeline_id: h.baris[0].timeline_id, unit_id: "L2", tanggal: "2026-12-09", kebutuhan_bahan: expect.closeTo(0.999, 9), hok: 2.3, kegiatan_id: null, status_catat: null },
     ]);
   });
 
   it("tanpa dosis atau tanpa HOK: kosong; lahan tanpa tanggal tidak terjadwal", () => {
     const h = hitung({ tanaman: { tanam: [tanam("L1", "2026-11-20"), tanam("L2", null)], timeline: [baris({ hst: 15, jenis_kerja_id: "kD" })] } });
-    expect(h.jadwal).toEqual([{ timeline_id: h.baris[0].timeline_id, unit_id: "L1", tanggal: "2026-12-05", kebutuhan_bahan: null, hok: null }]);
+    expect(h.jadwal).toEqual([{ timeline_id: h.baris[0].timeline_id, unit_id: "L1", tanggal: "2026-12-05", kebutuhan_bahan: null, hok: null, kegiatan_id: null, status_catat: null }]);
   });
 
   it("jendela melewati 31 Desember / 1 Januari", () => {
@@ -690,5 +691,144 @@ describe("TL-10 kebutuhan per 1.000 m² per bahan per musim", () => {
   it("ada baris berdosis kosong → belum_diketahui (dosis kosong dihitung 0)", () => {
     const d = { timeline: [baris({ siklus_id: "k1", bahan_id: "alfa", dosis_per_1000: 7 }), baris({ siklus_id: "k1", bahan_id: "alfa" })] };
     expect(kebutuhanPer1000Musim(d, { id: "alfa", isi_per_kemasan: null }, "k1")).toEqual({ per_1000: 7, satuan: "pakai", belum_diketahui: true });
+  });
+});
+
+/**
+ * TL-11 kurang hari ini dan TL-12 kaitan/terlewat (rancangan Tahap 6 D-26, D-27; kritik benar B-8, B-9, B-11) pada
+ * data templat di atas. L2 ditanam 2026-12-01: HST 0 (r3..r6) = 12-01, r7 = 12-08, r8..r10 = 12-16, r11 = 12-17;
+ * r16 berfase panen. Stok: Urea 300, bahan lain 0.
+ */
+const kegiatanUji = (id: string, tanggal: string, rujukan: string | null, o: Partial<KegiatanHitung> = {}): KegiatanHitung => ({
+  id,
+  tanggal,
+  unit_id: "L2",
+  jenis_kegiatan_id: null,
+  uraian: null,
+  jumlah_pekerja: null,
+  pekerja_harian: false,
+  porsi_hok: null,
+  status: "selesai",
+  kondisi: null,
+  rujukan_modul: rujukan,
+  ...o,
+});
+
+function hitungTautan(
+  hariIni: string,
+  o: { kegiatan?: KegiatanHitung[]; abaikan?: DataTanaman["abaikan"]; buka?: string; sisa?: Record<string, number>; setia?: boolean } = {},
+) {
+  const { data, d } = dataTemplat();
+  data.kegiatan = o.kegiatan ?? [];
+  if (o.buka) data.siklus = data.siklus.map((s) => ({ ...s, tanggal_buka: o.buka! }));
+  const dd: DataTanaman = { ...d, abaikan: o.abaikan ?? [] };
+  return hitungJadwal(buatKonteksHitung(data, opsiUji({ hariIni, setia: o.setia ?? false })), dd, stokKosong(data, o.sisa ?? { urea: 300 }));
+}
+
+const abaikanUji = (timeline_id: string, unit_id = "L2", siklus_id = "s1") => ({ id: `ab-${timeline_id}-${siklus_id}`, siklus_id, timeline_id, unit_id });
+
+describe("TL-11 kurang hari ini", () => {
+  it("2026-12-16: [NPK, KCl] menurut urutan data.bahan; Urea cukup (44,5215 ≤ 300) tidak ikut", () => {
+    const h = hitungTautan("2026-12-16");
+    expect(h.kurang_hari_ini.map((x) => x.bahan_id)).toEqual(["npk", "kcl"]);
+    expect(h.kurang_hari_ini[0].butuh).toBeCloseTo(55.1535, 6);
+    expect(h.kurang_hari_ini[0]).toMatchObject({ sisa_stok: 0, belum_diketahui: 0 });
+    expect(h.kurang_hari_ini[0].kurang).toBeCloseTo(55.1535, 6);
+    expect(h.kurang_hari_ini[1].kurang).toBeCloseTo(33.225, 6);
+  });
+
+  it("entri tertaut kegiatan selesai keluar; tertaut rencana tetap dihitung (B-8)", () => {
+    const selesai = hitungTautan("2026-12-16", { kegiatan: [kegiatanUji("g1", "2026-12-16", "r10")] });
+    expect(selesai.kurang_hari_ini.map((x) => x.bahan_id)).toEqual(["npk"]);
+    const rencana = hitungTautan("2026-12-16", { kegiatan: [kegiatanUji("g1", "2026-12-16", "r10", { status: "rencana" })] });
+    expect(rencana.kurang_hari_ini.map((x) => x.bahan_id)).toEqual(["npk", "kcl"]);
+  });
+
+  it("2026-12-01: [SP-36 99,675, NPK 55,1535]; Marshal (dosis kosong) tanpa baris; bahan minus tanpa entri hari ini tidak ikut", () => {
+    const h = hitungTautan("2026-12-01", { sisa: { urea: 300, pk: -5 } });
+    expect(h.kurang_hari_ini.map((x) => x.bahan_id)).toEqual(["sp36", "npk"]);
+    expect(h.kurang_hari_ini[0].kurang).toBeCloseTo(99.675, 6);
+    expect(h.kurang_hari_ini[1].kurang).toBeCloseTo(55.1535, 6);
+  });
+
+  it("2026-12-08: kosong (Urea cukup)", () => {
+    expect(hitungTautan("2026-12-08").kurang_hari_ini).toEqual([]);
+  });
+
+  it("sisa stok sebagian: kurang = butuh − sisa", () => {
+    const h = hitungTautan("2026-12-16", { sisa: { urea: 300, npk: 50 } });
+    expect(h.kurang_hari_ini[0].bahan_id).toBe("npk");
+    expect(h.kurang_hari_ini[0].kurang).toBeCloseTo(5.1535, 6);
+  });
+});
+
+describe("TL-12 kaitan kegiatan dan terlewat", () => {
+  it("2026-12-02 tanpa kaitan: terlewat = empat baris HST 0 × L2 (jendela 11-18..12-01); entri jadwal belum tercatat", () => {
+    const h = hitungTautan("2026-12-02");
+    expect(h.terlewat.map((e) => `${e.timeline_id} ${e.unit_id} ${e.tanggal}`)).toEqual([
+      "r3 L2 2026-12-01",
+      "r4 L2 2026-12-01",
+      "r5 L2 2026-12-01",
+      "r6 L2 2026-12-01",
+    ]);
+    expect(h.jadwal.length).toBe(4);
+    expect(h.jadwal.every((e) => e.kegiatan_id === null && e.status_catat === null)).toBe(true);
+  });
+
+  it("2026-12-20: 5 → 4 (KCl selesai) → 3 (tidak dikerjakan r11) → 2 (rencana r9) → 1 (kegiatan tanpa lahan r7)", () => {
+    expect(hitungTautan("2026-12-20").terlewat.map((e) => e.timeline_id)).toEqual(["r7", "r8", "r9", "r10", "r11"]);
+    const g: KegiatanHitung[] = [kegiatanUji("g1", "2026-12-16", "r10")];
+    expect(hitungTautan("2026-12-20", { kegiatan: g }).terlewat.map((e) => e.timeline_id)).toEqual(["r7", "r8", "r9", "r11"]);
+    const ab = [abaikanUji("r11")];
+    expect(hitungTautan("2026-12-20", { kegiatan: g, abaikan: ab }).terlewat.map((e) => e.timeline_id)).toEqual(["r7", "r8", "r9"]);
+    g.push(kegiatanUji("g2", "2026-12-16", "r9", { status: "rencana" }));
+    expect(hitungTautan("2026-12-20", { kegiatan: g, abaikan: ab }).terlewat.map((e) => e.timeline_id)).toEqual(["r7", "r8"]);
+    g.push(kegiatanUji("g3", "2026-12-09", "r7", { unit_id: null }));
+    expect(hitungTautan("2026-12-20", { kegiatan: g, abaikan: ab }).terlewat.map((e) => e.timeline_id)).toEqual(["r8"]);
+    // Batalkan tanda tidak dikerjakan → r11 kembali.
+    expect(hitungTautan("2026-12-20", { kegiatan: g }).terlewat.map((e) => e.timeline_id)).toEqual(["r8", "r11"]);
+  });
+
+  it("tanda tidak dikerjakan musim lain dan kegiatan lahan lain tidak berlaku", () => {
+    const h = hitungTautan("2026-12-20", {
+      kegiatan: [kegiatanUji("g1", "2026-12-16", "r10", { unit_id: "L1" })],
+      abaikan: [abaikanUji("r11", "L2", "s9"), abaikanUji("r8", "L1")],
+    });
+    expect(h.terlewat.map((e) => e.timeline_id)).toEqual(["r7", "r8", "r9", "r10", "r11"]);
+  });
+
+  it("batas bawah jendela = tanggal buka musim bila lebih akhir dari hariIni − 14", () => {
+    expect(hitungTautan("2026-12-20", { buka: "2026-12-10" }).terlewat.map((e) => e.timeline_id)).toEqual(["r8", "r9", "r10", "r11"]);
+  });
+
+  it("baris berfase panen tidak pernah terlewat", () => {
+    // r16 (panen) L2 bertanggal 2027-02-07; hariIni 2027-02-10 → jendela 01-27..02-09.
+    expect(hitungTautan("2027-02-10").terlewat.map((e) => e.timeline_id)).toEqual([]);
+  });
+
+  it("entri jadwal membawa kegiatan_id dan status_catat; urutan kaitan selesai > tanggal paling awal > id (B-9)", () => {
+    const h = hitungTautan("2026-12-10", {
+      kegiatan: [
+        kegiatanUji("gB", "2026-12-12", "r8", { status: "rencana" }),
+        kegiatanUji("gA", "2026-12-12", "r8", { status: "rencana" }),
+        kegiatanUji("gC", "2026-12-11", "r9", { status: "rencana" }),
+        kegiatanUji("gD", "2026-12-18", "r9"),
+        kegiatanUji("gE", "2026-12-05", "r10", { status: "rencana" }),
+        kegiatanUji("gF", "2026-12-14", "r10", { status: "rencana" }),
+      ],
+    });
+    const per = new Map(h.jadwal.map((e) => [e.timeline_id, e]));
+    expect(per.get("r8")).toMatchObject({ kegiatan_id: "gA", status_catat: "rencana" });
+    expect(per.get("r9")).toMatchObject({ kegiatan_id: "gD", status_catat: "selesai" });
+    expect(per.get("r10")).toMatchObject({ kegiatan_id: "gE", status_catat: "rencana" });
+    expect(per.get("r11")).toMatchObject({ kegiatan_id: null, status_catat: null });
+  });
+
+  it("mode setia sama dengan Sawala untuk TL-11 dan TL-12 (tanpa sel Excel)", () => {
+    const o = { kegiatan: [kegiatanUji("g1", "2026-12-16", "r10")] };
+    const sawala = hitungTautan("2026-12-16", o);
+    const setia = hitungTautan("2026-12-16", { ...o, setia: true });
+    expect(setia.kurang_hari_ini).toEqual(sawala.kurang_hari_ini);
+    expect(setia.terlewat).toEqual(sawala.terlewat);
   });
 });

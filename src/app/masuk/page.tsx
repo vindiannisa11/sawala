@@ -11,7 +11,7 @@ export default async function HalamanMasuk({ searchParams }: { searchParams: Pro
   const lanjut = jalurLokal(sp.lanjut);
   if (await penggunaKini()) redirect(lanjut);
   return (
-    <HalamanSempit judul="Masuk" keterangan="Pendaftaran hanya lewat undangan. Belum punya akun? Minta tautan undangan kepada Pemodal kebun.">
+    <HalamanSempit judul="Masuk" keterangan="Pendaftaran hanya lewat undangan. Belum punya akun? Minta tautan undangan kepada Pemodal kebun. Pemodal baru: minta kepada admin situs.">
       <FormMasuk lanjut={lanjut} />
     </HalamanSempit>
   );

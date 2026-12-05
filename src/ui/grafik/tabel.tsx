@@ -2,6 +2,10 @@
  * Kembaran tabel tiap grafik (komponen server; catatan-grafik §2 "Tabel"): `<details>` "Lihat sebagai tabel" yang
  * bekerja tanpa JS. `<caption>`, `<th scope="col">`, sel pertama tiap baris `<th scope="row">`, angka rata kanan
  * dengan `.num` (tabular-nums hanya di kolom angka).
+ *
+ * Cetak (Tahap 6 D-23): `beforeprint` membuka `<details>`, jadi tabel ini tercetak di bawah grafiknya (jaminan untuk
+ * kertas hitam-putih); ringkasan "Lihat sebagai tabel" tidak dicetak (`data-cetak-sembunyi`) dan kolom label boleh
+ * pindah baris.
  */
 import type { ReactNode } from "react";
 
@@ -23,14 +27,16 @@ export function TabelGrafik({
   const rata = (i: number) => (kolom[i]?.angka ? "num text-right" : "text-left");
   return (
     <details className="text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-hijau-teks">Lihat sebagai tabel</summary>
+      <summary data-cetak-sembunyi="" className="inline-flex min-h-11 cursor-pointer items-center font-bold text-hijau-teks">
+        Lihat sebagai tabel
+      </summary>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
           <thead>
             <tr className="border-b border-garis">
               {kolom.map((k, i) => (
-                <th key={k.judul} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${rata(i)}`}>
+                <th key={k.judul} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${rata(i)}${i === 0 ? " print:whitespace-normal" : ""}`}>
                   {k.judul}
                 </th>
               ))}
@@ -41,7 +47,7 @@ export function TabelGrafik({
               <tr key={b.kunci} className="border-b border-garis/60">
                 {b.sel.map((s, i) =>
                   i === 0 ? (
-                    <th key={i} scope="row" className="whitespace-nowrap px-2 py-1.5 text-left font-semibold">
+                    <th key={i} scope="row" className="whitespace-nowrap px-2 py-1.5 text-left font-semibold print:whitespace-normal">
                       {s}
                     </th>
                   ) : (

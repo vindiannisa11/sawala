@@ -3,6 +3,7 @@ import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { daftar } from "@/inti/akses";
 import { siklus } from "@/inti/skema";
+import { TEKS_PARAMETER_BELUM_DIPERIKSA } from "@/inti/tampil/persiapan";
 import { konteksKini } from "../../../../_server/sesi";
 import { JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
 import { aksiUbahParameter } from "./aksi";
@@ -37,6 +38,8 @@ export default async function HalamanParameter({ params }: { params: Promise<{ u
   return (
     <>
       <JudulHalaman judul="Parameter" keterangan="Pengaturan" />
+      {/* Rancangan Tahap 6 D-9: nilai awal kolom tidak boleh terpakai tanpa diperiksa (langkah persiapan). */}
+      {p.parameter_diperiksa_pada == null && <Pesan ragam="perhatian">{TEKS_PARAMETER_BELUM_DIPERIKSA}</Pesan>}
       <Kartu judul="Parameter hitung" keterangan="Dipakai untuk menghitung upah, laba per musim, bagi hasil, dan penyusutan.">
         <FormParameter
           aksi={aksiUbahParameter.bind(null, usahaId)}

@@ -117,10 +117,15 @@ export function tujuanPeriksa(dasar: string, kode: KodePeriksa, m: MasukanTujuan
     case "S-2":
       // catatan-tutup §3: daftar musim yang ditutup saja (bukan semua musim).
       return hrefBuku(dasar, "transaksi", { musim: m.siklus_id, diperiksa: "belum" });
+    case "S-3":
+      // Tahap 6 D-29: penjualan musim ini (lahan tiap penjualan terlihat di daftarnya).
+      return hrefPenjualan(dasar, m.siklus_id);
     case "S-4":
       return `${dasar}/lengkapi`;
     case "S-5":
-      return hrefBuku(dasar, "kegiatan", { status: "rencana", dari: m.tanggal_buka ?? "", sampai: m.tanggal ?? null });
+      // `cakupan` = musim ini: Buku › Kegiatan menyaring lahan dengan aturan yang sama dengan S-5 (lahan ikut musim ini
+      // dan kegiatan tanpa lahan, D-28), sehingga jumlah daftar sama dengan hitungan S-5 (perbaikan tinjauan Tahap 6).
+      return hrefBuku(dasar, "kegiatan", { status: "rencana", cakupan: m.siklus_id, dari: m.tanggal_buka ?? "", sampai: m.tanggal ?? null });
     case "S-6":
       return hrefBuku(dasar, "kegiatan", { harian: "ya" });
     case "S-7":

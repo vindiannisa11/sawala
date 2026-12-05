@@ -9,6 +9,7 @@
  * Perintah memanggilnya di dalam `A.sekaliKirim` (pada `tkx`; tulisan bergiliran, `kirim.ts`), sehingga dua kiriman
  * dengan kunci berbeda (dua tab) tetap menghasilkan satu set:
  * - templat dilewati bila kebun sudah punya templat hidup dengan `kode_asal` yang sama (termasuk yang diarsipkan);
+ *   templat isi awal bertanda `diarsipkan` disalin dalam keadaan diarsipkan (rancangan Tahap 6 D-32);
  * - jenis kerja dan pustaka dilewati bila nama/judulnya sudah ada (tanpa membedakan huruf besar, spasi dirapikan);
  *   jenis kerja yang sudah ada tetap dipakai baris templat.
  * Bahan dicocokkan dengan nama bahan kebun (data isi awal dengan data pengguna, tidak pernah nama di kode). Bahan yang
@@ -133,6 +134,7 @@ export function rencanaIsiAwal(isi: IsiAwalTanaman, ada: KeadaanKebunIsiAwal): R
     jkAda.add(k);
     jenis_kerja_baru.push(j.nama);
   }
+  periksaKodeAsal(isi);
   const kodeAda = new Set(ada.templat.map((t) => t.kode_asal).filter((k): k is string => !!k));
   const templat_baru = isi.templat.filter((t) => !kodeAda.has(t.kode_asal));
   const pustakaAda = new Set(ada.pustaka.map((p) => bakuNamaIsiAwal(p.judul)));
@@ -146,6 +148,18 @@ export function rencanaIsiAwal(isi: IsiAwalTanaman, ada: KeadaanKebunIsiAwal): R
   const tak = new Set<string>();
   for (const t of templat_baru) for (const r of t.baris) if (r.bahan && !peta_bahan.has(bakuNamaIsiAwal(r.bahan))) tak.add(r.bahan);
   return { jenis_kerja_baru, templat_baru, pustaka_baru, bahan_tak_cocok: [...tak], peta_bahan };
+}
+
+/**
+ * `kode_asal` kembar di satu isi awal (rancangan Tahap 6 D-32): templat kedua tidak akan pernah tersalin dan tawaran
+ * "Tambahkan isi awal" tidak bisa menilainya. Galat pemrograman, bukan galat pengguna.
+ */
+function periksaKodeAsal(isi: IsiAwalTanaman) {
+  const kode = new Set<string>();
+  for (const t of isi.templat) {
+    if (kode.has(t.kode_asal)) throw new Error(`Isi awal rusak: kode asal ${t.kode_asal} dipakai lebih dari satu templat`);
+    kode.add(t.kode_asal);
+  }
 }
 
 /** Isi awal rusak (rujukan nama di dalam isi awal sendiri tidak cocok): galat pemrograman, bukan galat pengguna. */
@@ -225,6 +239,8 @@ export async function salinAgronomi(kx: A.Konteks, isi: IsiAwalTanaman): Promise
       komoditas: t.komoditas,
       keterangan: t.keterangan,
       kode_asal: t.kode_asal,
+      // Templat arsip (D-32): tersalin, tetapi tidak tampil di Pakai templat sampai dipulihkan pengguna.
+      diarsipkan: !!t.diarsipkan,
       ...t.parameter,
     });
     templat_id ??= tpl.id;
@@ -301,7 +317,21 @@ export async function pratinjauIsiAwalAgronomi(kx: A.Konteks, kode: string): Pro
   if (!A.bolehKx(kx, TINDAKAN)) return null;
   const p = ambilModul(kx.usaha.modul)?.isiAwal.find((i) => i.kode === kode);
   if (!p || !apakahIsiAwalTanaman(p.modul)) return null;
-  const r = rencanaIsiAwal(p.modul, await keadaanKebun(kx));
+  return pratinjauIsiAwalDari(kx, kode, p.modul);
+}
+
+/**
+ * Pratinjau atas isi agronomi yang sudah ditemukan (dipakai `pratinjauIsiAwalAgronomi`; uji memakainya dengan isi awal
+ * khusus uji, tanpa mengubah daftar modul). Hanya untuk pelaku yang boleh mengatur usaha; selain itu null.
+ *
+ * `sudah_terpasang` hanya menurut `kode_asal` templat (rancangan Tahap 6 D-32 dengan kritik ux S-4): tawaran "Tambahkan
+ * isi awal" muncul selama ada templat isi awal yang `kode_asal`-nya belum ada di kebun (termasuk templat arsip). Judul
+ * pustaka TIDAK ikut menentukan, karena pustaka tidak punya kode asal: Pemodal yang mengganti judul atau menghapus
+ * halaman bawaan tidak boleh terus ditawari. Pustaka yang judulnya belum ada tetap ikut ditambahkan saat tawaran dipakai.
+ */
+export async function pratinjauIsiAwalDari(kx: A.Konteks, kode: string, isi: IsiAwalTanaman): Promise<PratinjauIsiAwalAgronomi | null> {
+  if (!A.bolehKx(kx, TINDAKAN)) return null;
+  const r = rencanaIsiAwal(isi, await keadaanKebun(kx));
   return {
     kode,
     sudah_terpasang: r.templat_baru.length === 0,

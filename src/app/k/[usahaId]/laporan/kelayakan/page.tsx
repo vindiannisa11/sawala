@@ -56,9 +56,10 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
     );
   }
 
-  const kepala = <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.kelayakan} musim={dto.musim?.nama ?? null} />;
+  // Tombol cetak hanya bila ada isi (Tahap 6 D-23); tanpa musim berjalan hanya ada satu kalimat.
+  const kepala = <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.kelayakan} musim={dto.musim?.nama ?? null} cetak={dto.kosong !== "tanpa_musim" && !!dto.musim} />;
   const ubah = dto.href_ubah ? (
-    <Link href={dto.href_ubah} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+    <Link href={dto.href_ubah} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
       Ubah produktivitas dan harga ›
     </Link>
   ) : null;
@@ -88,7 +89,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
               Biaya yang sudah direncanakan: <b className="num">{formatRupiah(dto.rencana_biaya)}</b>
             </p>
           )}
-          <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+          <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
             Buka halaman Lahan ›
           </Link>
         </Kartu>
@@ -115,10 +116,10 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
       <>
         {kepala}
         {dasarTeks}
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
           <Kartu>
             <p className="text-[15px]">{pesan}</p>
-            <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+            <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
               Buka halaman Lahan ›
             </Link>
           </Kartu>
@@ -134,7 +135,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
     <>
       {kepala}
       {dasarTeks}
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-4">
           <HeroProyeksi dto={dto} judulIsi={judulIsiProyeksi(peran)} petunjukIsi={petunjukIsi} />
           <KartuKelayakan dto={dto} g={g} hrefLahan={hrefLahan(dasar, dto.musim.id)} />

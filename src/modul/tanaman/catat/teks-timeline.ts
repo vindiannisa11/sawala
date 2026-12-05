@@ -79,6 +79,10 @@ export const peringatanFaseHstBentrok = (nama: string) =>
 export const peringatanPanenTanpaHstDilewati = (n: number) =>
   `${n} baris tanpa HST tidak disalin karena musim ini tidak punya fase panen. Tandai satu fase sebagai fase panen, atau tambahkan barisnya dengan HST.`;
 export const PERINGATAN_PARAMETER_DIISI ="Parameter tanam musim ini diisi dari sumber karena musim ini belum punya parameter.";
+/** Susun ulang "ganti": catatan dan tanda "Tidak dikerjakan" yang barisnya tidak punya padanan tunggal (HST, bahan, kegiatan). */
+export const peringatanKaitanLepas = (n: number) =>
+  `${n} kaitan catatan atau tanda "Tidak dikerjakan" tidak menemukan baris baru yang sama (HST, bahan, dan kegiatan). Kaitan itu dilepas; periksa Jadwal › Terlewat.`;
+
 export const peringatanBahanHilang = (n: number) =>
   n === 1
     ? "1 baris memakai bahan yang sudah dihapus. Baris tetap dibuat tanpa bahan."

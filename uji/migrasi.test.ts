@@ -294,3 +294,70 @@ describe("migrasi 0004 (rancangan Tahap 5 D-3)", () => {
     ]);
   });
 });
+
+describe("migrasi 0005 (rancangan Tahap 6 §4)", () => {
+  const w = "'2026-12-06T00:00:00.000Z'";
+  const dasar = `${w}, ${w}`;
+  const abaikan = (id: string, dihapus = "NULL") =>
+    client.execute(
+      `INSERT INTO jadwal_abaikan (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, timeline_id, unit_id, dihapus_pada) VALUES ('${id}', ${dasar}, 'u1', 'm1', 'tl1', 'l1', ${dihapus})`,
+    );
+
+  it("data sebelum 0005 utuh; backfill parameter_diperiksa_pada = diubah_pada; kolom baru kosong", async () => {
+    expect((await satu("SELECT COUNT(*) AS n FROM pengaturan_usaha"))[0].n).toBe(1);
+    expect((await satu("SELECT COUNT(*) AS n FROM kegiatan"))[0].n).toBe(2);
+    expect((await satu("SELECT upah_per_hok, diubah_pada, parameter_diperiksa_pada FROM pengaturan_usaha WHERE id = 'p1'"))[0]).toMatchObject({
+      upah_per_hok: 90000, diubah_pada: "2026-12-01T00:00:00.000Z", parameter_diperiksa_pada: "2026-12-01T00:00:00.000Z",
+    });
+    expect((await satu("SELECT unit_dicakup, transaksi_dicakup FROM tutup_buku WHERE id = 'tb0'"))[0]).toMatchObject({ unit_dicakup: null, transaksi_dicakup: "[]" });
+    expect((await satu("SELECT rujukan_modul, jumlah_pekerja FROM kegiatan WHERE id = 'k1'"))[0]).toMatchObject({ rujukan_modul: null, jumlah_pekerja: 5 });
+    const tabel = (await satu("SELECT name FROM sqlite_master WHERE type = 'table'")).map((r) => r.name);
+    expect(tabel).toEqual(expect.arrayContaining(["jejak_akun", "percobaan_masuk", "jadwal_abaikan"]));
+    expect(await satu("PRAGMA foreign_key_check")).toEqual([]);
+  });
+
+  it("jadwal_abaikan: batal (hapus lunak) lalu tandai lagi boleh; dua baris hidup ditolak; kunci tamu majemuk", async () => {
+    await client.execute("PRAGMA foreign_keys = ON");
+    await client.execute(`INSERT INTO timeline (id, dibuat_pada, diubah_pada, usaha_id, siklus_id) VALUES ('tl1', ${dasar}, 'u1', 'm1')`);
+    await abaikan("ja1");
+    await expect(abaikan("ja-ganda")).rejects.toThrow(/UNIQUE/);
+    await client.execute(`UPDATE jadwal_abaikan SET dihapus_pada = ${w} WHERE id = 'ja1'`);
+    await abaikan("ja2");
+    await abaikan("ja3", w);
+    await expect(
+      client.execute(`INSERT INTO jadwal_abaikan (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, timeline_id, unit_id) VALUES ('ja4', ${dasar}, 'u1', 'm1', 'tidak-ada', 'l1')`),
+    ).rejects.toThrow();
+  });
+
+  it("jurnal: `when` naik tegas (migrator melewati migrasi yang tidak lebih baru dari yang terakhir dipasang)", () => {
+    const jurnal = JSON.parse(fs.readFileSync(path.join(FOLDER_ASLI, "meta", "_journal.json"), "utf8")) as { entries: { idx: number; when: number }[] };
+    jurnal.entries.forEach((e, i) => expect(e.idx).toBe(i));
+    for (let i = 1; i < jurnal.entries.length; i++) expect(jurnal.entries[i].when, `entri ${i}`).toBeGreaterThan(jurnal.entries[i - 1].when);
+  });
+
+  it("0005 hanya menambah: tanpa pembangunan ulang tabel; satu UPDATE backfill di akhir", () => {
+    const berkas = fs.readdirSync(FOLDER_ASLI).find((f) => f.startsWith("0005_"))!;
+    const isi = fs
+      .readFileSync(path.join(FOLDER_ASLI, berkas), "utf8")
+      .split("\n")
+      .filter((b) => !b.startsWith("-- "))
+      .join("\n");
+    expect(isi).not.toMatch(/__new_|INSERT INTO|DROP TABLE|DROP INDEX|RENAME/);
+    const pernyataan = isi.split("--> statement-breakpoint").map((s) => s.trim()).filter(Boolean);
+    const awal = pernyataan.map((s) => s.split(/\s+/).slice(0, 3).join(" "));
+    expect(awal).toEqual([
+      "CREATE TABLE `jejak_akun`",
+      "CREATE INDEX `jejak_akun_pengguna_waktu`",
+      "CREATE INDEX `jejak_akun_waktu`",
+      "CREATE TABLE `percobaan_masuk`",
+      "CREATE TABLE `jadwal_abaikan`",
+      "CREATE UNIQUE INDEX",
+      "CREATE UNIQUE INDEX",
+      "ALTER TABLE `pengaturan_usaha`",
+      "ALTER TABLE `tutup_buku`",
+      "ALTER TABLE `kegiatan`",
+      "CREATE INDEX `kegiatan_rujukan_modul`",
+      "UPDATE `pengaturan_usaha` SET",
+    ]);
+  });
+});

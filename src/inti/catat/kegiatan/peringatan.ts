@@ -8,6 +8,7 @@
  * - W-BAHAN-GANDA: bahan yang sama ditulis lebih dari sekali; jumlahnya digabung menjadi satu baris.
  * - W-BAHAN-KOSONG: bahan tanpa jumlah (atau 0) tidak mengurangi stok.
  * - W-PORSI: porsi HOK di atas kebiasaan (lebih dari PORSI_HOK_LAZIM).
+ * - W-RUJUKAN-LEPAS: kaitan jadwal catatan baru tidak berlaku lagi; disimpan tanpa kaitan (perbaikan tinjauan Tahap 6).
  */
 import { formatAngka } from "../../angka";
 import type { Peringatan } from "../bersama/hasil";
@@ -87,4 +88,17 @@ export function gabungBahan(baris: { bahan_id: string; jumlah: number | null }[]
     if (b.jumlah != null) ada.jumlah = (ada.jumlah ?? 0) + b.jumlah;
   }
   return { bahan: [...peta.values()], ganda: [...ganda] };
+}
+
+/**
+ * W-RUJUKAN-LEPAS: kaitan jadwal yang dikirim catatan baru tidak bisa dipakai lagi (baris dihapus atau disusun ulang,
+ * musim ditutup, atau lahan tidak ikut), jadi catatan disimpan tanpa kaitan.
+ */
+export function peringatanRujukanLepas(): Peringatan[] {
+  return [
+    {
+      kode: "W-RUJUKAN-LEPAS",
+      pesan: "Baris jadwal yang dikaitkan sudah tidak berlaku (dihapus, disusun ulang, musimnya ditutup, atau lahannya tidak ikut). Catatan disimpan tanpa kaitan jadwal.",
+    },
+  ];
 }

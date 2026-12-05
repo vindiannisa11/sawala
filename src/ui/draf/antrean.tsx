@@ -70,14 +70,14 @@ export function Antrean({ usahaId, penggunaId, aksi, alamatDaftar }: { usahaId: 
   if (!jumlah.menunggu && !jumlah.ditolak && !jumlah.akunLain) {
     if (!hasilTerakhir?.terkirim) return null;
     return (
-      <div role="status" className="rounded-kartu border border-garis bg-hijau-muda px-4 py-3 text-sm font-semibold text-hijau-teks">
+      <div role="status" className="rounded-kartu border border-garis bg-hijau-muda px-4 py-3 text-sm font-semibold text-hijau-teks print:hidden">
         {hasilTerakhir.terkirim} catatan dari HP sudah terkirim.
       </div>
     );
   }
 
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-kartu border border-garis bg-white px-4 py-3 text-sm">
+    <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-kartu border border-garis bg-white px-4 py-3 text-sm print:hidden">
       {jumlah.menunggu > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="font-bold">

@@ -12,7 +12,7 @@ export function FormKebun({ aksi, nama, lokasi }: { aksi: Aksi; nama: string; lo
       <Label judul="Nama kebun" wajib bantuan="2 sampai 80 huruf. Tampil di bagian atas setiap halaman.">
         <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama ?? nama} />
       </Label>
-      <Label judul="Lokasi" bantuan="Boleh dikosongkan. Misalnya: Desa Gantar, Kabupaten Indramayu.">
+      <Label judul="Lokasi" bantuan="Boleh dikosongkan. Misalnya: Desa …, Kabupaten ….">
         <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi ?? lokasi} />
       </Label>
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}

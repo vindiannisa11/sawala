@@ -190,13 +190,14 @@ function juta(x: number): string {
   return minus(formatAngka(x / JUTA, 1));
 }
 
-/** Tabel sensitivitas PR-11 (§7.5). */
+/** Tabel sensitivitas PR-11 (§7.5). Dicetak di halaman bernama `lebar` (A4 mendatar; Tahap 6 D-23, ux W-5). */
 export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan["sensitivitas"]>; potensi: DtoKelayakan["potensi"] }) {
   const dalamPotensi = (p: number) => potensi != null && potensi.min != null && potensi.maks != null && p >= potensi.min && p <= potensi.maks;
   return (
     <Kartu
       judul="Sensitivitas laba"
       keterangan={TEKS_SENSITIVITAS}
+      className="cetak-lebar"
       aksi={s.bawaan ? <span className="rounded-full bg-latar px-2 py-0.5 text-[10px] font-bold uppercase text-redup">Daftar {TEKS_BAWAAN}</span> : null}
     >
       <div className="max-w-full overflow-x-auto">

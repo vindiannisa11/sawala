@@ -105,7 +105,8 @@ export default async function LaporanTutupBuku({ params, searchParams }: { param
 
   return (
     <>
-      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.tutup_buku} musim={musim?.nama ?? null} />
+      {/* Cetak hanya bila ada musim yang bisa dibaca; gerbang ganda (halaman + kelola_musim) sudah di atas. */}
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.tutup_buku} musim={musim?.nama ?? null} cetak={!!musim && (dto.mode === "terbuka" || dto.mode === "ditutup")} />
       <TampilanTutupBuku
         dto={dto}
         dasar={dasar}

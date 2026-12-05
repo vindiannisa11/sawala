@@ -1,8 +1,11 @@
 /**
  * Proyektor Jadwal 14 hari dan daftar belanja bahan (rancangan Tahap 5 §5.1, §5.2; keputusan kritik bocor W-3; cocok
- * W-2, S-7). Terlihat semua peran; tanpa rupiah. "Catat" per entri hanya `catat_kegiatan`; "Catat belanja" Pemodal.
+ * W-2, S-7). Terlihat semua peran. "Catat" per entri hanya `catat_kegiatan`; "Catat belanja" Pemodal.
+ *
+ * Tahap 6: chip status catat (TL-12) dan daftar Terlewat (selalu; Catat/Tidak dikerjakan hanya `catat_kegiatan` ∧ musim
+ * terbuka, D-27); perkiraan rupiah belanja dari harga pos anggaran hanya untuk penonton N (D-31, kunci tetap ada).
  */
-import type { Id, Tanggal } from "../../../inti/hitung/jenis";
+import type { AnggaranPosHitung, BahanHitung, Id, Tanggal } from "../../../inti/hitung/jenis";
 import { tambahHari } from "../../../inti/hitung/bantu";
 import { dasarUsaha } from "../../../inti/tampil/dashboard/tujuan";
 import type { Penonton } from "../../../inti/tampil/dashboard/jenis";
@@ -13,7 +16,17 @@ import { TEKS_JADWAL_TANPA_MUSIM, TEKS_JADWAL_TANPA_TANGGAL, judulHari, petunjuk
 import { dataTanaman, konteksTanaman, musimProduksi, musimTerkunciData, satuanDosis, tanamMusim } from "./lahan";
 import { kebutuhanBahan, perluDitampilkan } from "./timeline";
 import { tanggalSah } from "../../../inti/waktu";
-import type { BolehTanaman, DtoJadwal, EntriJadwalDto, IsianDariJadwalDto, MasukanTanaman } from "./jenis";
+import type {
+  BarisBelanjaDto,
+  BolehTanaman,
+  DiabaikanDto,
+  DtoJadwal,
+  EntriJadwalDto,
+  IsianDariJadwalDto,
+  MasukanTanaman,
+  RupiahBelanjaDto,
+  TerlewatDto,
+} from "./jenis";
 
 type P = Pick<Penonton, "peran" | "sakelar" | "usaha_id">;
 
@@ -62,6 +75,7 @@ export function isianDariJadwal(
   const jumlah = entri?.kebutuhan_bahan != null && faktor != null ? entri.kebutuhan_bahan * faktor : null;
   return {
     timeline_id: t.id,
+    rujukan_modul: bolehAksi(b, "jadwal.tautan", musimTerkunciData(m.data, musim.id)) ? t.id : null,
     unit_id: u.id,
     tanggal,
     status: tanggal > hariIni ? "rencana" : "selesai",
@@ -71,8 +85,43 @@ export function isianDariJadwal(
   };
 }
 
+/** Pos anggaran yang dibaca harga belanja (D-31). */
+type PosHarga = Pick<AnggaranPosHitung, "siklus_id" | "satuan_id" | "harga_satuan" | "cara_kuantitas" | "urutan" | "bahan_id" | "asal">;
+
+/**
+ * Harga per satuan pakai satu bahan dari pos anggaran musim `siklus_id` (rancangan Tahap 6 D-31; kritik BB-4, BB-5):
+ * - kandidat = pos musim itu dengan `bahan_id` bahan ini, bukan lumpsum, harga diisi; pos `asal = susun` dulu, lalu
+ *   urutan pos;
+ * - harga pos dikonversi: satuan pos = satuan pakai → harga itu; satuan pos = kemasan beli dengan isi > 0 → harga ÷ isi;
+ *   selain itu (satuan kosong atau satuan lain) kandidat dilewati;
+ * - kandidat pertama yang bisa dikonversi menang; tidak ada → null. Fungsi murni.
+ */
+export function hargaSatuanPakai(
+  bahan: Pick<BahanHitung, "id" | "satuan_pakai_id" | "kemasan_beli_id" | "isi_per_kemasan"> | undefined,
+  pos: readonly PosHarga[],
+  siklus_id: Id | null,
+): number | null {
+  if (!bahan || !siklus_id) return null;
+  const calon = pos
+    .filter((x) => x.siklus_id === siklus_id && x.bahan_id === bahan.id && x.cara_kuantitas !== "lumpsum" && x.harga_satuan != null)
+    .sort((a, c) => Number(c.asal === "susun") - Number(a.asal === "susun") || a.urutan - c.urutan);
+  for (const x of calon) {
+    const harga = x.harga_satuan as number;
+    if (x.satuan_id != null && x.satuan_id === bahan.satuan_pakai_id) return harga;
+    const isi = bahan.isi_per_kemasan;
+    if (x.satuan_id != null && x.satuan_id === bahan.kemasan_beli_id && isi != null && isi > 0) return harga / isi;
+  }
+  return null;
+}
+
+/** Opsi proyektor Jadwal yang dibaca halaman di luar hasil hitung. */
+export type OpsiJadwal = {
+  /** Id kegiatan tertaut yang boleh diubah penonton (`bolehUbahEntri`); tanpa ini `href_kegiatan` selalu null. */
+  kegiatanBoleh?: ReadonlySet<Id>;
+};
+
 /** DtoJadwal untuk jendela hariIni … hariIni + 14 (musim berjalan). */
-export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: Tanggal): DtoJadwal {
+export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: Tanggal, opsi: OpsiJadwal = {}): DtoJadwal {
   const k = konteksTanaman(m, hariIni);
   const d = dataTanaman(m);
   const dasar = dasarUsaha(p.usaha_id);
@@ -87,6 +136,8 @@ export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: 
   const jenisKerja = new Map(d.jenis_kerja.map((x) => [x.id, x]));
   const kode = (id: Id) => k.ix.unit.get(id)?.kode ?? "";
   const hasilBaris = new Map((j?.baris ?? []).map((x) => [x.timeline_id, x]));
+  const bolehCatat = bolehAksi(b, "jadwal.href_catat");
+  const bolehTaut = bolehAksi(b, "jadwal.tautan", terkunci);
 
   const entri: (EntriJadwalDto & { tanggal: Tanggal })[] = (j?.jadwal ?? []).map((e) => {
     const t = timeline.get(e.timeline_id);
@@ -104,7 +155,10 @@ export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: 
       satuan: t ? satuanDosis(k, bahan, t.satuan_dosis) : null,
       jenis_kerja: t?.jenis_kerja_id ? (jenisKerja.get(t.jenis_kerja_id)?.nama ?? null) : null,
       hok: e.hok,
-      href_catat: bolehAksi(b, "jadwal.href_catat") ? hrefCatatDariJadwal(dasar, { timeline_id: e.timeline_id, unit_id: e.unit_id, tanggal: e.tanggal }) : null,
+      href_catat:
+        bolehCatat && !e.kegiatan_id ? hrefCatatDariJadwal(dasar, { timeline_id: e.timeline_id, unit_id: e.unit_id, tanggal: e.tanggal }) : null,
+      status_catat: e.kegiatan_id ? (e.status_catat ?? null) : null,
+      href_kegiatan: e.kegiatan_id && opsi.kegiatanBoleh?.has(e.kegiatan_id) ? `${dasar}/catatan/kegiatan/${encodeURIComponent(e.kegiatan_id)}` : null,
     };
   });
   const besok = tambahHari(hariIni, 1);
@@ -136,9 +190,51 @@ export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: 
 
   const diTimeline = new Set([...timeline.values()].map((t) => t.bahan_id).filter((x): x is Id => x != null));
   const hrefBelanja = bolehTanaman(p, "belanja.href_belanja");
-  const belanja = (j?.butuh_bahan ?? [])
-    .filter(perluDitampilkan)
-    .map((x) => ({ ...kebutuhanBahan(k, x, diTimeline), href_belanja: hrefBelanja ? hrefCatatBelanjaBahan(dasar, x.bahan_id) : null }));
+  const lihatRupiah = bolehTanaman(p, "belanja_bahan.rupiah");
+  const belanja: BarisBelanjaDto[] = (j?.butuh_bahan ?? []).filter(perluDitampilkan).map((x) => {
+    let rupiah: RupiahBelanjaDto | null = null;
+    if (lihatRupiah) {
+      const harga = hargaSatuanPakai(k.ix.bahan.get(x.bahan_id), m.data.anggaran_pos, s);
+      rupiah = { harga_satuan: harga, perkiraan_kurang: harga == null ? null : Math.round(x.kurang * harga) };
+    }
+    return { ...kebutuhanBahan(k, x, diTimeline), href_belanja: hrefBelanja ? hrefCatatBelanjaBahan(dasar, x.bahan_id) : null, rupiah };
+  });
+  // W-1 (walkthrough Tahap 6): nama baris tanpa harga dan apakah ada baris kurang yang berharga, supaya layar tidak
+  // menulis "Rp 0" bila semua baris yang kurang belum berharga (baris Cukup yang berharga tidak dihitung).
+  const tanpaHarga = belanja.filter((x) => (x.kurang > 0 || x.belum_diketahui > 0) && x.rupiah?.harga_satuan == null);
+  // Baris berharga yang (sebagian) kebutuhannya belum diketahui: harganya tidak membuat kebutuhannya terhitung, jadi
+  // totalnya belum lengkap (bukan "Rp 0" bila hanya itu; poles W-1 lanjutan).
+  const belumDiketahui = belanja.filter((x) => x.belum_diketahui > 0 && x.rupiah?.harga_satuan != null);
+  const total_kurang_rupiah =
+    lihatRupiah && belanja.length > 0
+      ? {
+          jumlah: belanja.reduce((t, x) => t + (x.rupiah?.perkiraan_kurang ?? 0), 0),
+          sebagian: tanpaHarga.length > 0 || belumDiketahui.length > 0,
+          berharga: belanja.some((x) => x.kurang > 0 && x.rupiah?.perkiraan_kurang != null),
+          tanpa_harga: tanpaHarga.map((x) => x.nama),
+          belum_diketahui: belumDiketahui.map((x) => x.nama),
+        }
+      : null;
+
+  // TL-12 Terlewat dan daftar "Tidak dikerjakan" (D-27). Selalu; kontrol hanya catat_kegiatan ∧ musim terbuka.
+  const terlewat: TerlewatDto[] = (j?.terlewat ?? []).map((x) => ({
+    tanggal: x.tanggal,
+    unit_id: x.unit_id,
+    kode: kode(x.unit_id),
+    timeline_id: x.timeline_id,
+    kegiatan: timeline.get(x.timeline_id)?.kegiatan ?? "",
+    href_catat: bolehCatat && bolehTaut ? hrefCatatDariJadwal(dasar, x) : null,
+    abaikan: bolehTaut && s ? { siklus_id: s, timeline_id: x.timeline_id, unit_id: x.unit_id } : null,
+  }));
+  const diabaikan: DiabaikanDto[] = (d.abaikan ?? [])
+    .filter((a) => a.siklus_id === s && timeline.has(a.timeline_id))
+    .map((a) => ({
+      id: a.id,
+      kode: kode(a.unit_id),
+      kegiatan: timeline.get(a.timeline_id)?.kegiatan ?? "",
+      tanggal: hasilBaris.get(a.timeline_id)?.tanggal.find((x) => x.unit_id === a.unit_id)?.tanggal ?? null,
+      batal: bolehTaut,
+    }));
   // Sebab "belum diketahui" (cermin TL-6/TL-7): dosis baris kosong, dosis per kemasan dengan isi kemasan kosong, atau
   // luas lahan kosong (mode setia melewati lahan tanpa luas, jadi bukan sebab di sana).
   const bahanBelum = new Set(belanja.filter((x) => x.belum_diketahui > 0).map((x) => x.bahan_id));
@@ -164,11 +260,15 @@ export function potongJadwal(m: MasukanTanaman, p: P, b: BolehTanaman, hariIni: 
     hari,
     berikutnya,
     belanja,
+    total_kurang_rupiah,
+    href_anggaran: lihatRupiah && bolehTanaman(p, "belanja_bahan.href_anggaran") && belanja.length > 0 ? `${dasar}/pengaturan/anggaran` : null,
     petunjuk_belum,
     lahan_tanpa_tanggal: tanpaTanggal.map((u) => ({
       kode: u.kode,
       href: s && bolehAksi(b, "lahan.isi_tanam", terkunci) ? hrefLahanJangkar(dasar, u.id, s) : null,
     })),
+    terlewat,
+    diabaikan,
     href_timeline: hrefTimeline(dasar, s),
     href_stok: `${dasar}/stok`,
   };

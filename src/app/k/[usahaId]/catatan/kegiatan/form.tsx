@@ -21,6 +21,7 @@ import { nilaiAwalDraf } from "@/ui/draf/rekaman";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { PilihFoto } from "@/ui/foto/pilih-foto";
+import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { SISI_KEGIATAN } from "@/ui/foto/kecilkan";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { Penghitung } from "@/ui/penghitung";
@@ -108,6 +109,7 @@ function bentukIsianJadwal(a: IsianAwalKegiatan): Record<string, unknown> {
     status: a.status,
     bahan: a.bahan.map((b) => ({ bahan_id: b.bahan_id, jumlah: teksDesimal(b.jumlah) })),
     ...(a.jenis_kegiatan_id ? { jenis_kegiatan_id: a.jenis_kegiatan_id } : {}),
+    ...(a.rujukan_modul ? { rujukan_modul: a.rujukan_modul } : {}),
   };
 }
 
@@ -377,6 +379,11 @@ function IsiKegiatan({
   return (
     <>
       {awal && <input type="hidden" name="id" value={awal.id} />}
+      {/* Kaitan ke baris jadwal (Tahap 6 D-27): hanya catatan baru, dan hanya selama lahannya masih lahan baris jadwal
+          itu (lahan diganti = catatan biasa tanpa kaitan). Ikut tersimpan di draf karena draf menyimpan FormData. */}
+      {!awal && teks(mula.rujukan_modul) !== "" && unitId === teks(mula.unit_id) && (
+        <input type="hidden" name="rujukan_modul" value={teks(mula.rujukan_modul)} />
+      )}
       {tandaJadwal && (
         <p role="status" className="rounded-[10px] bg-info-muda px-3 py-2.5 text-sm font-semibold text-info-teks">
           Diisi dari jadwal: {tandaJadwal}.{" "}
@@ -619,11 +626,11 @@ function IsiKegiatan({
                 const dihapus = hapusFoto.includes(f.id);
                 return (
                   <li key={f.id} className="flex flex-col items-center gap-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- foto lewat rute lampiran yang memeriksa akses */}
-                    <img
+                    <FotoLampiran
                       src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
                       alt={`Foto kegiatan ${i + 1}`}
-                      className={`h-20 w-20 rounded-xl border border-garis object-cover ${dihapus ? "opacity-30" : ""}`}
+                      className={`h-20 w-20 rounded-xl border border-garis ${dihapus ? "opacity-30" : ""}`}
+                      tautan={false}
                     />
                     <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                       <input

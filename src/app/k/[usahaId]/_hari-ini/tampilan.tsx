@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { DanaHariIni, EntriHariIni, JatahHariIni, PanelHariIni } from "@/inti/tampil/hari-ini";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
+import { TEKS_SPANDUK_BELUM_SIAP } from "@/inti/tampil/persiapan";
 
 function batas(n: number, min: number, maks: number) {
   return Math.min(maks, Math.max(min, n));
@@ -209,10 +210,20 @@ export function KartuPanelModul({
             {panel.jadwal.map((j, i) => (
               <li key={i} className="flex items-start gap-3">
                 <PilLahan kode={j.lahan} />
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-bold">{j.uraian}</span>
                   {j.keterangan && <span className="text-sm text-redup">{j.keterangan}</span>}
+                  {j.status_catat && <ChipStatusCatat status={j.status_catat} />}
                 </div>
+                {/* Tahap 6 W-4: Catat dari jadwal menaut catatan ke baris ini; hilang sesudah tertaut. */}
+                {j.href_catat && (
+                  <Link
+                    href={j.href_catat}
+                    className="-my-1 inline-flex min-h-11 shrink-0 items-center rounded-xl border border-garis px-3 text-sm font-bold text-hijau-teks no-underline"
+                  >
+                    Catat
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -220,6 +231,35 @@ export function KartuPanelModul({
       )}
       {panel.catatan && <p className="text-sm text-redup">{panel.catatan}</p>}
     </section>
+  );
+}
+
+/** Teks chip status catat jadwal (Tahap 6 D-27), dipakai juga halaman Jadwal. */
+export const TEKS_STATUS_CATAT = { selesai: "Sudah dicatat", rencana: "Direncanakan" } as const;
+
+/** Chip TL-12: Sudah dicatat (hijau) / Direncanakan (info). */
+export function ChipStatusCatat({ status }: { status: "selesai" | "rencana" }) {
+  return (
+    <span
+      className={`inline-flex min-h-6 items-center self-start rounded-full px-2.5 text-xs font-extrabold ${
+        status === "selesai" ? "bg-hijau-muda text-hijau-teks" : "bg-info-muda text-info-teks"
+      }`}
+    >
+      {TEKS_STATUS_CATAT[status]}
+    </span>
+  );
+}
+
+/**
+ * Spanduk "kebun belum siap" (Tahap 6 W-3; predikat F0 `kebunSiap`): DI ATAS formulir, bukan pengganti. `siap` dari
+ * `DtoHariIni.kebun_siap` (false hanya untuk Pengelola). Teks dari satu sumber, `TEKS_SPANDUK_BELUM_SIAP`.
+ */
+export function SpandukBelumSiap({ siap }: { siap: boolean }) {
+  if (siap) return null;
+  return (
+    <p role="status" className="rounded-kartu border border-garis bg-info-muda px-4 py-3 text-[15px] font-semibold text-info-teks">
+      {TEKS_SPANDUK_BELUM_SIAP.judul}. {TEKS_SPANDUK_BELUM_SIAP.ket}
+    </p>
   );
 }
 

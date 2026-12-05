@@ -36,7 +36,7 @@ describe("muatDataUsaha", () => {
     expect(data.kegiatan.find((x) => x.id === idA.kegiatan)).toMatchObject({ pekerja_harian: false, status: "selesai" });
     expect(data.anggaran_pos.find((p) => p.id === idA.anggaran_pos)).toMatchObject({ cara_pembulatan: "atas_per_unit" });
     expect(data.tutup_buku).toEqual([
-      { id: idA.tutup_buku, siklus_id: idA.siklus, tanggal_tutup: "2027-03-01", angka: ANGKA_TUTUP_BUKU_NOL, transaksi_dicakup: [] },
+      { id: idA.tutup_buku, siklus_id: idA.siklus, tanggal_tutup: "2027-03-01", angka: ANGKA_TUTUP_BUKU_NOL, transaksi_dicakup: [], unit_dicakup: null },
     ]);
     expect(data.pengaturan.ambang_sorotan.hutang_kritis_hari).toBe(7);
     expect(data.pengaturan.jatah_pribadi_per_minggu).toBe(400000);

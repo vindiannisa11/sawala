@@ -176,6 +176,22 @@ describe("teksPeriksa: setiap kode, cabang lulus dan gagal (kritik ux S-2)", () 
     expect(teksPeriksa(butir("I-2", true, { banyak: 5 }), m).judul).toBe("5 kegiatan bertanggal 1 Sep 2026–10 Jan 2027 ikut terkunci");
     expect(teksPeriksa(butir("I-2", true, { banyak: 0 }), m).ket).toBe("Tidak ada kegiatan di rentang musim ini.");
   });
+
+  it("Tahap 6: S-3 lahan belum dipanen (D-29) dan I-2 per lahan (D-28)", () => {
+    const mu = { ...m, namaUnit: (id: string) => ({ u1: "L1", u3: "L3" })[id] };
+    expect(JUDUL_PERIKSA["S-3"]).toBe("Semua lahan sudah dipanen");
+    expect(teksPeriksa(butir("S-3", true), mu)).toEqual({ judul: "Semua lahan musim ini sudah ada penjualan", ket: null });
+    const s3 = teksPeriksa(butir("S-3", false, { banyak: 2, nilai: 0, ids: ["u1", "u3"] }), mu);
+    expect(s3).toEqual({ judul: "2 lahan belum ada penjualan: L1, L3", ket: "Pastikan semua lahan sudah dipanen. Bisa ditutup tanpa ini." });
+    const tanpaLahan = teksPeriksa(butir("S-3", false, { banyak: 1, nilai: 1, ids: ["u1"] }), mu);
+    expect(tanpaLahan.ket).toBe("1 penjualan musim ini tanpa lahan, jadi lahan itu mungkin sudah dipanen. Bisa ditutup bila semua lahan memang sudah dipanen.");
+    // Id lahan tak dikenal (lahan terhapus) tidak menulis "undefined".
+    expect(teksPeriksa(butir("S-3", false, { banyak: 1, ids: ["x"] }), mu).judul).toBe("1 lahan belum ada penjualan");
+    expect(teksPeriksa(butir("I-2", true, { banyak: 2, nilai: 1 }), m).ket).toBe(
+      "Hanya kegiatan lahan musim ini dan kegiatan tanpa lahan. Kegiatan lahan lain tetap bisa diubah.",
+    );
+    expect(teksPeriksa(butir("I-2", true, { banyak: 2, nilai: null }), m).ket).toBeNull();
+  });
 });
 
 describe("tutup buku: konfirmasi, pesan, dan bagi hasil", () => {
@@ -314,8 +330,10 @@ describe("tujuan.ts (D-24; ux S-4, S-8)", () => {
       "P-7": "/k/u1/buku/transaksi?musim=s1&cepat=tanpa_sub&dari=",
       "S-1": "/k/u1/lengkapi",
       "S-2": "/k/u1/buku/transaksi?musim=s1&diperiksa=belum&dari=",
+      // Tahap 6 D-29 (kritik benar BB-12).
+      "S-3": "/k/u1/buku/penjualan?musim=s1",
       "S-4": "/k/u1/lengkapi",
-      "S-5": "/k/u1/buku/kegiatan?status=rencana&sampai=2027-01-10&dari=2026-09-01",
+      "S-5": "/k/u1/buku/kegiatan?status=rencana&cakupan=s1&sampai=2027-01-10&dari=2026-09-01",
       "S-6": "/k/u1/buku/kegiatan?harian=ya&dari=",
       "S-7": "/k/u1/buku/transaksi?jenis=piutang_pengelola&dari=",
       "S-8": "/k/u1/pengaturan/musim",

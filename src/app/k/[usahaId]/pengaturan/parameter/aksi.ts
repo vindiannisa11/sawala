@@ -103,7 +103,9 @@ export async function aksiUbahParameter(usahaId: string, _: HasilAksi, fd: FormD
       masa_manfaat_persiapan_milik_tahun: d.masa_manfaat_persiapan_milik_tahun,
       // null berarti "Belum dipilih"; harus dikirim eksplisit (undefined dilewati).
       siklus_berjalan_id: d.siklus_berjalan_id,
-    });
+      // Rancangan Tahap 6 D-9, keputusan kritik BB-1/W-1: HANYA aksi ini yang menandai parameter sudah diperiksa, juga
+      // bila tidak ada yang diubah. Jalur lain (ambang, sakelar akses, buka musim, tutup buku) tidak.
+    }, { parameterDiperiksa: true });
     revalidatePath(`/k/${kx.usaha_id}`, "layout");
     return { ok: true, pesan: "Parameter tersimpan." };
   });

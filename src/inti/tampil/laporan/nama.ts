@@ -70,6 +70,12 @@ export const TEKS_TERTUTUP: Readonly<Record<HalamanLaporan, string>> = {
   stok: "Stok saprodi belum bisa dibuka.",
 };
 
+/**
+ * Pilihan bawaan pemilih musim yang mencakup semua musim (Laporan › Anggaran kartu sub kategori, Tahap 6 D-30). Juga
+ * label kop/kepala cetak untuk laporan yang mencakup semua musim (catatan-cetak §4; kritik ux S-6).
+ */
+export const TEKS_SEMUA_MUSIM = "Semua musim";
+
 /** Indeks untuk Pengelola tanpa satu pun laporan terbuka. */
 export const TEKS_INDEKS_KOSONG = "Belum ada laporan yang dibuka Pemodal untuk Anda.";
 
@@ -208,6 +214,7 @@ export const JUDUL_PERIKSA: Readonly<Record<KodePeriksa, string>> = {
   "P-7": "Sub kategori transaksi musim ini",
   "S-1": "Kontrol data dan neraca",
   "S-2": "Entri diperiksa",
+  "S-3": "Semua lahan sudah dipanen",
   "S-4": "Data musim ini lengkap",
   "S-5": "Kegiatan rencana",
   "S-6": "Upah yang belum dicatat",

@@ -28,7 +28,8 @@ import { seninDari, tambahHari } from "@/inti/hitung/bantu";
 import { label } from "@/inti/hitung/label";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { SATU_HARI } from "@/inti/waktu";
-import { ambilModul, type PanelModulHariIni } from "@/inti/kontrak/modul";
+import { ambilModul, type LayarModul, type PanelModulHariIni } from "@/inti/kontrak/modul";
+import { kebunSiap } from "@/inti/tampil/persiapan";
 import { keadaanJatah } from "@/inti/catat/jatah/jatah";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
 import { tindakanTransaksi } from "@/inti/catat/bersama/tindakan";
@@ -141,7 +142,12 @@ export type PanelHariIni = {
      */
     rambut: { href: string; siklus_id: string; min: Tanggal | null } | null;
   }[];
-  jadwal: { lahan: string | null; uraian: string; keterangan: string | null }[];
+  /**
+   * `href_catat` (Tahap 6 W-4): Catat dari jadwal yang menaut `rujukan_modul`; hanya bila kait memberinya (entri belum
+   * tertaut), penonton boleh `catat_kegiatan`, dan musim berjalan tidak terkunci. `status_catat`: chip Sudah dicatat /
+   * Direncanakan (selalu).
+   */
+  jadwal: { lahan: string | null; uraian: string; keterangan: string | null; href_catat: string | null; status_catat: "selesai" | "rencana" | null }[];
   catatan: string | null;
   /**
    * Lahan ikut musim berjalan yang belum bertanggal tanam (temuan walkthrough S-3), atau null. `href` hanya bila
@@ -161,10 +167,17 @@ export type DtoHariIni = {
   kasbon: { baris: KasbonHariIni[]; banyak: number; jumlah: number };
   entri: EntriHariIni[];
   panel: PanelHariIni | null;
+  /**
+   * Spanduk "kebun belum siap" (Tahap 6 W-3, predikat F0 `kebunSiap`): false hanya untuk Pengelola di kebun yang belum
+   * punya musim terbuka, lahan aktif, atau kategori peran wajib. Tanpa angka.
+   */
+  kebun_siap: boolean;
 };
 
 /** Daftar kunci DTO (uji allowlist). */
-export const KUNCI_DTO_HARI_INI = ["hari_ini", "dana", "jatah", "perhatian", "rencana", "rencana_lain", "kasbon", "entri", "panel"] as const;
+export const KUNCI_DTO_HARI_INI = [
+  "hari_ini", "dana", "jatah", "perhatian", "rencana", "rencana_lain", "kasbon", "entri", "panel", "kebun_siap",
+] as const satisfies readonly (keyof DtoHariIni)[];
 
 // ---------------------------------------------------------------------------
 // Pemuat
@@ -333,6 +346,11 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
       });
     }
   }
+  // Baris modul (TL-11, Tahap 6 D-26) disisipkan sesudah baris stok, sebelum W-JATAH; disaring sesudah rencana dihitung.
+  const posisiModul = perhatian.length;
+  const bahanSudahDisebut = new Set(
+    inti.stok.bahan.filter((s) => s.status === "minus" || (s.status === "belum_dibeli" && s.sisa < 0)).map((s) => s.bahan_id),
+  );
   if (jatah.lewat && perMinggu != null) {
     perhatian.push({ kode: "W-JATAH", berat: "perhatian", teks: `Belanja pribadi minggu ini melewati jatah ${formatRupiah(perMinggu)}.` });
   }
@@ -381,6 +399,25 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
       href_ubah: `${u}/catatan/kegiatan/${k.id}`,
     };
   });
+
+  // --- Perlu perhatian dari modul (kait dipanggil SEKALI; dipakai juga panel) ------------------
+  const panelModul = ambilPanelModul(kx, hasil, hariIni);
+  // Tanpa duplikat (D-26): bahan yang sudah punya baris ST-MINUS/ST-BELUM-DIBELI, atau yang sudah disebut `kurang_stok`
+  // rencana hari ini (dihitung atas SEMUA rencana hari ini, bukan hanya yang tampil), tidak diberi baris modul lagi.
+  for (const k of semuaRencana) {
+    if (k.tanggal !== hariIni) continue;
+    for (const p of pakaiPerKegiatan.get(k.id) ?? []) {
+      const sisa = stok.get(p.bahan_id)?.sisa;
+      if (p.jumlah != null && sisa != null && p.jumlah > sisa) bahanSudahDisebut.add(p.bahan_id);
+    }
+  }
+  const barisModul: PerhatianHariIni[] = [];
+  for (const x of panelModul?.p.perhatian ?? []) {
+    if (x.bahan_id && bahanSudahDisebut.has(x.bahan_id)) continue;
+    if (x.bahan_id) bahanSudahDisebut.add(x.bahan_id);
+    barisModul.push({ kode: x.kode, berat: x.berat, teks: x.teks });
+  }
+  perhatian.splice(posisiModul, 0, ...barisModul);
 
   // --- Kasbon upah terbuka (hanya yang terlihat) --------------------------------
   const kasbonBaris: KasbonHariIni[] = [];
@@ -477,33 +514,43 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
     rencana_lain: Math.max(0, semuaRencana.length - rencana.length),
     kasbon: { baris: kasbonBaris, banyak: kasbonBaris.length, jumlah: kasbonJumlah },
     entri: entriWaktu.map((x) => x.e),
-    panel: potongPanel(kx, hasil, hariIni, unitKode),
+    panel: panelModul ? potongPanel(kx, hasil, hariIni, unitKode, panelModul) : null,
+    kebun_siap:
+      kx.peran !== "pengelola" ||
+      kebunSiap({ musim: data.siklus, lahan: data.unit, kategori: data.kategori }),
   };
 }
 
-/** Panel modul lewat kait `Modul.layar.panelHariIni` (K-15); inti tidak mengenal isinya. */
-function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, unitKode: Map<string, string>): PanelHariIni | null {
+type PanelModulTerambil = { layar: Pick<LayarModul, "istilahUmur">; p: PanelModulHariIni };
+
+/** Memanggil kait `Modul.layar.panelHariIni` sekali (K-15); null bila tidak ada modul, panel, atau kait gagal. */
+function ambilPanelModul(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal): PanelModulTerambil | null {
   const layar = ambilModul(kx.usaha.modul)?.layar;
   if (!layar) return null;
-  let p: PanelModulHariIni | null;
   try {
     // Masukan dipersempit (rancangan Tahap 5 §5.4; kritik bocor S-2): dari data inti hanya bahan dan satuan, sebagai
     // objek baru; transaksi, tutup buku, dan hasil inti tidak diteruskan ke kait yang tidak menerima penonton.
-    p = layar.panelHariIni(
+    const p = layar.panelHariIni(
       { hasil: hasil.modul, data_modul: hasil.data_modul, data: { bahan: hasil.data.bahan, satuan: hasil.data.satuan } },
       hariIni,
     );
+    return p ? { layar, p } : null;
   } catch (e) {
     // Panel tambahan tidak boleh menjatuhkan layar utama.
     console.error(e);
     return null;
   }
-  if (!p) return null;
+}
+
+/** Panel modul (K-15); inti tidak mengenal isinya, hanya memasang dasar tautan dan gerbang izin. */
+function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, unitKode: Map<string, string>, { layar, p }: PanelModulTerambil): PanelHariIni {
   // Tombol keluar rambut (Tahap 5 D-16): kait memberi jalur relatif dasar kebun; inti memasang dasar dan gerbang izin.
   const siklus = hasil.data.pengaturan.siklus_berjalan_id;
   const terkunci =
     !!siklus && (hasil.data.siklus.some((s) => s.id === siklus && s.status === "ditutup") || hasil.data.tutup_buku.some((t) => t.siklus_id === siklus));
   const bolehRambut = !!siklus && !terkunci && A.bolehKx(kx, "catat_tanam");
+  // Catat dari jadwal (Tahap 6 W-4): pemeriksa rujukan menolak musim terkunci, jadi tautan hanya untuk musim terbuka.
+  const bolehCatatJadwal = !!siklus && !terkunci && A.bolehKx(kx, "catat_kegiatan");
   return {
     judul: p.judul,
     istilah_umur: layar.istilahUmur?.singkat ?? null,
@@ -518,7 +565,13 @@ function potongPanel(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: Tanggal, u
           ? { href: `/k/${kx.usaha_id}${x.rambut.href}`, siklus_id: siklus, min: x.umur != null ? tambahHari(hariIni, 1 - x.umur) : null }
           : null,
     })),
-    jadwal: p.jadwal.map((x) => ({ lahan: x.unit_id ? (unitKode.get(x.unit_id) ?? null) : null, uraian: x.uraian, keterangan: x.keterangan })),
+    jadwal: p.jadwal.map((x) => ({
+      lahan: x.unit_id ? (unitKode.get(x.unit_id) ?? null) : null,
+      uraian: x.uraian,
+      keterangan: x.keterangan,
+      href_catat: bolehCatatJadwal && x.href_catat ? `/k/${kx.usaha_id}${x.href_catat}` : null,
+      status_catat: x.status_catat ?? null,
+    })),
     catatan: p.catatan,
     tanpa_tanggal: p.tanpa_tanggal?.unit_id.length
       ? {

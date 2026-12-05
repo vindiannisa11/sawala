@@ -2,12 +2,19 @@
   "name": "sawala",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:produksi": "next start -H 127.0.0.1",
     "lint": "eslint",
     "admin": "tsx scripts/admin.ts",
+    "cadangan": "tsx scripts/cadangan.ts",
+    "pulihkan": "tsx scripts/pulihkan.ts",
+    "migrasi": "tsx scripts/migrasi.ts",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit -p ."

@@ -9,6 +9,7 @@ import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
 import { hitungKini } from "@/app/_server/hitung";
 import { JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { alasanBacaSaja, muatAwalKegiatan, muatOpsiKegiatan, type AwalKegiatan, type OpsiKegiatan } from "../opsi";
 import { FormKegiatan, TombolHapusKegiatan } from "../form";
 import { aksiHapusKegiatan, aksiKegiatan, aksiTambahDaftar } from "../aksi";
@@ -135,14 +136,11 @@ function TampilKegiatan({ awal, opsi, usahaId, pencatat }: { awal: AwalKegiatan;
             <ul className="mt-1 flex flex-wrap gap-2">
               {awal.foto.map((f, i) => (
                 <li key={f.id}>
-                  <a href={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- foto lewat rute lampiran yang memeriksa akses */}
-                    <img
-                      src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
-                      alt={`Foto kegiatan ${i + 1}`}
-                      className="h-24 w-24 rounded-xl border border-garis object-cover"
-                    />
-                  </a>
+                  <FotoLampiran
+                    src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
+                    alt={`Foto kegiatan ${i + 1}`}
+                    className="h-24 w-24 rounded-xl border border-garis"
+                  />
                 </li>
               ))}
             </ul>

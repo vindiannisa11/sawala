@@ -56,7 +56,7 @@ export default async function LaporanNeraca({ params }: { params: Promise<{ usah
 
   return (
     <>
-      {kepala}
+      <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.neraca} cetak />
       <div className="flex flex-col gap-2">
         <span className="self-start">
           <ChipStatus nada={dto.status.nada} label={dto.status.label} />
@@ -72,7 +72,7 @@ export default async function LaporanNeraca({ params }: { params: Promise<{ usah
 
 function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch print:grid-cols-1">
       <Kartu judul="Aset" className="min-w-0">
         <div className="flex grow flex-col">
           {dto.aset.map((k) => (
@@ -104,7 +104,7 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
       ) : (
         <Kartu judul="Kewajiban dan ekuitas" className="min-w-0">
           <p className="text-[15px] text-redup">{dto.catatan}</p>
-          <p className="text-[15px]">
+          <p className="text-[15px] print:hidden">
             <Link href={`${dasar}/laporan`} className="font-bold text-hijau underline">
               Laporan lain yang terbuka
             </Link>

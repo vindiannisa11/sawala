@@ -488,7 +488,8 @@ export function LiniMasa({
       judul={judul}
       keterangan={keterangan}
       sisipan={sisipan}
-      legenda={posHariIni != null ? <Legenda butir={[{ bentuk: "tegak", warna: "tinta", teks: TEKS_HARI_INI }]} /> : null}
+      // Temuan walkthrough Tahap 6 S-1: tanpa legenda "Hari ini" (label di atas garis penanda sudah menyebutnya, dan
+      // label itu terbaca pembaca layar), supaya "Hari ini" tidak tampil dua kali.
       tabel={tabel}
     >
       <div className="flex min-w-0 flex-col">

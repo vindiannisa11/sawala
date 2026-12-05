@@ -8,6 +8,7 @@ import type { StatusTransaksi, SumberDana } from "@/inti/hitung/jenis";
 import { tanggalPanjang } from "@/inti/waktu";
 import { Kartu, JudulHalaman, Pesan, TautanTombol } from "@/ui/dasar";
 import { kunciSah } from "@/ui/draf/kunci";
+import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { aksiBelanja, aksiHapusBelanja, aksiTambahDaftarBelanja } from "../aksi";
 import { muatOpsiBelanja, muatUbahBelanja, type IsianAwal, type OpsiBelanja } from "../muat";
 import { FormBelanja } from "../form";
@@ -115,10 +116,7 @@ function RingkasanBelanja({ awal, opsi, usahaId, foto }: { awal: IsianAwal; opsi
       {foto.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {foto.map((id) => (
-            <a key={id} href={`/k/${usahaId}/lampiran/${id}`} target="_blank" rel="noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-24 w-24 rounded-lg border border-garis object-cover" />
-            </a>
+            <FotoLampiran key={id} src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-24 w-24 rounded-lg border border-garis" />
           ))}
         </div>
       )}

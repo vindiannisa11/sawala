@@ -19,6 +19,8 @@ export const metadata: Metadata = { title: "Templat timeline" };
  * - Mesin tidak dibutuhkan: daftar dimuat lewat `A.daftar` (`muat.ts`), ke pulau klien hanya DTO datar.
  * - Tombol isi awal (ux S-7) hanya untuk pilihan isi awal modul ini yang belum terpasang (pratinjau I:
  *   `sudah_terpasang` = semua templat `kode_asal`-nya sudah ada); label dari nama pilihan isi awal (data modul).
+ *   Rancangan Tahap 6 D-32 dengan kritik ux S-4: templat arsip baru di isi awal memunculkan tawaran lagi pada kebun
+ *   lama; judul pustaka tidak pernah memunculkannya (pustaka yang diganti judul atau dihapus tidak ditawarkan ulang).
  */
 export default async function HalamanTemplat({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;

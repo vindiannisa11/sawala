@@ -92,7 +92,8 @@ beforeAll(async () => {
       siklus_id: mh.id, satuan_id: hok.id, kuantitas: 2, harga_satuan: 100_000, jumlah: 200_000, sumber_dana: "dana_operasional" as const,
     }),
   ];
-  const kegiatanDasar = { jenis_kegiatan_id: jk.id, kondisi: null, pekerja_harian: true };
+  // rujukan_modul (Tahap 6 D-27): kolom inti generik, null untuk kegiatan tanpa kaitan baris modul.
+  const kegiatanDasar = { jenis_kegiatan_id: jk.id, kondisi: null, pekerja_harian: true, rujukan_modul: null };
   const kegiatan = [
     await catat("catat_kegiatan", S.kegiatan, {
       ...kegiatanDasar, tanggal: "2026-12-02", unit_id: l1.id, uraian: "Pupuk dasar", jumlah_pekerja: 2, porsi_hok: 1, status: "selesai" as const,

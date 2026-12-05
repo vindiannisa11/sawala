@@ -124,6 +124,29 @@ export const timeline = sqliteTable(
   ],
 );
 
+/**
+ * Pasangan (baris timeline, lahan) yang ditandai "Tidak dikerjakan" (rancangan Tahap 6 D-27): tidak lagi masuk daftar
+ * Terlewat (TL-12). Jenis "bermusim" (kunci musim Tahap 5 D-7). Batalkan = hapus lunak; indeks unik hanya baris hidup,
+ * sehingga pasangan yang sama boleh ditandai lagi sesudah dibatalkan.
+ */
+export const jadwal_abaikan = sqliteTable(
+  "jadwal_abaikan",
+  {
+    ...kolomUsaha(),
+    siklus_id: text("siklus_id").notNull(),
+    timeline_id: text("timeline_id").notNull(),
+    unit_id: text("unit_id").notNull(),
+    alasan: text("alasan"),
+  },
+  (t) => [
+    kunciUsaha("jadwal_abaikan", t),
+    uniqueIndex("jadwal_abaikan_pasangan").on(t.usaha_id, t.timeline_id, t.unit_id).where(sql`${t.dihapus_pada} IS NULL`),
+    rujukSatuUsaha("jadwal_abaikan_siklus_fk", t, t.siklus_id, siklus),
+    rujukSatuUsaha("jadwal_abaikan_timeline_fk", t, t.timeline_id, timeline),
+    rujukSatuUsaha("jadwal_abaikan_unit_fk", t, t.unit_id, unit),
+  ],
+);
+
 export const templat_timeline = sqliteTable(
   "templat_timeline",
   {

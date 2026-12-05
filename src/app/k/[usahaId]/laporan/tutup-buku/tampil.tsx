@@ -10,6 +10,9 @@
  *
  * Angka "yang akan disimpan" hanya ada bila `boleh_tutup`: DTO menyusunnya dari `pratinjau.hasil.angka` (yang di-sidik).
  * Selain itu angka hidup berlabel sementara.
+ *
+ * Cetak (Tahap 6 D-23): pratinjau/berita acara musim. Grid jatuh ke satu kolom dengan urutan DOM di atas; pemilih
+ * musim, tautan tindakan, formulir tutup, gagal panen, dan batal tidak dicetak; `<details>` rugi dibuka saat cetak.
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -86,7 +89,7 @@ export function TampilanTutupBuku({
         <PemilihMusim pilihan={dto.pilihan} />
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline">
+          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -103,7 +106,7 @@ export function TampilanTutupBuku({
         <PemilihMusim pilihan={dto.pilihan} />
         <Pesan ragam="info">
           {teksBelumDibuka(dto.musim.nama)}{" "}
-          <Link href={hrefMusimPengaturan(dasar, dto.musim.id)} className="whitespace-nowrap font-bold underline">
+          <Link href={hrefMusimPengaturan(dasar, dto.musim.id)} className="whitespace-nowrap font-bold underline print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -119,7 +122,7 @@ export function TampilanTutupBuku({
       {dibatalkan && <Pesan ragam="ok">{pesanBatalBerhasil(musim.nama)}</Pesan>}
       <Pesan ragam="info">{TEKS_ANGKA_SEMENTARA}</Pesan>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start print:flex print:flex-col">
         <div id="h-periksa" className="scroll-mt-20 lg:col-start-2 lg:row-start-1">
           <KartuPeriksa periksa={dto.periksa} />
         </div>
@@ -235,7 +238,7 @@ function BarisPeriksa({ b }: { b: ButirPeriksaDto }) {
         </span>
         {b.ket && <span className="break-words text-sm text-redup">{b.ket}</span>}
         {b.href && (
-          <Link href={b.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline">
+          <Link href={b.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline print:hidden">
             {TEKS_TUTUP_BUKU.buka_tautan}
           </Link>
         )}
@@ -258,7 +261,7 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
       {tanpaTerbuka && (
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline">
+          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -273,13 +276,13 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
       {d?.peringatan_berjalan && (
         <Pesan ragam="perhatian">
           {d.peringatan_berjalan}{" "}
-          <Link href={`${dasar}/pengaturan/parameter`} className="whitespace-nowrap font-bold underline">
+          <Link href={`${dasar}/pengaturan/parameter`} className="whitespace-nowrap font-bold underline print:hidden">
             {TEKS_TUTUP_BUKU.ubah_parameter}
           </Link>
         </Pesan>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start print:flex print:flex-col">
         <div className="flex min-w-0 flex-col gap-4">
           {dto.laba && (
             <div className="flex flex-col gap-3">
@@ -294,12 +297,12 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
         {d && (
           <div className="flex flex-col items-start gap-3 lg:sticky lg:top-4">
             {d.href_bayar && (
-              <Link href={d.href_bayar} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+              <Link href={d.href_bayar} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline print:hidden">
                 {TEKS_TUTUP_BUKU.catat_bayar}
               </Link>
             )}
             {d.href_buka_berikutnya && (
-              <Link href={d.href_buka_berikutnya} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+              <Link href={d.href_buka_berikutnya} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline print:hidden">
                 {TEKS_TUTUP_BUKU.buka_berikutnya}
               </Link>
             )}

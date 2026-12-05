@@ -96,3 +96,95 @@ body {
 .num {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Cetak / Simpan PDF (rancangan Tahap 6 D-23; catatan-cetak §3). Halaman yang sama, tanpa rute cetak. Gerbang data di
+ * server, jadi CSS tidak pernah membuka data tersembunyi: TIDAK ada aturan cetak yang memunculkan elemen tersembunyi;
+ * hanya pasangan HP ↔ laptop yang terdaftar diberi kelas `print:` di komponennya. Warna dipertahankan hanya pada tanda
+ * grafik, jalur meter, dan `[data-cetak-warna]` (tidak pada html/body).
+ */
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 16mm;
+  @bottom-right {
+    content: "Halaman " counter(page) " / " counter(pages);
+    font-size: 8pt;
+  }
+}
+@page lebar {
+  size: A4 landscape;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .cetak-lebar {
+    page: lebar;
+  }
+  [data-tanda],
+  [data-jalur],
+  [data-cetak-warna] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Hitam-putih: seri-2 diberi arsir agar beda dari seri-1. */
+  [data-tanda].bg-seri-2 {
+    background-image: repeating-linear-gradient(45deg, #fff 0 1.5px, transparent 1.5px 4px);
+  }
+  [data-jalur] {
+    outline: 0.5pt solid #000;
+  }
+  /* Kerangka dan kontrol. */
+  nav,
+  dialog,
+  [role="dialog"],
+  button,
+  .cetak-sembunyi {
+    display: none !important;
+  }
+  summary {
+    list-style: none;
+    font-weight: 800;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary[data-cetak-sembunyi] {
+    display: none;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+  /* Gulir dan lengket. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .sticky,
+  [class*="sticky"] {
+    position: static !important;
+  }
+  /* Pemutusan halaman. */
+  tr,
+  figure,
+  .cetak-utuh {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tfoot {
+    display: table-footer-group;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .rounded-kartu {
+    border-color: #999;
+  }
+}

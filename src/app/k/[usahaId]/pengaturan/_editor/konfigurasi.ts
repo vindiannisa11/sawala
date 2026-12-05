@@ -26,6 +26,7 @@ import {
 import { jenis_kerja } from "@/modul/tanaman/skema";
 import { LABEL_CARA_HOK } from "@/modul/tanaman/tampil/teks";
 import type { JenisKolom, Opsi } from "./jenis";
+import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
 
 export type Baris = Record<string, unknown> & { id: string };
 
@@ -85,15 +86,8 @@ export type KonfigDaftar = {
 // Label pilihan yang tetap di kode (§5.3)
 // ---------------------------------------------------------------------------
 
-const LABEL_PERAN: Record<PeranKategori, string> = {
-  tanah: "Tanah",
-  tenaga_kerja: "Tenaga Kerja",
-  saprodi: "Saprodi",
-  alat: "Alat",
-  infrastruktur: "Infrastruktur",
-  sewa: "Sewa",
-  kasbon_pengelola: "Kasbon Pengelola",
-};
+/** Label peran kategori: satu sumber `NAMA_PERAN_KATEGORI` (kritik ux S-1; sama dengan kartu persiapan). */
+const LABEL_PERAN: Readonly<Record<PeranKategori, string>> = NAMA_PERAN_KATEGORI;
 
 const LABEL_JENIS_AKUNTANSI: Record<JenisAkuntansi, string> = {
   investasi: "Investasi",

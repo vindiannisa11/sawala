@@ -13,6 +13,8 @@ import { panelHariIni } from "./layar/hari-ini";
 import { salinIsiAwalTanaman } from "./layar/isi-awal";
 import { lengkapiTanaman } from "./layar/lengkapi";
 import { ringkasLaporanTanaman } from "./layar/laporan";
+import { langkahPersiapanTanaman } from "./layar/persiapan";
+import { rujukanKegiatanTanaman } from "./layar/rujukan";
 
 /** Kait layar (Tahap 2, K-15; Tahap 5 §5.4): atribut cuaca pada kegiatan, HST, panel Hari ini, Lengkapi, Laporan. */
 const layarTanaman: LayarModul<HasilTanaman | null, DataTanaman | null> = {
@@ -23,6 +25,7 @@ const layarTanaman: LayarModul<HasilTanaman | null, DataTanaman | null> = {
   panelHariIni,
   lengkapi: lengkapiTanaman,
   ringkasLaporan: ringkasLaporanTanaman,
+  rujukanKegiatan: rujukanKegiatanTanaman,
 };
 
 /** Kolom sistem yang tidak pernah diisi lewat `A.ubah` (dibuang lapisan akses). */
@@ -66,6 +69,10 @@ const tindakanTanaman: Readonly<Record<string, AturanTindakanTabel>> = {
   templat_fase: HANYA_ATUR_USAHA,
   templat_timeline_baris: HANYA_ATUR_USAHA,
   pustaka: HANYA_ATUR_USAHA,
+  // "Tidak dikerjakan" (rancangan Tahap 6 D-27): buat/hapus (Batalkan) oleh Catat kegiatan atau Pemodal. Tidak ada kolom
+  // yang boleh diubah (peta kosong untuk atur_usaha): isian kosong tetap lolos peta sehingga baris kebun lain tetap
+  // "tidak ditemukan", bukan "akses ditolak".
+  jadwal_abaikan: { buat: ["catat_kegiatan", "atur_usaha"], ubah: { atur_usaha: [] }, hapus: ["catat_kegiatan", "atur_usaha"] },
 };
 
 export const modulTanaman: Modul = {
@@ -92,6 +99,7 @@ export const modulTanaman: Modul = {
     skema.templat_fase,
     skema.templat_timeline_baris,
     skema.pustaka,
+    skema.jadwal_abaikan,
   ] as unknown as TabelUsaha[],
   isiAwal: [isiAwalJagungManis],
   daftarPilihan: [
@@ -102,4 +110,5 @@ export const modulTanaman: Modul = {
   layar: layarTanaman as LayarModul,
   tindakanTabel: tindakanTanaman,
   salinIsiAwal: salinIsiAwalTanaman,
+  langkahPersiapan: langkahPersiapanTanaman,
 };
