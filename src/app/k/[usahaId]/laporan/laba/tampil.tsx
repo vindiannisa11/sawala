@@ -1,0 +1,340 @@
+/**
+ * Isi Laporan › Laba per musim dari DTO (rancangan Tahap 4 §6.3 Laba, D-26; catatan-layar §4.2; kritik ux S-6, S-9;
+ * kritik akuntansi S-11). Komponen server tanpa data sendiri: `page.tsx` memanggil `hitungKini` sekali lalu
+ * `potongLaba`, dan bagian ini hanya menerima `DtoLaba` (bisa dirender uji dengan `renderToStaticMarkup`).
+ *
+ * - HP (375 px): pemilih musim → keping BH-6 → pernyataan musim terpilih → ubin panen/biaya pokok → tautan Bagi hasil
+ *   dan Tutup buku → biaya umum per sub kategori → "Semua musim" + jumlah + Laba bersih kebun.
+ * - Laptop (`lg`): pernyataan, ubin, dan daftar "Semua musim" diganti SATU tabel (musim sebagai kolom + Jumlah, kode
+ *   LB/BH sebagai baris, kolom label lengket, `overflow-x-auto` di dalam kartu; D-26). Kolom Jumlah mengikuti Dash
+ *   baris 69: LB-1..LB-5 dan panen dari `total`; baris BH tidak dijumlah (musim terbuka masih sementara).
+ * - Tidak ada `id` di bagian yang dirender dua kali (HP dan laptop), jadi tidak ada jangkar ganda.
+ */
+import Link from "next/link";
+import type { DtoLaba, MusimLaba, PilihanMusim } from "@/inti/tampil/laporan/jenis";
+import { TEKS_KOSONG, TEKS_LABA_PER_SUB_TAUTAN } from "@/inti/tampil/laporan/nama";
+import { hrefMusimPengaturan, hrefPenjualan } from "@/inti/tampil/laporan/tujuan";
+import { frasaMusim, rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
+import { ChipStatus, Kartu, Pesan } from "@/ui/dasar";
+import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
+import { PemilihMusim } from "../_bagian/pemilih-musim";
+import { KODE_TOTAL_LABA, PernyataanLaba, UbinPanen, nilaiLayar, teksBiayaPokok, teksKg } from "./pernyataan";
+
+// Kalimat halaman ini (permintaan ke P/F0: pindahkan ke `laporan/nama.ts`).
+export const TEKS_LABA = {
+  judul_semua: "Semua musim",
+  judul_per_sub: "Biaya umum musim ini per sub kategori",
+  per_sub_kosong: "Belum ada biaya umum yang dibebankan ke musim ini.",
+  jumlah_laba_usahatani: "Jumlah laba usahatani",
+  biaya_umum: "Biaya umum seluruhnya",
+  belum_bermusim: "Biaya umum yang belum masuk musim mana pun",
+  laba_bersih: "Laba bersih kebun",
+  tautan_bagi_hasil: "Bagi hasil musim ini ›",
+  tautan_tutup: "Tutup buku ›",
+  buka_musim: "Buka musim ›",
+  jumlah: "Jumlah",
+  panen: "Panen",
+  biaya_pokok: "Biaya pokok per kg",
+  keterangan: "Keterangan",
+} as const;
+
+export function teksBelumDibuka(musim: string): string {
+  return `${frasaMusim(musim, true)} belum dibuka.`;
+}
+
+export function teksPenjualanBelumLengkap(n: number): string {
+  return `${n} penjualan belum ada berat atau harganya; dihitung 0.`;
+}
+
+/** Keterangan pilihan: "Ditutup 15 Jan 2027" / "Sementara" / "Rencana". */
+export function teksStatusMusim(p: Pick<PilihanMusim, "status" | "tanggal_tutup">): string {
+  if (p.status === "ditutup") return p.tanggal_tutup ? `Ditutup ${tanggalPendek(p.tanggal_tutup)}` : "Ditutup";
+  return p.status === "rencana" ? "Rencana" : "Sementara";
+}
+
+const KELAS_TAUTAN = "inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline";
+
+export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: string; pemodal: boolean }) {
+  if (dto.semua.length === 0) {
+    return (
+      <Pesan ragam="info">
+        {TEKS_KOSONG.laba}
+        {pemodal && (
+          <>
+            {" "}
+            <Link href={hrefMusimPengaturan(dasar)} className="underline">
+              {TEKS_LABA.buka_musim}
+            </Link>
+          </>
+        )}
+      </Pesan>
+    );
+  }
+  const m = dto.semua.find((x) => x.siklus_id === dto.terpilih) ?? null;
+  const pil = dto.pilihan.find((x) => x.terpilih) ?? null;
+  const rencana = pil?.status === "rencana";
+  const belum = m?.penjualan_belum_lengkap ?? 0;
+
+  return (
+    <>
+      <PemilihMusim pilihan={dto.pilihan} />
+
+      {m && pil && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ChipStatus nada={m.status.nada} label={m.status.label} />
+          <span className="text-sm font-semibold text-redup">{teksStatusMusim(pil)}</span>
+        </div>
+      )}
+
+      {m && rencana && (
+        <Pesan ragam="info">
+          {teksBelumDibuka(m.nama)}
+          {pemodal && (
+            <>
+              {" "}
+              <Link href={hrefMusimPengaturan(dasar, m.siklus_id)} className="underline">
+                {TEKS_LABA.buka_musim}
+              </Link>
+            </>
+          )}
+        </Pesan>
+      )}
+
+      {m && belum > 0 && (
+        <Pesan ragam="perhatian">
+          {teksPenjualanBelumLengkap(belum)}{" "}
+          <Link href={hrefPenjualan(dasar, m.siklus_id)} className="underline">
+            Lihat penjualan ›
+          </Link>
+        </Pesan>
+      )}
+
+      {m && !rencana && (
+        <div className="flex flex-col gap-4 lg:hidden">
+          <PernyataanLaba musim={m} />
+          <UbinPanen musim={m} />
+        </div>
+      )}
+
+      {(m || dto.href_tutup) && (
+        <div className="flex flex-wrap gap-x-5">
+          <Link href={dto.href_bagi_hasil} className={KELAS_TAUTAN}>
+            {TEKS_LABA.tautan_bagi_hasil}
+          </Link>
+          {dto.href_tutup && (
+            <Link href={dto.href_tutup} className={KELAS_TAUTAN}>
+              {TEKS_LABA.tautan_tutup}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {m && !rencana && (
+        <Kartu judul={TEKS_LABA.judul_per_sub} keterangan={m.nama}>
+          {dto.biaya_umum_per_sub.length === 0 ? (
+            <p className="text-sm text-redup">{TEKS_LABA.per_sub_kosong}</p>
+          ) : (
+            <div className="flex flex-col">
+              {dto.biaya_umum_per_sub.map((b, i) => (
+                <BarisPernyataan key={`${i}-${b.nama}`} label={b.nama} nilai={b.jumlah} href={b.href} />
+              ))}
+            </div>
+          )}
+          {dto.biaya_umum_per_sub.some((b) => b.href) && <p className="text-xs text-redup">{TEKS_LABA_PER_SUB_TAUTAN}</p>}
+        </Kartu>
+      )}
+
+      <div className="lg:hidden">
+        <DaftarSemuaMusim dto={dto} />
+      </div>
+      <div className="hidden lg:block">
+        <TabelLaba dto={dto} />
+      </div>
+    </>
+  );
+}
+
+/** Ringkas akhir: Σ LB-5 − semua Biaya Umum = LB-7 (kritik akuntansi S-11: bagian yang belum bermusim disebut). */
+function RingkasKebun({ total }: { total: DtoLaba["total"] }) {
+  return (
+    <div className="flex flex-col">
+      <BarisPernyataan label={TEKS_LABA.jumlah_laba_usahatani} nilai={total.laba_usahatani} />
+      <BarisPernyataan
+        label={TEKS_LABA.biaya_umum}
+        nilai={total.biaya_umum === 0 ? 0 : -total.biaya_umum}
+        keterangan={total.biaya_umum_belum_bermusim > 0.5 ? `${TEKS_LABA.belum_bermusim}: ${rupiahBertanda(total.biaya_umum_belum_bermusim)}` : undefined}
+      />
+      <TotalPernyataan label={TEKS_LABA.laba_bersih} nilai={total.laba_bersih_kebun} />
+    </div>
+  );
+}
+
+/** HP: satu baris per musim (laba usahatani + laba musim + keping), lalu ringkas kebun. */
+function DaftarSemuaMusim({ dto }: { dto: DtoLaba }) {
+  const pilihan = new Map(dto.pilihan.map((p) => [p.id, p]));
+  return (
+    <Kartu judul={TEKS_LABA.judul_semua}>
+      <ul className="flex flex-col divide-y divide-garis">
+        {dto.semua.map((m) => {
+          const p = pilihan.get(m.siklus_id);
+          const lb5 = nilaiBaris(m, "LB-5");
+          const bh3 = nilaiBaris(m, "BH-3");
+          return (
+            <li key={m.siklus_id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <span className="flex min-w-0 flex-col">
+                {p ? (
+                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className="inline-flex min-h-11 items-center break-words text-[15px] font-bold text-hijau underline">
+                    {m.nama}
+                  </Link>
+                ) : (
+                  <span className="break-words text-[15px] font-bold">{m.nama}</span>
+                )}
+                <span className="text-xs text-redup">
+                  {p ? teksStatusMusim(p) : ""}
+                  {bh3 != null ? ` · laba musim ${rupiahBertanda(bh3)}` : ""}
+                </span>
+              </span>
+              <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{lb5 == null ? "—" : rupiahBertanda(lb5)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <RingkasKebun total={dto.total} />
+    </Kartu>
+  );
+}
+
+function nilaiBaris(m: MusimLaba, kode: string): number | null {
+  const b = m.baris.find((x) => x.kode === kode);
+  return b ? nilaiLayar(b) : null;
+}
+
+/** Kolom Jumlah (Dash baris 69): hanya LB-1..LB-5; biaya bertanda seperti barisnya. */
+function jumlahKolom(total: DtoLaba["total"], kode: string): number | null {
+  switch (kode) {
+    case "LB-1":
+      return total.penerimaan_bersih;
+    case "LB-2":
+      return total.bu_langsung === 0 ? 0 : -total.bu_langsung;
+    case "LB-3":
+      return total.beban_persiapan === 0 ? 0 : -total.beban_persiapan;
+    case "LB-4":
+      return total.bagian_sewa === 0 ? 0 : -total.bagian_sewa;
+    case "LB-5":
+      return total.laba_usahatani;
+    default:
+      return null;
+  }
+}
+
+/** Laptop (D-26): satu tabel, musim sebagai kolom. */
+function TabelLaba({ dto }: { dto: DtoLaba }) {
+  const pilihan = new Map(dto.pilihan.map((p) => [p.id, p]));
+  const baris = dto.semua[0]?.baris ?? [];
+  const sel = "px-3 py-2 text-right tabular-nums whitespace-nowrap";
+  const label = "sticky left-0 z-10 bg-kartu px-3 py-2 text-left font-semibold";
+  const sorot = (id: string) => (id === dto.terpilih ? "bg-latar" : "");
+  return (
+    <Kartu judul={TEKS_LABA.judul_semua}>
+      <div className="overflow-x-auto">
+        <table className="min-w-full border-collapse text-sm">
+          <caption className="sr-only">Laba per musim, semua musim produksi</caption>
+          <thead>
+            <tr className="border-b border-garis">
+              <th scope="col" className={`${label} text-redup`}>
+                Pos
+              </th>
+              {dto.semua.map((m) => {
+                const p = pilihan.get(m.siklus_id);
+                return (
+                  <th key={m.siklus_id} scope="col" className={`px-3 py-2 text-right align-bottom ${sorot(m.siklus_id)}`}>
+                    {p ? (
+                      <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className="font-extrabold text-hijau underline">
+                        {m.nama}
+                      </Link>
+                    ) : (
+                      <span className="font-extrabold">{m.nama}</span>
+                    )}
+                    <span className="block text-xs font-semibold text-redup">{p ? teksStatusMusim(p) : ""}</span>
+                  </th>
+                );
+              })}
+              <th scope="col" className="px-3 py-2 text-right align-bottom font-extrabold">
+                {TEKS_LABA.jumlah}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {baris.map((b) => {
+              const total = KODE_TOTAL_LABA.has(b.kode);
+              const j = jumlahKolom(dto.total, b.kode);
+              return (
+                <tr key={b.kode} className={total ? "border-t border-garis font-extrabold" : ""}>
+                  <th scope="row" className={label}>
+                    {b.label}
+                  </th>
+                  {dto.semua.map((m) => {
+                    const v = nilaiBaris(m, b.kode);
+                    return (
+                      <td key={m.siklus_id} className={`${sel} ${sorot(m.siklus_id)} ${v === 0 && !total ? "text-redup" : ""}`}>
+                        {v == null ? "—" : rupiahBertanda(v)}
+                      </td>
+                    );
+                  })}
+                  <td className={sel}>{j == null ? "" : rupiahBertanda(j)}</td>
+                </tr>
+              );
+            })}
+            <tr className="border-t border-garis">
+              <th scope="row" className={label}>
+                {TEKS_LABA.panen}
+              </th>
+              {dto.semua.map((m) => (
+                <td key={m.siklus_id} className={`${sel} ${sorot(m.siklus_id)}`}>
+                  {teksKg(m.panen_kg)}
+                </td>
+              ))}
+              <td className={sel}>{teksKg(dto.total.panen_kg)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className={label}>
+                {TEKS_LABA.biaya_pokok}
+              </th>
+              {dto.semua.map((m) => (
+                <td key={m.siklus_id} className={`${sel} ${sorot(m.siklus_id)}`}>
+                  {teksBiayaPokok(m.biaya_pokok_per_kg)}
+                </td>
+              ))}
+              <td className={sel}>{teksBiayaPokok(dto.total.biaya_pokok_per_kg)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className={label}>
+                {TEKS_LABA.keterangan}
+              </th>
+              {dto.semua.map((m) => (
+                <td key={m.siklus_id} className={`px-3 py-2 text-right ${sorot(m.siklus_id)}`}>
+                  <ChipStatus nada={m.status.nada} label={m.status.label} />
+                </td>
+              ))}
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="max-w-md">
+        <RingkasKebun total={dto.total} />
+      </div>
+      {dto.semua.some((m) => m.catatan_potong) && (
+        <ul className="flex flex-col gap-0.5 text-xs text-redup">
+          {dto.semua
+            .filter((m) => m.catatan_potong)
+            .map((m) => (
+              <li key={m.siklus_id}>
+                {m.nama}: {m.catatan_potong}
+              </li>
+            ))}
+        </ul>
+      )}
+    </Kartu>
+  );
+}

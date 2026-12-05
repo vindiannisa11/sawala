@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JudulHalaman } from "@/ui/dasar";
 import { EditorDaftar } from "../_editor/editor";
+import { StatusMusim } from "./status-musim";
 
 export const metadata: Metadata = { title: "Tahun usaha dan musim" };
 
@@ -17,6 +18,8 @@ export default async function HalamanMusim({ params }: { params: Promise<{ usaha
       </div>
       <EditorDaftar kode="tahun-usaha" usahaId={usahaId} tampilJudul />
       <EditorDaftar kode="musim" usahaId={usahaId} tampilJudul />
+      {/* Buka musim dan ubah tanggal buka (rancangan Tahap 4 D-16, kritik ux W-1); jangkar #musim-{id}. */}
+      <StatusMusim usahaId={usahaId} />
     </>
   );
 }

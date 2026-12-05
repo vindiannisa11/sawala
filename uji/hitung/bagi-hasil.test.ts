@@ -620,7 +620,16 @@ describe("musim ditutup dibaca dari tutup_buku.angka", () => {
       tutup_buku: [{ id: "tb1", siklus_id: "s1", tanggal_tutup: "2026-12-31", angka, transaksi_dicakup: [] }],
     });
     const { m, bh } = hitung(d);
-    expect(m("s1")).toEqual({ ...angka.bagi_hasil, siklus_id: "s1", ditutup: true, dari_tutup_buku: true });
+    // D-7: ruas hidup tanggal tutup, pembayaran tunai musim itu, dan sisa (BH-4 − dipotong − tunai) ikut di baris BH.
+    expect(m("s1")).toEqual({
+      ...angka.bagi_hasil,
+      siklus_id: "s1",
+      ditutup: true,
+      dari_tutup_buku: true,
+      tanggal_tutup: "2026-12-31",
+      dibayar_tunai: 0,
+      sisa_dibayar: 406,
+    });
     dekat(m("s2").saldo_rugi_awal, 777);
     dekat(bh.saldo_rugi_kini, 777);
     dekat(bh.piutang_dipotong_total, 50);
@@ -865,5 +874,199 @@ describe("mode setia (Excel I76, J76, K76, I80:I82)", () => {
     expect(m("s1").dari_tutup_buku).toBe(false);
     expect(m("s1").ditutup).toBe(true);
     dekat(m("s1").laba_musim, -8_000_000);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 4 (F0): keputusan 26 (D-6), ruas pembayaran per musim (D-7), angka versi 2 (D-8), batas BH-2 (kritik S-2)
+// ---------------------------------------------------------------------------
+
+describe("BH-7 keputusan 26: saldo piutang negatif tidak dipotong (ATURAN 19 no. 27, hanya Sawala)", () => {
+  // s1 laba 1 jt (jual 3 jt − BU 2 jt), BH-4 0,5 jt pada porsi 50%. Piutang 300 rb lalu pengembalian −600 rb: saldo −300 rb.
+  const data = (lain: TransaksiHitung[] = []) =>
+    kebunRugiLaba({
+      transaksi: [bu("s1", 2_000_000), bu("s2", 2_000_000, { tanggal: "2027-02-10" }), piutang("2026-11-01", 300_000), piutang("2026-11-05", -600_000), ...lain],
+      penjualan: [jual("s1", 1_000, 3_000), jual("s2", 3_000, 4_000, "2027-03-15")],
+    });
+
+  it("BH-4 ≥ 0 dan saldo −300 rb: dipotong 0, dibayarkan = BH-4, saldo sesudah tetap −300 rb", () => {
+    const t1 = tutupBuku(data(), "s1", "2026-12-31");
+    const a = t1.angka.bagi_hasil;
+    dekat(a.bagian_pengelola, 500_000);
+    dekat(a.saldo_piutang, -300_000);
+    dekat(a.piutang_dipotong, 0);
+    dekat(a.dibayarkan, 500_000);
+    dekat(a.saldo_piutang_sesudah, -300_000);
+    const { bh } = hitung(t1.d);
+    dekat(bh.saldo_piutang_kini, -300_000);
+    dekat(bh.piutang_dipotong_total, 0);
+    dekat(bh.hutang_bagi_hasil, 500_000);
+  });
+
+  it("musim berikutnya: saldo awal = −300 rb + piutang baru, lalu dipotong biasa", () => {
+    const t1 = tutupBuku(data([piutang("2027-02-01", 1_000_000)]), "s1", "2026-12-31");
+    const t2 = tutupBuku(t1.d, "s2", "2027-04-30");
+    const a = t2.angka.bagi_hasil;
+    dekat(a.bagian_pengelola, 5_000_000);
+    dekat(a.saldo_piutang, 700_000);
+    dekat(a.piutang_dipotong, 700_000);
+    dekat(a.dibayarkan, 4_300_000);
+    dekat(a.saldo_piutang_sesudah, 0);
+    dekat(hitung(t2.d).bh.saldo_piutang_kini, 0);
+  });
+
+  it("musim rugi (BH-4 = 0) dengan saldo negatif: dipotong 0, dibayarkan 0", () => {
+    const d = kebunRugiLaba({ transaksi: [bu("s1", 5_000_000), piutang("2026-11-01", 300_000), piutang("2026-11-05", -600_000)] });
+    const a = tutupBuku(d, "s1", "2026-12-31").angka.bagi_hasil;
+    dekat(a.bagian_pengelola, 0);
+    dekat(a.piutang_dipotong, 0);
+    dekat(a.dibayarkan, 0);
+    dekat(a.saldo_piutang_sesudah, -300_000);
+  });
+
+  it("jalur status 'ditutup' tanpa tutup_buku memakai aturan yang sama; mode setia tidak berubah", () => {
+    const d = data();
+    d.siklus[0] = { ...d.siklus[0], status: "ditutup", tanggal_tutup: "2026-12-31" };
+    const s1 = hitung(d).m("s1");
+    dekat(s1.piutang_dipotong, 0);
+    dekat(s1.dibayarkan, 500_000);
+    dekat(s1.saldo_piutang_sesudah, -300_000);
+    // Mode setia (Excel I80:I82): Σ BH-4 − seluruh piutang, apa adanya.
+    const setia = hitung(d, true).bh;
+    expect(setia.musim.every((m) => m.piutang_dipotong == null && m.tanggal_tutup == null && m.sisa_dibayar == null)).toBe(true);
+    dekat(setia.setia_penyelesaian!.piutang, -300_000);
+    dekat(setia.setia_penyelesaian!.dibayarkan, setia.total_ditutup.bagian_pengelola + 300_000);
+    dekat(setia.dibayar_tanpa_tutup, 0);
+  });
+
+  it("BH-4 negatif (dibagi sesuai porsi) tetap: dipotong = BH-4", () => {
+    const d = kebunRugiLaba(
+      { transaksi: [bu("s1", 5_000_000), piutang("2026-11-01", 300_000), piutang("2026-11-05", -600_000)] },
+      { perlakuan_rugi: "dibagi_porsi" },
+    );
+    const a = tutupBuku(d, "s1", "2026-12-31").angka.bagi_hasil;
+    dekat(a.bagian_pengelola, -2_000_000);
+    dekat(a.piutang_dipotong, -2_000_000);
+    dekat(a.dibayarkan, 0);
+  });
+});
+
+describe("D-7: tanggal tutup, pembayaran tunai, dan sisa per musim", () => {
+  const data = () =>
+    kebunRugiLaba({
+      transaksi: [bu("s1", 2_000_000), bu("s2", 2_000_000, { tanggal: "2027-02-10" }), piutang("2026-11-01", 200_000)],
+      penjualan: [jual("s1", 1_000, 3_000), jual("s2", 3_000, 4_000, "2027-03-15")],
+    });
+  const invarian = (bh: ReturnType<typeof hitung>["bh"]) => {
+    const sisa = bh.musim.filter((m) => m.ditutup).reduce((a, m) => a + (m.sisa_dibayar ?? NaN), 0);
+    dekat(bh.hutang_bagi_hasil, sisa - bh.dibayar_tanpa_tutup);
+  };
+
+  it("musim terbuka: ketiga ruas null; musim ditutup: terisi, dan invarian hutang = Σ sisa − dibayar_tanpa_tutup", () => {
+    const awal = hitung(data()).bh;
+    expect(awal.musim.map((m) => [m.tanggal_tutup, m.dibayar_tunai, m.sisa_dibayar])).toEqual([
+      [null, null, null],
+      [null, null, null],
+    ]);
+    dekat(awal.dibayar_tanpa_tutup, 0);
+    invarian(awal);
+
+    const t1 = tutupBuku(data(), "s1", "2026-12-31");
+    // s1: BH-4 500 rb, dipotong 200 rb, dibayarkan 300 rb.
+    const bayar = (jumlah: number, siklus_id = "s1", id = `pb${jumlah}`) => ({ id, tanggal: "2027-01-05", siklus_id, jumlah_dibayar: jumlah });
+    const langkah = [
+      { pembayaran: [], tunai: 0, sisa: 300_000, tanpa: 0 },
+      { pembayaran: [bayar(100_000)], tunai: 100_000, sisa: 200_000, tanpa: 0 },
+      { pembayaran: [bayar(100_000), bayar(200_000)], tunai: 300_000, sisa: 0, tanpa: 0 },
+      // Pembayaran yang menunjuk musim terbuka (keadaan sesudah batal tutup buku): masuk dibayar_tanpa_tutup.
+      { pembayaran: [bayar(100_000), bayar(50_000, "s2")], tunai: 100_000, sisa: 200_000, tanpa: 50_000 },
+    ];
+    for (const l of langkah) {
+      const { bh, m } = hitung({ ...t1.d, pembayaran_bagi_hasil: l.pembayaran });
+      expect(m("s1").tanggal_tutup).toBe("2026-12-31");
+      dekat(m("s1").dibayar_tunai, l.tunai);
+      dekat(m("s1").sisa_dibayar, l.sisa);
+      expect(m("s2").sisa_dibayar).toBeNull();
+      dekat(bh.dibayar_tanpa_tutup, l.tanpa);
+      invarian(bh);
+    }
+  });
+
+  it("musim berstatus 'ditutup' tanpa tutup_buku: sisa terisi dan pembayarannya tidak dihitung dua kali (kritik akuntansi S-6)", () => {
+    const d = data();
+    d.siklus[0] = { ...d.siklus[0], status: "ditutup", tanggal_tutup: "2026-12-31" };
+    const { bh, m } = hitung({ ...d, pembayaran_bagi_hasil: [{ id: "pb1", tanggal: "2027-01-05", siklus_id: "s1", jumlah_dibayar: 100_000 }] });
+    expect(m("s1").tanggal_tutup).toBe("2026-12-31");
+    dekat(m("s1").sisa_dibayar, 200_000);
+    dekat(bh.dibayar_tanpa_tutup, 0);
+    invarian(bh);
+  });
+
+  it("angka tersimpan versi 1 dengan dibayarkan null (fixture NOL): sisa = BH-4 − 0 − tunai", () => {
+    const tb = { id: "tb-s1", siklus_id: "s1", tanggal_tutup: "2026-12-31", angka: ANGKA_TUTUP_BUKU_NOL, transaksi_dicakup: [] };
+    const d = kebunRugiLaba({
+      siklus: [musim({ id: "s1", urutan: 1, status: "ditutup", tanggal_buka: "2026-09-01" }), musim({ id: "s2", urutan: 2, tanggal_buka: "2027-02-01" })],
+      tutup_buku: [tb],
+      pembayaran_bagi_hasil: [{ id: "pb1", tanggal: "2027-01-05", siklus_id: "s1", jumlah_dibayar: 0 }],
+    });
+    const { bh, m } = hitung(d);
+    dekat(m("s1").sisa_dibayar, 0);
+    invarian(bh);
+  });
+});
+
+describe("D-8: angka tutup buku versi 2 membawa parameter bagi hasil", () => {
+  it("susunTutupBuku menulis versi 2 dengan parameter pengaturan; tulis lalu baca sama; v1 tetap terbaca tanpa peningkatan", () => {
+    const d = kebunRugiLaba({}, { porsi_pengelola: 0.4, potong_biaya_umum: false, perlakuan_rugi: "ditanggung_pemodal", siklus_per_tahun: 2 });
+    const t1 = tutupBuku(d, "s1", "2026-12-31");
+    expect(t1.angka.versi).toBe(2);
+    expect(t1.angka.versi === 2 && t1.angka.parameter).toEqual({
+      porsi_pengelola: 0.4,
+      potong_biaya_umum: false,
+      potong_penyusutan: true,
+      perlakuan_rugi: "ditanggung_pemodal",
+      siklus_per_tahun: 2,
+    });
+    expect(bacaAngkaTutupBuku(tulisAngkaTutupBuku(t1.angka))).toEqual(t1.angka);
+    expect(bacaAngkaTutupBuku(tulisAngkaTutupBuku(ANGKA_TUTUP_BUKU_NOL))).toEqual(ANGKA_TUTUP_BUKU_NOL);
+    // Kunci asing ditolak di kedua versi.
+    expect(() => bacaAngkaTutupBuku(JSON.stringify({ ...t1.angka, lain: 1 }))).toThrow(/tutup_buku.angka/);
+    expect(() => bacaAngkaTutupBuku(JSON.stringify({ ...t1.angka, parameter: { ...(t1.angka as { parameter: object }).parameter, x: 1 } }))).toThrow();
+    expect(() => bacaAngkaTutupBuku(JSON.stringify({ ...ANGKA_TUTUP_BUKU_NOL, parameter: (t1.angka as { parameter: object }).parameter }))).toThrow();
+    // Versi tak dikenal ditolak; versi 2 tanpa `parameter` ditolak (kritik akuntansi S-9).
+    expect(() => bacaAngkaTutupBuku(JSON.stringify({ ...t1.angka, versi: 3 }))).toThrow(/tutup_buku.angka/);
+    expect(() => bacaAngkaTutupBuku(JSON.stringify({ ...ANGKA_TUTUP_BUKU_NOL, versi: 2 }))).toThrow(/tutup_buku.angka/);
+  });
+});
+
+describe("BH-2 tutup buku dibatasi sisa nilai buku aset (kritik akuntansi S-2, usulan bawaan pemilik)", () => {
+  // Empat musim produksi berpenjualan; 3 siklus per tahun. a1: 600 rb umur 1 tahun → AS-2 200 rb (habis sesudah 3 musim).
+  // a2: 600 rb umur 0,5 tahun → AS-2 400 rb (400 rb, lalu sisa 200 rb, lalu 0).
+  const data = () =>
+    kebun({
+      siklus: [1, 2, 3, 4].map((i) => musim({ id: `s${i}`, urutan: i, tanggal_buka: "2026-09-01" })),
+      aset: [
+        { id: "a1", nama: "Aset 1", umur_tahun: 1 },
+        { id: "a2", nama: "Aset 2", umur_tahun: 0.5 },
+      ],
+      transaksi: [
+        tx({ sub_kategori_id: "sub-alat", aset_id: "a1", jumlah: 600_000, tanggal: "2026-09-15" }),
+        tx({ sub_kategori_id: "sub-alat", aset_id: "a2", jumlah: 600_000, tanggal: "2026-09-15" }),
+      ],
+      penjualan: [1, 2, 3, 4].map((i) => jual(`s${i}`, 100, 1_000, "2026-09-20")),
+    });
+
+  it("Σ BH-2 tersimpan per aset tidak melebihi nilai perolehan; Σ BH-2 = AS-4", () => {
+    let d = data();
+    const bh2: number[] = [];
+    for (const [i, t] of ["2026-10-31", "2026-12-31", "2027-02-28", "2027-04-30"].entries()) {
+      const r = tutupBuku(d, `s${i + 1}`, t);
+      bh2.push(r.angka.bagi_hasil.penyusutan);
+      d = r.d;
+    }
+    bh2.forEach((x, i) => dekat(x, [600_000, 400_000, 200_000, 0][i]));
+    const { aset, bh } = hitung(d);
+    dekat(aset.akumulasi, 1_200_000);
+    dekat(bh.total_ditutup.penyusutan, aset.akumulasi);
   });
 });

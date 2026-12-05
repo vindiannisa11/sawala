@@ -24,6 +24,8 @@ import {
   KOLOM_CICILAN,
 } from "@/inti/tampil/hutang";
 import { aksesBuku, tabPertama, tabTerbuka } from "@/app/k/[usahaId]/buku/akses";
+import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
+import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { alasanBacaSajaPenjualan, muatOpsiPenjualan, KOLOM_OPSI_PENJUALAN } from "@/app/k/[usahaId]/catatan/penjualan/opsi";
 import { catatPenjualan } from "@/inti/catat/penjualan/penjualan";
 import { muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
@@ -225,13 +227,14 @@ describe("potongHutang dan potongDetailHutang (Buku › Hutang)", () => {
 
 describe("aksesBuku (matriks tab §6.0)", () => {
   it("Pemodal: semua tab penuh", () => {
-    expect(aksesBuku(P)).toEqual({ transaksi: "penuh", dana: "penuh", hutang: "penuh", penjualan: "penuh", kegiatan: "penuh" });
+    expect(aksesBuku(P)).toEqual({ transaksi: "penuh", dana: "penuh", hutang: "penuh", penjualan: "penuh", kegiatan: "penuh", aset: "penuh" });
     expect(tabPertama(aksesBuku(P))).toBe("transaksi");
+    expect(tabTerbuka(aksesBuku(P))).toEqual(["transaksi", "dana", "hutang", "penjualan", "kegiatan", "aset"]);
   });
 
-  it("Pengelola Operasional saja: tanpa Transaksi dan Penjualan; Dana, Hutang, Kegiatan baca saja", () => {
+  it("Pengelola Operasional saja: tanpa Transaksi, Penjualan, dan Aset; Dana, Hutang, Kegiatan baca saja", () => {
     const a = aksesBuku(operasionalSaja());
-    expect(a).toEqual({ transaksi: null, dana: "baca", hutang: "baca", penjualan: null, kegiatan: "baca" });
+    expect(a).toEqual({ transaksi: null, dana: "baca", hutang: "baca", penjualan: null, kegiatan: "baca", aset: null });
     expect(tabTerbuka(a)).toEqual(["dana", "hutang", "kegiatan"]);
     expect(tabPertama(a)).toBe("dana");
   });
@@ -243,7 +246,22 @@ describe("aksesBuku (matriks tab §6.0)", () => {
     expect(a.transaksi).toBe("baca");
     expect(a.penjualan).toBe("baca");
     expect(a.dana).toBe("baca");
+    expect(a.aset).toBe("baca");
     expect(tabPertama(a)).toBe("transaksi");
+    expect(aksesBuku(dengan(G, A.SETELAN_CEPAT.termasuk_bagi_hasil)).aset).toBeNull();
+  });
+
+  it("Aset (Tahap 4 D-20): Pengelola baca hanya dengan N; sama dengan GERBANG_HALAMAN.aset di semua 8 kombinasi sakelar", () => {
+    const hanyaN = aksesBuku(dengan(G, { lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: true }));
+    expect(hanyaN.aset).toBe("baca");
+    expect(tabTerbuka(hanyaN)).toEqual(["dana", "hutang", "kegiatan", "aset"]);
+    for (const T of [false, true])
+      for (const L of [false, true])
+        for (const N of [false, true]) {
+          const kx = dengan(G, { lihat_semua_transaksi: T, lihat_laba_bagi_hasil: L, lihat_neraca_anggaran: N });
+          expect(aksesBuku(kx).aset !== null, `T=${T} L=${L} N=${N}`).toBe(bolehHalaman(penontonDari(kx), "aset"));
+          expect(aksesBuku(kx).aset).not.toBe("penuh");
+        }
   });
 });
 

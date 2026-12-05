@@ -12,6 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   barisKebutuhan,
+  barisPeringkat,
   bagianLabelMinggu,
   formatRingkas,
   formatSumbu,
@@ -40,6 +41,7 @@ import { GrafikDanaMingguan } from "@/app/k/[usahaId]/_dashboard/grafik-dana-min
 import { GrafikKebutuhanDana } from "@/app/k/[usahaId]/_dashboard/grafik-kebutuhan";
 import { GrafikKosongDashboard, semuaGrafikKosong } from "@/app/k/[usahaId]/_dashboard/grafik-kosong";
 import { indeksPita } from "@/ui/grafik/pelacak";
+import { GrafikPeringkat, type ButirPeringkat } from "@/ui/grafik/peringkat";
 
 describe("tickRapi", () => {
   it("angka acuan", () => {
@@ -370,9 +372,10 @@ describe("GrafikArusKas (AK-2 + AG-11)", () => {
     expect(html).not.toContain("Anggaran belum diisi");
   });
 
-  it("rencana 0: kalimat W-4 tanpa tautan ke Pengaturan › Anggaran", () => {
+  it("rencana 0: kalimat anggaran kosong tanpa tautan ke Pengaturan › Anggaran", () => {
     const html = htmlArus({ ...ARUS_EMPAT, total_rencana: 0, rencana_belum_lengkap: false, minggu: ARUS_EMPAT.minggu.map((m) => ({ ...m, persen_rencana: null })) });
-    expect(html).toContain("Anggaran belum diisi (Pengaturan › Anggaran segera hadir)");
+    expect(html).toContain("Anggaran belum diisi, jadi persen rencana belum bisa dihitung.");
+    expect(html).not.toContain("segera");
     expect(html).not.toContain("Rencana Rp");
     expect(html).not.toMatch(/href="[^"]*anggaran/);
   });
@@ -450,14 +453,43 @@ describe("GrafikAnggaranKategori (AG-6, AG-7)", () => {
     expect(h).toContain("Total realisasi melebihi rencana");
   });
 
-  it("kosong: kalimat W-4 tanpa tautan", () => {
-    const h = renderToStaticMarkup(
-      createElement(GrafikAnggaranKategori, {
-        data: { baris: [], total: { rencana: 0, realisasi: 0, selisih: 0, rasio: null }, total_melebihi: false, belum_diklasifikasi: { rencana: 0, realisasi: 0 }, pos_belum_diketahui: 0 },
-      }),
-    );
-    expect(h).toContain("Anggaran belum diisi (Pengaturan › Anggaran segera hadir).");
+  const ANGGARAN_KOSONG: DtoAnggaran = {
+    baris: [],
+    total: { rencana: 0, realisasi: 0, selisih: 0, rasio: null },
+    total_melebihi: false,
+    belum_diklasifikasi: { rencana: 0, realisasi: 0 },
+    pos_belum_diketahui: 0,
+  };
+
+  it("kosong tanpa tautan (bawaan; Pengelola N dan Laporan): kalimat Tahap 4, tanpa <a>", () => {
+    const h = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN_KOSONG }));
+    expect(h).toContain(">Anggaran belum diisi.<");
+    expect(h).not.toContain("segera");
     expect(h).not.toContain("<a ");
+    // Tautan Laporan tidak dipasang di keadaan kosong.
+    const h2 = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN_KOSONG, tautanLaporan: "/k/u1/laporan/anggaran" }));
+    expect(h2).not.toContain("<a ");
+  });
+
+  it("kosong dengan tautanSusun (Pemodal): satu tautan \"Susun anggaran\" ke href yang diberikan", () => {
+    const h = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN_KOSONG, tautanSusun: "/k/u1/pengaturan/anggaran" }));
+    expect(h.match(/<a /g)).toHaveLength(1);
+    expect(h).toMatch(/<a [^>]*href="\/k\/u1\/pengaturan\/anggaran"[^>]*>Susun anggaran<\/a>/);
+  });
+
+  it("tautanLaporan: \"Laporan lengkap ›\" di kaki kartu, sesudah tabel; tanpa prop markup tidak berubah", () => {
+    const tanpa = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN }));
+    expect(renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, tautanLaporan: null }))).toBe(tanpa);
+    const h = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, tautanLaporan: "/k/u1/laporan/anggaran" }));
+    expect(h).toMatch(/<a [^>]*href="\/k\/u1\/laporan\/anggaran"[^>]*>Laporan lengkap ›<\/a><\/section>$/);
+    expect(h.indexOf("Laporan lengkap")).toBeGreaterThan(h.indexOf("</details>"));
+    // tautanSusun tidak dipakai bila ada data.
+    expect(renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, tautanSusun: "/k/u1/pengaturan/anggaran" }))).toBe(tanpa);
+  });
+
+  it("dipakai ulang di Laporan (id null): tanpa jangkar", () => {
+    const h = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, id: null }));
+    expect(h).not.toContain('id="');
   });
 });
 
@@ -510,7 +542,19 @@ describe("GrafikKebutuhanDana (DN-1..DN-6)", () => {
       expect(html).toContain(TEKS_KEBUTUHAN_KOSONG);
       expect(html).not.toContain("Tercukupi");
       expect(html).toContain("<table");
+      // Keadaan kosong tidak memasang tautan Laporan.
+      expect(renderToStaticMarkup(createElement(GrafikKebutuhanDana, { data: nol, ...props, tautanLaporan: "/k/u1/laporan/kebutuhan-dana" }))).not.toContain("<a ");
     }
+  });
+
+  it("tautanLaporan: \"Laporan lengkap ›\" di kaki kartu; null/tanpa prop markup tidak berubah; id null tanpa jangkar", () => {
+    const tanpa = renderToStaticMarkup(createElement(GrafikKebutuhanDana, { data: KEBUTUHAN }));
+    expect(tanpa).not.toContain("<a ");
+    expect(renderToStaticMarkup(createElement(GrafikKebutuhanDana, { data: KEBUTUHAN, tautanLaporan: null }))).toBe(tanpa);
+    const h = renderToStaticMarkup(createElement(GrafikKebutuhanDana, { data: KEBUTUHAN, tautanLaporan: "/k/u1/laporan/kebutuhan-dana" }));
+    expect(h.match(/<a /g)).toHaveLength(1);
+    expect(h).toMatch(/<a [^>]*href="\/k\/u1\/laporan\/kebutuhan-dana"[^>]*>Laporan lengkap ›<\/a><\/section>$/);
+    expect(renderToStaticMarkup(createElement(GrafikKebutuhanDana, { data: KEBUTUHAN, id: null }))).not.toContain('id="');
   });
 });
 
@@ -640,5 +684,199 @@ describe("perbaikan tinjauan: pelacak sentuh, label berdesakan, satu skala", () 
     expect(html).toMatch(/<ul class="col-span-full grid grid-cols-subgrid">/);
     expect(html).toMatch(/<div aria-hidden="true" class="col-span-full grid grid-cols-subgrid px-2">/);
     expect(html.match(/@xl:grid-cols-\[/g)).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 4 slice G: batang mendatar berperingkat (rancangan §7, §9 G; kritik ux S-5). Angka sintetis.
+// ---------------------------------------------------------------------------
+
+describe("barisPeringkat (Tahap 4 §7, kritik ux S-5)", () => {
+  const nilai = (b: { v: number }) => b.v;
+
+  it("kosong → maks 1, tanpa baris, tanpa NaN", () => {
+    expect(barisPeringkat([], nilai)).toEqual({ maks: 1, baris: [] });
+  });
+
+  it("[67,5; 8; 3; 12] → urut turun, terbesar 100 %, lebar = nilai / maks (tanpa tickRapi)", () => {
+    const r = barisPeringkat([{ k: "a", v: 67.5 }, { k: "b", v: 8 }, { k: "c", v: 3 }, { k: "d", v: 12 }], nilai);
+    expect(r.maks).toBe(67.5);
+    expect(r.baris.map((b) => b.k)).toEqual(["a", "d", "b", "c"]);
+    expect(r.baris[0].lebar).toBe(100);
+    expect(r.baris[1].lebar).toBeCloseTo((12 / 67.5) * 100, 6);
+    expect(r.baris[2].lebar).toBeCloseTo((8 / 67.5) * 100, 6);
+    expect(r.baris[3].lebar).toBeCloseTo((3 / 67.5) * 100, 6);
+    // Ruas masukan dipertahankan; besar = nilai.
+    expect(r.baris[1]).toMatchObject({ k: "d", v: 12, besar: 12 });
+  });
+
+  it("nilai sama tetap dalam urutan masukan (stabil)", () => {
+    const r = barisPeringkat([{ k: "x", v: 5 }, { k: "y", v: 9 }, { k: "z", v: 5 }, { k: "w", v: 5 }], nilai);
+    expect(r.baris.map((b) => b.k)).toEqual(["y", "x", "z", "w"]);
+  });
+
+  it("baris diAkhir selalu di bawah dalam urutan masukan, walau terbesar, dan ikut menentukan skala", () => {
+    const r = barisPeringkat(
+      [{ k: "tanpa", v: 50, akhir: true }, { k: "a", v: 10 }, { k: "b", v: 25 }, { k: "lain", v: 1, akhir: true }],
+      nilai,
+      (b) => b.akhir === true,
+    );
+    expect(r.baris.map((b) => b.k)).toEqual(["b", "a", "tanpa", "lain"]);
+    expect(r.maks).toBe(50);
+    expect(r.baris.find((b) => b.k === "tanpa")?.lebar).toBe(100);
+    expect(r.baris[0].lebar).toBe(50);
+  });
+
+  it("NaN, ±∞, negatif → 0 tanpa batang; semua 0 → maks 1, lebar 0", () => {
+    const r = barisPeringkat([{ v: Number.NaN }, { v: -4 }, { v: Number.POSITIVE_INFINITY }, { v: 2 }, { v: 0 }], nilai);
+    expect(r.maks).toBe(2);
+    for (const b of r.baris) {
+      expect(Number.isNaN(b.lebar)).toBe(false);
+      expect(Number.isNaN(b.besar)).toBe(false);
+    }
+    expect(r.baris[0]).toMatchObject({ v: 2, besar: 2, lebar: 100 });
+    expect(r.baris.slice(1).every((b) => b.besar === 0 && b.lebar === 0)).toBe(true);
+    const nol = barisPeringkat([{ v: 0 }, { v: -1 }], nilai);
+    expect(nol.maks).toBe(1);
+    expect(nol.baris.every((b) => b.lebar === 0)).toBe(true);
+  });
+});
+
+function butir(nama: string, nilai: number, total: number, akhir = false): ButirPeringkat {
+  return { kunci: nama.toLowerCase().replace(/\s+/g, "-"), nama, nilai, porsi: total > 0 ? nilai / total : null, akhir };
+}
+
+function htmlPeringkat(baris: readonly ButirPeringkat[], extra: Partial<Parameters<typeof GrafikPeringkat>[0]> = {}) {
+  return renderToStaticMarkup(
+    createElement(GrafikPeringkat, {
+      judul: "Orang-HOK per jenis kegiatan",
+      baris,
+      satuan: "Orang-HOK",
+      kolomNama: "Jenis kegiatan",
+      pesanKosong: "Belum ada kegiatan tercatat.",
+      ...extra,
+    }),
+  );
+}
+
+describe("GrafikPeringkat (Tahap 4 §7; TK-9)", () => {
+  const T = 67.5 + 8 + 3 + 12;
+  const EMPAT = [butir("Olah lahan", 67.5, T), butir("Penyemprotan", 8, T), butir("Panen", 3, T), butir("Penyiangan", 12, T)];
+
+  function daftar(html: string) {
+    return html.slice(html.indexOf("<ol"), html.indexOf("</ol>"));
+  }
+
+  it("empat baris: <ol> berperingkat, nilai dan porsi tercetak, ringkasan, tabel twin dengan Jumlah", () => {
+    const html = htmlPeringkat(EMPAT);
+    const d = daftar(html);
+    expect(d.match(/<li/g)).toHaveLength(4);
+    const urut = ["Olah lahan", "Penyiangan", "Penyemprotan", "Panen"].map((n) => d.indexOf(`>${n}<`));
+    expect(urut.every((x, i) => x > 0 && (i === 0 || x > urut[i - 1]))).toBe(true);
+    expect(d).toContain(">67,5<");
+    expect(d).toContain(" · 75%");
+    expect(d).toContain('<span class="sr-only"> Orang-HOK</span>');
+    expect(html).toContain("Olah lahan terbanyak: 67,5 Orang-HOK");
+    expect(html).toContain("(75%)");
+    // Tabel twin: kolom, urutan sama, baris Jumlah.
+    const tabel = html.slice(html.indexOf("<table"));
+    expect(tabel).toMatch(/<th scope="col"[^>]*>Jenis kegiatan<\/th>/);
+    expect(tabel).toMatch(/<th scope="col"[^>]*>Orang-HOK<\/th>/);
+    expect(tabel).toMatch(/<th scope="col"[^>]*>Porsi<\/th>/);
+    expect(tabel.indexOf("Penyiangan")).toBeLessThan(tabel.indexOf("Penyemprotan"));
+    expect(tabel).toContain(">Jumlah<");
+    expect(tabel).toContain(">90,5<");
+    // Satu seri: tanpa legenda.
+    expect(html).not.toContain("legenda");
+  });
+
+  it("tanda: tanpa jalur latar (ux S-5), garis dasar kiri, terbesar 100 %, satu warna seri-1, ujung 4 px, ≤ 24 px", () => {
+    const d = daftar(htmlPeringkat(EMPAT));
+    expect(d).not.toContain("bg-grafik-grid");
+    expect(d).not.toContain("data-jalur");
+    expect(d).not.toContain("rounded-full");
+    expect(d.match(/<div aria-hidden="true" class="relative col-span-2 h-2\.5 border-l border-grafik-sumbu">/g)).toHaveLength(4);
+    expect(d.match(/data-tanda=""/g)).toHaveLength(4);
+    expect(d.match(/bg-seri-1/g)).toHaveLength(4);
+    expect(d).not.toMatch(/bg-(seri-2|oker|merah|info)/);
+    expect(d).toContain("rounded-r-[4px]");
+    expect(d).toContain("width:max(2px, 100%)");
+    expect(d.match(/width:max\(2px, 100%\)/g)).toHaveLength(1);
+    // Lapisan hover CSS, tanpa island.
+    expect(d).toContain("hover:bg-latar focus-within:bg-latar");
+  });
+
+  it("baris 0: tetap ada, mencetak 0, tanpa batang", () => {
+    const html = htmlPeringkat([butir("Olah lahan", 10, 10), butir("Pemupukan", 0, 10)]);
+    const d = daftar(html);
+    expect(d.match(/<li/g)).toHaveLength(2);
+    const li = d.slice(d.indexOf(">Pemupukan<"));
+    expect(li).toContain(">0<");
+    expect(li).not.toContain("data-tanda");
+  });
+
+  it("baris akhir (Tanpa jenis) di bawah walau terbesar, dipisah garis, skala sama", () => {
+    const html = htmlPeringkat([butir("Tanpa jenis", 20, 30, true), butir("Olah lahan", 10, 30)]);
+    const d = daftar(html);
+    expect(d.indexOf(">Olah lahan<")).toBeLessThan(d.indexOf(">Tanpa jenis<"));
+    expect(d).toContain("width:max(2px, 50%)");
+    expect(d).toContain("width:max(2px, 100%)");
+    expect(d.match(/border-t border-garis/g)).toHaveLength(1);
+    // Ringkasan menyebut butir terbesar apa adanya.
+    expect(html).toContain("Tanpa jenis terbanyak: 20 Orang-HOK");
+  });
+
+  it("satu baris: <ol>, tabel, nilai tercetak, batang 100 %", () => {
+    const html = htmlPeringkat([butir("Olah lahan", 4.25, 4.25)]);
+    expect(daftar(html).match(/<li/g)).toHaveLength(1);
+    expect(html).toContain(">4,25<");
+    expect(html).toContain("width:max(2px, 100%)");
+    expect(html).toContain("<table");
+  });
+
+  it("sepuluh baris: semua tercetak, terbesar di atas, tepat satu batang 100 %", () => {
+    const nilai = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const total = nilai.reduce((a, b) => a + b, 0);
+    const html = htmlPeringkat(nilai.map((v) => butir(`Jenis ${v}`, v, total)));
+    const d = daftar(html);
+    expect(d.match(/<li/g)).toHaveLength(10);
+    expect(d.indexOf(">Jenis 10<")).toBeLessThan(d.indexOf(">Jenis 1<"));
+    for (const v of nilai) expect(d).toContain(`>${v}<`);
+    expect(d.match(/width:max\(2px, 100%\)/g)).toHaveLength(1);
+    expect(html.slice(html.indexOf("<table")).match(/<tr/g)).toHaveLength(12);
+  });
+
+  it("semua 0: baris tetap, tanpa batang, tanpa ringkasan", () => {
+    const html = htmlPeringkat([butir("Olah lahan", 0, 0), butir("Panen", 0, 0)]);
+    const d = daftar(html);
+    expect(d.match(/<li/g)).toHaveLength(2);
+    expect(d).not.toContain("data-tanda");
+    expect(d).toContain(" · —");
+    expect(html).not.toContain("terbanyak");
+    expect(html).not.toContain("NaN");
+  });
+
+  it("tanpa porsi: kolom Porsi tidak ada", () => {
+    const html = htmlPeringkat([{ kunci: "a", nama: "Lahan A", nilai: 3 }]);
+    expect(html).not.toContain("Porsi");
+    expect(html).not.toContain(" · ");
+  });
+
+  it("nol baris: keadaan kosong + tautan opsional, tanpa <ol>, tanpa NaN; id hanya bila diberikan", () => {
+    const html = htmlPeringkat([]);
+    expect(html).toContain("Belum ada kegiatan tercatat.");
+    expect(html).not.toContain("<ol");
+    expect(html).not.toContain("<a ");
+    expect(html).not.toContain('id="');
+    expect(html).not.toContain("NaN");
+    const h = htmlPeringkat([], { tautanKosong: { href: "/k/u1/catatan/kegiatan", teks: "Catat kegiatan" }, id: "per-jenis" });
+    expect(h).toMatch(/<a [^>]*href="\/k\/u1\/catatan\/kegiatan"[^>]*>Catat kegiatan<\/a>/);
+    expect(h).toContain('id="per-jenis"');
+  });
+
+  it("peringkat.tsx komponen server, tanpa @/inti/akses", () => {
+    const isi = readFileSync(path.join(process.cwd(), "src/ui/grafik/peringkat.tsx"), "utf8");
+    expect(isi.startsWith('"use client"')).toBe(false);
+    expect(isi).not.toMatch(/from "@\/inti\/akses/);
   });
 });

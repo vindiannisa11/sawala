@@ -22,23 +22,13 @@ import type {
 } from "@/inti/hitung/jenis";
 import { label } from "@/inti/hitung/label";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { hariLalu, tanggalPendek, teksCukupHari, teksPersen } from "@/inti/tampil/teks-umum";
+import { angkaBertanda, hariLalu, rupiahBertanda, tanggalPendek, teksCukupHari, teksPersen } from "@/inti/tampil/teks-umum";
 import type { Nada } from "./jenis";
 import { KODE_SOROTAN, PERINGKAT_STATUS_SOROTAN } from "./nama";
 
 // ---------------------------------------------------------------------------
-// Bantu
+// Bantu (`angkaBertanda` dan `rupiahBertanda` pindah ke teks-umum, Tahap 4 ux W-4)
 // ---------------------------------------------------------------------------
-
-/** Angka dengan tanda minus tipografis (−3,5), bukan tanda hubung. */
-function angkaBertanda(n: number): string {
-  return n < 0 ? `−${formatAngka(-n)}` : formatAngka(n);
-}
-
-/** Rupiah dengan tanda minus tipografis. */
-function rupiahBertanda(n: number): string {
-  return n < 0 ? `−${formatRupiah(-n)}` : formatRupiah(n);
-}
 
 function aman(n: number | null | undefined): number {
   return n != null && Number.isFinite(n) ? n : 0;
@@ -114,7 +104,11 @@ export function urutkanSorotan<T extends { kode: KodeSorotan; status: StatusSoro
 
 export type MasukanTeksKartu =
   | { kode: "KA-1" }
-  | { kode: "KA-2"; persen_ekuitas: number | null; status_neraca: StatusNeraca; selisih: number }
+  /**
+   * `ekuitas_terlihat` false bila `KA-2.ekuitas` tergerbang (N tanpa L, rancangan Tahap 4 D-4, B-2): kalimat hanya
+   * memuat status neraca. `persen_ekuitas` null tetap berarti "belum ada aset" untuk siapa pun.
+   */
+  | { kode: "KA-2"; persen_ekuitas: number | null; status_neraca: StatusNeraca; selisih: number; ekuitas_terlihat?: boolean }
   /** `persen_terlihat` false bila persen tergerbang (T tanpa N, §3.4). */
   | { kode: "KA-3"; persen_dari_rencana: number | null; persen_terlihat: boolean }
   | { kode: "KA-4" }
@@ -133,6 +127,7 @@ export function teksKartu(m: MasukanTeksKartu): string {
       // D-12
       if (m.persen_ekuitas == null) return "belum ada aset";
       const neraca = m.status_neraca === "seimbang" ? "neraca seimbang" : `neraca selisih ${rupiahBertanda(aman(m.selisih))}`;
+      if (m.ekuitas_terlihat === false) return neraca;
       return `ekuitas ${teksPersen(m.persen_ekuitas)} · ${neraca}`;
     }
     case "KA-3":

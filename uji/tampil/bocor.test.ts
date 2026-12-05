@@ -16,8 +16,12 @@
  * Lengkapi data (`potongLengkapi`). Satu baris Kas Pemodal berjumlah kosong membawa penanda di uraiannya, sehingga
  * Lengkapi L-1 milik Pemodal mencantumkannya (kontrol positif khusus `lengkapi` dan `dashboard`), dan sapuan Pengelola
  * membuktikan penanda itu tidak ada.
+ *
+ * Tahap 4 (rancangan §8.5; kritik bocor W-4, slice D): sapuan Laporan juga menjalankan Buku › Aset (`muatAset` +
+ * `potongAset`) dan Pengaturan › Anggaran (`potongPosAnggaran`). Penanda A/B (catatan aset, uraian pos anggaran, uraian
+ * baris aset Kas Pemodal) diperiksa per penonton menurut tabel W-4 di blok terakhir.
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -30,7 +34,25 @@ import { bayarHutang } from "@/inti/catat/hutang/hutang";
 import { catatPenjualan } from "@/inti/catat/penjualan/penjualan";
 import { muatHariIni, potongHariIni } from "@/inti/tampil/hari-ini";
 import { potongStok, riwayatBahan } from "@/inti/tampil/stok";
-import { potongKasbonPribadi } from "@/inti/tampil/kasbon";
+import { potongKasbonDipotong, potongKasbonPribadi } from "@/inti/tampil/kasbon";
+import {
+  muatLaporan,
+  muatTutupBuku,
+  potongBagiHasil,
+  potongHargaJual,
+  potongIndeksLaporan,
+  potongLaba,
+  potongLaporanAnggaran,
+  potongLaporanKebutuhan,
+  potongNeraca,
+  potongTenagaKerja,
+  potongTutupBuku,
+} from "@/inti/tampil/laporan";
+import { potongAset } from "@/inti/tampil/laporan/aset";
+import { potongPosAnggaran } from "@/inti/tampil/laporan/anggaran-pos";
+import { muatAset } from "@/inti/tampil/laporan/aset-muat";
+import { tautkanAset } from "@/inti/catat/aset/aset";
+import { buatKonteksHitung, hitungIntiDariKonteks, susunTutupBuku, tulisAngkaTutupBuku } from "@/inti/hitung";
 import { potongDana } from "@/inti/tampil/dana";
 import { potongDetailHutang, potongHutang } from "@/inti/tampil/hutang";
 import { muatCatatan, uraiSaringCatatan } from "@/inti/tampil/catatan";
@@ -41,6 +63,8 @@ import { muatOpsiPenjualan } from "@/app/k/[usahaId]/catatan/penjualan/opsi";
 import { responsLampiran } from "@/app/k/[usahaId]/lampiran/[id]/saji";
 import { dbUji } from "../bantu/db";
 import { siapkanKebunKosong } from "../bantu/kebun";
+
+vi.mock("server-only", () => ({}));
 
 const HARI = "2026-12-03";
 const kunci = () => crypto.randomBytes(16).toString("hex");
@@ -169,6 +193,39 @@ async function sapu(kx: A.Konteks): Promise<Record<string, unknown>> {
     opsiPenjualan: await muatOpsiPenjualan(kx, HARI),
     saran,
     transaksi: await A.daftarTransaksiTerlihat(kx, { per_halaman: 500 }),
+    laporan: await sapuLaporan(kx, hasil),
+  };
+}
+
+/**
+ * Tahap 4 (rancangan §8.5, slice P): semua proyektor Laporan milik P beserta `muatLaporan`/`muatTutupBuku`, dengan
+ * penonton dari konteks (gerbang sakelar sungguhan). Musim yang dipilih: bawaan, dan setiap musim produksi lewat
+ * `?musim=` (agar mode "ditutup" tutup buku ikut tersapu).
+ */
+async function sapuLaporan(kx: A.Konteks, hasil: A.HasilHitungUsaha): Promise<Record<string, unknown>> {
+  const p = penontonDari(kx);
+  const m = await muatLaporan(kx);
+  const musim = hasil.inti.laba.musim.map((x) => x.siklus_id);
+  const tutup = [];
+  for (const id of [null, ...musim]) {
+    const mt = await muatTutupBuku(kx, hasil, HARI, { musim: id });
+    tutup.push(potongTutupBuku(p, hasil, HARI, { ...m, ...mt }));
+  }
+  return {
+    muat: m,
+    laba: [null, ...musim].map((id) => potongLaba(p, hasil, { musim: id })),
+    bagi_hasil: potongBagiHasil(p, hasil, m),
+    neraca: potongNeraca(p, hasil),
+    anggaran: potongLaporanAnggaran(p, hasil),
+    tenaga_kerja: potongTenagaKerja(p, hasil),
+    kebutuhan: potongLaporanKebutuhan(p, hasil, HARI),
+    harga_jual: potongHargaJual(p, hasil),
+    tutup,
+    indeks: potongIndeksLaporan(p, hasil, HARI),
+    kasbon_dipotong: potongKasbonDipotong(hasil),
+    // Slice D (W-4): Buku › Aset dan Pengaturan › Anggaran.
+    aset: potongAset(p, hasil, await muatAset(kx)),
+    pos_anggaran: potongPosAnggaran(p, hasil),
   };
 }
 
@@ -231,6 +288,158 @@ describe("sapuan kebocoran Kas Pemodal ke Pengelola Operasional saja (D4)", () =
       expect(teks).not.toContain(PENANDA.pembeli);
     } finally {
       await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false } as any);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 4 (rancangan §8.5; kritik bocor W-4): penanda Laporan × penonton
+// ---------------------------------------------------------------------------
+
+/** Penanda Tahap 4 milik P: catatan pembayaran bagi hasil, uraian Biaya Umum Kas Pemodal (masuk biaya_umum_rinci). */
+const PENANDA_LAPORAN = {
+  catatan_bayar: "Catatan-Bayar-Rahasia-QZ10",
+  biaya_umum: "BiayaUmum-Rahasia-QZ11",
+};
+
+describe("Tahap 4: penanda Laporan (catatan pembayaran, uraian Biaya Umum Kas Pemodal)", () => {
+  beforeAll(async () => {
+    // Biaya Umum Kas Pemodal bertanggal di dalam musim: uraiannya masuk biaya_umum_rinci (LB-8) musim itu.
+    const b = async (tabel: any, nilai: any) => ((await A.buat(P, "atur_usaha", tabel, nilai)) as any).id as string;
+    id.katUmum = await b(S.kategori, { nama: "Operasional", peran: "operasional" });
+    id.subUmum = await b(S.sub_kategori, { nama: "Administrasi", kategori_id: id.katUmum, jenis: "biaya_umum" });
+    await A.ubah(P, "atur_usaha", S.siklus, id.musim, { tanggal_buka: "2026-11-01" } as any);
+    const h = await catatBelanja(
+      P,
+      { tanggal: "2026-12-02", lingkup_unit: "umum", status: "lunas", sumber_dana: "kas_pemodal", sub_kategori_id: id.subUmum, jumlah: "75000", uraian: PENANDA_LAPORAN.biaya_umum },
+      { hariIni: HARI, kunci: kunci() },
+    );
+    id.kUmum = h.id;
+    // Tutup buku MT1 seperti perintah K (angka tersusun mesin, ditulis JSON), lalu satu pembayaran bercatatan.
+    const data = (await A.hitungUsaha(P, { hariIni: HARI })).data;
+    const kh = buatKonteksHitung(data, { hariIni: HARI, setia: false });
+    const r = susunTutupBuku(kh, hitungIntiDariKonteks(kh), id.musim, HARI);
+    if (!r.boleh) throw new Error(`tutup buku ditolak: ${r.alasan}`);
+    await A.buat(P, "kelola_musim", S.tutup_buku, {
+      siklus_id: id.musim,
+      tanggal_tutup: HARI,
+      angka: tulisAngkaTutupBuku(r.angka),
+      transaksi_dicakup: JSON.stringify(r.transaksi_dicakup),
+      ditutup_oleh: k.pemodal.id,
+    } as any);
+    await A.ubah(P, "kelola_musim", S.siklus, id.musim, { status: "ditutup", tanggal_tutup: HARI } as any);
+    await A.buat(P, "kelola_musim", S.pembayaran_bagi_hasil, { siklus_id: id.musim, tanggal: HARI, jumlah_dibayar: 10_000, catatan: PENANDA_LAPORAN.catatan_bayar } as any);
+  });
+
+  const cari = (x: unknown) => Object.values(PENANDA_LAPORAN).filter((p) => JSON.stringify(x).includes(p));
+
+  it("kontrol positif: Pemodal menemukan kedua penanda; DTO Laporan tidak pernah memuat uraian Biaya Umum (B-6)", async () => {
+    const keluar = await sapu(P);
+    expect(cari(keluar).sort()).toEqual(Object.values(PENANDA_LAPORAN).sort());
+    const lap = keluar.laporan as any;
+    expect(JSON.stringify(lap.bagi_hasil)).toContain(PENANDA_LAPORAN.catatan_bayar);
+    expect(JSON.stringify(lap.muat)).toContain(PENANDA_LAPORAN.catatan_bayar);
+    expect(JSON.stringify(lap)).not.toContain(PENANDA_LAPORAN.biaya_umum);
+    expect(JSON.stringify(lap)).not.toContain(id.kUmum);
+    // Musim ditutup memang ada (kalau tidak, sapuan lulus karena kosong).
+    expect(lap.tutup.some((t: any) => t?.mode === "ditutup")).toBe(true);
+    expect(lap.bagi_hasil.pembayaran.length).toBe(1);
+  });
+
+  it("Operasional saja: tidak satu pun penanda (lama maupun Tahap 4) di keluaran mana pun", async () => {
+    const keluar = await sapu(G);
+    expect(cari(keluar)).toEqual([]);
+    const lap = keluar.laporan as any;
+    expect(penandaDi(JSON.stringify(lap))).toEqual([]);
+    expect(lap.muat).toEqual({});
+    expect(lap.tutup.every((t: unknown) => t === null)).toBe(true);
+    expect([lap.laba[0], lap.bagi_hasil, lap.neraca, lap.anggaran, lap.tenaga_kerja, lap.kebutuhan, lap.harga_jual]).toEqual([null, null, null, null, null, null, null]);
+    expect(lap.indeks).toEqual({ kelompok: [] });
+  });
+
+  it("Semua terbuka: uraian Biaya Umum terlihat lewat Buku (T), catatan pembayaran tetap Pemodal saja", async () => {
+    await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: true, lihat_laba_bagi_hasil: true, lihat_neraca_anggaran: true } as any);
+    const G2 = await A.konteksUsaha(u.db, k.pengelola, k.usaha);
+    try {
+      const keluar = await sapu(G2);
+      expect(cari(keluar)).toEqual([PENANDA_LAPORAN.biaya_umum]);
+      const lap = keluar.laporan as any;
+      expect(lap.bagi_hasil.pembayaran.length).toBe(1);
+      expect(lap.bagi_hasil.pembayaran[0].catatan).toBeNull();
+      expect(lap.muat).toEqual({});
+      expect(JSON.stringify(lap)).not.toContain(PENANDA_LAPORAN.biaya_umum);
+    } finally {
+      await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: false } as any);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tahap 4 slice D (rancangan §8.5; kritik bocor W-4): penanda Aset dan Anggaran × penonton
+// ---------------------------------------------------------------------------
+
+/**
+ * Penanda A/B: catatan aset, uraian pos anggaran, dan uraian baris Kas Pemodal yang tertaut ke aset. Tabel W-4:
+ * Pemodal melihat ketiganya; Operasional saja tidak satu pun; Semua terbuka hanya uraian baris aset (lewat T →
+ * `transaksiTerlihat`), BUKAN catatan aset dan BUKAN uraian pos.
+ */
+const PENANDA_AB = {
+  catatan_aset: "Catatan-Aset-Rahasia-QZ12",
+  uraian_pos: "Uraian-Pos-Rahasia-QZ13",
+  uraian_aset: "Uraian-Aset-Rahasia-QZ14",
+};
+
+describe("Tahap 4: penanda Aset dan Anggaran (catatan aset, uraian pos, uraian baris aset Kas Pemodal)", () => {
+  beforeAll(async () => {
+    id.aset = ((await A.buat(P, "atur_usaha", S.aset, { nama: "Pompa", umur_tahun: 5, catatan: PENANDA_AB.catatan_aset } as any)) as any).id;
+    // Baris Kas Pemodal tanpa musim (tidak terkunci oleh tutup buku MT1) yang ditautkan ke aset lewat perintah B.
+    const h = await catatBelanja(
+      P,
+      { tanggal: "2026-12-03", lingkup_unit: "umum", status: "lunas", sumber_dana: "kas_pemodal", sub_kategori_id: id.subAlat, jumlah: "450000", dibayar_ke: "Toko Pompa", uraian: PENANDA_AB.uraian_aset, aset: { pilihan: "ada", aset_id: id.aset } },
+      { hariIni: HARI, kunci: kunci() },
+    );
+    id.kAset = h.id;
+    const t = await A.ambil(P, S.transaksi, id.kAset);
+    if (t?.aset_id !== id.aset) await tautkanAset(P, { aset_id: id.aset, transaksi_ids: [id.kAset] }, { hariIni: HARI, kunci: kunci() });
+    // Pos anggaran Umum (tanpa musim, jadi tidak terkunci) berjumlah langsung.
+    id.pos = ((await A.buat(P, "atur_usaha", S.anggaran_pos, { uraian: PENANDA_AB.uraian_pos, cara_kuantitas: "lumpsum", jumlah: 250_000, sub_kategori_id: id.subPupuk } as any)) as any).id;
+  });
+
+  const cari = (x: unknown) => Object.values(PENANDA_AB).filter((p) => JSON.stringify(x).includes(p)).sort();
+
+  it("kontrol positif: Pemodal menemukan ketiga penanda di Aset dan Anggaran", async () => {
+    const keluar = await sapu(P);
+    expect(cari(keluar)).toEqual(Object.values(PENANDA_AB).sort());
+    const lap = keluar.laporan as any;
+    expect(cari(lap.aset)).toEqual([PENANDA_AB.catatan_aset, PENANDA_AB.uraian_aset].sort());
+    expect(cari(lap.pos_anggaran)).toEqual([PENANDA_AB.uraian_pos]);
+    // Aset memang ada di DTO (kalau tidak, sapuan lulus karena kosong).
+    expect(JSON.stringify(lap.aset)).toContain(id.aset);
+  });
+
+  it("Operasional saja: tidak satu pun penanda A/B; Aset dan Anggaran tertutup", async () => {
+    const keluar = await sapu(G);
+    expect(cari(keluar)).toEqual([]);
+    const lap = keluar.laporan as any;
+    expect([lap.aset, lap.pos_anggaran]).toEqual([null, null]);
+    expect(await muatAset(G)).toEqual({});
+  });
+
+  it("Semua terbuka: hanya uraian baris aset (T), bukan catatan aset dan bukan uraian pos", async () => {
+    await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: true, lihat_laba_bagi_hasil: true, lihat_neraca_anggaran: true } as any);
+    const G2 = await A.konteksUsaha(u.db, k.pengelola, k.usaha);
+    try {
+      const keluar = await sapu(G2);
+      expect(cari(keluar)).toEqual([PENANDA_AB.uraian_aset]);
+      const lap = keluar.laporan as any;
+      expect(lap.aset).not.toBeNull();
+      expect(cari(lap.aset)).toEqual([PENANDA_AB.uraian_aset]);
+      expect(lap.pos_anggaran).toBeNull();
+      const m = await muatAset(G2);
+      expect(m.catatan).toBeUndefined();
+      expect(m.belum_terkait).toBeUndefined();
+    } finally {
+      await A.ubahPengaturanUsaha(P, { lihat_semua_transaksi: false, lihat_laba_bagi_hasil: false, lihat_neraca_anggaran: false } as any);
     }
   });
 });

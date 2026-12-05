@@ -12,8 +12,10 @@ import { aksiJatah } from "./_hari-ini/aksi";
 /**
  * Kerangka kebun. Pemodal: topbar (Dashboard · Buku · Laporan · Lahan · Pengaturan).
  * Pengelola: menu bawah (Hari ini · Catatan · Stok · Jadwal · Lainnya). RANCANGAN §7.1.
- * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik (Jadwal, Laporan, Lahan: tahap berikutnya).
- * Pemodal: Dashboard juga menyala di `/lengkapi` (daftar lengkap Lengkapi data, rancangan Tahap 3 D-1).
+ * Menu yang belum dibangun ditandai "segera" dan tidak bisa diklik (Jadwal, Lahan: Tahap 5).
+ * Pemodal: Dashboard juga menyala di `/lengkapi` (daftar lengkap Lengkapi data, rancangan Tahap 3 D-1); Laporan juga
+ * menyala di `/stok` (Laporan › Stok saprodi membuka halaman Stok, rancangan Tahap 4 §6.4, kritik ux S-10).
+ * Pengelola: Lainnya juga menyala di `/buku` dan `/laporan` (keduanya dibuka dari Lainnya, rancangan Tahap 4 §6.4).
  *
  * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
  * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
@@ -29,14 +31,14 @@ export default async function TataLetakKebun({ children, params }: { children: R
         { label: "Catatan", href: `${dasar}/catatan`, siap: true },
         { label: "Stok", href: `${dasar}/stok`, siap: true },
         { label: "Jadwal", href: `${dasar}/jadwal`, siap: false },
-        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan) dari Lainnya.
-        { label: "Lainnya", href: `${dasar}/lainnya`, siap: true, juga: [`${dasar}/buku`] },
+        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan) dan Laporan (yang diizinkan Pemodal) dari Lainnya.
+        { label: "Lainnya", href: `${dasar}/lainnya`, siap: true, juga: [`${dasar}/buku`, `${dasar}/laporan`] },
       ]
     : [
         // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
         { label: "Dashboard", href: dasar, siap: true, juga: [`${dasar}/lengkapi`] },
         { label: "Buku", href: `${dasar}/buku`, siap: true },
-        { label: "Laporan", href: `${dasar}/laporan`, siap: false },
+        { label: "Laporan", href: `${dasar}/laporan`, siap: true, juga: [`${dasar}/stok`] },
         { label: "Lahan", href: `${dasar}/lahan`, siap: false },
         { label: "Pengaturan", href: `${dasar}/pengaturan`, siap: true },
       ];

@@ -11,6 +11,8 @@
  * - Mencetak |nilai| (DTO membawa angka mesin bertanda; DN-5 negatif). Nilai 0: baris tetap ada, tanpa batang.
  * - Semua nilai tercetak, jadi tanpa sumbu tick dan tanpa island; hover berupa sorotan baris CSS (kritik ux S-8).
  * - Kebun tanpa rencana dan tanpa hutang (ux W-7): kalimat `TEKS_KEBUTUHAN_KOSONG`, tanpa keping OK.
+ * - Tahap 4 (catatan-layar §5.1, §6 no. 18): dipakai ulang apa adanya di Laporan › Kebutuhan dana (`id={null}`).
+ *   `tautanLaporan` (href jadi, bawaan null) → "Laporan lengkap ›" di kaki kartu; hanya dari Dashboard, tidak saat kosong.
  */
 import type { GrafikKebutuhan as DtoKebutuhan } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
@@ -20,7 +22,7 @@ import { ChipStatus } from "@/ui/dasar";
 import { GrafikKosong } from "@/ui/grafik/kosong";
 import { barisKebutuhan, type PeranBarisKebutuhan } from "@/ui/grafik/skala";
 import { TabelGrafik } from "@/ui/grafik/tabel";
-import { GrafikKartu } from "@/ui/grafik/wadah";
+import { GrafikKartu, TEKS_LAPORAN_LENGKAP } from "@/ui/grafik/wadah";
 
 const WARNA_PERAN: Record<PeranBarisKebutuhan, string> = {
   tambah: "bg-seri-1",
@@ -37,9 +39,12 @@ export function GrafikKebutuhanDana({
   id = "kebutuhan",
   adaRencana,
   adaHutang,
+  tautanLaporan = null,
 }: {
   data: DtoKebutuhan;
   id?: JangkarDashboard | null;
+  /** Href Laporan › Kebutuhan dana ("Laporan lengkap ›"); null = tanpa tautan. */
+  tautanLaporan?: string | null;
   /** Ada rencana anggaran (sama dengan masukan SR-9). Bila tidak diberikan, diturunkan dari baris DN-1..DN-4. */
   adaRencana?: boolean;
   /** Ada hutang bersisa (sama dengan masukan SR-9). */
@@ -86,7 +91,14 @@ export function GrafikKebutuhanDana({
   ) : null;
 
   return (
-    <GrafikKartu id={id} judul={judul} keterangan={keterangan} ringkasan={ringkasan} tabel={tabel}>
+    <GrafikKartu
+      id={id}
+      judul={judul}
+      keterangan={keterangan}
+      ringkasan={ringkasan}
+      tabel={tabel}
+      tautan={tautanLaporan ? { href: tautanLaporan, teks: TEKS_LAPORAN_LENGKAP } : null}
+    >
       <ol className="flex flex-col">
         {r.baris.map((b) => (
           <li

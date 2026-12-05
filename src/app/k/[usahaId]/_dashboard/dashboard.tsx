@@ -13,10 +13,14 @@
  *   grafik sehingga aside-B menempel di bawah aside-A.
  * - Jangkar (`JANGKAR_DASHBOARD`) masing-masing tepat sekali: `#sorotan`, `#entri`, `#lengkapi`, `#kontrol` di sini;
  *   `#dana-operasional`, `#arus-kas`, `#anggaran`, `#kebutuhan` dipasang komposisi grafik (atau kartu kosong S-11).
+ * - Tahap 4 (§6.5 no. 18): grafik anggaran dan kebutuhan dana bertaut "Laporan lengkap ›" hanya bila halaman Laporan
+ *   tujuannya terbuka bagi penonton (B-9, `bolehHalaman`); "Susun anggaran" di keadaan kosong hanya untuk Pemodal.
  */
 import { bolehKx } from "@/inti/akses";
 import { muatDashboard, penontonDari, potongDashboard } from "@/inti/tampil/dashboard";
 import { potongDana } from "@/inti/tampil/dana";
+import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
+import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { hitungKini } from "../../../_server/hitung";
@@ -38,13 +42,18 @@ import { KartuSorotan } from "./sorotan";
 
 export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  const dto = potongDashboard(penontonDari(kx), hasil, hariIni, await muatDashboard(kx, hariIni));
+  const penonton = penontonDari(kx);
+  const dto = potongDashboard(penonton, hasil, hariIni, await muatDashboard(kx, hariIni));
   const kirim = propsKirimDashboard(potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") }), {
     aksi: aksiKirimDana.bind(null, usahaId),
     usahaId,
     penggunaId: kx.pengguna.id,
   });
   const dasar = `/k/${usahaId}`;
+  // B-9: tautan ke Laporan hanya bila halamannya terbuka; Pengaturan › Anggaran hanya Pemodal.
+  const tautanAnggaran = bolehHalaman(penonton, "anggaran") ? hrefLaporan(dasar, "anggaran") : null;
+  const tautanKebutuhan = bolehHalaman(penonton, "kebutuhan_dana") ? hrefLaporan(dasar, "kebutuhan_dana") : null;
+  const tautanSusun = kx.peran === "pemodal" && bolehKx(kx, "atur_usaha") ? hrefAnggaran(dasar) : null;
   const d = dto.dana;
   const cukup = teksCukupHari(d.cukup_hari, d.laju_per_hari);
   const sisipanDana = (
@@ -90,8 +99,15 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
             <>
               <GrafikDanaMingguan data={dto.dana_minggu} hariIni={dto.hari_ini} sisipan={sisipanDana} hrefParameter={`${dasar}/pengaturan/parameter`} />
               {dto.arus && <GrafikArusKas data={dto.arus} usahaId={usahaId} hariIni={dto.hari_ini} />}
-              {dto.anggaran && <GrafikAnggaranKategori data={dto.anggaran} />}
-              {dto.kebutuhan && <GrafikKebutuhanDana data={dto.kebutuhan} adaRencana={dto.kebutuhan.ada_rencana} adaHutang={dto.kebutuhan.ada_hutang} />}
+              {dto.anggaran && <GrafikAnggaranKategori data={dto.anggaran} tautanLaporan={tautanAnggaran} tautanSusun={tautanSusun} />}
+              {dto.kebutuhan && (
+                <GrafikKebutuhanDana
+                  data={dto.kebutuhan}
+                  adaRencana={dto.kebutuhan.ada_rencana}
+                  adaHutang={dto.kebutuhan.ada_hutang}
+                  tautanLaporan={tautanKebutuhan}
+                />
+              )}
             </>
           )}
         </div>

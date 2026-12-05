@@ -6,8 +6,12 @@
  *   yang lebih tua hilang diam-diam.
  * - Tautan dalam halaman ("#…") hanya memakai `JANGKAR_DASHBOARD`.
  * - Murni dan aman untuk klien. Id yang masuk sudah lolos gerbang (pemanggil: proyektor).
+ * - Tahap 4 (rancangan D-24, §6.5; kritik ux S-12): KA-2 dan KD-5 → Laporan › Neraca; KD-8 → Laporan › Tutup buku
+ *   musim itu (tepat satu musim) atau Laporan › Laba; KD-10 → Pengaturan › Anggaran. Pembangun href Laporan dipakai
+ *   bersama dari `laporan/tujuan.ts` (impor melingkar hanya fungsi; tidak ada nilai tingkat modul).
  */
 import type { Id, KodeKontrol, KodeSorotan, StatusKontrol, StatusSorotan, Tanggal } from "@/inti/hitung/jenis";
+import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import type { KodeKartu } from "./jenis";
 import type { JangkarDashboard } from "./nama";
 
@@ -66,8 +70,8 @@ export function tujuanKartu(dasar: string, kode: KodeKartu, m: MasukanTujuanKart
       // Hanya transaksi berjenis Biaya Umum (TX-2/TX-3), sama dengan angka ubinnya.
       return hrefBuku(dasar, "transaksi", { jenis: "biaya_umum" });
     case "KA-2":
-      // Laporan › Neraca menunggu Tahap 4.
-      return null;
+      // Laporan › Neraca (gerbang halaman N = gerbang KA-2, jadi tujuan selalu terbuka bagi yang melihat ubinnya).
+      return hrefLaporan(dasar, "neraca");
     case "KA-3":
       return jangkar("anggaran");
     case "KA-5":
@@ -126,6 +130,11 @@ export type MasukanTujuanKontrol = {
   status: StatusKontrol;
   /** KD-9: nomor bukti yang ganda (server, dari `d.transaksi`); hanya dipakai bila tepat satu. */
   no_bukti_ganda?: readonly string[];
+  /**
+   * KD-8: `rincian` KD-8 (musim ditutup tanpa panen), diteruskan proyektor (kritik ux S-12). Tepat satu musim →
+   * `/laporan/tutup-buku?musim=`; selain itu `/laporan/laba` (D-24).
+   */
+  siklus_ids?: readonly Id[];
 };
 
 /** Hanya baris CEK yang bertaut. */
@@ -139,15 +148,20 @@ export function tujuanKontrol(dasar: string, kode: KodeKontrol, m: MasukanTujuan
       return hrefBuku(dasar, "transaksi", { cepat: "tanpa_sub" });
     case "KD-4":
       return jangkar("lengkapi");
-    case "KD-8":
-      return `${dasar}/pengaturan/musim`;
+    case "KD-5":
+      return hrefLaporan(dasar, "neraca");
+    case "KD-8": {
+      // D-24: satu musim ditutup tanpa panen → tutup buku musim itu (tampilan ditutup, bisa dibatalkan); selain itu Laba.
+      const musim = [...new Set(m.siklus_ids ?? [])];
+      return musim.length === 1 ? hrefLaporan(dasar, "tutup_buku", { musim: musim[0] }) : hrefLaporan(dasar, "laba");
+    }
     case "KD-9": {
       const nomor = [...new Set((m.no_bukti_ganda ?? []).map((n) => n.trim()).filter(Boolean))];
       return nomor.length === 1 ? hrefBuku(dasar, "transaksi", { cari: nomor[0] }) : hrefBuku(dasar, "transaksi");
     }
-    case "KD-5":
-    case "KD-7":
     case "KD-10":
+      return hrefAnggaran(dasar);
+    case "KD-7":
       return null;
   }
 }

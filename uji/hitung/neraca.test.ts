@@ -17,8 +17,10 @@ import {
   hitungDana,
   hitungHutang,
   hitungLaba,
+  hitungIntiDariKonteks,
   hitungNeraca,
   hitungTransaksi,
+  susunTutupBuku,
   type AngkaLabaMusim,
   type DataHitung,
   type HasilBagiHasil,
@@ -165,6 +167,7 @@ function bagiHasilUji(o: { bagian_pengelola?: number; piutang_dipotong?: number;
     total_ditutup: { laba_usahatani: 0, bagian_biaya_umum: 0, penyusutan: 0, laba_musim: 0, bagian_pengelola: x, bagian_pemodal: 0 },
     piutang_dipotong_total: p,
     dibayar_tunai_total: t,
+    dibayar_tanpa_tutup: 0,
     hutang_bagi_hasil: x - p - t,
     saldo_rugi_kini: 0,
     saldo_piutang_kini: 0,
@@ -520,6 +523,46 @@ describe("NR dengan BH sebenarnya (musim ditutup, piutang dipotong, pembayaran t
     expect(n.modal_disetor).toBe(1_550_000); // NR-5.1: TX-4 550.000 + tunai 1.000.000
     expect(n.penerimaan_panen).toBe(4_000_000); // NR-5.2 dari angka tersimpan
     expect(n.biaya_pokok_musim_selesai).toBe(-300_000); // NR-5.4
+    periksaSusunan(n);
+  });
+});
+
+describe("NR dengan keputusan 26: saldo piutang negatif tidak dipotong (ATURAN 19 no. 27)", () => {
+  it("piutang 300 rb lalu pengembalian 600 rb: NR-1.2 −300 rb, NR-4.4 = BH-4, neraca seimbang sebelum dan sesudah tutup", () => {
+    const d = kebun({
+      transaksi: [
+        tx({ id: "bu", sub_kategori_id: "sub-bu", siklus_id: "s1", jumlah: 300_000 }),
+        tx({ id: "p1", sub_kategori_id: "sub-piutang", jumlah: 300_000, sumber_dana: "dana_operasional" }),
+        tx({ id: "p2", sub_kategori_id: "sub-piutang", jumlah: -600_000, tanggal: "2026-10-05" }),
+      ],
+      dana_operasional: KIRIMAN,
+      penjualan: [jual({ id: "j1", berat_kg: 1000, harga_per_kg: 4000 })],
+    });
+    const k0 = buatKonteksHitung(d, opsiUji());
+    const sebelum = hitungIntiDariKonteks(k0);
+    periksaSusunan(sebelum.neraca);
+    expect(sebelum.neraca.piutang_pengelola).toBe(-300_000);
+    const r = susunTutupBuku(k0, sebelum, "s1", "2027-01-31");
+    if (!r.boleh) throw new Error(r.alasan);
+    const a = r.angka.bagi_hasil;
+    dekat(a.piutang_dipotong, 0);
+    dekat(a.dibayarkan, a.bagian_pengelola);
+    dekat(a.saldo_piutang_sesudah, -300_000);
+    const sesudah = hitungIntiDariKonteks(
+      buatKonteksHitung(
+        {
+          ...d,
+          siklus: d.siklus.map((s) => (s.id === "s1" ? { ...s, status: "ditutup" as const, tanggal_tutup: "2027-01-31" } : s)),
+          tutup_buku: [{ id: "tb-s1", siklus_id: "s1", tanggal_tutup: "2027-01-31", angka: r.angka, transaksi_dicakup: r.transaksi_dicakup }],
+        },
+        opsiUji(),
+      ),
+    );
+    const n = sesudah.neraca;
+    expect(n.piutang_pengelola).toBe(-300_000); // NR-1.2
+    dekat(n.hutang_bagi_hasil, a.bagian_pengelola); // NR-4.4
+    dekat(n.hutang_bagi_hasil, sesudah.bagi_hasil.hutang_bagi_hasil);
+    dekat(n.bagian_laba_pengelola, -a.bagian_pengelola); // NR-5.6
     periksaSusunan(n);
   });
 });

@@ -7,10 +7,27 @@
  * - `teksPersen`: TEXT(x;"0%") Excel lewat `bulat`, sehingga 0,285 → 29% (Math.round memberi 28).
  * - `tanggalPendek`: "2 Des 2026".
  * - `hariLalu`: hari dari tanggal itu sampai hariIni.
+ * - `angkaBertanda`, `rupiahBertanda`: tanda minus tipografis (−), dipakai bersama Dashboard dan Laporan
+ *   (rancangan Tahap 4, kritik ux W-4).
  */
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { bulat, selisihHari } from "@/inti/hitung/bantu";
-import { formatAngka } from "@/inti/angka";
+import { formatAngka, formatRupiah } from "@/inti/angka";
+
+/** Angka dengan tanda minus tipografis (−3,5), bukan tanda hubung. */
+export function angkaBertanda(n: number): string {
+  return n < 0 ? `−${formatAngka(-n)}` : formatAngka(n);
+}
+
+/**
+ * Rupiah dengan tanda minus tipografis: −Rp 300.000, bukan -Rp 300.000. Dibulatkan ke rupiah seperti `formatRupiah`
+ * (kritik ux W-4); nilai yang membulat ke 0 ditulis "Rp 0", bukan "−Rp 0".
+ */
+export function rupiahBertanda(n: number): string {
+  if (!Number.isFinite(n)) return formatRupiah(n);
+  const r = Math.round(n);
+  return r < 0 ? `−${formatRupiah(-r)}` : formatRupiah(r === 0 ? 0 : r);
+}
 
 /** "4" dari DO-8 = 4,43; null bila laju belanja 0 (pemanggil memakai kalimat "muncul sesudah ada belanja/kiriman"). */
 export function teksCukupHari(cukup_hari: number, laju_per_hari: number): string | null {
@@ -22,6 +39,27 @@ export function teksCukupHari(cukup_hari: number, laju_per_hari: number): string
 export function teksPersen(p: number): string {
   if (!Number.isFinite(p)) return "—";
   return `${formatAngka(bulat(p * 100), 0)}%`;
+}
+
+/** `teksPersen` dengan tanda minus tipografis (−25%), seperti `rupiahBertanda` (temuan walkthrough S-1). */
+export function persenBertanda(p: number): string {
+  if (!Number.isFinite(p)) return "—";
+  const t = teksPersen(p);
+  if (!t.startsWith("-")) return t;
+  // Negatif kecil yang dibulatkan menjadi 0 tidak bertanda ("0%", bukan "−0%").
+  return t === "-0%" ? "0%" : `−${t.slice(1)}`;
+}
+
+/**
+ * Nama musim di dalam kalimat tanpa kata ganda (temuan walkthrough W-1). Nama yang sudah diawali kata "musim" (diikuti
+ * bukan huruf: spasi, angka, tanda baca, atau akhir teks) dipakai apa adanya ("Musim 3", "Musim3", "Musim-3", "musim
+ * ini"); nama lain, termasuk "Musiman 1", diberi kata "musim" di depannya ("Kemarau 2026" → "musim Kemarau 2026").
+ * `awalKalimat`: huruf pertama kapital ("Musim Kemarau 2026", "Musim ini").
+ */
+export function frasaMusim(nama: string, awalKalimat = false): string {
+  const n = nama.trim();
+  const frasa = /^musim(?![a-z])/i.test(n) ? n : n ? `musim ${n}` : "musim";
+  return awalKalimat ? frasa.charAt(0).toUpperCase() + frasa.slice(1) : frasa;
 }
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];

@@ -6,6 +6,9 @@
  * - penjualan: musimnya ditutup.
  * - kegiatan (beserta pemakaian bahan dan lampirannya): tanggalnya di dalam rentang musim produksi yang ditutup.
  * - nota: salah satu transaksi hidup di dalamnya terkunci.
+ * - anggaran_pos: musimnya ditutup (rancangan Tahap 4 D-18, catatan anggaran-aset A4), agar AG-5 musim yang sudah
+ *   ditutup tetap. Pos Umum (tanpa musim) tidak pernah terkunci. Baris per lahan (anggaran_pos_unit) tidak punya musim;
+ *   penjaganya pemeriksaan pos induknya di perintah anggaran.
  * - dana_operasional, hutang: tidak pernah terkunci musim.
  */
 import { isNull } from "drizzle-orm";
@@ -27,7 +30,7 @@ export type KonteksKunci = {
   dicakup: Set<string>;
 };
 
-export type TabelKunci = "transaksi" | "penjualan" | "kegiatan" | "nota" | "dana_operasional" | "hutang";
+export type TabelKunci = "transaksi" | "penjualan" | "kegiatan" | "nota" | "anggaran_pos" | "dana_operasional" | "hutang";
 
 type BarisTransaksiKunci = { id?: string | null; siklus_id?: string | null };
 
@@ -55,6 +58,7 @@ export function alasanTerkunci(tabel: TabelKunci, baris: BarisKunci, ctx: Kontek
     case "transaksi":
       return transaksiTerkunci(ctx, baris as BarisTransaksiKunci) ? PESAN_TERKUNCI : null;
     case "penjualan":
+    case "anggaran_pos":
       return musimDitutup(ctx, (baris as BarisTransaksiKunci).siklus_id) ? PESAN_TERKUNCI : null;
     case "kegiatan": {
       const t = (baris as { tanggal?: Tanggal | null }).tanggal;
@@ -75,6 +79,19 @@ export function alasanTerkunci(tabel: TabelKunci, baris: BarisKunci, ctx: Kontek
     case "hutang":
       return null;
   }
+}
+
+/**
+ * Tanggal tutup paling akhir di antara tutup buku berlaku dan musim berstatus 'ditutup'; null bila belum ada musim
+ * ditutup. Dipakai peringatan W-SUSUT Catat belanja (walkthrough W-5).
+ */
+export function tanggalTutupTerakhirKunci(ctx: KonteksKunci): Tanggal | null {
+  let akhir: Tanggal | null = null;
+  for (const t of ctx.tutup.values()) if (akhir == null || t > akhir) akhir = t;
+  for (const s of ctx.siklus.values()) {
+    if (s.status === "ditutup" && s.tanggal_tutup && (akhir == null || s.tanggal_tutup > akhir)) akhir = s.tanggal_tutup;
+  }
+  return akhir;
 }
 
 /** Memuat musim dan tutup buku yang berlaku (tidak dibatalkan) lewat lapisan akses. */

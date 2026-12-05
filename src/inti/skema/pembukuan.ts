@@ -1,6 +1,7 @@
 /**
  * RANCANGAN §5.4 Pembukuan. Uang: rupiah bulat (integer). Kuantitas: boleh pecahan (real).
  */
+import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, real, index, uniqueIndex, type SQLiteTableExtraConfigValue } from "drizzle-orm/sqlite-core";
 import { kunciUsaha, rujukSatuUsaha, tanggal } from "./kolom";
 import { kolomUsaha } from "./kolom-usaha";
@@ -205,7 +206,8 @@ export const anggaran_pos_unit = sqliteTable(
   },
   (t) => [
     kunciUsaha("anggaran_pos_unit", t),
-    uniqueIndex("anggaran_pos_unit_pos_unit").on(t.pos_id, t.unit_id),
+    // Hanya baris hidup (migrasi 0003, rancangan Tahap 4 D-19): lahan yang dilepas dari pos boleh ditambahkan lagi.
+    uniqueIndex("anggaran_pos_unit_pos_unit").on(t.pos_id, t.unit_id).where(sql`${t.dihapus_pada} IS NULL`),
     rujukSatuUsaha("anggaran_pos_unit_pos_fk", t, t.pos_id, anggaran_pos),
     rujukSatuUsaha("anggaran_pos_unit_unit_fk", t, t.unit_id, unit),
   ],
@@ -228,6 +230,10 @@ export const tutup_buku = sqliteTable(
   (t) => [
     kunciUsaha("tutup_buku", t),
     index("tutup_buku_siklus").on(t.usaha_id, t.siklus_id),
+    // Paling banyak satu tutup buku berlaku per musim (migrasi 0003, D-19): penahan kiriman ganda di bawah perintah.
+    uniqueIndex("tutup_buku_berlaku")
+      .on(t.usaha_id, t.siklus_id)
+      .where(sql`${t.dibatalkan_pada} IS NULL AND ${t.dihapus_pada} IS NULL`),
     rujukSatuUsaha("tutup_buku_siklus_fk", t, t.siklus_id, siklus),
   ],
 );
@@ -243,6 +249,7 @@ export const pembayaran_bagi_hasil = sqliteTable(
   },
   (t) => [
     kunciUsaha("pembayaran_bagi_hasil", t),
+    index("pembayaran_bagi_hasil_siklus").on(t.usaha_id, t.siklus_id),
     rujukSatuUsaha("pembayaran_bagi_hasil_siklus_fk", t, t.siklus_id, siklus),
   ],
 );

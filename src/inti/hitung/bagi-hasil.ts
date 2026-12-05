@@ -26,9 +26,13 @@
  *   dibagi_porsi, selain itu rugi_ditanggung_pemodal (Excel tidak mengenal "dibawa"); selain itu siap_dibagi.
  * - BH-7 Dibayarkan ke Pengelola (ATURAN §7 BH-7; Dash I80:J82): per musim ditutup, berurutan menurut tanggal tutup.
  *   Saldo piutang pada tanggal tutup = Σ transaksi berjenis Piutang Pengelola bertanggal ≤ tanggal tutup (semua status,
- *   nilai TX-1) − Σ piutang dipotong musim ditutup sebelumnya. Piutang dipotong = min(BH-4, saldo); bila BH-4 negatif,
- *   piutang dipotong = BH-4 (bagian rugi Pengelola menambah piutangnya). Dibayarkan = BH-4 − piutang dipotong.
- *   Saldo sesudah = saldo − piutang dipotong. Musim terbuka: ruas piutang null.
+ *   nilai TX-1) − Σ piutang dipotong musim ditutup sebelumnya. Piutang dipotong = min(BH-4, maks(0, saldo)) bila BH-4 ≥ 0
+ *   (keputusan 26, ATURAN 19 no. 27: saldo negatif tidak dipotong, tetap dibawa, dan tampil di Lengkapi data L-12);
+ *   bila BH-4 negatif, piutang dipotong = BH-4 (bagian rugi Pengelola menambah piutangnya). Dibayarkan = BH-4 −
+ *   piutang dipotong. Saldo sesudah = saldo − piutang dipotong. Musim terbuka: ruas piutang null.
+ *   Per musim ditutup juga (rancangan Tahap 4 D-7, hidup, tidak disimpan): tanggal_tutup, dibayar_tunai (Σ pembayaran
+ *   yang menunjuk musim itu), sisa_dibayar = BH-4 − piutang dipotong − dibayar_tunai; dibayar_tanpa_tutup = Σ pembayaran
+ *   yang menunjuk musim yang tidak ditutup. Invarian: hutang_bagi_hasil = Σ sisa_dibayar − dibayar_tanpa_tutup.
  *   Mode setia (Excel I80:I82): tidak ada pemotongan per musim (ruas piutang null). setia_penyelesaian =
  *   { Σ BH-4 musim selesai, seluruh piutang Pengelola (NS D8), selisihnya }. piutang_dipotong_total,
  *   dibayar_tunai_total, dan hutang_bagi_hasil = 0 (NR-4.4 = 0 di mode setia, ATURAN §9 dan 19 no. 12).
@@ -75,6 +79,10 @@ type PembagianMusim = Pick<
 type PiutangMusim = Pick<AngkaBagiHasilMusim, "saldo_piutang" | "piutang_dipotong" | "dibayarkan" | "saldo_piutang_sesudah">;
 
 const PIUTANG_KOSONG: PiutangMusim = { saldo_piutang: null, piutang_dipotong: null, dibayarkan: null, saldo_piutang_sesudah: null };
+
+/** Ruas hidup D-7 per musim. */
+type BayarMusim = Pick<BagiHasilMusim, "tanggal_tutup" | "dibayar_tunai" | "sisa_dibayar">;
+const BAYAR_KOSONG: BayarMusim = { tanggal_tutup: null, dibayar_tunai: null, sisa_dibayar: null };
 
 const KETERANGAN_RUGI: Record<PerlakuanRugi, KeteranganBagiHasil> = {
   dibawa: "rugi_dibawa",
@@ -134,7 +142,8 @@ function piutangPengelola(k: KonteksHitung, sampai: Tanggal | null): number {
 /** BH-7 untuk satu musim yang ditutup pada `tanggal`. */
 function potongPiutang(k: KonteksHitung, bagian_pengelola: number, tanggal: Tanggal, dipotongSebelumnya: number): PiutangMusim {
   const saldo_piutang = piutangPengelola(k, tanggal) - dipotongSebelumnya;
-  const piutang_dipotong = bagian_pengelola < 0 ? bagian_pengelola : Math.min(bagian_pengelola, saldo_piutang);
+  // Keputusan 26 (ATURAN 19 no. 27): saldo negatif tidak dipotong (tidak menambah yang dibayarkan).
+  const piutang_dipotong = bagian_pengelola < 0 ? bagian_pengelola : Math.min(bagian_pengelola, Math.max(0, saldo_piutang));
   return {
     saldo_piutang,
     piutang_dipotong,
@@ -149,6 +158,36 @@ function potongPiutang(k: KonteksHitung, bagian_pengelola: number, tanggal: Tang
  */
 function penyusutanSampai(aset: PenyusutanAset[], tanggal: Tanggal): number {
   return jumlahDari(aset, (a) => (a.tanggal_perolehan != null && a.tanggal_perolehan <= tanggal ? a.penyusutan_per_musim : 0));
+}
+
+/**
+ * BH-2 saat tutup buku (BH-9; kritik akuntansi Tahap 4 S-2, usulan bawaan *(pemilik)*): seperti penyusutanSampai, tetapi
+ * tiap aset dibatasi sisa nilai bukunya sebelum musim ini, min(AS-2, maks(0, AS-1 − AS-4 aset itu)). AS-4 aset dihitung
+ * atas musim yang sudah ditutup (musim yang sedang ditutup belum termasuk), sehingga Σ BH-2 tersimpan sebuah aset tidak
+ * melebihi nilai perolehannya, sama dengan batas AS-4 (ATURAN 19 no. 9). AS-2 ≤ 0 (nilai negatif) tidak dibatasi.
+ */
+function penyusutanTutupBuku(aset: PenyusutanAset[], tanggal: Tanggal): number {
+  return jumlahDari(aset, (a) => {
+    if (a.tanggal_perolehan == null || a.tanggal_perolehan > tanggal) return 0;
+    const s = a.penyusutan_per_musim ?? 0;
+    return s > 0 ? Math.min(s, Math.max(0, a.nilai_perolehan - a.akumulasi)) : s;
+  });
+}
+
+/**
+ * Tanggal tutup paling akhir di antara musim produksi yang ditutup (punya tutup_buku atau berstatus 'ditutup'), dengan
+ * tanggalTutup yang sama dengan BH-7 dan AS-4; null bila belum ada. BH-9 menolak tanggal tutup yang lebih awal (galat),
+ * dan pemeriksaan sebelum tutup (P-5, src/inti/catat/tutup/periksa.ts) memakai fungsi yang sama agar tidak bergeser
+ * (kritik akuntansi Tahap 4 S-6).
+ */
+export function tanggalTutupTerakhir(k: KonteksHitung): Tanggal | null {
+  const { ix } = k;
+  return ix.musim_produksi
+    .filter((x) => ix.tutup_buku.has(x.id) || siklusDitutup(x))
+    .reduce<Tanggal | null>((a, x) => {
+      const t = tanggalTutup(k, x);
+      return a == null || t > a ? t : a;
+    }, null);
 }
 
 export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "laba" | "aset">): HasilBagiHasil {
@@ -184,6 +223,7 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
         ...pot,
         ...bagiSetia(pot.laba_musim, p.perlakuan_rugi, porsi, m.ditutup),
         ...PIUTANG_KOSONG,
+        ...BAYAR_KOSONG,
       });
     }
   } else {
@@ -191,6 +231,17 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
     const terbuka = dep.laba.musim.filter((m) => !m.ditutup);
     const tanggal = new Map<Id, Tanggal>(ditutup.map((m) => [m.siklus_id, tanggalTutup(k, ix.siklus.get(m.siklus_id)!)]));
     const urutDitutup = urutkan(ditutup, (a, b) => bandingTanggal(tanggal.get(a.siklus_id)!, tanggal.get(b.siklus_id)!));
+    // D-7: pembayaran tunai per musim.
+    const tunai = new Map<Id, number>();
+    for (const b of data.pembayaran_bagi_hasil) tunai.set(b.siklus_id, (tunai.get(b.siklus_id) ?? 0) + b.jumlah_dibayar);
+    const bayar = (siklus_id: Id, a: Pick<AngkaBagiHasilMusim, "bagian_pengelola" | "piutang_dipotong">): BayarMusim => {
+      const dibayar_tunai = tunai.get(siklus_id) ?? 0;
+      return {
+        tanggal_tutup: tanggal.get(siklus_id)!,
+        dibayar_tunai,
+        sisa_dibayar: a.bagian_pengelola - (a.piutang_dipotong ?? 0) - dibayar_tunai,
+      };
+    };
 
     let saldoRugi = 0;
     let dipotong = 0;
@@ -199,7 +250,7 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
       if (tb) {
         // Musim tutup buku: angka tersimpan, tidak dihitung ulang (BH-9).
         const a = tb.angka.bagi_hasil;
-        musim.push({ ...a, siklus_id: m.siklus_id, ditutup: true, dari_tutup_buku: true });
+        musim.push({ ...a, siklus_id: m.siklus_id, ditutup: true, dari_tutup_buku: true, ...bayar(m.siklus_id, a) });
         saldoRugi = a.saldo_rugi_akhir;
         dipotong += a.piutang_dipotong ?? 0;
         continue;
@@ -207,7 +258,15 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
       const pot = potongan(m, tanggal.get(m.siklus_id)!);
       const bagi = bagiSawala(pot.laba_musim, saldoRugi, p.perlakuan_rugi, porsi, true);
       const piutang = potongPiutang(k, bagi.bagian_pengelola, tanggal.get(m.siklus_id)!, dipotong);
-      musim.push({ siklus_id: m.siklus_id, ditutup: true, dari_tutup_buku: false, ...pot, ...bagi, ...piutang });
+      musim.push({
+        siklus_id: m.siklus_id,
+        ditutup: true,
+        dari_tutup_buku: false,
+        ...pot,
+        ...bagi,
+        ...piutang,
+        ...bayar(m.siklus_id, { bagian_pengelola: bagi.bagian_pengelola, piutang_dipotong: piutang.piutang_dipotong }),
+      });
       saldoRugi = bagi.saldo_rugi_akhir;
       dipotong += piutang.piutang_dipotong ?? 0;
     }
@@ -217,7 +276,7 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
     for (const m of terbuka) {
       const pot = potongan(m);
       const bagi = bagiSawala(pot.laba_musim, saldoRugi, p.perlakuan_rugi, porsi, false);
-      musim.push({ siklus_id: m.siklus_id, ditutup: false, dari_tutup_buku: false, ...pot, ...bagi, ...PIUTANG_KOSONG });
+      musim.push({ siklus_id: m.siklus_id, ditutup: false, dari_tutup_buku: false, ...pot, ...bagi, ...PIUTANG_KOSONG, ...BAYAR_KOSONG });
       saldoRugi = bagi.saldo_rugi_akhir;
     }
   }
@@ -240,6 +299,7 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
       total_ditutup,
       piutang_dipotong_total: 0,
       dibayar_tunai_total: 0,
+      dibayar_tanpa_tutup: 0,
       hutang_bagi_hasil: 0,
       saldo_rugi_kini: 0,
       saldo_piutang_kini: piutangSemua,
@@ -254,11 +314,16 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
 
   const piutang_dipotong_total = jumlahDari(tertutup, (m) => m.piutang_dipotong);
   const dibayar_tunai_total = jumlahDari(data.pembayaran_bagi_hasil, (b) => b.jumlah_dibayar);
+  // D-7 (kritik akuntansi S-6): "tidak ditutup" menurut daftar musim ditutup BH, termasuk musim berstatus 'ditutup' tanpa
+  // tutup_buku, sehingga invarian hutang = Σ sisa_dibayar − dibayar_tanpa_tutup tetap tepat.
+  const idDitutup = new Set(tertutup.map((m) => m.siklus_id));
+  const dibayar_tanpa_tutup = jumlahDari(data.pembayaran_bagi_hasil, (b) => (idDitutup.has(b.siklus_id) ? 0 : b.jumlah_dibayar));
   return {
     musim,
     total_ditutup,
     piutang_dipotong_total,
     dibayar_tunai_total,
+    dibayar_tanpa_tutup,
     // NR-4.4
     hutang_bagi_hasil: total_ditutup.bagian_pengelola - piutang_dipotong_total - dibayar_tunai_total,
     saldo_rugi_kini,
@@ -285,10 +350,14 @@ export function hitungBagiHasil(k: KonteksHitung, dep: Pick<HasilHitungInti, "la
  *   ≤ tanggal tutup: sesudah musim ditutup, LB-8 memakai tanggal tutup buku sebagai batas musim, sehingga transaksi yang
  *   lebih kemudian berpindah ke musim berikutnya dan tidak boleh ikut tersimpan di sini.
  * - bagi_hasil: BH-1 = LB-8 yang tersimpan (bila "potong biaya umum"); BH-2 = Σ AS-2 aset yang tanggal perolehannya ≤
- *   tanggal tutup (bila "potong penyusutan" dan musim penanggung; sama dengan musim ditutup di hitungBagiHasil, bukan
- *   AS-3 musim terbuka di `dep.bagi_hasil`); BH-3 = LB-5 − BH-1 − BH-2; BH-8 dari saldo rugi sesudah musim ditutup
+ *   tanggal tutup (bila "potong penyusutan" dan musim penanggung; bukan AS-3 musim terbuka di `dep.bagi_hasil`), tiap aset
+ *   dibatasi sisa nilai bukunya (penyusutanTutupBuku; kritik akuntansi Tahap 4 S-2, *(pemilik)*). Musim berstatus
+ *   'ditutup' tanpa tutup_buku (keadaan yang tidak dibuat aplikasi) tetap memakai penyusutanSampai tanpa batas.
+ *   BH-3 = LB-5 − BH-1 − BH-2; BH-8 dari saldo rugi sesudah musim ditutup
  *   terakhir (saldo_rugi_kini); BH-4 sampai BH-6 sebagai musim ditutup; BH-7 pada tanggal tutup dengan Σ piutang
  *   dipotong musim ditutup sebelumnya.
+ * - versi 2: ditambah `parameter` (porsi, potong biaya umum, potong penyusutan, perlakuan rugi, siklus per tahun) dari
+ *   pengaturan saat ini (rancangan Tahap 4 D-8).
  * - transaksi_dicakup (urutan transaksi, tanpa ganda): BU langsung musim itu (LB-2), BU siklus persiapan yang menjadi
  *   dasar rincian LB-3 musim itu, sewa yang menjadi dasar rincian LB-4, transaksi Biaya Umum rincian LB-8, dan
  *   transaksi Piutang Pengelola bertanggal ≤ tanggal tutup (dasar saldo piutang BH-7).
@@ -308,11 +377,9 @@ export function susunTutupBuku(
   const posisi = ix.musim_produksi.findIndex((x) => x.id === s.id);
   if (ix.musim_produksi.slice(0, posisi).some((x) => !tertutup(x))) return { boleh: false, alasan: "musim_sebelumnya_terbuka" };
   // Rantai BH-7 dan BH-8 berurutan menurut tanggal tutup: tanggal yang lebih awal dari tutup buku terakhir akan membalik
-  // urutan itu. Daftar alasan penolakan tetap (jenis.ts), sehingga ini galat pemakaian, bukan penolakan.
-  const tutupTerakhir = ix.musim_produksi.filter(tertutup).reduce<Tanggal | null>((a, x) => {
-    const t = tanggalTutup(k, x);
-    return a == null || t > a ? t : a;
-  }, null);
+  // urutan itu. Daftar alasan penolakan tetap (jenis.ts), sehingga ini galat pemakaian, bukan penolakan. Pemeriksaan
+  // sebelum tutup P-5 memakai tanggalTutupTerakhir yang sama, jadi pratinjau tidak pernah sampai ke galat ini.
+  const tutupTerakhir = tanggalTutupTerakhir(k);
   if (tutupTerakhir != null && tanggal_tutup < tutupTerakhir) {
     throw new Error(`BH-9: tanggal tutup ${tanggal_tutup} lebih awal dari tutup buku terakhir ${tutupTerakhir}.`);
   }
@@ -348,7 +415,7 @@ export function susunTutupBuku(
   const p = data.pengaturan;
   // BH-1, BH-2, BH-3
   const bagian_biaya_umum = p.potong_biaya_umum ? laba.biaya_umum_musim : 0;
-  const penyusutan = p.potong_penyusutan && lm.penanggung ? penyusutanSampai(dep.aset.aset, tanggal_tutup) : 0;
+  const penyusutan = p.potong_penyusutan && lm.penanggung ? penyusutanTutupBuku(dep.aset.aset, tanggal_tutup) : 0;
   const laba_musim = laba.laba_usahatani - bagian_biaya_umum - penyusutan;
   // BH-8, BH-4, BH-5, BH-6
   const bagi = bagiSawala(laba_musim, dep.bagi_hasil.saldo_rugi_kini, p.perlakuan_rugi, p.porsi_pengelola, true);
@@ -386,9 +453,17 @@ export function susunTutupBuku(
   return {
     boleh: true,
     angka: {
-      versi: 1,
+      versi: 2,
       laba,
       bagi_hasil: { bagian_biaya_umum, penyusutan, laba_musim, ...bagi, ...piutang },
+      // D-8: parameter yang dipakai menyusun angka ini.
+      parameter: {
+        porsi_pengelola: p.porsi_pengelola,
+        potong_biaya_umum: p.potong_biaya_umum,
+        potong_penyusutan: p.potong_penyusutan,
+        perlakuan_rugi: p.perlakuan_rugi,
+        siklus_per_tahun: p.siklus_per_tahun,
+      },
     },
     transaksi_dicakup: [...dicakup],
   };

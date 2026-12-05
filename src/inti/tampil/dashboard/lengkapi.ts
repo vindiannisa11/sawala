@@ -9,14 +9,16 @@
  * - `banyak` = seluruh baris yang memenuhi syarat; hanya `contoh` yang dibatasi `batasContoh`.
  * - Satu definisi "transaksi belum lengkap": `alasanBelumLengkap` (D-17), sehingga |L-1 ∪ L-2 ∪ L-3 ∪ L-4| = SR-10
  *   `nilai` mode Sawala. Juga SR-7 `nilai` = |L-30| dan SR-5 `pos_belum_diketahui` = |L-19|.
- * - Tidak ada tautan ke Pengaturan › Anggaran, Buku › Aset, atau isian tanggal tanam (rutenya belum ada; ux W-4):
- *   butirnya tampil tanpa tautan dengan catatan "(segera)". Baris lahan/bahan nonaktif mendapat `?nonaktif=1`
- *   agar jangkar `#baris-{id}` ada di halaman (ux W-3).
+ * - Tahap 4 (rancangan D-24, §6.5 no. 9-11): L-19/L-20 → Pengaturan › Anggaran `?musim={id|umum}#pos-{id}`
+ *   (`hrefAnggaran`, kritik ux S-8); L-26/L-27 → Buku › Aset `#aset-{id}`; L-10 "semua" → `#belum-terkait`.
+ *   Isian tanggal tanam (L-30) belum punya rute (Tahap 5): tampil tanpa tautan dengan catatan "(segera)".
+ *   Baris lahan/bahan nonaktif mendapat `?nonaktif=1` agar jangkar `#baris-{id}` ada di halaman (ux W-3).
  */
 import type { Id, Tanggal } from "@/inti/hitung/jenis";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { alasanBelumLengkap, type AlasanBelumLengkap } from "@/inti/hitung/transaksi";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
+import { hrefAnggaran, hrefAset, hrefAsetBelumTerkait } from "@/inti/tampil/laporan/tujuan";
 import { bolehElemen } from "./gerbang";
 import type { ButirLengkapi, ContohLengkapi, DtoLengkapi, KodeLengkapi, MasukanDashboard, Penonton } from "./jenis";
 import type { HasilDashboard } from "./potong";
@@ -192,7 +194,8 @@ export function potongLengkapi(p: Penonton, hasil: HasilDashboard, m: MasukanDas
   }
   {
     const x = dariKueri(m.aset_kosong, "belum terkait aset");
-    tambah("L-10", x.contoh, hrefBuku(dasar, "transaksi", { cepat: "aset_kosong" }), null, x.banyak);
+    // "Semua" membuka panel Buku › Aset yang bisa langsung menautkan (Pemodal; Lengkapi hanya untuk Pemodal).
+    tambah("L-10", x.contoh, hrefAsetBelumTerkait(dasar), null, x.banyak);
   }
 
   // L-11..L-14: hutang dan piutang.
@@ -276,21 +279,24 @@ export function potongLengkapi(p: Penonton, hasil: HasilDashboard, m: MasukanDas
       .filter(ada),
   );
 
-  // L-19, L-20: anggaran (tanpa tautan sampai Pengaturan › Anggaran ada; ux W-4).
+  // L-19, L-20: anggaran → baris pos di Pengaturan › Anggaran (saringan musim pos itu, jangkar #pos-{id}; ux S-8).
   const labelPos = (pos_id: Id, siklus_id: Id | null) =>
     gabung([pos.get(pos_id)?.uraian, siklus_id ? siklus.get(siklus_id)?.nama : "Umum"]);
+  const hrefPos = (pos_id: Id, siklus_id: Id | null) => hrefAnggaran(dasar, { musim: siklus_id ?? "umum", pos: pos_id });
   tambah(
     "L-19",
-    h.anggaran.pos.filter((x) => x.jumlah == null).map((x) => ({ id: x.pos_id, label: labelPos(x.pos_id, x.siklus_id), alasan: "jumlah rencana belum diketahui", href: null })),
-    null,
-    "Diisi di Pengaturan › Anggaran (segera)",
+    h.anggaran.pos
+      .filter((x) => x.jumlah == null)
+      .map((x) => ({ id: x.pos_id, label: labelPos(x.pos_id, x.siklus_id), alasan: "jumlah rencana belum diketahui", href: hrefPos(x.pos_id, x.siklus_id) })),
+    hrefAnggaran(dasar),
+    "Diisi di Pengaturan › Anggaran",
   );
   tambah(
     "L-20",
     h.anggaran.pos
       .filter((x) => Object.values(x.kuantitas_per_unit).some((q) => q === null))
-      .map((x) => ({ id: x.pos_id, label: labelPos(x.pos_id, x.siklus_id), alasan: "kuantitas per lahan belum diketahui", href: null })),
-    null,
+      .map((x) => ({ id: x.pos_id, label: labelPos(x.pos_id, x.siklus_id), alasan: "kuantitas per lahan belum diketahui", href: hrefPos(x.pos_id, x.siklus_id) })),
+    hrefAnggaran(dasar),
     "Tercakup oleh pos rencana anggaran belum lengkap",
   );
 
@@ -315,20 +321,20 @@ export function potongLengkapi(p: Penonton, hasil: HasilDashboard, m: MasukanDas
     hrefMusim,
   );
 
-  // L-26, L-27: aset (Buku › Aset menunggu Tahap 4).
+  // L-26, L-27: aset → kartu aset di Buku › Aset (jangkar #aset-{id}).
   tambah(
     "L-26",
-    h.aset.tanpa_tanggal_perolehan.map((id) => ({ id, label: aset.get(id)?.nama ?? "Aset", alasan: "belum ada transaksi tertaut", href: null })),
-    null,
-    "Buku › Aset (segera)",
+    h.aset.tanpa_tanggal_perolehan.map((id) => ({ id, label: aset.get(id)?.nama ?? "Aset", alasan: "belum ada transaksi tertaut", href: hrefAset(dasar, id) })),
+    hrefAset(dasar),
+    "Tautkan transaksinya di Buku › Aset",
   );
   tambah(
     "L-27",
     h.aset.aset
       .filter((a) => a.umur_tahun == null)
-      .map((a) => ({ id: a.aset_id, label: aset.get(a.aset_id)?.nama ?? "Aset", alasan: "umur pakai kosong", href: null })),
-    null,
-    "Buku › Aset (segera)",
+      .map((a) => ({ id: a.aset_id, label: aset.get(a.aset_id)?.nama ?? "Aset", alasan: "umur pakai kosong", href: hrefAset(dasar, a.aset_id) })),
+    hrefAset(dasar),
+    "Isi di Buku › Aset",
   );
 
   // L-28, L-29: penjualan dan kegiatan.

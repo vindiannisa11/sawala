@@ -265,6 +265,44 @@ const PERAN_TANDA = {
   "=": { peran: "hasil", bacaan: "sama dengan" },
 } as const;
 
+// ---------------------------------------------------------------------------
+// Batang mendatar berperingkat (Tahap 4 §7; kritik ux S-5)
+// ---------------------------------------------------------------------------
+
+export type BarisPeringkatGrafik<B> = B & {
+  /** Nilai yang digambar: angka hingga ≥ 0 (NaN, ±∞, dan negatif menjadi 0). */
+  besar: number;
+  /** Panjang batang dalam persen nilai terbesar (batang terbesar = 100); 0 = tanpa batang. */
+  lebar: number;
+};
+
+/**
+ * Urutan dan panjang batang berperingkat (rancangan Tahap 4 §7, kritik ux S-5): terbesar di atas, nilai sama tetap
+ * dalam urutan masukan (`Array.prototype.sort` stabil). Baris yang `diAkhir` (mis. "Tanpa jenis") selalu di bawah,
+ * dalam urutan masukannya, walau nilainya terbesar; nilainya tetap ikut menentukan `maks`, jadi semua batang
+ * berada pada satu skala dari satu garis dasar.
+ *
+ * Tanpa `tickRapi`: tidak ada sumbu tick (semua nilai tercetak), jadi lebar = nilai / maks dan batang terbesar 100 %.
+ * Tidak ada nilai positif → `maks` 1 dan semua lebar 0. Tidak pernah melempar galat dan tidak pernah NaN.
+ */
+export function barisPeringkat<B>(
+  baris: readonly B[],
+  nilai: (b: B) => number,
+  diAkhir?: (b: B) => boolean,
+): { maks: number; baris: BarisPeringkatGrafik<B>[] } {
+  const isi = baris.map((b, i) => {
+    const v = nilai(b);
+    return { b, i, besar: Number.isFinite(v) && v > 0 ? v : 0, akhir: diAkhir ? diAkhir(b) === true : false };
+  });
+  const puncak = Math.max(0, ...isi.map((x) => x.besar));
+  const maks = puncak > 0 ? puncak : 1;
+  const urut = [...isi.filter((x) => !x.akhir).sort((a, c) => c.besar - a.besar || a.i - c.i), ...isi.filter((x) => x.akhir)];
+  return {
+    maks,
+    baris: urut.map((x) => ({ ...x.b, besar: x.besar, lebar: puncak > 0 ? rapikan(persenDari(x.besar, maks)) : 0 })),
+  };
+}
+
 /** Semua baris dari satu garis dasar pada satu skala Rupiah (DN-5 memakai |nilai|). */
 export function barisKebutuhan<B extends { tanda: "+" | "-" | "="; nilai: number }>(
   baris: readonly B[],

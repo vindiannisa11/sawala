@@ -419,10 +419,12 @@ const SEMUA: KonfigDaftar[] = [
     judul: "Musim",
     sebutan: "musim",
     keterangan:
-      "Musim tanam di dalam satu tahun usaha. Musim persiapan menampung biaya olah lahan awal. Tutup buku musim dilakukan di tahap berikutnya; musim yang sudah ditutup hanya bisa dilihat di sini.",
+      "Musim tanam di dalam satu tahun usaha. Musim persiapan menampung biaya olah lahan awal. Musim dibuka di kartu Status musim di bawah. Musim ditutup lewat Laporan › Tutup buku musim; musim yang sudah ditutup hanya bisa dilihat di sini.",
     tabel: siklus,
     urut: ["urutan", "nama"],
     namaBaris: namaSaja,
+    // Setara dengan "ditutup ATAU punya tutup_buku berlaku": tutupBukuMusim dan batalkanTutupBuku selalu menulis status
+    // musim bersama baris tutup_buku dalam satu transaksi (rancangan Tahap 4 D-14, §4.1; kritik ux W-1).
     terkunci: (b) =>
       b.status === "ditutup" ? "Musim ini sudah ditutup bukunya sehingga tidak bisa diubah atau dihapus di sini." : null,
     syaratHapus: (kx, b) =>
@@ -458,18 +460,10 @@ const SEMUA: KonfigDaftar[] = [
         bawaan: true,
         bantuan: "Biaya bersama tahun usaha dibagi ke musim yang dicentang.",
       },
-      {
-        kunci: "status",
-        label: "Status",
-        jenis: "pilih",
-        wajib: true,
-        bawaan: "rencana",
-        pilihan: [
-          { nilai: "rencana", label: "Rencana" },
-          { nilai: "terbuka", label: "Terbuka" },
-        ],
-      },
-      { kunci: "tanggal_buka", label: "Tanggal buka", jenis: "tanggal" },
+      // `status` dan `tanggal_buka` sengaja TIDAK ada di sini (rancangan Tahap 4 D-16; kritik ux W-1, bocor S-5):
+      // uraiIsian hanya mengurai kolom di daftar ini, jadi jalur simpan umum tidak bisa membuka musim atau mengubah
+      // tanggal bukanya. Musim baru tetap "rencana" (bawaan skema). Buka musim dan ubah tanggal buka lewat perintah
+      // bukaMusim (kartu Status musim, `kelola_musim`, riwayat dan peringatan D-17).
       URUTAN,
     ],
   },

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bolehKx, bolehLihatKx } from "@/inti/akses";
+import { bolehKx } from "@/inti/akses";
 import { hitungKini } from "../../../_server/hitung";
 import { aksiKeluar } from "../../../masuk/aksi";
 import { teksSaldoPiutang } from "@/inti/tampil/kasbon";
+import { penontonDari } from "@/inti/tampil/dashboard/jenis";
+import { daftarLaporan } from "@/inti/tampil/laporan/gerbang";
+import { hrefIndeksLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
 import { Kartu, JudulHalaman, TautanTombol } from "@/ui/dasar";
 import { PetunjukPasang } from "./pasang";
@@ -26,7 +29,10 @@ const IKON = {
 /**
  * Lainnya (RANCANGAN §7.2 "timeline tanam, pustaka budidaya, kasbon pribadi, dan, bila diizinkan Pemodal, laporan";
  * rancangan Tahap 2 §5). Angka yang tampil hanya angka yang selalu boleh dilihat Pengelola (§3.3): saldo piutang
- * (KA-7) dan sisa dana operasional (KA-6). Timeline dan pustaka dikerjakan di Tahap 5, laporan di Tahap 4.
+ * (KA-7) dan sisa dana operasional (KA-6). Timeline dan pustaka dikerjakan di Tahap 5.
+ *
+ * Baris Laporan (rancangan Tahap 4 §6.4, D-3): tampil bila ada laporan yang halamannya terbuka bagi penonton
+ * (`daftarLaporan`, tabel gerbang yang sama dengan indeks `/laporan` dan tiap halaman). "Operasional saja" → tersembunyi.
  */
 export default async function Lainnya({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
@@ -37,8 +43,8 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
   // Baris menu hanya punya satu teks: bila belanja melebihi kiriman, tampilkan talangannya, bukan sisa bertanda minus.
   const teksDana = dana.talangan > 0 ? `Talangan ${formatRupiah(dana.talangan)}` : `Sisa ${formatRupiah(dana.nilai)}`;
   const pemodal = kx.peran === "pemodal";
-  // Laporan: Pemodal, atau Pengelola yang diizinkan melihat laba/bagi hasil atau neraca (§3.2 "sebatas yang boleh dilihat").
-  const bolehLaporan = pemodal || bolehLihatKx(kx, "laba_bagi_hasil") || bolehLihatKx(kx, "neraca_anggaran");
+  // Laporan: Pemodal, atau Pengelola dengan sedikitnya satu laporan terbuka (§3.2 "sebatas yang boleh dilihat"; D-3).
+  const bolehLaporan = daftarLaporan(penontonDari(kx)).length > 0;
 
   const butir: Butir[] = [
     { judul: "Kasbon pribadi", rinci: teksSaldoPiutang(piutang), href: `${dasar}/lainnya/kasbon`, ikon: IKON.kasbon },
@@ -58,7 +64,7 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
     { judul: "Pustaka budidaya", rinci: "Ciri panen, hama, penyakit, kecukupan hara", href: null, ikon: IKON.pustaka, tanda: "Tahap 5" },
   );
   if (bolehLaporan) {
-    butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: null, ikon: IKON.laporan, tanda: "segera" });
+    butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: hrefIndeksLaporan(dasar), ikon: IKON.laporan });
   }
 
   return (

@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { transaksi } from "@/inti/skema";
 import { hitungKini } from "../../../../_server/hitung";
-import { potongKasbonPribadi, type BarisKasbonPribadi } from "@/inti/tampil/kasbon";
+import { potongKasbonDipotong, potongKasbonPribadi, type BarisKasbonPribadi, type BarisPotongBagiHasil } from "@/inti/tampil/kasbon";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
 import { Kartu, JudulHalaman, TautanTombol } from "@/ui/dasar";
@@ -21,6 +21,7 @@ export default async function HalamanKasbon({ params }: { params: Promise<{ usah
   const idPribadi = hasil.data.sub_kategori.filter((s) => s.jenis === "piutang_pengelola").map((s) => s.id);
   const baris = idPribadi.length ? await A.daftar(kx, transaksi, { saring: inArray(transaksi.sub_kategori_id, idPribadi) }) : [];
   const k = potongKasbonPribadi(kx, hasil, baris, hariIni);
+  const dipotong = potongKasbonDipotong(hasil);
   const dasar = `/k/${usahaId}`;
   const lewat = k.jatah_per_minggu != null && k.pribadi_minggu_ini > k.jatah_per_minggu;
 
@@ -60,7 +61,25 @@ export default async function HalamanKasbon({ params }: { params: Promise<{ usah
         kosong="Belum ada kasbon pribadi sebelumnya."
         catatan={k.sebelumnya.banyak > k.sebelumnya.baris.length ? `Menampilkan ${k.sebelumnya.baris.length} terbaru dari ${k.sebelumnya.banyak}.` : null}
       />
+      {dipotong.length > 0 && <PotongBagiHasil baris={dipotong} />}
     </>
+  );
+}
+
+/** Rancangan Tahap 4 D-5: potongan piutang saat tutup buku, satu baris per musim, bertanggal tanggal tutup. */
+function PotongBagiHasil({ baris }: { baris: BarisPotongBagiHasil[] }) {
+  return (
+    <section aria-label="Dipotong saat bagi hasil" className="flex flex-col gap-2 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
+      <h2 className="text-[15px] font-extrabold">Dipotong saat bagi hasil</h2>
+      <ul className="flex flex-col">
+        {baris.map((b) => (
+          <li key={b.siklus_id} className="flex min-h-12 flex-col justify-center gap-0.5 border-t border-[#E8EBE3] py-2.5 first:border-t-0">
+            <span className="text-[15px] font-bold">{b.teks}</span>
+            {b.tanggal && <span className="text-[13px] text-redup">Tutup buku {tanggalPanjang(b.tanggal)}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

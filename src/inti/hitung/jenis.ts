@@ -312,8 +312,24 @@ export type AngkaBagiHasilMusim = {
   saldo_piutang_sesudah: number | null;
 };
 
-/** Isi kolom tutup_buku.angka (BH-9). Dibaca dan diperiksa oleh simpanan.ts. */
-export type AngkaTutupBuku = { versi: 1; laba: AngkaLabaMusim; bagi_hasil: AngkaBagiHasilMusim };
+/** Parameter bagi hasil yang berlaku saat musim ditutup (BH-9 versi 2; rancangan Tahap 4 D-8). */
+export type ParameterTutupBuku = {
+  porsi_pengelola: number;
+  potong_biaya_umum: boolean;
+  potong_penyusutan: boolean;
+  perlakuan_rugi: PerlakuanRugi;
+  siklus_per_tahun: number;
+};
+
+/** tutup_buku.angka versi 1 (tanpa parameter). Hanya dibaca; penulis selalu menulis versi 2. */
+export type AngkaTutupBukuV1 = { versi: 1; laba: AngkaLabaMusim; bagi_hasil: AngkaBagiHasilMusim };
+/** tutup_buku.angka versi 2: versi 1 ditambah parameter bagi hasil saat tutup (D-8). */
+export type AngkaTutupBukuV2 = { versi: 2; laba: AngkaLabaMusim; bagi_hasil: AngkaBagiHasilMusim; parameter: ParameterTutupBuku };
+/**
+ * Isi kolom tutup_buku.angka (BH-9). Dibaca dan diperiksa oleh simpanan.ts. Versi 1 dibaca apa adanya (tanpa
+ * peningkatan); mesin hanya memakai `laba` dan `bagi_hasil`, yang sama di kedua versi.
+ */
+export type AngkaTutupBuku = AngkaTutupBukuV1 | AngkaTutupBukuV2;
 
 /** tutup_buku yang berlaku (belum dibatalkan). */
 export type TutupBukuHitung = {
@@ -931,7 +947,21 @@ export type HasilKebutuhanDana = {
 
 // --- BH (bagi-hasil.ts) -----------------------------------------------------
 
-export type BagiHasilMusim = AngkaBagiHasilMusim & { siklus_id: Id; ditutup: boolean; dari_tutup_buku: boolean };
+/**
+ * Baris BH per musim. Ruas tambahan (rancangan Tahap 4 D-7) hidup, tidak pernah disimpan di tutup_buku.angka:
+ * - `tanggal_tutup`: tanggal tutup musim ditutup (tutup buku, lalu siklus.tanggal_tutup, lalu hariIni); null bila terbuka;
+ * - `dibayar_tunai`: Σ pembayaran bagi hasil hidup yang menunjuk musim ini; null bila terbuka;
+ * - `sisa_dibayar`: BH-4 − piutang dipotong − dibayar_tunai (= dibayarkan − dibayar_tunai); null bila terbuka.
+ * Mode setia: ketiganya null.
+ */
+export type BagiHasilMusim = AngkaBagiHasilMusim & {
+  siklus_id: Id;
+  ditutup: boolean;
+  dari_tutup_buku: boolean;
+  tanggal_tutup: Tanggal | null;
+  dibayar_tunai: number | null;
+  sisa_dibayar: number | null;
+};
 
 export type HasilBagiHasil = {
   /** Musim produksi: yang ditutup menurut tanggal tutup, lalu yang terbuka menurut urutan. */
@@ -947,6 +977,11 @@ export type HasilBagiHasil = {
   };
   piutang_dipotong_total: number;
   dibayar_tunai_total: number;
+  /**
+   * Σ pembayaran bagi hasil yang menunjuk musim yang tidak ditutup (misalnya sesudah tutup buku dibatalkan; D-7).
+   * Invarian: hutang_bagi_hasil = Σ sisa_dibayar musim ditutup − dibayar_tanpa_tutup. Mode setia: 0.
+   */
+  dibayar_tanpa_tutup: number;
   /** Σ BH-4 ditutup − Σ piutang dipotong − Σ dibayar tunai (NR-4.4). */
   hutang_bagi_hasil: number;
   /** Saldo rugi dibawa saat ini (PR-9). */
@@ -957,9 +992,9 @@ export type HasilBagiHasil = {
   setia_penyelesaian: { bagian_pengelola: number; piutang: number; dibayarkan: number } | null;
 };
 
-/** BH-9: angka yang disimpan saat tutup buku, atau alasan tidak bisa ditutup. */
+/** BH-9: angka yang disimpan saat tutup buku (selalu versi 2), atau alasan tidak bisa ditutup. */
 export type HasilSusunTutupBuku =
-  | { boleh: true; angka: AngkaTutupBuku; transaksi_dicakup: Id[] }
+  | { boleh: true; angka: AngkaTutupBukuV2; transaksi_dicakup: Id[] }
   | {
       boleh: false;
       alasan: "bukan_musim_produksi" | "sudah_ditutup" | "musim_sebelumnya_terbuka" | "penjualan_belum_lengkap" | "belum_ada_penjualan";

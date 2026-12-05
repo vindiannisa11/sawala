@@ -206,7 +206,7 @@ const HARAP: Record<KodeLengkapi, Harap> = {
   "L-7": { banyak: 1, ids: ["t7"], href: { t7: `${U}/pengaturan/musim` }, semua: `${U}/pengaturan/musim` },
   "L-8": { banyak: 1, href: { "persiapan:s2:u1": `${U}/pengaturan/musim` }, catatan: /tutup buku/ },
   "L-9": { banyak: 4, ids: ["dp1"], semua: `${U}/buku/transaksi?cepat=dp_tanpa_hutang&dari=` },
-  "L-10": { banyak: 1, ids: ["ak1"], semua: `${U}/buku/transaksi?cepat=aset_kosong&dari=` },
+  "L-10": { banyak: 1, ids: ["ak1"], href: { ak1: `${U}/catatan/belanja/ak1` }, semua: `${U}/buku/aset#belum-terkait` },
   "L-11": { banyak: 1, ids: ["h2"], href: { h2: `${U}/buku/hutang/h2` } },
   "L-12": { banyak: 1, ids: [], semua: `${U}/buku/transaksi?kategori=kKas&dari=` },
   "L-13": { banyak: 1, ids: ["h1"] },
@@ -215,15 +215,21 @@ const HARAP: Record<KodeLengkapi, Harap> = {
   "L-16": { banyak: 1, ids: ["b2"], href: { b2: `${U}/pengaturan/daftar/bahan?nonaktif=1#baris-b2` } },
   "L-17": { banyak: 1, ids: ["pb1"], href: { pb1: `${U}/catatan/kegiatan/g1` } },
   "L-18": { banyak: 1, ids: ["t9"] },
-  "L-19": { banyak: 2, ids: ["pos1", "pos2"], href: { pos1: null, pos2: null }, semua: null, catatan: /\(segera\)/ },
-  "L-20": { banyak: 1, ids: ["pos2"], semua: null },
+  "L-19": {
+    banyak: 2,
+    ids: ["pos1", "pos2"],
+    href: { pos1: `${U}/pengaturan/anggaran?musim=s1#pos-pos1`, pos2: `${U}/pengaturan/anggaran?musim=s1#pos-pos2` },
+    semua: `${U}/pengaturan/anggaran`,
+    catatan: /^Diisi di Pengaturan › Anggaran$/,
+  },
+  "L-20": { banyak: 1, ids: ["pos2"], href: { pos2: `${U}/pengaturan/anggaran?musim=s1#pos-pos2` }, semua: `${U}/pengaturan/anggaran` },
   "L-21": { banyak: 1, ids: [], semua: `${U}/pengaturan/parameter` },
   "L-22": { banyak: 1, ids: [], semua: `${U}/pengaturan/parameter` },
   "L-23": { banyak: 1, ids: ["u1"], href: { u1: `${U}/pengaturan/lahan#baris-u1` } },
   "L-24": { banyak: 2, ids: ["u1", "u2"], href: { u2: `${U}/pengaturan/lahan?nonaktif=1#baris-u2` } },
   "L-25": { banyak: 1, ids: ["s2"], href: { s2: `${U}/pengaturan/musim` } },
-  "L-26": { banyak: 1, ids: ["a1"], href: { a1: null }, catatan: /\(segera\)/ },
-  "L-27": { banyak: 1, ids: ["a1"], href: { a1: null }, catatan: /\(segera\)/ },
+  "L-26": { banyak: 1, ids: ["a1"], href: { a1: `${U}/buku/aset#aset-a1` }, semua: `${U}/buku/aset`, catatan: /Buku › Aset$/ },
+  "L-27": { banyak: 1, ids: ["a1"], href: { a1: `${U}/buku/aset#aset-a1` }, semua: `${U}/buku/aset`, catatan: /Buku › Aset$/ },
   "L-28": { banyak: 1, ids: ["p1"], href: { p1: `${U}/catatan/penjualan/p1` } },
   "L-29": { banyak: 1, ids: ["g1"], href: { g1: `${U}/catatan/kegiatan/g1` } },
   "L-30": { banyak: 1, ids: ["u1"], href: { u1: null }, semua: null, catatan: /\(segera\)/ },
@@ -374,8 +380,9 @@ describe("sasaran ketuk (ux S-10, D-25)", () => {
       if (/\/buku\/(transaksi|kegiatan)/.test(h)) expect(h, h).toMatch(/[?&]dari=/);
       const jalur = h.slice(U.length).split(/[?#]/)[0];
       expect(cocokRute(jalur), `rute ${jalur}`).toBe(true);
+      // Jangkar yang dikenal: baris Pengaturan, pos anggaran (Tahap 4), kartu aset dan panel belum terkait (Tahap 4).
       const jangkar = h.split("#")[1];
-      if (jangkar != null) expect(jangkar, h).toMatch(/^baris-/);
+      if (jangkar != null) expect(jangkar, h).toMatch(/^(baris-|pos-|aset-|belum-terkait$)/);
     }
     // KD dalam keadaan CEK dan SR-7 tanpa musim berjalan ikut tercakup.
     expect(dto.kontrol!.some((k) => k.status === "cek" && k.href != null)).toBe(true);

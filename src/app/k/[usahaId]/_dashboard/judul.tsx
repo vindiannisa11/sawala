@@ -6,7 +6,8 @@
  *   Tanpa musim terbuka: "Belum ada musim terbuka" dengan tautan ke Pengaturan › Musim.
  * - H1 "Keputusan minggu ini" dengan keping ringkasan sorotan yang menaut ke `#sorotan` (D-8: pengganti keping
  *   topbar).
- * - "Saldo rugi dibawa" hanya bila > 0 (D-13; proyektor sudah memberi null untuk 0 atau tergerbang).
+ * - "Saldo rugi dibawa" hanya bila > 0 (D-13; proyektor sudah memberi null untuk 0 atau tergerbang); menaut ke
+ *   Laporan › Bagi hasil (Tahap 4 §6.5 no. 15).
  * - `tombol`: tombol Kirim dana operasional (dirakit `dashboard.tsx`, hanya bila boleh kirim); lebar penuh di HP.
  *   Di bawahnya dua pintasan Catat belanja / Catat kegiatan (keputusan pemilik 4 Des 2026).
  */
@@ -16,6 +17,7 @@ import { formatRupiah } from "@/inti/angka";
 import type { TampilDana } from "@/inti/tampil/dana";
 import type { DtoDashboard, Nada } from "@/inti/tampil/dashboard/jenis";
 import { jangkar } from "@/inti/tampil/dashboard/tujuan";
+import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { tanggalPendek, teksCukupHari } from "@/inti/tampil/teks-umum";
 import { tanggalPanjang } from "@/inti/waktu";
 import { ChipStatus, TautanTombol } from "@/ui/dasar";
@@ -101,10 +103,13 @@ export function JudulDashboard({
             <ChipStatus nada={nadaRingkasan(ringkasan)} label={ringkasan.teks} />
           </Link>
         </div>
+        {/* Tahap 4 §6.5 no. 15: saldo rugi (gerbang L, sama dengan halaman Bagi hasil) menaut ke Laporan › Bagi hasil. */}
         {musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0 && (
-          <span className="text-sm text-redup">
-            Saldo rugi dibawa: <b className="num text-tinta">{formatRupiah(musim.saldo_rugi_dibawa)}</b>
-          </span>
+          <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm text-redup no-underline hover:underline">
+            <span>
+              Saldo rugi dibawa: <b className="num text-tinta">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
+            </span>
+          </Link>
         )}
       </div>
       <div className="flex w-full flex-col gap-2 sm:w-auto">

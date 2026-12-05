@@ -24,6 +24,8 @@ export default async function TataLetakPengaturan({ children, params }: { childr
         { label: "Data kebun", href: `${d}/kebun` },
         { label: "Lahan", href: `${d}/lahan` },
         { label: "Tahun usaha dan musim", href: `${d}/musim` },
+        // Rancangan Tahap 4 §6.5 no. 16, D-18: penyusunan pos anggaran, sesudah musim.
+        { label: "Anggaran", href: `${d}/anggaran` },
         { label: "Parameter", href: `${d}/parameter` },
         { label: "Ambang sorotan", href: `${d}/ambang` },
       ],

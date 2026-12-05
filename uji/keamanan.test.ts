@@ -8,6 +8,8 @@ import { and, eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { jalurLokal } from "@/app/_server/jalur";
+import { penontonDari } from "@/inti/tampil/dashboard";
+import { muatLaporan, muatTutupBuku, pilihMusimLaba, pilihMusimTutup, potongLaba, potongTutupBuku } from "@/inti/tampil/laporan";
 import { dbUji } from "./bantu/db";
 import { siapkanDuaKebun, isiSemuaTabel } from "./bantu/kebun";
 
@@ -245,5 +247,54 @@ describe("saringan pembuat_peran (Tahap 3) tidak menembus kebun lain", () => {
     expect(hB.baris.map((b) => b.id)).not.toContain(diA.id);
     expect(hB.baris.every((b) => b.usaha_id === k.usahaB)).toBe(true);
     expect(hB.banyak).toBe(0);
+  });
+});
+
+// Rancangan Tahap 4 §8.5 dan §10 no. 4: `?musim=` dan id dari kebun lain tidak pernah dipakai Laporan.
+describe("Laporan (Tahap 4) tidak menembus kebun lain", () => {
+  const HARI = "2026-12-03";
+
+  it("?musim= kebun B: proyektor kebun A memilih musimnya sendiri, tidak memuat id B", async () => {
+    const hasilA = await A.hitungUsaha(k.kxA, { hariIni: HARI });
+    const p = penontonDari(k.kxA);
+    const musimB = idB.siklus;
+    expect(musimB).toBeTruthy();
+    expect(hasilA.data.siklus.some((s) => s.id === musimB)).toBe(false);
+
+    const laba = potongLaba(p, hasilA, { musim: musimB });
+    expect(laba?.terpilih).not.toBe(musimB);
+    expect(pilihMusimLaba(hasilA, musimB)).not.toBe(musimB);
+    // Kebun A tanpa musim terbuka: id asing jatuh ke bawaan kebun A sendiri, yaitu musim yang ditutup paling akhir
+    // (temuan walkthrough W-3), atau null; tidak pernah ke musim B.
+    const siklusA = new Set(hasilA.data.siklus.map((s) => s.id));
+    const pilih = pilihMusimTutup(hasilA, musimB);
+    expect(pilih).not.toBe(musimB);
+    expect(pilih == null || siklusA.has(pilih)).toBe(true);
+
+    const mt = await muatTutupBuku(k.kxA, hasilA, HARI, { musim: musimB });
+    expect(mt.musim ?? null).toBe(pilih);
+    // Musim yang sudah ditutup tidak dipratinjau.
+    expect(mt.pratinjau).toBeUndefined();
+    const tutup = potongTutupBuku(p, hasilA, HARI, { ...(await muatLaporan(k.kxA)), ...mt, musim: musimB });
+    expect(tutup?.musim?.id ?? null).not.toBe(musimB);
+
+    const semua = JSON.stringify({ laba, mt, tutup });
+    for (const x of [musimB, idB.tutup_buku, idB.pembayaran_bagi_hasil, idB.aset]) expect(semua).not.toContain(x);
+  });
+
+  it("muatLaporan kebun A hanya memuat tutup buku, pembayaran, dan anggota kebun A", async () => {
+    const m = await muatLaporan(k.kxA);
+    expect(m.tutup?.map((t) => t.id)).toEqual([idA.tutup_buku]);
+    expect(Object.keys(m.pembayaran_catatan ?? {})).not.toContain(idB.pembayaran_bagi_hasil);
+    expect(JSON.stringify(m)).not.toContain(idB.tutup_buku);
+    const namaB = await A.namaAnggotaPernah(k.kxB);
+    const hanyaB = [...namaB.keys()].filter((x) => !(m.nama && x in m.nama));
+    expect(hanyaB.length).toBeGreaterThan(0);
+  });
+
+  it("aset kebun A tidak terbaca dari konteks kebun B", async () => {
+    expect(await A.ambil(k.kxB, S.aset, idA.aset)).toBeNull();
+    expect(await A.ambil(k.kxB, S.tutup_buku, idA.tutup_buku)).toBeNull();
+    expect(await A.ambil(k.kxB, S.pembayaran_bagi_hasil, idA.pembayaran_bagi_hasil)).toBeNull();
   });
 });

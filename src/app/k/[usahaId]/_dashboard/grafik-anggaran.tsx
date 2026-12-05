@@ -13,16 +13,21 @@
  * - Lebar wadah < 36rem: tiap baris tiga lapis (nama + keping; meter selebar penuh; angka). ≥ 36rem: satu baris empat
  *   kolom seperti prototipe. Baris tick dan semua baris meter berbagi satu kisi (`grid-cols-subgrid`), sehingga skala
  *   meter sama di setiap baris apa pun panjang label kepingnya.
+ * - Tahap 4 (catatan-layar §5.1, §6 no. 13 dan 18): dipakai ulang apa adanya di Laporan › Anggaran vs realisasi
+ *   (`id={null}`). Dua tautan opsional berupa href jadi, bawaan null; grafik tidak menyusun href dan tidak menilai
+ *   peran, karena grafik ini juga tampil bagi Pengelola bergerbang N:
+ *   - `tautanLaporan` → "Laporan lengkap ›" di kaki kartu (Dashboard saja; Laporan memberi null);
+ *   - `tautanSusun` → "Susun anggaran" di keadaan kosong (Pemodal saja, ke Pengaturan › Anggaran).
  */
 import type { BarisAnggaran, GrafikAnggaran as DtoAnggaran } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { teksPersen } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
 import { ChipStatus } from "@/ui/dasar";
-import { GrafikKosong, TEKS_ANGGARAN_BELUM_DIISI } from "@/ui/grafik/kosong";
+import { GrafikKosong, TEKS_ANGGARAN_BELUM_DIISI, TEKS_SUSUN_ANGGARAN } from "@/ui/grafik/kosong";
 import { potongMeter, rupiahRingkas } from "@/ui/grafik/skala";
 import { TabelGrafik } from "@/ui/grafik/tabel";
-import { GrafikKartu } from "@/ui/grafik/wadah";
+import { GrafikKartu, TEKS_LAPORAN_LENGKAP } from "@/ui/grafik/wadah";
 
 /** Skala meter tetap: 150 % rencana. */
 const SKALA_METER = 1.5;
@@ -99,7 +104,19 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
   );
 }
 
-export function GrafikAnggaranKategori({ data, id = "anggaran" }: { data: DtoAnggaran; id?: JangkarDashboard | null }) {
+export function GrafikAnggaranKategori({
+  data,
+  id = "anggaran",
+  tautanLaporan = null,
+  tautanSusun = null,
+}: {
+  data: DtoAnggaran;
+  id?: JangkarDashboard | null;
+  /** Href Laporan › Anggaran vs realisasi ("Laporan lengkap ›"); null = tanpa tautan. Tidak dipakai saat kosong. */
+  tautanLaporan?: string | null;
+  /** Href Pengaturan › Anggaran untuk keadaan kosong ("Susun anggaran"); hanya untuk Pemodal. null = tanpa tautan. */
+  tautanSusun?: string | null;
+}) {
   const judul = "Realisasi dibanding rencana, per kategori";
   const keterangan = "Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.";
   const bk = data.belum_diklasifikasi;
@@ -108,7 +125,7 @@ export function GrafikAnggaranKategori({ data, id = "anggaran" }: { data: DtoAng
   if (kosong) {
     return (
       <GrafikKartu id={id} judul={judul}>
-        <GrafikKosong pesan={`${TEKS_ANGGARAN_BELUM_DIISI}.`} tinggi={120} />
+        <GrafikKosong pesan={`${TEKS_ANGGARAN_BELUM_DIISI}.`} tautan={tautanSusun ? { href: tautanSusun, teks: TEKS_SUSUN_ANGGARAN } : null} tinggi={120} />
       </GrafikKartu>
     );
   }
@@ -165,7 +182,14 @@ export function GrafikAnggaranKategori({ data, id = "anggaran" }: { data: DtoAng
   );
 
   return (
-    <GrafikKartu id={id} judul={judul} keterangan={keterangan} ringkasan={ringkasan} tabel={tabel}>
+    <GrafikKartu
+      id={id}
+      judul={judul}
+      keterangan={keterangan}
+      ringkasan={ringkasan}
+      tabel={tabel}
+      tautan={tautanLaporan ? { href: tautanLaporan, teks: TEKS_LAPORAN_LENGKAP } : null}
+    >
       <div className={KISI_BERSAMA}>
         <div aria-hidden="true" className={`${SUBKISI} px-2`}>
           <div className="relative col-span-2 h-4 text-xs text-redup @xl:col-span-1 @xl:col-start-2">

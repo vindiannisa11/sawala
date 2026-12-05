@@ -28,12 +28,13 @@ import type { z } from "zod";
 import * as A from "@/inti/akses";
 import { transaksi, nota, hutang, aset, sub_kategori } from "@/inti/skema";
 import { nilaiTransaksi } from "@/inti/hitung/indeks";
+import type { Tanggal } from "@/inti/hitung/jenis";
 import type { HasilCatat, OpsiCatat, Peringatan, Tawaran } from "../bersama/hasil";
 import { pesanGalatZod } from "../bersama/form";
 import { MenungguKirimanAsal } from "../bersama/galat";
 import { periksaTransaksi, type BarisTransaksi, type HasilPeriksaTransaksi, type IsianTransaksi } from "../bersama/transaksi";
 import { tindakanTransaksi, tindakanUbahTransaksi } from "../bersama/tindakan";
-import { alasanTerkunci, muatKonteksKunci, type KonteksKunci } from "../bersama/kunci-musim";
+import { alasanTerkunci, muatKonteksKunci, tanggalTutupTerakhirKunci, type KonteksKunci } from "../bersama/kunci-musim";
 import { bolehUbahEntri, syaratEntri, PESAN_BUKAN_MILIK } from "../bersama/syarat";
 import { gabungPeringatan, peringatanGanda, peringatanTanggal } from "../bersama/peringatan";
 import { hapusLampiranPemilik, lampirkanFoto } from "../bersama/lampiran";
@@ -46,6 +47,7 @@ import {
   peringatanDpPengelola,
   peringatanHutangAsal,
   peringatanKemasan,
+  peringatanSusutBelanja,
   potretDana,
   type DampakDana,
   type PotretDana,
@@ -185,6 +187,30 @@ async function buatHutangSisa(tkx: A.Konteks, t: BarisTransaksi, p: HasilPeriksa
   return A.buat(tkx, "kelola_dana_hutang", hutang, nilai);
 }
 
+/**
+ * Tanggal perolehan (transaksi hidup tertaut paling awal) aset-aset ini, dibaca di dalam `tkx` SESUDAH menulis, digabung
+ * dengan `tambahan` (tanggal lama baris yang dipindah atau diubah; baris itu sudah lolos `transaksiTerlihat`). Bahan
+ * peringatan W-SUSUT (walkthrough W-5).
+ *
+ * Hanya baris yang terlihat penonton (`transaksiTerlihat`) yang dihitung, kecuali bagi yang boleh melihat neraca (N),
+ * yang memang membaca tanggal perolehan setiap aset di Buku › Aset (tinjauan poles 2: tanpa saringan ini, ada-tidaknya
+ * W-SUSUT memberi tahu Pengelola tanpa T dan N bahwa aset itu dibeli dari Kas Pemodal sebelum tutup buku terakhir).
+ */
+async function perolehanAset(tkx: A.Konteks, asetIds: readonly (string | null | undefined)[], tambahan: readonly Tanggal[] = []): Promise<Tanggal | null> {
+  const semua = tkx.peran === "pemodal" || A.bolehLihatKx(tkx, "neraca_anggaran");
+  let awal: Tanggal | null = null;
+  const ambil = (t: Tanggal) => {
+    if (awal == null || t < awal) awal = t;
+  };
+  tambahan.forEach(ambil);
+  for (const id of new Set(asetIds.filter((x): x is string => !!x))) {
+    for (const t of await A.daftar(tkx, transaksi, { saring: eq(transaksi.aset_id, id) })) {
+      if (semua || A.transaksiTerlihat(tkx, t)) ambil(t.tanggal);
+    }
+  }
+  return awal;
+}
+
 async function hutangDariAsal(kx: A.Konteks, transaksiId: string) {
   const [h] = await A.daftar(kx, hutang, { saring: eq(hutang.transaksi_asal_id, transaksiId), batas: 1 });
   return h ?? null;
@@ -266,7 +292,7 @@ export async function catatBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCata
   }
 
   // Keluaran kerja transaksi untuk peringatan (objek, agar tidak dipersempit TypeScript menjadi null).
-  const keluar: { p: HasilPeriksaTransaksi | null; dpPengelola: boolean } = { p: null, dpPengelola: false };
+  const keluar: { p: HasilPeriksaTransaksi | null; dpPengelola: boolean; susut: Peringatan[] } = { p: null, dpPengelola: false, susut: [] };
   const { hasil, ulang } = await A.sekaliKirim(kx, opsi.kunci, JENIS_KIRIM_BELANJA, async (tkx) => {
     const ctx = await muatKonteksKunci(tkx);
     const { asal, nota: n } = await tentukanNota(tkx, v, opsi.kunci_asal);
@@ -299,6 +325,10 @@ export async function catatBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCata
     if (notaId) ids.nota = notaId;
     if (asetBaru) ids.aset = asetBaru.id;
 
+    // W-SUSUT (walkthrough W-5): alat tertaut ke aset yang diperoleh sampai tutup buku terakhir menggeser AS-4.
+    const tutupAkhir = tanggalTutupTerakhirKunci(ctx);
+    if (baris.aset_id && tutupAkhir) keluar.susut = peringatanSusutBelanja(await perolehanAset(tkx, [baris.aset_id]), tutupAkhir);
+
     if (baris.status === "dp") {
       if (!A.bolehKx(tkx, "kelola_dana_hutang")) keluar.dpPengelola = true;
       else if (v.dp) {
@@ -313,6 +343,7 @@ export async function catatBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCata
 
   const peringatan = keluar.p ? peringatanBelanja(keluar.p, null, opsi, potret, serupa) : [];
   if (keluar.dpPengelola) peringatan.push(...peringatanDpPengelola());
+  peringatan.push(...keluar.susut);
   return hasilDariIds(hasil, ulang, ulang ? [] : gabungPeringatan(peringatan), tawaranNota(hasil, opsi));
 }
 
@@ -383,7 +414,8 @@ export async function ubahBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCatat
     jenisLama: string | null;
     hutangAsal: string | null;
     dpPengelola: boolean;
-  } = { p: null, lama: lamaPra, jenisLama: subLamaPra?.jenis ?? null, hutangAsal: null, dpPengelola: false };
+    susut: Peringatan[];
+  } = { p: null, lama: lamaPra, jenisLama: subLamaPra?.jenis ?? null, hutangAsal: null, dpPengelola: false, susut: [] };
   const { hasil, ulang } = await A.sekaliKirim(kx, opsi.kunci, JENIS_KIRIM_BELANJA, async (tkx) => {
     const lama = await A.ambil(tkx, transaksi, id);
     if (!lama || !A.transaksiTerlihat(tkx, lama)) throw new A.TidakDitemukan();
@@ -449,6 +481,19 @@ export async function ubahBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCatat
 
     const baru = await A.ubah(tkx, tindakan, transaksi, id, p.nilai, { syarat: syaratEntri(tkx, "transaksi", ctx) });
 
+    // W-SUSUT (walkthrough W-5): aset, tanggal, atau nilai baris alat berubah pada aset yang diperoleh sampai tutup
+    // terakhir. Tanggal lama ikut dinilai: baris yang dipindah dari sebelum tutup juga menggeser AS-4. Tanggal saja
+    // (aset dan nilai tetap) hanya menggeser AS-4 lewat tanggal perolehan, dan itu hanya mungkin bila tanggal lama
+    // atau barunya ≤ tutup terakhir; keduanya sesudah tutup → tanpa peringatan (tinjauan poles 2).
+    const tutupAkhir = tanggalTutupTerakhirKunci(ctx);
+    const asetBerubah =
+      (lama.aset_id ?? null) !== (baru.aset_id ?? null) ||
+      nilaiTransaksi(lama) !== nilaiTransaksi(baru) ||
+      (!!tutupAkhir && lama.tanggal !== baru.tanggal && (lama.tanggal <= tutupAkhir || baru.tanggal <= tutupAkhir));
+    if (tutupAkhir && asetBerubah && (lama.aset_id || baru.aset_id)) {
+      keluar.susut = peringatanSusutBelanja(await perolehanAset(tkx, [lama.aset_id, baru.aset_id], lama.aset_id ? [lama.tanggal] : []), tutupAkhir);
+    }
+
     // DP asal hutang: hutangnya tidak ikut berubah (Kritik 20). DP baru tanpa hutang: boleh dibuatkan hutang sisa.
     const h = await hutangDariAsal(tkx, id);
     if (h) {
@@ -470,6 +515,7 @@ export async function ubahBelanja(kx: A.Konteks, isian: unknown, opsi: OpsiCatat
   const peringatan = keluar.p ? peringatanBelanja(keluar.p, { baris: keluar.lama, jenis: keluar.jenisLama }, opsi, potret, serupa) : [];
   if (keluar.hutangAsal) peringatan.push(...peringatanHutangAsal(keluar.hutangAsal));
   if (keluar.dpPengelola) peringatan.push(...peringatanDpPengelola());
+  peringatan.push(...keluar.susut);
   return hasilDariIds(hasil, ulang, ulang ? [] : gabungPeringatan(peringatan), tawaranNota(hasil, opsi));
 }
 

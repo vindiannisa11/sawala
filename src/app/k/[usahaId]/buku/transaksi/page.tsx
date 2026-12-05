@@ -233,7 +233,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
               semua="—"
               opsi={[
                 { id: "dp_tanpa_hutang", label: "DP tanpa hutang" },
-                { id: "aset_kosong", label: "Investasi tanpa aset" },
+                { id: "aset_kosong", label: "Alat/infrastruktur tanpa aset" },
                 { id: "kasbon_terbuka", label: "Kasbon terbuka" },
                 { id: "tanpa_sub", label: "Tanpa sub kategori" },
                 { id: "belum_lengkap", label: "Belum lengkap" },

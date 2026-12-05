@@ -160,6 +160,8 @@ export type SaringTransaksi = {
   dp_tanpa_hutang?: boolean;
   /** Kategori berperan alat/infrastruktur tetapi belum terkait aset. */
   aset_kosong?: boolean;
+  /** Transaksi yang tertaut ke aset ini (Buku › Aset, rancangan Tahap 4 D-20). Selalu tersaring usaha konteks. */
+  aset_id?: string;
   /** Kasbon upah terbuka: status kasbon di kategori berperan tenaga kerja. */
   kasbon_terbuka?: boolean;
   nota_id?: string;
@@ -270,6 +272,7 @@ function syaratDaftar(kx: Konteks, o: SaringTransaksi): SQL {
     s.push(sql`NOT EXISTS (SELECT 1 FROM ${hutang} WHERE ${hutang.usaha_id} = ${kx.usaha_id}
       AND ${hutang.dihapus_pada} IS NULL AND ${hutang.transaksi_asal_id} = ${transaksi.id})`);
   }
+  if (o.aset_id) s.push(eq(transaksi.aset_id, o.aset_id));
   if (o.aset_kosong) {
     s.push(isNull(transaksi.aset_id));
     s.push(subBerperan(kx, ["alat", "infrastruktur"]));

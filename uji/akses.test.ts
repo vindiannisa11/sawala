@@ -10,6 +10,11 @@ import * as A from "@/inti/akses";
 import * as S from "@/inti/skema";
 import { dbUji } from "./bantu/db";
 import { siapkanDuaKebun, isiSemuaTabel } from "./bantu/kebun";
+import { bukaMusim, tandaiGagalPanen } from "@/inti/catat/musim/musim";
+import { batalkanTutupBuku, tutupBukuMusim } from "@/inti/catat/tutup/tutup";
+import { catatPembayaranBagiHasil, hapusPembayaranBagiHasil, ubahPembayaranBagiHasil } from "@/inti/catat/bagi-hasil/bayar";
+import { hapusPosAnggaran, simpanPosAnggaran } from "@/inti/catat/anggaran/anggaran";
+import { buatAset, hapusAset, tautkanAset, ubahAset } from "@/inti/catat/aset/aset";
 
 let u: Awaited<ReturnType<typeof dbUji>>;
 let k: Awaited<ReturnType<typeof siapkanDuaKebun>>;
@@ -152,6 +157,101 @@ describe("batas peran", () => {
     expect(A.boleh("pengelola", { ...peng, izin_catat_kas_pemodal: true }, "catat_kas_pemodal")).toBe(true);
     expect(A.bolehLihat("pengelola", peng, "laba_bagi_hasil")).toBe(false);
     expect(A.bolehLihat("pengelola", { ...peng, ...A.SETELAN_CEPAT.termasuk_bagi_hasil }, "laba_bagi_hasil")).toBe(true);
+  });
+
+  it("tindakan perintah Tahap 4 tetap hanya Pemodal walau semua sakelar dan izin Pengelola menyala", () => {
+    const peng = {
+      ...k.kxPA.pengaturan, ...A.SETELAN_CEPAT.semua_terbuka,
+      izin_catat_kas_pemodal: true, izin_catat_penjualan: true, izin_ubah_timeline: true,
+    };
+    for (const t of ["atur_usaha", "kelola_musim", "catat_bagi_hasil"] as const) {
+      expect(A.boleh("pengelola", peng, t), t).toBe(false);
+      expect(A.boleh("pemodal", peng, t), t).toBe(true);
+    }
+  });
+
+  // Rancangan Tahap 4 §8.5 dan kritik bocor W-1: Pengelola dengan semua sakelar dan izin menyala memanggil setiap
+  // perintah baru dengan isian yang akan gagal D-14/D-15/P-4/sidik basi; harapannya `AksesDitolak`, pesan tanpa
+  // angka, dan banyak baris tidak berubah (termasuk riwayat dan buku kiriman). Dinyalakan irisan D.
+  describe("batas peran perintah Tahap 4 (Pengelola, semua sakelar dan izin menyala)", () => {
+    /** Konteks Pengelola A salinan dengan semua sakelar dan izin menyala (pengaturan basis data tidak diubah). */
+    const penuh = (): A.Konteks => ({
+      ...k.kxPA,
+      pengaturan: {
+        ...k.kxPA.pengaturan,
+        ...A.SETELAN_CEPAT.semua_terbuka,
+        izin_catat_kas_pemodal: true,
+        izin_catat_penjualan: true,
+        izin_ubah_timeline: true,
+      },
+    });
+    let nomor = 0;
+    const opsi = () => ({ hariIni: "2026-12-05", kunci: (0x7a0000 + ++nomor).toString(16).padStart(32, "0") });
+
+    /** Potret kebun A: baris tabel sasaran (termasuk yang dihapus), riwayat, dan buku kiriman. */
+    async function potret(): Promise<string> {
+      const tabel = [S.siklus, S.tutup_buku, S.pembayaran_bagi_hasil, S.anggaran_pos, S.anggaran_pos_unit, S.aset, S.transaksi, S.pengaturan_usaha];
+      const isi: unknown[] = [];
+      for (const t of tabel) {
+        const baris = await k.kxA.db.select().from(t as any).where(eq((t as any).usaha_id, k.usahaA));
+        isi.push(baris.sort((a: any, b: any) => String(a.id ?? "").localeCompare(String(b.id ?? ""))));
+      }
+      const [r] = await k.kxA.db.select({ n: sql<number>`count(*)` }).from(S.riwayat).where(eq(S.riwayat.usaha_id, k.usahaA));
+      const [kk] = await k.kxA.db.select({ n: sql<number>`count(*)` }).from(S.kiriman_klien);
+      return JSON.stringify({ isi, riwayat: r.n, kiriman: kk.n });
+    }
+
+    async function ditolak(nama: string, f: () => Promise<unknown>) {
+      const sebelum = await potret();
+      const e = await f().then(
+        () => null,
+        (x: unknown) => x,
+      );
+      expect(e, nama).toBeInstanceOf(A.AksesDitolak);
+      expect((e as Error).message, nama).not.toMatch(/\d/);
+      expect(await potret(), nama).toBe(sebelum);
+    }
+
+    it("Pengelola: bukaMusim dan tandaiGagalPanen → AksesDitolak, pesan tanpa angka, baris tetap", async () => {
+      const G = penuh();
+      await ditolak("buka", () => bukaMusim(G, { siklus_id: idA.siklus, tanggal_buka: "2026-12-01", jadikan_berjalan: "ya" }, opsi()));
+      await ditolak("buka (tanggal tak sah)", () => bukaMusim(G, { siklus_id: idA.siklus, tanggal_buka: "2099-99-99" }, opsi()));
+      await ditolak("gagal panen", () => tandaiGagalPanen(G, { siklus_id: idA.siklus, gagal_panen: "ya" }, opsi()));
+    });
+
+    it("Pengelola: tutupBuku (sidik basi, P-4 gagal) dan batalTutupBuku → AksesDitolak sebelum periksa apa pun", async () => {
+      const G = penuh();
+      await ditolak("tutup sidik basi", () => tutupBukuMusim(G, { siklus_id: idA.siklus, tanggal_tutup: "2026-12-05", sidik: "0000000000000000" }, opsi()));
+      await ditolak("tutup tanggal sebelum buka", () => tutupBukuMusim(G, { siklus_id: idA.siklus, tanggal_tutup: "2000-01-01", sidik: "x" }, opsi()));
+      await ditolak("batal", () => batalkanTutupBuku(G, { tutup_buku_id: idA.tutup_buku }, opsi()));
+      await ditolak("batal (id kebun lain)", () => batalkanTutupBuku(G, { tutup_buku_id: idB.tutup_buku }, opsi()));
+    });
+
+    it("Pengelola: catat/ubah/hapus pembayaran bagi hasil (D-14/D-15 akan gagal) → AksesDitolak, pesan tanpa angka", async () => {
+      const G = penuh();
+      const isian = { siklus_id: idA.siklus, tanggal: "2026-12-05", jumlah_dibayar: "999999999999", catatan: "melebihi sisa" };
+      await ditolak("catat", () => catatPembayaranBagiHasil(G, isian, opsi()));
+      await ditolak("ubah", () => ubahPembayaranBagiHasil(G, { id: idA.pembayaran_bagi_hasil, ...isian }, opsi()));
+      await ditolak("hapus", () => hapusPembayaranBagiHasil(G, { id: idA.pembayaran_bagi_hasil }, opsi()));
+    });
+
+    it("Pengelola: simpan/hapus pos anggaran → AksesDitolak, baris tetap", async () => {
+      const G = penuh();
+      const isian = { siklus_id: idA.siklus, uraian: "Pos baru", cara_kuantitas: "lumpsum", jumlah: "1000" };
+      await ditolak("simpan baru", () => simpanPosAnggaran(G, isian, opsi()));
+      await ditolak("simpan ubah", () => simpanPosAnggaran(G, { id: idA.anggaran_pos, ...isian }, opsi()));
+      await ditolak("hapus", () => hapusPosAnggaran(G, { id: idA.anggaran_pos }, { kunci: opsi().kunci }));
+    });
+
+    it("Pengelola: perintah aset (buat, ubah umur dan nama, tautkan/lepas, hapus) → AksesDitolak, baris tetap", async () => {
+      const G = penuh();
+      await ditolak("buat", () => buatAset(G, { nama: "X", umur_tahun: "2", transaksi_ids: [idA.transaksi] }, opsi()));
+      await ditolak("ubah umur", () => ubahAset(G, { id: idA.aset, umur_tahun: "0" }, opsi()));
+      await ditolak("ubah nama", () => ubahAset(G, { id: idA.aset, nama: "Y" }, opsi()));
+      await ditolak("tautkan", () => tautkanAset(G, { aset_id: idA.aset, transaksi_ids: [idA.transaksi] }, opsi()));
+      await ditolak("lepas", () => tautkanAset(G, { aset_id: null, transaksi_ids: [idA.transaksi] }, opsi()));
+      await ditolak("hapus", () => hapusAset(G, { id: idA.aset }, { kunci: opsi().kunci }));
+    });
   });
 });
 

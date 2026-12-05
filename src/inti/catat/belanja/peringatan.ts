@@ -9,10 +9,12 @@
  * - W-BELUM-BAYAR: Belum Bayar dari dana operasional tetap mengurangi dana (DO-2).
  * - W-DP: DP oleh Pengelola; sisa pembayarannya dicatat Pemodal sebagai hutang.
  * - W-DP-HUTANG: DP yang menjadi asal hutang diubah; hutangnya tidak ikut berubah (Kritik 20).
+ * - W-SUSUT: alat tertaut ke aset yang diperoleh sampai tutup buku terakhir (Tahap 4, akuntansi S-1), tanpa rupiah.
  */
 import type { HasilHitungUsaha } from "@/inti/akses";
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { seninDari } from "@/inti/hitung/bantu";
+import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { Peringatan } from "../bersama/hasil";
 import { peringatanJatah, peringatanTalangan } from "../bersama/peringatan";
 
@@ -89,6 +91,24 @@ export function peringatanBiayaUmum(p: { jenis: string | null | undefined; siklu
 export function peringatanBelumBayar(p: { status: string | null | undefined; sumber_dana: string | null | undefined }): Peringatan[] {
   if (p.status !== "belum_bayar" || p.sumber_dana !== "dana_operasional") return [];
   return [{ kode: "W-BELUM-BAYAR", pesan: "Belum Bayar tetap mengurangi dana operasional, sama seperti di Excel." }];
+}
+
+/**
+ * W-SUSUT (kritik akuntansi Tahap 4 S-1; walkthrough W-5): baris Alat/Infrastruktur tertaut ke aset yang tanggal
+ * perolehannya (transaksi tertaut paling awal) pada atau sebelum tutup buku terakhir, sehingga AS-4 musim yang sudah
+ * ditutup bergeser sementara BH-2 tersimpan tetap. Tanpa angka rupiah: Catat belanja juga dipakai Pengelola tanpa
+ * sakelar neraca (perintah aset Pemodal menyebut besarnya, `catat/aset/aset.ts`). `perolehan` dihitung pemanggil hanya
+ * dari baris yang terlihat penonton (kecuali Pemodal dan pemegang N), agar ada-tidaknya peringatan tidak membuka
+ * tanggal baris tersembunyi (tinjauan poles 2).
+ */
+export function peringatanSusutBelanja(perolehan: Tanggal | null, tutupTerakhir: Tanggal | null): Peringatan[] {
+  if (perolehan == null || tutupTerakhir == null || perolehan > tutupTerakhir) return [];
+  return [
+    {
+      kode: "W-SUSUT",
+      pesan: `Aset ini diperoleh sebelum tutup buku terakhir (${tanggalPendek(tutupTerakhir)}). Penyusutan musim yang sudah ditutup tidak berubah; akumulasi penyusutan di neraca ikut berubah.`,
+    },
+  ];
 }
 
 export const PESAN_DP_PENGELOLA = "Sisa pembayaran dicatat Pemodal sebagai hutang.";

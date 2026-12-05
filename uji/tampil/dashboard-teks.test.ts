@@ -173,6 +173,15 @@ describe("kalimat kartu KA (§3.5)", () => {
     expect(t({ kode: "KA-2", persen_ekuitas: null, status_neraca: "seimbang", selisih: 0 })).toBe("belum ada aset");
   });
 
+  it("KA-2 tanpa KA-2.ekuitas (N tanpa L, Tahap 4 D-4/B-2): hanya status neraca, tanpa persen", () => {
+    const m = { kode: "KA-2", status_neraca: "seimbang", selisih: 0, ekuitas_terlihat: false } as const;
+    expect(t({ ...m, persen_ekuitas: 0.4 })).toBe("neraca seimbang");
+    expect(t({ ...m, persen_ekuitas: 0.4, status_neraca: "selisih", selisih: -12_500 })).toBe("neraca selisih −Rp 12.500");
+    expect(t({ ...m, persen_ekuitas: null })).toBe("belum ada aset");
+    expect(t({ ...m, persen_ekuitas: 0.4 })).not.toMatch(/ekuitas|%/);
+    expect(t({ ...m, persen_ekuitas: 0.4, ekuitas_terlihat: true })).toBe("ekuitas 40% · neraca seimbang");
+  });
+
   it("KA-3: persen, rencana belum ada, persen tergerbang", () => {
     expect(t({ kode: "KA-3", persen_dari_rencana: 0.73, persen_terlihat: true })).toBe("73% dari rencana biaya usahatani");
     expect(t({ kode: "KA-3", persen_dari_rencana: null, persen_terlihat: true })).toBe("rencana biaya usahatani belum ada");
@@ -394,7 +403,7 @@ describe("sasaran ketuk (§3.6, D-25, cocok S-1/S-2, ux W-7/S-10)", () => {
 
   it("kartu", () => {
     expect(tujuanKartu(U, "KA-1")).toBe(`${U}/buku/transaksi?dari=`);
-    expect(tujuanKartu(U, "KA-2")).toBeNull();
+    expect(tujuanKartu(U, "KA-2")).toBe(`${U}/laporan/neraca`);
     expect(tujuanKartu(U, "KA-3")).toBe("#anggaran");
     expect(tujuanKartu(U, "KA-4")).toBe(`${U}/buku/transaksi?jenis=biaya_umum&dari=`);
     expect(tujuanKartu(U, "KA-5", { hutang_ids: ["h1"] })).toBe(`${U}/buku/hutang/h1`);
@@ -439,10 +448,16 @@ describe("sasaran ketuk (§3.6, D-25, cocok S-1/S-2, ux W-7/S-10)", () => {
       expect(tujuanKontrol(U, k, { status: "cek" })).toBe(`${U}/buku/transaksi?cepat=tanpa_sub&dari=`);
     }
     expect(tujuanKontrol(U, "KD-4", { status: "cek" })).toBe("#lengkapi");
-    expect(tujuanKontrol(U, "KD-8", { status: "cek" })).toBe(`${U}/pengaturan/musim`);
+    // Tahap 4 D-24: KD-8 satu musim → tutup buku musim itu; selain itu Laba. KD-5 → Neraca; KD-10 → Pengaturan › Anggaran.
+    expect(tujuanKontrol(U, "KD-8", { status: "cek", siklus_ids: ["s1"] })).toBe(`${U}/laporan/tutup-buku?musim=s1`);
+    expect(tujuanKontrol(U, "KD-8", { status: "cek", siklus_ids: ["s1", "s1"] })).toBe(`${U}/laporan/tutup-buku?musim=s1`);
+    expect(tujuanKontrol(U, "KD-8", { status: "cek", siklus_ids: ["s1", "s2"] })).toBe(`${U}/laporan/laba`);
+    expect(tujuanKontrol(U, "KD-8", { status: "cek" })).toBe(`${U}/laporan/laba`);
+    expect(tujuanKontrol(U, "KD-5", { status: "cek" })).toBe(`${U}/laporan/neraca`);
+    expect(tujuanKontrol(U, "KD-10", { status: "cek" })).toBe(`${U}/pengaturan/anggaran`);
     expect(tujuanKontrol(U, "KD-9", { status: "cek", no_bukti_ganda: ["TR-007", "TR-007"] })).toBe(`${U}/buku/transaksi?cari=TR-007&dari=`);
     expect(tujuanKontrol(U, "KD-9", { status: "cek", no_bukti_ganda: ["TR-007", "TR-008"] })).toBe(`${U}/buku/transaksi?dari=`);
-    for (const k of ["KD-5", "KD-7", "KD-10"] as const) expect(tujuanKontrol(U, k, { status: "cek" })).toBeNull();
+    expect(tujuanKontrol(U, "KD-7", { status: "cek" })).toBeNull();
   });
 
   it("setiap href Buku memuat dari=; setiap jangkar ada di JANGKAR_DASHBOARD; setiap jalur menuju page.tsx yang ada", async () => {
@@ -476,7 +491,10 @@ describe("sasaran ketuk (§3.6, D-25, cocok S-1/S-2, ux W-7/S-10)", () => {
         tujuanSorotan(U, k, { status: "kritis", lahan_aktif: 0 }),
         tujuanSorotan(U, k, { status: "ok", hutang_ids: ["h1"], bahan_ids: ["b1"], lahan_aktif: 2 }),
       ]),
-      ...KODE_KONTROL.flatMap((k) => [tujuanKontrol(U, k, { status: "cek", no_bukti_ganda: ["TR-1"] })]),
+      ...KODE_KONTROL.flatMap((k) => [
+        tujuanKontrol(U, k, { status: "cek", no_bukti_ganda: ["TR-1"] }),
+        tujuanKontrol(U, k, { status: "cek", siklus_ids: ["s1"] }),
+      ]),
     ];
     for (const h of semua) {
       if (h == null) continue;

@@ -182,6 +182,24 @@ describe("daftarTransaksiTerlihat (Kritik 4)", () => {
     await A.hapus(P, "kelola_dana_hutang", S.hutang, h.id);
     expect(ids(await A.daftarTransaksiTerlihat(P, { dp_tanpa_hutang: true }))).toEqual([id.t3]);
   });
+
+  it("saringan aset_id (Tahap 4 D-20): hanya baris tertaut aset itu, tetap dalam usaha konteks", async () => {
+    const asetIni = ((await A.buat(P, "atur_usaha", S.aset, { nama: "Pompa uji" })) as any).id as string;
+    const asetLain = ((await A.buat(d.kxA, "atur_usaha", S.aset, { nama: "Aset kebun lain" })) as any).id as string;
+    expect(ids(await A.daftarTransaksiTerlihat(P, { aset_id: asetIni }))).toEqual([]);
+    await A.ubah(P, "catat_kas_pemodal", S.transaksi, id.t5, { aset_id: asetIni });
+    try {
+      const h = await A.daftarTransaksiTerlihat(P, { aset_id: asetIni });
+      expect(ids(h)).toEqual([id.t5]);
+      expect(h).toMatchObject({ banyak: 1, total_jumlah: 1000 });
+      // Aturan lihat tetap berlaku: t5 Kas Pemodal milik Pemodal tersembunyi dari Pengelola tanpa sakelar.
+      expect(ids(await A.daftarTransaksiTerlihat(G, { aset_id: asetIni }))).toEqual([]);
+      // Id aset kebun lain tidak membuka apa pun di kebun ini.
+      expect(ids(await A.daftarTransaksiTerlihat(P, { aset_id: asetLain }))).toEqual([]);
+    } finally {
+      await A.ubah(P, "catat_kas_pemodal", S.transaksi, id.t5, { aset_id: null });
+    }
+  });
 });
 
 describe("lampiranTerlihat (Kritik 7)", () => {

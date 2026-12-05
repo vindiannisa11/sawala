@@ -263,6 +263,17 @@ describe("kunci musim", () => {
     expect(alasanTerkunci("kegiatan", { tanggal: "2025-02-01" }, persiapan)).toBeNull();
   });
 
+  it("anggaran_pos (Tahap 4 D-18, A4): musim ditutup atau bertutup buku terkunci; musim terbuka, yang dibatalkan, dan Umum tidak", () => {
+    expect(alasanTerkunci("anggaran_pos", { siklus_id: id.musimTutup }, ctx)).toBe(PESAN_TERKUNCI);
+    expect(alasanTerkunci("anggaran_pos", { siklus_id: id.musimTb }, ctx)).toBe(PESAN_TERKUNCI);
+    expect(alasanTerkunci("anggaran_pos", { siklus_id: id.musim }, ctx)).toBeNull();
+    expect(alasanTerkunci("anggaran_pos", { siklus_id: id.musimBatal }, ctx)).toBeNull();
+    expect(alasanTerkunci("anggaran_pos", { siklus_id: null }, ctx)).toBeNull();
+    expect(alasanTerkunci("anggaran_pos", {}, ctx)).toBeNull();
+    // Pos tidak ikut transaksi_dicakup: id pos yang kebetulan sama dengan id transaksi dicakup tidak mengunci.
+    expect(alasanTerkunci("anggaran_pos", { id: tDicakup, siklus_id: id.musim }, ctx)).toBeNull();
+  });
+
   it("nota terkunci bila salah satu transaksinya terkunci; dana operasional dan hutang tidak pernah", () => {
     expect(alasanTerkunci("nota", { transaksi: [{ id: "a", siklus_id: id.musim }, { id: tDicakup, siklus_id: null }] }, ctx)).toBe(PESAN_TERKUNCI);
     expect(alasanTerkunci("nota", { transaksi: [{ id: "a", siklus_id: id.musim }] }, ctx)).toBeNull();

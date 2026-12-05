@@ -52,6 +52,11 @@ beforeAll(async () => {
       `INSERT INTO anggaran_pos (id, dibuat_pada, diubah_pada, usaha_id, uraian, cara_kuantitas, kebutuhan_per_1000, pembulatan) VALUES ('a1', ${dasar}, 'u1', 'Urea', 'per_ukuran', 20, 50)`,
       `INSERT INTO kategori (id, dibuat_pada, diubah_pada, usaha_id, nama, peran) VALUES ('kt1', ${dasar}, 'u1', 'Kasbon', 'kasbon_pengelola')`,
       `INSERT INTO sub_kategori (id, dibuat_pada, diubah_pada, usaha_id, kategori_id, nama, jenis) VALUES ('sk1', ${dasar}, 'u1', 'kt1', 'Jatah', 'piutang_pengelola')`,
+      // Baris yang disentuh indeks 0003 (rancangan Tahap 4 D-19).
+      `INSERT INTO siklus (id, dibuat_pada, diubah_pada, usaha_id, nama, tahun_usaha_id) VALUES ('m1', ${dasar}, 'u1', 'MT1', 't1')`,
+      `INSERT INTO anggaran_pos_unit (id, dibuat_pada, diubah_pada, usaha_id, pos_id, unit_id, kuantitas) VALUES ('apu1', ${dasar}, 'u1', 'a1', 'l1', 10)`,
+      `INSERT INTO tutup_buku (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, tanggal_tutup, angka, transaksi_dicakup) VALUES ('tb0', ${dasar}, 'u1', 'm1', '2027-03-01', '{}', '[]')`,
+      `INSERT INTO pembayaran_bagi_hasil (id, dibuat_pada, diubah_pada, usaha_id, tanggal, siklus_id, jumlah_dibayar) VALUES ('pbh1', ${dasar}, 'u1', '2027-03-05', 'm1', 100000)`,
     ],
     "write",
   );
@@ -155,5 +160,47 @@ describe("migrasi 0001 dan 0002 mempertahankan data lama", () => {
     expect(tl?.dflt_value).toBe("'pakai'");
     const pt = (await satu("PRAGMA table_info(parameter_tanam)")).map((r) => r.name);
     expect(pt).toEqual(expect.arrayContaining(["sensitivitas_produktivitas", "sensitivitas_harga"]));
+  });
+});
+
+describe("migrasi 0003 (rancangan Tahap 4 D-19)", () => {
+  const w = "'2026-12-02T00:00:00.000Z'";
+  const dasar = `${w}, ${w}`;
+  const posUnit = (id: string, dihapus = "NULL") =>
+    client.execute(
+      `INSERT INTO anggaran_pos_unit (id, dibuat_pada, diubah_pada, usaha_id, pos_id, unit_id, kuantitas, dihapus_pada) VALUES ('${id}', ${dasar}, 'u1', 'a1', 'l1', 5, ${dihapus})`,
+    );
+  const tutup = (id: string, dibatalkan = "NULL", dihapus = "NULL") =>
+    client.execute(
+      `INSERT INTO tutup_buku (id, dibuat_pada, diubah_pada, usaha_id, siklus_id, tanggal_tutup, angka, transaksi_dicakup, dibatalkan_pada, dihapus_pada) VALUES ('${id}', ${dasar}, 'u1', 'm1', '2027-03-02', '{}', '[]', ${dibatalkan}, ${dihapus})`,
+    );
+
+  it("data sebelum 0003 utuh; indeks baru ada dengan bentuk yang benar", async () => {
+    expect((await satu("SELECT pos_id, unit_id, kuantitas FROM anggaran_pos_unit WHERE id = 'apu1'"))[0]).toMatchObject({ pos_id: "a1", unit_id: "l1", kuantitas: 10 });
+    expect((await satu("SELECT siklus_id, tanggal_tutup FROM tutup_buku WHERE id = 'tb0'"))[0]).toMatchObject({ siklus_id: "m1", tanggal_tutup: "2027-03-01" });
+    expect((await satu("SELECT jumlah_dibayar FROM pembayaran_bagi_hasil WHERE id = 'pbh1'"))[0].jumlah_dibayar).toBe(100000);
+    const sqlIndeks = async (nama: string) => String((await satu(`SELECT sql FROM sqlite_master WHERE type = 'index' AND name = '${nama}'`))[0]?.sql ?? "");
+    expect(await sqlIndeks("anggaran_pos_unit_pos_unit")).toMatch(/^CREATE UNIQUE INDEX .*WHERE "anggaran_pos_unit"\."dihapus_pada" IS NULL$/);
+    expect(await sqlIndeks("tutup_buku_berlaku")).toMatch(/^CREATE UNIQUE INDEX .*WHERE "tutup_buku"\."dibatalkan_pada" IS NULL AND "tutup_buku"\."dihapus_pada" IS NULL$/);
+    expect(await sqlIndeks("pembayaran_bagi_hasil_siklus")).toMatch(/^CREATE INDEX /);
+    expect(await satu("PRAGMA foreign_key_check")).toEqual([]);
+  });
+
+  it("anggaran_pos_unit: lahan yang dihapus lunak boleh ditambahkan lagi; dua baris hidup tetap ditolak", async () => {
+    await expect(posUnit("apu-ganda")).rejects.toThrow(/UNIQUE/);
+    await client.execute(`UPDATE anggaran_pos_unit SET dihapus_pada = ${w} WHERE id = 'apu1'`);
+    await posUnit("apu2");
+    await expect(posUnit("apu3")).rejects.toThrow(/UNIQUE/);
+    // Baris terhapus lain boleh ada berdampingan.
+    await posUnit("apu4", w);
+  });
+
+  it("tutup_buku: dua tutup buku berlaku untuk satu musim ditolak; yang dibatalkan atau terhapus tidak dihitung", async () => {
+    await expect(tutup("tb-ganda")).rejects.toThrow(/UNIQUE/);
+    await client.execute(`UPDATE tutup_buku SET dibatalkan_pada = ${w} WHERE id = 'tb0'`);
+    await tutup("tb1");
+    await tutup("tb-batal", w);
+    await tutup("tb-hapus", "NULL", w);
+    await expect(tutup("tb-ganda2")).rejects.toThrow(/UNIQUE/);
   });
 });

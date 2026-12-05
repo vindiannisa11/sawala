@@ -7,7 +7,11 @@
  * `@container` dipasang di sini sehingga semua kelas `@max-sm:`/`@xl:` di dalamnya mengikuti lebar kartu, bukan
  * lebar layar (kartu bisa setengah lebar di laptop).
  */
+import Link from "next/link";
 import type { ReactNode } from "react";
+
+/** Teks tautan kartu Dashboard ke halaman Laporan yang memuat grafik yang sama (catatan-layar §5.1, §6 no. 18). */
+export const TEKS_LAPORAN_LENGKAP = "Laporan lengkap ›";
 
 export function GrafikKartu({
   id,
@@ -17,6 +21,7 @@ export function GrafikKartu({
   legenda,
   ringkasan,
   tabel,
+  tautan,
   children,
 }: {
   /** Jangkar bagian (JANGKAR_DASHBOARD); null = tanpa id (pemanggil yang memasangnya). */
@@ -28,6 +33,11 @@ export function GrafikKartu({
   legenda?: ReactNode;
   ringkasan?: ReactNode;
   tabel?: ReactNode;
+  /**
+   * Tautan lanjutan di kaki kartu, sesudah tabel (Tahap 4: "Laporan lengkap ›" dari Dashboard). Pemanggil memberi href
+   * hanya bila rutenya ada dan terbuka bagi penonton (S-10, W-2); null/tidak diberikan = tanpa elemen apa pun.
+   */
+  tautan?: { href: string; teks: string } | null;
   children?: ReactNode;
 }) {
   return (
@@ -43,6 +53,11 @@ export function GrafikKartu({
         {ringkasan && <div className="flex flex-col gap-1.5 text-sm">{ringkasan}</div>}
       </figure>
       {tabel}
+      {tautan && (
+        <Link href={tautan.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+          {tautan.teks}
+        </Link>
+      )}
     </section>
   );
 }

@@ -35,6 +35,8 @@ export type Syarat = "selalu" | "pemodal" | { semua: readonly Sakelar[] } | { sa
 
 /** Elemen bergerbang di luar kartu dan sorotan, termasuk turunannya (bocor W-2). */
 export type ElemenLain =
+  /** KA-2: "ekuitas %" di keterangan (N dan L; rancangan Tahap 4 D-4, B-2). Tanpa itu hanya status neraca. */
+  | "KA-2.ekuitas"
   /** KA-3: persen dari rencana di keterangan dan meter (T dan N). */
   | "KA-3.persen"
   | "kontrol"
@@ -60,9 +62,12 @@ export type KodeElemen = KodeKartu | KodeSorotan | ElemenLain;
 export const GERBANG: Readonly<Record<KodeElemen, Syarat>> = {
   "KA-1": { salah_satu: ["T", "N"] },
   "KA-2": { semua: ["N"] },
+  "KA-2.ekuitas": { semua: ["N", "L"] },
   "KA-3": { semua: ["T"] },
   "KA-3.persen": { semua: ["T", "N"] },
-  "KA-4": { semua: ["T"] },
+  // B-11 (Tahap 4, kritik bocor S-1): KA-4 = TX-3 Biaya Umum, angka yang sama dengan Laporan › Laba `biaya_umum`
+  // dan LB-7 untuk L. Nilai ubinnya T atau L; tautannya ke Buku › Transaksi tetap hanya T (potong.ts, B-9).
+  "KA-4": { salah_satu: ["T", "L"] },
   "KA-5": "selalu",
   "KA-6": "selalu",
   "KA-7": "selalu",

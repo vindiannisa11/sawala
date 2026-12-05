@@ -7,11 +7,13 @@
  * - Baris kasbon pribadi: transaksi hidup ber-sub kategori jenis `piutang_pengelola` yang boleh dilihat pengguna
  *   (`A.transaksiTerlihat`: Pemodal semua; Pengelola entri sendiri dan baris dana operasional, atau semua dengan
  *   sakelar "lihat semua transaksi"). Baris Kas Pemodal yang tidak terlihat tidak muncul sama sekali.
+ * - Potongan saat bagi hasil (rancangan Tahap 4 D-5): satu baris turunan per musim ditutup, selalu terlihat.
  */
 import * as A from "@/inti/akses";
 import type { HasilHitungUsaha } from "@/inti/akses";
 import { seninDari, type Tanggal } from "@/inti/hitung";
 import { formatRupiah } from "@/inti/angka";
+import { teksDipotongKasbon } from "@/inti/tampil/laporan/teks";
 
 export type BarisKasbonPribadi = {
   id: string;
@@ -41,6 +43,17 @@ export type PotonganKasbonPribadi = {
   pribadi_minggu_ini: number;
   minggu_ini: KelompokKasbon;
   sebelumnya: KelompokKasbon & { banyak: number };
+};
+
+/** Satu baris turunan "Dipotong dari bagi hasil" (rancangan Tahap 4 D-5). */
+export type BarisPotongBagiHasil = {
+  siklus_id: string;
+  nama: string;
+  tanggal: Tanggal | null;
+  /** "Dipotong dari bagi hasil {musim} · −Rp X" (`teksDipotongKasbon`). */
+  teks: string;
+  /** Piutang dipotong (BH-7), selalu > 0. */
+  nilai: number;
 };
 
 /** Baris basis data yang dibutuhkan (perlu `dibuat_oleh` untuk aturan terlihat). */
@@ -91,6 +104,25 @@ export function potongKasbonPribadi(kx: A.Konteks, hasil: HasilHitungUsaha, tran
     minggu_ini: { baris: ini, total: jumlah(ini) },
     sebelumnya: { baris: lalu.slice(0, BATAS_KASBON_SEBELUMNYA), total: jumlah(lalu), banyak: lalu.length },
   };
+}
+
+/**
+ * Rancangan Tahap 4 D-5 (gerbang `kasbon.dipotong` = selalu; kritik bocor B-1 diterima): satu baris turunan per musim
+ * ditutup dengan piutang dipotong > 0, bertanggal tanggal tutup, terbaru dulu.
+ * Hanya nama musim, tanggal, dan BH-7 "dipotong"; tidak ada angka bagi hasil lain. Murni; fungsi terpisah agar kunci
+ * `PotonganKasbonPribadi` (diuji `uji/tampil/stok.test.ts`) tidak berubah.
+ */
+export function potongKasbonDipotong(hasil: Pick<HasilHitungUsaha, "data" | "inti">): BarisPotongBagiHasil[] {
+  const namaSiklus = new Map(hasil.data.siklus.map((s) => [s.id, s.nama]));
+  const out: BarisPotongBagiHasil[] = [];
+  for (const m of hasil.inti.bagi_hasil.musim) {
+    // D-5 (pemilik): hanya potongan > 0 (setelah dibulatkan); bagian rugi yang menambah piutang tidak ditampilkan.
+    if (!m.ditutup || !(Math.round(m.piutang_dipotong ?? 0) > 0)) continue;
+    const nama = namaSiklus.get(m.siklus_id) ?? "";
+    const teks = teksDipotongKasbon(nama, m.piutang_dipotong);
+    if (teks) out.push({ siklus_id: m.siklus_id, nama, tanggal: m.tanggal_tutup, teks, nilai: m.piutang_dipotong ?? 0 });
+  }
+  return out.sort((a, b) => ((a.tanggal ?? "") < (b.tanggal ?? "") ? 1 : (a.tanggal ?? "") > (b.tanggal ?? "") ? -1 : 0));
 }
 
 /** Teks ringkas untuk menu Lainnya. */

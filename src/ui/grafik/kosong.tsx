@@ -1,12 +1,20 @@
 /**
  * Keadaan kosong grafik (komponen server; catatan-grafik §2 "Status kosong"): kotak tenang setinggi plot agar tata
- * letak tidak melompat, satu kalimat, dan paling banyak satu tautan tindakan. Sumbu tidak digambar. Tautan hanya ke
- * rute yang ada (kritik ux W-4: tidak ada tautan ke Pengaturan › Anggaran).
+ * letak tidak melompat, satu kalimat, dan paling banyak satu tautan tindakan. Sumbu tidak digambar.
+ *
+ * Tautan hanya diberikan pemanggil, dan hanya ke rute yang ada dan terbuka bagi penonton (S-10, W-2). Grafik tidak
+ * pernah menyusun sendiri tautan ke Pengaturan › Anggaran: rute itu khusus Pemodal, jadi layar yang memutuskan.
  */
 import Link from "next/link";
 
-/** Teks kritik ux W-4 (sama dengan L-19): tidak bertaut, karena rute Pengaturan › Anggaran belum ada (Tahap 4). */
-export const TEKS_ANGGARAN_BELUM_DIISI = "Anggaran belum diisi (Pengaturan › Anggaran segera hadir)";
+/**
+ * Kalimat anggaran kosong (Tahap 4, catatan-layar §6 no. 13; sama dengan `TEKS_KOSONG.anggaran` Laporan). Tanpa titik
+ * di akhir: `grafik-arus.tsx` menyambungnya ke kalimat, `grafik-anggaran.tsx` menambah titik sendiri.
+ */
+export const TEKS_ANGGARAN_BELUM_DIISI = "Anggaran belum diisi";
+
+/** Teks tautan tindakan kosong anggaran (Pemodal → Pengaturan › Anggaran). */
+export const TEKS_SUSUN_ANGGARAN = "Susun anggaran";
 
 export function GrafikKosong({ pesan, tautan, tinggi = 150 }: { pesan: string; tautan?: { href: string; teks: string } | null; tinggi?: number }) {
   return (

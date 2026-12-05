@@ -228,10 +228,19 @@ describe("matriks gerbang §3.4 (status ikut tersembunyi; turunan W-2 mewarisi g
     const dto = potongDashboard(p, hasil, HARI, {});
 
     // Kartu
+    // KA-4 = T atau L sejak Tahap 4 (B-11, kritik bocor S-1); tautannya ke Buku › Transaksi tetap hanya T (B-9).
     const kartu = ["KA-1", "KA-2", "KA-3", "KA-4", "KA-5", "KA-6", "KA-7", "KA-8"].filter((x) =>
-      x === "KA-1" ? T || N : x === "KA-2" ? N : x === "KA-3" || x === "KA-4" || x === "KA-8" ? T : true,
+      x === "KA-1" ? T || N : x === "KA-2" ? N : x === "KA-4" ? T || L : x === "KA-3" || x === "KA-8" ? T : true,
     );
     expect(dto.kartu.map((x) => x.kode)).toEqual(kartu);
+    const ka4 = dto.kartu.find((x) => x.kode === "KA-4");
+    if (ka4) expect(ka4.href != null).toBe(T);
+    // KA-2: "ekuitas %" hanya N∧L (Tahap 4 D-4, B-2); N saja → status neraca saja.
+    const ka2 = dto.kartu.find((x) => x.kode === "KA-2");
+    if (ka2) {
+      if (L) expect(ka2.keterangan).toMatch(/^(ekuitas \d+% · neraca |belum ada aset$)/);
+      else expect(ka2.keterangan).toMatch(/^(neraca seimbang$|neraca selisih |belum ada aset$)/);
+    }
     const ka3 = dto.kartu.find((x) => x.kode === "KA-3");
     if (ka3) {
       if (N) {
@@ -311,6 +320,32 @@ describe("matriks gerbang §3.4 (status ikut tersembunyi; turunan W-2 mewarisi g
       }
     }
   });
+
+  it("Tahap 4: KA-2.ekuitas = N∧L (B-2), KA-4 = T atau L (B-11)", () => {
+    expect(GERBANG["KA-2.ekuitas"]).toEqual({ semua: ["N", "L"] });
+    expect(GERBANG["KA-4"]).toEqual({ salah_satu: ["T", "L"] });
+    expect(bolehElemen(pengelola(false, false, true), "KA-2.ekuitas")).toBe(false);
+    expect(bolehElemen(pengelola(false, true, false), "KA-2.ekuitas")).toBe(false);
+    expect(bolehElemen(pengelola(false, true, true), "KA-2.ekuitas")).toBe(true);
+    expect(bolehElemen(pemodal(), "KA-2.ekuitas")).toBe(true);
+    expect(bolehElemen(pengelola(false, false, false), "KA-4")).toBe(false);
+    expect(bolehElemen(pengelola(false, true, false), "KA-4")).toBe(true);
+    expect(bolehElemen(pengelola(true, false, false), "KA-4")).toBe(true);
+  });
+
+  it("Tahap 4: KA-2 dengan aset — N saja tanpa ekuitas %, N+L dan Pemodal dengan ekuitas % (B-2)", async () => {
+    const asli = await hitung();
+    const ka = asli.inti.kartu;
+    const beraset = {
+      ...asli,
+      inti: { ...asli.inti, kartu: { ...ka, nilai_aset: { ...ka.nilai_aset, nilai: 1_000_000, persen_ekuitas: 0.6, status_neraca: "seimbang" as const } } },
+    };
+    const ket = (p: Penonton) => potongDashboard(p, beraset, HARI, {}).kartu.find((x) => x.kode === "KA-2")?.keterangan;
+    expect(ket(pengelola(false, false, true))).toBe("neraca seimbang");
+    expect(ket(pengelola(false, true, true))).toBe("ekuitas 60% · neraca seimbang");
+    expect(ket(pemodal())).toBe("ekuitas 60% · neraca seimbang");
+    expect(ket(pengelola(false, true, false))).toBeUndefined();
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -343,7 +378,8 @@ describe("sumbu minggu dibangun ulang menurut gerbang (bocor W-1)", () => {
 describe("uji diferensial: mutasi Kas Pemodal, penjualan, dan anggaran (bocor W-3)", () => {
   const IZIN_T = ["kartu.KA-1", "kartu.KA-3", "kartu.KA-4", "kartu.KA-8", "sorotan.SR-3", "sorotan.SR-4", "ringkasan"];
   const IZIN_N = ["kartu.KA-1", "kartu.KA-2", "sorotan.SR-5", "sorotan.SR-9", "anggaran", "kebutuhan", "ringkasan"];
-  const IZIN_L = ["musim.saldo_rugi_dibawa"];
+  // KA-4 (Σ TX-3 Biaya Umum) terlihat oleh L sejak Tahap 4 (B-11): angka yang sama dengan Laporan › Laba.
+  const IZIN_L = ["kartu.KA-4", "musim.saldo_rugi_dibawa"];
 
   type Penonton4 = "operasional_saja" | "T" | "L" | "N";
   const PENONTON: Record<Penonton4, () => Penonton> = {

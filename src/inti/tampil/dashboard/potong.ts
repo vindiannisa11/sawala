@@ -206,7 +206,8 @@ function potongMusim(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal): Musi
   };
 }
 
-function potongKebutuhan(p: Penonton, hasil: HasilDashboard): GrafikKebutuhan | null {
+/** DN-1..DN-6 bergerbang N. Diekspor (Tahap 4 F0) agar Laporan › Kebutuhan dana memakai potongan yang sama. */
+export function potongKebutuhan(p: Penonton, hasil: HasilDashboard): GrafikKebutuhan | null {
   if (!bolehElemen(p, "kebutuhan")) return null;
   const dn = hasil.inti.kebutuhan_dana;
   const nilai = {
@@ -224,7 +225,8 @@ function potongKebutuhan(p: Penonton, hasil: HasilDashboard): GrafikKebutuhan | 
   };
 }
 
-function potongAnggaran(p: Penonton, hasil: HasilDashboard): GrafikAnggaran | null {
+/** AG per kategori bergerbang N. Diekspor (Tahap 4 F0) agar Laporan › Anggaran vs realisasi memakai potongan yang sama. */
+export function potongAnggaran(p: Penonton, hasil: HasilDashboard): GrafikAnggaran | null {
   if (!bolehElemen(p, "anggaran")) return null;
   const ag = hasil.inti.anggaran;
   const namaKategori = new Map(hasil.data.kategori.map((k) => [k.id, k.nama]));
@@ -313,6 +315,8 @@ function potongKartu(p: Penonton, hasil: HasilDashboard, sr: Map<string, Sorotan
   const ka = h.kartu;
   const dasar = dasarUsaha(p.usaha_id);
   const persenTerlihat = bolehElemen(p, "KA-3.persen");
+  // Tahap 4 D-4 (B-2): "ekuitas %" membuka bagian Pengelola lewat NR-4.4; tanpa L kalimat KA-2 hanya status neraca.
+  const ekuitasTerlihat = bolehElemen(p, "KA-2.ekuitas");
   const ambang = d.pengaturan.ambang_sorotan;
   const sr2 = sr.get("SR-2");
 
@@ -320,7 +324,13 @@ function potongKartu(p: Penonton, hasil: HasilDashboard, sr: Map<string, Sorotan
     "KA-1": { nilai: ka.dana_tertanam.nilai, teks: { kode: "KA-1" }, meter: null },
     "KA-2": {
       nilai: ka.nilai_aset.nilai,
-      teks: { kode: "KA-2", persen_ekuitas: ka.nilai_aset.persen_ekuitas, status_neraca: ka.nilai_aset.status_neraca, selisih: h.neraca.selisih },
+      teks: {
+        kode: "KA-2",
+        persen_ekuitas: ka.nilai_aset.persen_ekuitas,
+        status_neraca: ka.nilai_aset.status_neraca,
+        selisih: h.neraca.selisih,
+        ekuitas_terlihat: ekuitasTerlihat,
+      },
       meter: null,
     },
     "KA-3": {
@@ -383,7 +393,11 @@ function potongKartu(p: Penonton, hasil: HasilDashboard, sr: Map<string, Sorotan
       nilai: isi[k].nilai,
       keterangan: teksKartu(isi[k].teks),
       meter: isi[k].meter,
-      href: tujuanKartu(dasar, k, { hutang_ids: bahan.hutang_ids, kategori_kasbon_id: kategoriKasbon, awal_periode: h.tenaga_kerja.awal_periode }),
+      // KA-4 terlihat untuk T atau L (B-11), tetapi Buku › Transaksi tetap T (catatan-akses B-9): tanpa T tidak bertaut.
+      href:
+        k === "KA-4" && !bolehSakelar(p, "T")
+          ? null
+          : tujuanKartu(dasar, k, { hutang_ids: bahan.hutang_ids, kategori_kasbon_id: kategoriKasbon, awal_periode: h.tenaga_kerja.awal_periode }),
     }));
 }
 
@@ -504,6 +518,7 @@ function potongKontrol(p: Penonton, hasil: HasilDashboard): KontrolDash[] | null
     href: tujuanKontrol(dasar, r.kode, {
       status: r.status,
       no_bukti_ganda: r.kode === "KD-9" ? r.rincian.map((id) => noBukti.get(id)).filter(adaNilai) : undefined,
+      siklus_ids: r.kode === "KD-8" ? r.rincian : undefined,
     }),
   }));
 }

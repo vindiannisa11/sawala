@@ -1,12 +1,12 @@
 /**
  * Bentuk kolom JSON yang dibaca mesin hitung, diperiksa dengan Zod:
  * - pengaturan_usaha.ambang_sorotan (ATURAN 16.2): kunci yang tidak ada memakai nilai bawaan Excel.
- * - tutup_buku.angka (BH-9) dan tutup_buku.transaksi_dicakup.
+ * - tutup_buku.angka (BH-9; versi 1 dan 2, rancangan Tahap 4 D-8) dan tutup_buku.transaksi_dicakup.
  *
  * Isi yang rusak tidak pernah dibuang diam-diam: pembaca melempar galat (RANCANGAN §2.3 butir 4).
  */
 import { z } from "zod";
-import type { AmbangSorotan, AngkaTutupBuku, AngkaLabaMusim, AngkaBagiHasilMusim, Id } from "./jenis";
+import type { AmbangSorotan, AngkaTutupBuku, AngkaLabaMusim, AngkaBagiHasilMusim, Id, ParameterTutupBuku } from "./jenis";
 
 export const AMBANG_BAWAAN: AmbangSorotan = {
   hutang_kritis_hari: 7,
@@ -121,9 +121,24 @@ const SkemaAngkaBagiHasil: z.ZodType<AngkaBagiHasilMusim> = z
   })
   .strict();
 
-export const SkemaAngkaTutupBuku: z.ZodType<AngkaTutupBuku> = z
-  .object({ versi: z.literal(1), laba: SkemaAngkaLaba, bagi_hasil: SkemaAngkaBagiHasil })
+const SkemaParameterTutupBuku: z.ZodType<ParameterTutupBuku> = z
+  .object({
+    porsi_pengelola: angka,
+    potong_biaya_umum: z.boolean(),
+    potong_penyusutan: z.boolean(),
+    perlakuan_rugi: z.enum(["dibawa", "ditanggung_pemodal", "dibagi_porsi"]),
+    siklus_per_tahun: angka,
+  })
   .strict();
+
+/**
+ * Versi 1 (tanpa parameter) dibaca apa adanya, tanpa peningkatan; versi 2 wajib membawa `parameter` (rancangan Tahap 4
+ * D-8; kritik akuntansi S-9). Keduanya `.strict()`: kunci asing ditolak.
+ */
+export const SkemaAngkaTutupBuku: z.ZodType<AngkaTutupBuku> = z.discriminatedUnion("versi", [
+  z.object({ versi: z.literal(1), laba: SkemaAngkaLaba, bagi_hasil: SkemaAngkaBagiHasil }).strict(),
+  z.object({ versi: z.literal(2), laba: SkemaAngkaLaba, bagi_hasil: SkemaAngkaBagiHasil, parameter: SkemaParameterTutupBuku }).strict(),
+]);
 
 export function bacaAngkaTutupBuku(teks: string): AngkaTutupBuku {
   const hasil = SkemaAngkaTutupBuku.safeParse(bacaJson(teks, "tutup_buku.angka"));
