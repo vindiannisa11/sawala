@@ -19,7 +19,8 @@ import {
   type SaringCatatan,
 } from "@/inti/tampil/catatan";
 import { DaftarDraf } from "@/ui/draf/daftar-draf";
-import { Kartu, JudulHalaman, TautanTombol, Tombol, GAYA_ISIAN } from "@/ui/dasar";
+import { Chip, ChipStatus, Isian, Kartu, JudulHalaman, Label, PilLahan, TautanTombol, Tombol } from "@/ui/dasar";
+import { label } from "@/inti/hitung/label";
 import { TombolCatatCepat } from "./catat-cepat";
 import { MuatLanjut } from "./muat-otomatis";
 
@@ -53,7 +54,7 @@ export default async function HalamanCatatan({
       <DaftarDraf usahaId={kx.usaha_id} penggunaId={kx.pengguna.id} judul="Belum terkirim / Ditolak" />
 
       <div className="flex flex-col gap-2.5">
-        <nav aria-label="Saring tanggal" className="flex gap-1 rounded-tombol border-2 border-rangka bg-white p-1">
+        <nav aria-label="Saring tanggal" className="flex gap-1 rounded-tombol border-2 border-rangka bg-kartu p-1">
           {(["hari", "7", "30", "semua"] as const).map((t) => (
             <Segmen key={t} href={alamatCatatan(dasar, saring, { tgl: t })} aktif={saring.tgl === t}>
               {LABEL_TANGGAL[t]}
@@ -109,8 +110,8 @@ export default async function HalamanCatatan({
       </div>
 
       {kelompok.length === 0 ? (
-        <Kartu>
-          <p className="text-base text-redup">{teksKosong(saring)}</p>
+        <Kartu judul={teksKosong(saring).replace(/\.$/, "")}>
+          <p className="text-base text-redup">Catatan kegiatan dan belanja yang disimpan muncul di sini, dikelompokkan per tanggal.</p>
           <div className="flex flex-wrap gap-2">
             <TautanTombol href={`/k/${usahaId}/catatan/kegiatan`} ragam="utama">
               Catat kegiatan
@@ -120,22 +121,26 @@ export default async function HalamanCatatan({
         </Kartu>
       ) : (
         kelompok.map((g) => (
-          <section key={g.tanggal} className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu px-4 pb-1 pt-3.5" aria-label={tanggalPanjang(g.tanggal)}>
-            <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-garis pb-2.5 text-base font-extrabold">
-              <span>
+          <Kartu
+            key={g.tanggal}
+            className="pb-1 sm:pb-2"
+            judul={
+              <>
                 {tanggalPanjang(g.tanggal)}
                 {g.tanggal === hariIni && <span className="font-semibold text-redup"> (hari ini)</span>}
-              </span>
-              <span className="num shrink-0 text-sm font-bold text-redup">{ringkasHari(g.entri)}</span>
-            </h2>
-            <ul className="flex flex-col">
+              </>
+            }
+            aksi={<span className="num text-sm font-bold text-redup">{ringkasHari(g.entri)}</span>}
+          >
+            {/* Kartu daftar berkepala (§4.6): kepala dipisah garis, baris dipisah divide-garis. */}
+            <ul className="flex flex-col divide-y divide-garis border-t border-garis">
               {g.entri.map((e) => (
-                <li key={e.kunci} className="border-t border-garis first:border-t-0">
+                <li key={e.kunci}>
                   <BarisEntri e={e} />
                 </li>
               ))}
             </ul>
-          </section>
+          </Kartu>
         ))
       )}
 
@@ -157,6 +162,9 @@ export default async function HalamanCatatan({
     </>
   );
 }
+
+/** Keping sumber dana: kategori, bukan status (§4.4), jadi `Chip`; keping lain (status bayar, Rencana) `ChipStatus`. */
+const KEPING_KAS_PEMODAL = label("sumber_dana", "kas_pemodal");
 
 function teksKosong(s: SaringCatatan): string {
   const jenis = s.jenis === "semua" ? "catatan" : `catatan ${LABEL_JENIS_CATATAN[s.jenis].toLowerCase()}`;
@@ -191,7 +199,7 @@ function ringkasHari(entri: EntriCatatan[]): string {
     hok > 0 ? `${formatAngka(hok)} HOK` : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 }
 
 function BarisEntri({ e }: { e: EntriCatatan }) {
@@ -204,25 +212,15 @@ function BarisEntri({ e }: { e: EntriCatatan }) {
       <span className="flex min-w-0 grow flex-col gap-0.5">
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="text-base font-extrabold leading-snug text-tinta">{e.judul}</span>
-          {e.lahan && (
-            <span
-              className={`inline-flex items-center rounded-full border-2 border-rangka px-2 py-0.5 text-xs font-extrabold leading-none ${
-                e.lahan === "Umum" ? "bg-netral-muda text-netral-teks" : "bg-hijau-muda text-hijau-teks"
-              }`}
-            >
-              {e.lahan}
-            </span>
+          {e.lahan && <PilLahan kode={e.lahan} />}
+          {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
+          {e.keping.map((k) =>
+            k === KEPING_KAS_PEMODAL ? (
+              <Chip key={k}>{k}</Chip>
+            ) : (
+              <ChipStatus key={k} nada={k === "Rencana" ? "info" : "perhatian"} label={k} />
+            ),
           )}
-          {e.tanda === "PRB" && (
-            <span className="inline-flex items-center rounded-full border-2 border-rangka bg-oker-muda px-2 py-0.5 text-xs font-bold leading-none text-oker-teks">
-              Pribadi
-            </span>
-          )}
-          {e.keping.map((k) => (
-            <span key={k} className="inline-flex items-center rounded-full border-2 border-rangka bg-oker-muda px-2 py-0.5 text-xs font-bold leading-none text-oker-teks">
-              {k}
-            </span>
-          ))}
         </span>
         {e.rinci && <span className="line-clamp-2 text-[13px] leading-snug text-redup">{e.rinci}</span>}
         {(e.terkunci || e.diperiksa || e.oleh) && (
@@ -244,7 +242,7 @@ function BarisEntri({ e }: { e: EntriCatatan }) {
       {e.href && <IkonPanah className={`flex-none text-redup ${satuBaris ? "" : "mt-1"}`} />}
     </>
   );
-  const gaya = `flex min-h-14 gap-3 py-3 no-underline hover:bg-latar/60 sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`;
+  const gaya = `flex min-h-14 gap-3 py-3 no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`;
   return e.href ? (
     <Link href={e.href} className={gaya}>
       {isi}
@@ -259,7 +257,7 @@ function Segmen({ href, aktif, children }: { href: string; aktif: boolean; child
     <Link
       href={href}
       aria-current={aktif ? "true" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-dalam px-1 text-center text-sm leading-tight no-underline sm:text-base ${aktif ? "bg-tinta font-extrabold text-white" : "font-semibold text-tinta hover:bg-latar"}`}
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-dalam px-1 text-center text-base leading-tight no-underline ${aktif ? "bg-tinta font-extrabold text-white" : "font-bold text-tinta hover:bg-latar"}`}
     >
       {children}
     </Link>
@@ -279,7 +277,7 @@ function Keping({ href, aktif, children }: { href: string; aktif: boolean; child
     <Link
       href={href}
       aria-current={aktif ? "true" : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-rangka px-4 text-sm no-underline sm:text-base ${aktif ? "bg-tinta font-bold text-white" : "bg-white font-semibold text-tinta hover:bg-latar"}`}
+      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${aktif ? "bg-tinta font-bold text-white" : "bg-kartu font-semibold text-tinta hover:bg-latar"}`}
     >
       {children}
     </Link>
@@ -289,22 +287,20 @@ function Keping({ href, aktif, children }: { href: string; aktif: boolean; child
 /** Rentang tanggal: formulir GET biasa; saringan lain ikut sebagai isian tersembunyi. */
 function Rentang({ dasar, saring }: { dasar: string; saring: SaringCatatan }) {
   return (
-    <form action={dasar} method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-white p-3.5 sm:flex-row sm:items-end">
+    <form action={dasar} method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3.5 sm:flex-row sm:items-end">
       <input type="hidden" name="tgl" value="rentang" />
       {saring.lahan && <input type="hidden" name="lahan" value={saring.lahan} />}
       {saring.jenis !== "semua" && <input type="hidden" name="jenis" value={saring.jenis} />}
       {saring.semua_orang && <input type="hidden" name="orang" value="semua" />}
       <div className="grid flex-1 grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-bold">Dari</span>
-          <input type="date" name="dari" defaultValue={saring.dari ?? ""} className={GAYA_ISIAN} />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-bold">Sampai</span>
-          <input type="date" name="sampai" defaultValue={saring.sampai ?? ""} className={GAYA_ISIAN} />
-        </label>
+        <Label judul="Dari">
+          <Isian type="date" name="dari" defaultValue={saring.dari ?? ""} />
+        </Label>
+        <Label judul="Sampai">
+          <Isian type="date" name="sampai" defaultValue={saring.sampai ?? ""} />
+        </Label>
       </div>
-      <Tombol type="submit">
+      <Tombol type="submit" ukuran="padat">
         Terapkan
       </Tombol>
     </form>

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { pilihan, siklus, unit } from "@/inti/skema";
@@ -10,6 +9,7 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tanggalPanjang, tanggalWib } from "@/inti/waktu";
 import { konteksKini } from "@/app/_server/sesi";
 import { Kartu, Pesan } from "@/ui/dasar";
+import { Rincian, type ButirRincian } from "@/ui/rincian";
 import { KepalaCatatan } from "../../_kepala";
 import { alasanBacaSajaPenjualan, awalPenjualan, muatOpsiPenjualan } from "../opsi";
 import { FormPenjualan, TombolHapusPenjualan } from "../form";
@@ -58,28 +58,35 @@ export default async function HalamanPenjualan({
       p.dibuat_oleh ? A.namaAnggotaPernah(kx).then((m) => m.get(p.dibuat_oleh!) ?? null) : null,
     ]);
     const { penerimaan_kotor, penerimaan_bersih } = penerimaanPenjualan(p);
+    // Rincian bertumpuk (§4.8); isian yang belum diisi ditulis *Belum diisi* (§9).
+    const butir: ButirRincian[] = [
+      { label: "Tanggal", nilai: tanggalPanjang(p.tanggal) },
+      { label: "Lahan", nilai: lahan?.kode ?? "Belum diisi" },
+      { label: "Musim", nilai: musim?.nama ?? "Belum diisi" },
+      ...(bentuk[0] ? [{ label: "Bentuk hasil", nilai: bentuk[0].nama }] : []),
+      { label: "Cara jual", nilai: "Timbang" },
+      { label: "Berat", nilai: p.berat_kg != null ? <span className="num">{formatAngka(p.berat_kg, 3)} kg</span> : "Belum diisi" },
+      { label: "Harga per kg", nilai: p.harga_per_kg != null ? <span className="num">{formatRupiah(p.harga_per_kg)}</span> : "Belum diisi" },
+      ...(p.potongan_per_kg > 0 ? [{ label: "Potongan per kg", nilai: <span className="num">{formatRupiah(p.potongan_per_kg)}</span> }] : []),
+      {
+        label: "Penerimaan",
+        nilai: (
+          <span className="num">
+            {formatRupiah(penerimaan_bersih)}
+            {p.potongan_per_kg > 0 && <span className="block text-sm font-normal text-redup">kotor {formatRupiah(penerimaan_kotor)}</span>}
+          </span>
+        ),
+      },
+      ...(p.pembeli ? [{ label: "Pembeli", nilai: p.pembeli }] : []),
+      ...(p.catatan ? [{ label: "Catatan", nilai: p.catatan }] : []),
+      ...(nama ? [{ label: "Dicatat oleh", nilai: nama }] : []),
+    ];
     return (
       <div className="flex w-full flex-col gap-4">
         {kepala}
-        <Pesan ragam="perhatian">{alasan} Catatan ini hanya bisa dilihat.</Pesan>
+        <Pesan ragam="info">{alasan} Catatan ini hanya bisa dilihat.</Pesan>
         <Kartu>
-          <dl className="flex flex-col gap-2.5">
-            <Baris judul="Tanggal">{tanggalPanjang(p.tanggal)}</Baris>
-            <Baris judul="Lahan">{lahan?.kode ?? "—"}</Baris>
-            <Baris judul="Musim">{musim?.nama ?? "—"}</Baris>
-            {bentuk[0] && <Baris judul="Bentuk hasil">{bentuk[0].nama}</Baris>}
-            <Baris judul="Cara jual">Timbang</Baris>
-            <Baris judul="Berat">{p.berat_kg != null ? `${formatAngka(p.berat_kg, 3)} kg` : "Belum diisi"}</Baris>
-            <Baris judul="Harga per kg">{p.harga_per_kg != null ? formatRupiah(p.harga_per_kg) : "Belum diisi"}</Baris>
-            {p.potongan_per_kg > 0 && <Baris judul="Potongan per kg">{formatRupiah(p.potongan_per_kg)}</Baris>}
-            <Baris judul="Penerimaan">
-              {formatRupiah(penerimaan_bersih)}
-              {p.potongan_per_kg > 0 && <span className="block text-sm font-normal text-redup">kotor {formatRupiah(penerimaan_kotor)}</span>}
-            </Baris>
-            {p.pembeli && <Baris judul="Pembeli">{p.pembeli}</Baris>}
-            {p.catatan && <Baris judul="Catatan">{p.catatan}</Baris>}
-            {nama && <Baris judul="Dicatat oleh">{nama}</Baris>}
-          </dl>
+          <Rincian bentuk="bertumpuk" butir={butir} />
         </Kartu>
       </div>
     );
@@ -113,15 +120,6 @@ export default async function HalamanPenjualan({
           aksi={aksiHapusPenjualan.bind(null, usahaId)}
         />
       </Kartu>
-    </div>
-  );
-}
-
-function Baris({ judul, children }: { judul: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5 border-t border-garis pt-2.5 first:border-t-0 first:pt-0">
-      <dt className="text-sm font-semibold text-redup">{judul}</dt>
-      <dd className="text-base font-semibold">{children}</dd>
     </div>
   );
 }

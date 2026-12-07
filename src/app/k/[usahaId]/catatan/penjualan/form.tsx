@@ -20,8 +20,9 @@ import { useKonfirmasi } from "@/ui/konfirmasi";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
+import { KartuSeksi } from "@/ui/kartu-seksi";
 import { KakiLembar, Lembar } from "@/ui/lembar";
-import { GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolTambahBaru } from "@/ui/dasar";
+import { GAYA_TEKS_PANJANG, Isian, Label, Pesan, Tombol, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
@@ -34,8 +35,6 @@ import type { AwalPenjualan, ButirOpsi, OpsiPenjualan } from "./opsi";
 type AksiTambah = (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
 type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 
-const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
-const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
 
 function teks(v: unknown): string {
   return typeof v === "string" ? v : "";
@@ -101,7 +100,7 @@ export function FormPenjualan({
         ringkas={(fd) => {
           const l = opsi.lahan.find((x) => x.id === fd.get("unit_id"))?.nama ?? "Lahan";
           const berat = teks(fd.get("berat_kg"));
-          return `Penjualan · ${l}${berat ? ` · ${berat} kg` : ""} · ${teks(fd.get("tanggal"))}`;
+          return `Penjualan, ${l}${berat ? `, ${berat} kg` : ""}, ${teks(fd.get("tanggal"))}`;
         }}
         onDisimpan={(info) => {
           const isi = nilaiAwalDraf(info.draf);
@@ -212,8 +211,7 @@ function IsiPenjualan({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Hasil yang dijual</h2>
+          <KartuSeksi judul="Hasil yang dijual">
             <Label judul="Tanggal" wajib>
               <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
             </Label>
@@ -246,12 +244,11 @@ function IsiPenjualan({
             <p className="text-sm text-redup">
               Cara jual: <b className="text-tinta">Timbang</b> (berat × harga per kg)
             </p>
-          </section>
+          </KartuSeksi>
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Berat dan harga</h2>
+          <KartuSeksi judul="Berat dan harga">
             <IsianDesimal name="berat_kg" judul="Berat" satuan="kg" besar bolehKosong awal={teks(mula.berat_kg)} onNilai={setBerat} placeholder="0" />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <IsianRupiah name="harga_per_kg" judul="Harga per kg" bolehKosong awal={teks(mula.harga_per_kg)} onNilai={setHarga} placeholder="0" />
@@ -265,7 +262,7 @@ function IsiPenjualan({
                 bantuan="Misalnya potongan kadar air atau sortir. Kosong = tanpa potongan."
               />
             </div>
-            <div className="flex flex-col gap-1 rounded-xl bg-latar px-4 py-3" aria-live="polite">
+            <div className="flex flex-col gap-1 rounded-xl border border-garis bg-latar p-3" aria-live="polite">
               <span className="text-sm font-bold text-redup">Penerimaan bersih</span>
               <span className="num text-2xl font-extrabold">{formatRupiah(penerimaan_bersih)}</span>
               {berat != null && harga != null && (
@@ -275,14 +272,11 @@ function IsiPenjualan({
                 </span>
               )}
             </div>
-            {potonganLebih && (
-              <Pesan ragam="galat">Potongan per kg tidak boleh melebihi harga per kg.</Pesan>
-            )}
-            {belumLengkap && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-2.5 text-sm font-semibold text-oker-teks">{belumLengkap.pesan} Tetap bisa disimpan dan dilengkapi nanti.</p>}
-          </section>
+            {potonganLebih && <Pesan ragam="galat">Potongan per kg tidak boleh melebihi harga per kg.</Pesan>}
+            {belumLengkap && <Pesan ragam="perhatian">{belumLengkap.pesan} Tetap bisa disimpan dan dilengkapi nanti.</Pesan>}
+          </KartuSeksi>
 
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Pembeli dan catatan</h2>
+          <KartuSeksi judul="Pembeli dan catatan">
             <Label judul="Pembeli">
               <Isian name="pembeli" type="text" list={idPembeli} defaultValue={teks(mula.pembeli)} maxLength={100} autoCapitalize="words" enterKeyHint="next" />
             </Label>
@@ -292,9 +286,9 @@ function IsiPenjualan({
               ))}
             </datalist>
             <Label judul="Catatan">
-              <textarea name="catatan" defaultValue={teks(mula.catatan)} maxLength={500} rows={2} className={`${GAYA_ISIAN} py-2`} />
+              <textarea name="catatan" defaultValue={teks(mula.catatan)} maxLength={500} rows={2} className={GAYA_TEKS_PANJANG} />
             </Label>
-          </section>
+          </KartuSeksi>
         </div>
       </div>
 
@@ -352,7 +346,8 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
       <KakiLembar>
         <div className="flex flex-col gap-2">
           {galat && <Pesan ragam="galat">{galat}</Pesan>}
-          <Tombol form={idForm} className="min-h-12" disabled={mengirim}>
+          {luring && <Pesan ragam="perhatian">Tidak ada sinyal. Menambah daftar baru butuh sinyal.</Pesan>}
+          <Tombol form={idForm} disabled={mengirim || luring}>
             {mengirim ? "Menyimpan…" : "Tambah"}
           </Tombol>
         </div>
@@ -420,10 +415,8 @@ export function TombolHapusPenjualan({
 
   return (
     <div className="flex flex-col gap-2">
-      {galat && (
-        <Pesan ragam="galat">{galat}</Pesan>
-      )}
-      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={konfirmasi.sedang} onClick={minta}>
+      {galat && <Pesan ragam="galat">{galat}</Pesan>}
+      <Tombol type="button" ragam="bahaya" className="self-start" disabled={konfirmasi.sedang} onClick={minta}>
         Hapus catatan ini
       </Tombol>
       {konfirmasi.lembar}

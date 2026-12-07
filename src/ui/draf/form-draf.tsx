@@ -8,8 +8,8 @@
  *   2. foto: yang dipilih lewat <PilihFoto> sudah dikecilkan; berkas mentah bernama "foto" (bila ada) dikecilkan di sini;
  *   3. simpan draf di IndexedDB (status mengirim);
  *   4. formulir dikosongkan (anak dipasang ulang) dengan kunci BARU dan langsung siap untuk catatan berikutnya,
- *      sambil menampilkan "Tersimpan di HP · mengirim…";
- *   5. Server Action dipanggil di latar. ok → draf dihapus, kartu "Tersimpan · TR-123" + peringatan; galat → draf
+ *      sambil menampilkan "Tersimpan di HP, mengirim…";
+ *   5. Server Action dipanggil di latar. ok → draf dihapus, kartu "Tersimpan, TR-123" + peringatan; galat → draf
  *      "ditolak" (bisa diperbaiki dengan kunci yang sama); tunggu/jaringan → "menunggu" (Antrean mengirim nanti).
  * Tombol Simpan tidak pernah dinonaktifkan oleh aksi yang tertunda (useOffline menahan aksi sampai sinyal kembali).
  *
@@ -26,7 +26,7 @@ import { kirimDraf, mintaKirim, type AksiKirim } from "./kirim";
 import { drafDariFormData, FOTO_MAKS, KOLOM_FOTO, nilaiAwalDraf, type Draf, type JenisDraf } from "./rekaman";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "../foto/kecilkan";
 import { LembarKonfirmasi } from "../konfirmasi";
-import { GAYA_BUTIR_PESAN, Pesan } from "../dasar";
+import { GAYA_BUTIR_PESAN, Pesan, TautanTombol, Tombol, TombolIkon } from "../dasar";
 import { useSemuaDraf } from "./pakai-draf";
 
 export type InfoSimpan = { kunci: string; draf: Draf; diGudang: boolean };
@@ -299,19 +299,19 @@ function KartuKiriman({
   const nama = judul ?? "Catatan";
   const ubah = h && alamatUbah ? alamatUbah(h) : null;
 
-  let gaya = "border-rangka bg-white";
+  let gaya = "border-rangka bg-kartu";
   let teks: ReactNode;
   if (s.tahap === "terkirim") {
     gaya = "border-rangka bg-hijau-muda text-hijau-teks";
-    teks = h?.ulang ? "Sudah tersimpan sebelumnya" : `${nama} tersimpan${h?.no_bukti ? ` · ${h.no_bukti}` : ""}`;
+    teks = h?.ulang ? "Sudah tersimpan sebelumnya." : `${nama} tersimpan${h?.no_bukti ? `, ${h.no_bukti}` : ""}.`;
   } else if (s.tahap === "ditolak") {
     gaya = "border-rangka bg-merah-muda text-merah";
     teks = `Belum tersimpan: ${s.galat ?? "ditolak server"}`;
   } else if (s.tahap === "menunggu") {
     gaya = "border-rangka bg-oker-muda text-oker-teks";
-    teks = s.diGudang ? "Tersimpan di HP · akan dikirim otomatis" : "Belum terkirim dan tidak bisa disimpan di HP. Jangan tutup halaman ini.";
+    teks = s.diGudang ? "Tersimpan di HP, menunggu dikirim." : "Belum terkirim dan tidak bisa disimpan di HP. Jangan tutup halaman ini.";
   } else {
-    teks = s.diGudang ? (luring ? "Tersimpan di HP · menunggu sinyal" : "Tersimpan di HP · mengirim…") : "Mengirim…";
+    teks = s.diGudang ? (luring ? "Tersimpan di HP, menunggu sinyal." : "Tersimpan di HP, sedang dikirim…") : "Mengirim…";
   }
 
   return (
@@ -322,37 +322,25 @@ function KartuKiriman({
           {s.ringkasan && <span className="block text-sm font-semibold opacity-85">{s.ringkasan}</span>}
           {s.tahap === "menunggu" && s.galat && <span className="block text-sm font-semibold opacity-85">{s.galat}</span>}
         </p>
-        <button
-          type="button"
-          onClick={onTutup}
-          aria-label="Tutup"
-          className="ml-auto -my-1 -mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-latar"
-        >
+        <TombolIkon onClick={onTutup} aria-label="Tutup" className="ml-auto -my-1 -mr-1">
           ×
-        </button>
+        </TombolIkon>
       </div>
       {s.tahap === "ditolak" && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onPerbaiki(s.draf)} className="min-h-11 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
+          <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => onPerbaiki(s.draf)}>
             Perbaiki
-          </button>
-          <button
-            type="button"
-            onClick={() => setKonfirmasiBuang(true)}
-            className="min-h-11 rounded-xl px-4 text-base font-semibold underline"
-          >
+          </Tombol>
+          <button type="button" onClick={() => setKonfirmasiBuang(true)} className="inline-flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-2">
             Buang
           </button>
         </div>
       )}
       {s.tahap === "terkirim" && alamatSelesai && (
         <div className="flex flex-wrap gap-2">
-          <Link
-            href={alamatSelesai}
-            className="inline-flex min-h-11 items-center rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta no-underline hover:bg-latar"
-          >
+          <TautanTombol href={alamatSelesai} ukuran="padat">
             {labelSelesai}
-          </Link>
+          </TautanTombol>
         </div>
       )}
       {s.tahap === "terkirim" && h && h.peringatan.length > 0 && (

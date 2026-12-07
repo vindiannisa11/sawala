@@ -20,7 +20,7 @@ export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: st
       teks: (
         <>
           {draf.ditolak} catatan ditolak server dan perlu diperbaiki.{" "}
-          <Link href={`/k/${usahaId}/catatan`} className="font-bold underline">
+          <Link href={`/k/${usahaId}/catatan`} className="font-bold underline underline-offset-2">
             Lihat
           </Link>
         </>
@@ -33,8 +33,8 @@ export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: st
       berat: "perhatian",
       teks: (
         <>
-          {draf.menunggu} catatan belum terkirim, tersimpan di HP.{" "}
-          <Link href={`/k/${usahaId}/catatan`} className="font-bold underline">
+          {draf.menunggu} catatan belum terkirim. Tersimpan di HP, menunggu dikirim.{" "}
+          <Link href={`/k/${usahaId}/catatan`} className="font-bold underline underline-offset-2">
             Lihat
           </Link>
         </>

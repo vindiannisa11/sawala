@@ -116,12 +116,12 @@ describe("muatCatatan", () => {
     const d = await muatCatatan(G, saring());
     const e = (x: string) => d.entri.find((y) => y.kunci.endsWith(x))!;
     expect(e(id.tBensin)).toMatchObject({ tanda: "BLJ", judul: "Bensin pompa", lahan: "Umum", nilai: "Rp 20.000", keping: [], milik: true, terkunci: false, href: `/k/${k.usaha}/catatan/belanja/${id.tBensin}` });
-    expect(e(id.tBensin).rinci).toBe("Bensin · SPBU · TR-001");
+    expect(e(id.tBensin).rinci).toBe("Bensin, SPBU, TR-001");
     expect(e(id.tPribadi)).toMatchObject({ tanda: "PRB", judul: "Makan", lahan: null, nilai: "Rp 15.000" });
     expect(e(id.tKasbon)).toMatchObject({ tanda: "BLJ", lahan: "L1", nilai: "Rp 200.000", keping: ["Kasbon"] });
     expect(e(id.tTerkunci).terkunci).toBe(true);
-    expect(e(id.kSaya)).toMatchObject({ tanda: "KEG", judul: "Gulma barat", lahan: "L2", nilai: "1,5 HOK", nilaiSub: "3 org · harian", keping: [], oleh: null, href: `/k/${k.usaha}/catatan/kegiatan/${id.kSaya}` });
-    expect(e(id.kSaya).rinci).toBe("Penyiangan · Urea 2,5 kg");
+    expect(e(id.kSaya)).toMatchObject({ tanda: "KEG", judul: "Gulma barat", lahan: "L2", nilai: "1,5 HOK", nilaiSub: "3 org, harian", keping: [], oleh: null, href: `/k/${k.usaha}/catatan/kegiatan/${id.kSaya}` });
+    expect(e(id.kSaya).rinci).toBe("Penyiangan, Urea 2,5 kg");
     expect(e(id.kRencana)).toMatchObject({ keping: ["Rencana"], judul: "Pupuk susulan", lahan: "L1" });
     expect(e(id.jSaya)).toMatchObject({ tanda: "JUAL", judul: "Penjualan Tongkol", lahan: "L1", nilai: "Rp 290.000", href: `/k/${k.usaha}/catatan/penjualan/${id.jSaya}` });
   });

@@ -4,7 +4,7 @@
  * tombol tinggi ≥ 48 px.
  */
 import { GAYA_TANDA, Ikon, IkonPanah, IkonTanda } from "@/ui/ikon";
-import { ChipStatus, PilLahan } from "@/ui/dasar";
+import { Chip, ChipStatus, Kosong, Pesan, PilLahan, TautanTombol } from "@/ui/dasar";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
@@ -61,38 +61,18 @@ export function HeroDana({
   if (dana.talangan > 0) {
     keterangan = (
       <div className="flex flex-col gap-1">
-        <span className="inline-flex min-h-[26px] items-center self-start rounded-full border-2 border-rangka bg-merah-muda px-2.5 text-sm font-extrabold text-merah">
-          Talangan {formatRupiah(dana.talangan)}
+        <span className="self-start">
+          <ChipStatus nada="kritis" label={`Talangan ${formatRupiah(dana.talangan)}`} />
         </span>
         <span className="text-sm text-redup">{pesanTalangan}</span>
       </div>
     );
   } else if (cukup == null) {
     keterangan = <span className="text-base font-semibold text-redup">Perkiraan cukup berapa hari muncul sesudah ada kiriman dan belanja.</span>;
-  } else if (kritis) {
-    keterangan = (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-[26px] items-center rounded-full border-2 border-rangka bg-merah-muda px-2.5 text-sm font-extrabold text-merah">
-          cukup ± {cukup} hari
-        </span>
-        {teksLaju}
-      </div>
-    );
-  } else if (dana.status === "perhatian") {
-    keterangan = (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-[26px] items-center rounded-full border-2 border-rangka bg-kuning px-2.5 text-sm font-extrabold text-tinta">
-          cukup ± {cukup} hari
-        </span>
-        {teksLaju}
-      </div>
-    );
   } else {
     keterangan = (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-[26px] items-center rounded-full border-2 border-rangka bg-hijau-muda px-2.5 text-sm font-extrabold text-hijau-teks">
-          cukup ± {cukup} hari
-        </span>
+        <ChipStatus nada={kritis ? "kritis" : dana.status === "perhatian" ? "perhatian" : "ok"} label={`cukup ± ${cukup} hari`} />
         {teksLaju}
       </div>
     );
@@ -104,7 +84,7 @@ export function HeroDana({
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[13px] font-semibold text-redup">{judul}</h2>
             {hrefRincian && (
-              <Link href={hrefRincian} className="-my-1 inline-flex min-h-9 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+              <Link href={hrefRincian} className="-my-2.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
                 Rincian dana ›
               </Link>
             )}
@@ -132,15 +112,15 @@ export function HeroDana({
         )}
         {ringkasanWeb && (
           <div className="hidden lg:grid lg:grid-cols-2 lg:gap-2.5">
-            <div className="flex flex-col gap-0.5 rounded-xl border-2 border-rangka bg-latar px-3 py-2">
-              <span className="text-xs font-semibold text-redup">
+            <div className="flex flex-col gap-0.5 rounded-xl border border-garis bg-latar p-3">
+              <span className="text-xs font-bold uppercase tracking-wide text-redup">
                 Diterima{ringkasanWeb.banyakKiriman > 0 ? ` (${ringkasanWeb.banyakKiriman}×)` : ""}
               </span>
-              <span className="num text-[15px] font-extrabold leading-snug text-tinta">{formatRupiah(ringkasanWeb.diterima)}</span>
+              <span className="num text-[17px] font-extrabold leading-snug text-tinta">{formatRupiah(ringkasanWeb.diterima)}</span>
             </div>
-            <div className="flex flex-col gap-0.5 rounded-xl border-2 border-rangka bg-latar px-3 py-2">
-              <span className="text-xs font-semibold text-redup">Sudah dibelanjakan</span>
-              <span className="num text-[15px] font-extrabold leading-snug text-tinta">{formatRupiah(ringkasanWeb.dibelanjakan)}</span>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-garis bg-latar p-3">
+              <span className="text-xs font-bold uppercase tracking-wide text-redup">Sudah dibelanjakan</span>
+              <span className="num text-[17px] font-extrabold leading-snug text-tinta">{formatRupiah(ringkasanWeb.dibelanjakan)}</span>
             </div>
           </div>
         )}
@@ -164,8 +144,8 @@ export function BagianJatah({ jatah, tombol }: { jatah: JatahHariIni; tombol: Re
           </span>
         </div>
         {jatah.per_minggu != null && (
-          <div role="img" aria-label={`Belanja pribadi ${persen} persen dari jatah mingguan`} className="h-2.5 overflow-hidden rounded-[5px] bg-grafik-grid">
-            <div className={`h-full rounded-[5px] ${jatah.lewat ? "bg-merah" : "bg-hijau"}`} style={{ width: `${persen}%` }} />
+          <div role="img" aria-label={`Belanja pribadi ${persen} persen dari jatah mingguan`} data-jalur="" className="h-2.5 overflow-hidden rounded-full bg-grafik-grid">
+            <div data-tanda="" className={`h-full rounded-full ${jatah.lewat ? "bg-merah" : "bg-hijau"}`} style={{ width: `${persen}%` }} />
           </div>
         )}
       </div>
@@ -236,11 +216,7 @@ export function KartuPanelModul({
                     <span className="num text-base font-extrabold leading-snug text-tinta">
                       {x.umur != null ? `${x.umur} ${panel.istilah_umur ?? "hari"}` : "Umur belum diketahui"}
                     </span>
-                    {x.fase && (
-                      <span className="inline-flex items-center rounded-full border-2 border-rangka bg-hijau-muda px-2 py-0.5 text-xs font-bold leading-none text-hijau-teks">
-                        {x.fase}
-                      </span>
-                    )}
+                    {x.fase && <Chip ragam="ok">{x.fase}</Chip>}
                   </span>
                   {x.panen && <span className="text-sm text-redup">{x.panen}</span>}
                 </div>
@@ -251,7 +227,7 @@ export function KartuPanelModul({
                 {dasar ? (
                   <Link
                     href={`${dasar}/lahan/${encodeURIComponent(x.unit_id)}`}
-                    className="flex min-w-0 flex-1 items-start gap-3 rounded-xl py-1 text-tinta no-underline hover:bg-latar/60 sm:-mx-2 sm:px-2"
+                    className="flex min-w-0 flex-1 items-start gap-3 rounded-xl py-1 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2"
                   >
                     {konten}
                     <IkonPanah className="mt-1 flex-none text-redup" />
@@ -290,12 +266,9 @@ export function KartuPanelModul({
                 </div>
                 {/* Tahap 6 W-4: Catat dari jadwal menaut catatan ke baris ini; hilang sesudah tertaut. */}
                 {j.href_catat && (
-                  <Link
-                    href={j.href_catat}
-                    className="-my-1 inline-flex min-h-11 shrink-0 items-center rounded-tombol border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta no-underline hover:bg-latar"
-                  >
+                  <TautanTombol href={j.href_catat} ukuran="padat" className="shrink-0">
                     Catat
-                  </Link>
+                  </TautanTombol>
                 )}
               </li>
             ))}
@@ -326,9 +299,9 @@ export function ChipStatusCatat({ status }: { status: "selesai" | "rencana" }) {
 export function SpandukBelumSiap({ siap }: { siap: boolean }) {
   if (siap) return null;
   return (
-    <p role="status" className="rounded-kartu border-2 border-rangka bg-info-muda px-4 py-3 text-base font-semibold text-info-teks">
+    <Pesan ragam="info">
       {TEKS_SPANDUK_BELUM_SIAP.judul}. {TEKS_SPANDUK_BELUM_SIAP.ket}
-    </p>
+    </Pesan>
   );
 }
 
@@ -351,22 +324,22 @@ export function DaftarEntri({
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-extrabold leading-tight">Entri hari ini</h2>
         {dasar && entri.length > 0 && (
-          <Link href={`${dasar}/catatan?tgl=hari`} className="-my-1 inline-flex min-h-9 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={`${dasar}/catatan?tgl=hari`} className="-my-2.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
             {sisa > 0 ? `Semua (${entri.length}) ›` : "Lihat di Catatan ›"}
           </Link>
         )}
       </div>
       {entri.length === 0 ? (
-        <p className="text-base text-redup">Belum ada entri hari ini. Catatan kegiatan dan belanja akan muncul di sini.</p>
+        <Kosong ikon="catatan">Belum ada entri hari ini. Catatan kegiatan dan belanja akan muncul di sini.</Kosong>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-garis">
           {tampil.map((e) => {
             const satuBaris = !e.rinci && !e.nilai_sub;
             return (
-              <li key={e.id} className="border-t border-garis first:border-t-0">
+              <li key={e.id}>
                 <Link
                   href={e.href}
-                  className={`flex min-h-14 gap-3 py-2.5 text-tinta no-underline hover:bg-latar/60 sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`}
+                  className={`flex min-h-14 gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`}
                 >
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${satuBaris ? "" : "mt-0.5"} ${GAYA_TANDA[e.tanda]}`}>
                     <IkonTanda tanda={e.tanda} ukuran={20} />
@@ -375,11 +348,7 @@ export function DaftarEntri({
                     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <span className="text-base font-extrabold leading-snug">{e.judul}</span>
                       {e.lahan && <PilLahan kode={e.lahan} />}
-                      {e.tanda === "PRB" && (
-                        <span className="inline-flex items-center rounded-full border-2 border-rangka bg-oker-muda px-2 py-0.5 text-xs font-bold leading-none text-oker-teks">
-                          Pribadi
-                        </span>
-                      )}
+                      {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
                     </span>
                     {e.rinci && <span className="line-clamp-2 text-[13px] leading-snug text-redup">{e.rinci}</span>}
                   </span>

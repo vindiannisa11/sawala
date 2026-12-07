@@ -6,6 +6,7 @@ import { label } from "@/inti/hitung/label";
 import type { StatusTransaksi, SumberDana } from "@/inti/hitung/jenis";
 import { tanggalPanjang } from "@/inti/waktu";
 import { Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { Rincian } from "@/ui/rincian";
 import { kunciSah } from "@/ui/draf/kunci";
 import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { KepalaCatatan } from "../../_kepala";
@@ -58,12 +59,11 @@ export default async function UbahBelanja({
       ) : (
         <>
           {muat.nota && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-redup">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-redup">
               <span>Bagian dari nota berisi {muat.nota.banyak} barang.</span>
               {muat.nota.tambah && (
                 <TautanTombol
                   href={`/k/${usahaId}/catatan/belanja?nota=${muat.nota.id}${kembaliQ ? `&kembali=${encodeURIComponent(kembaliQ)}` : ""}`}
-                  className="min-h-12 px-4 text-base"
                 >
                   + Tambah barang ke nota ini
                 </TautanTombol>
@@ -116,16 +116,7 @@ function RingkasanBelanja({ awal, opsi, usahaId, foto }: { awal: IsianAwal; opsi
   ];
   return (
     <Kartu>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
-        {baris
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="font-bold text-redup">{k}</dt>
-              <dd className="min-w-0 break-words font-semibold">{v}</dd>
-            </div>
-          ))}
-      </dl>
+      <Rincian butir={baris.filter(([, v]) => v).map(([k, v]) => ({ kunci: k, label: k, nilai: v }))} />
       {foto.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {foto.map((id) => (

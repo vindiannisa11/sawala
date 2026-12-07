@@ -12,7 +12,7 @@ import type { KasbonHariIni } from "@/inti/tampil/hari-ini";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
-import { Tombol } from "@/ui/dasar";
+import { Pesan, Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -40,10 +40,10 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
 
   return (
     <>
-      <button type="button" onClick={l.buka} className="min-h-12 rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta">
+      <Tombol type="button" ragam="kedua" onClick={l.buka}>
         Tandai lunas
-      </button>
-      <Lembar buka={l.terbuka} onTutup={l.tutup} judul="Tandai kasbon upah lunas">
+      </Tombol>
+      <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Tandai lunas: kasbon ${formatRupiah(k.nilai)}`}>
         <form
           id={idForm}
           className="flex flex-col gap-4"
@@ -55,9 +55,7 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
           <IsianKirim kunci={l.kunci} usahaId={usahaId} penggunaId={penggunaId} />
           <input type="hidden" name="id" value={k.id} />
           <div className="flex flex-col gap-1">
-            <p className="text-base font-extrabold">
-              {formatRupiah(k.nilai)} · {k.judul}
-            </p>
+            <p className="text-base font-extrabold">{k.judul}</p>
             <p className="text-sm text-redup">{k.rinci}</p>
           </div>
           <IsianDesimal
@@ -65,7 +63,7 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
             judul={`Banyaknya ${satuan ?? SATUAN_UMUM} akhir`}
             satuan={satuan ?? undefined}
             placeholder={k.kuantitas != null ? formatAngka(k.kuantitas, 3) : undefined}
-            bantuan="kosongkan bila tidak berubah"
+            bantuan="Kosongkan bila tidak berubah."
             bolehKosong
           />
           <p className="text-sm text-redup">
@@ -76,12 +74,8 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
             .
           </p>
           <KakiLembar>
-            {l.galat && (
-              <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
-                {l.galat}
-              </p>
-            )}
-            {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+            {l.galat && <Pesan ragam="galat">{l.galat}</Pesan>}
+            {l.sedang && luring && <Pesan ragam="perhatian">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</Pesan>}
             <Tombol type="submit" form={idForm} disabled={l.sedang}>
               {l.sedang ? "Menyimpan…" : "Tandai lunas"}
             </Tombol>

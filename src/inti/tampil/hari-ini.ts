@@ -127,7 +127,7 @@ export type EntriHariIni = {
   nilai: number | null;
   /** Orang-HOK terformat untuk kegiatan (mis. "3 HOK"); null bila 0/kosong atau bukan kegiatan. */
   hok: string | null;
-  /** Keterangan kecil di bawah HOK (mis. "harian", "3 org · harian"); null bila tidak ada. */
+  /** Keterangan kecil di bawah HOK (mis. "harian", "3 org, harian"); null bila tidak ada. */
   nilai_sub: string | null;
   href: string;
 };
@@ -395,7 +395,7 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
       tanggal: k.tanggal,
       lahan: k.unit_id ? (unitKode.get(k.unit_id) ?? null) : null,
       judul,
-      rinci: rinci.join(" · "),
+      rinci: rinci.join(", "),
       jumlah_pekerja: k.jumlah_pekerja,
       pekerja_harian: k.pekerja_harian,
       porsi_hok: k.porsi_hok,
@@ -447,7 +447,7 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
     kasbonBaris.push({
       id: t.id,
       judul: [sub.nama, lahan].filter(Boolean).join(" "),
-      rinci: rinci.join(" · "),
+      rinci: rinci.join(", "),
       nilai,
       kuantitas: t.kuantitas,
       satuan,
@@ -471,7 +471,7 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
     const lahan = k.unit_id ? (unitKode.get(k.unit_id) ?? "Lahan") : "Umum";
     const hokAngka = orangHok(k);
     const bedaOrang = k.jumlah_pekerja != null && hokAngka != null && k.jumlah_pekerja !== hokAngka;
-    const nilaiSub = [bedaOrang ? `${k.jumlah_pekerja} org` : null, k.jumlah_pekerja && k.pekerja_harian ? "harian" : null].filter(Boolean).join(" · ") || null;
+    const nilaiSub = [bedaOrang ? `${k.jumlah_pekerja} org` : null, k.jumlah_pekerja && k.pekerja_harian ? "harian" : null].filter(Boolean).join(", ") || null;
     const rinci: string[] = [];
     if (uraian && jenis) rinci.push(jenis);
     if (k.status === "rencana") rinci.push("rencana");
@@ -484,7 +484,7 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
         tanda: "KEG",
         judul: uraian || jenis || "Kegiatan",
         lahan,
-        rinci: rinci.join(" · "),
+        rinci: rinci.join(", "),
         nilai: null,
         hok: hokAngka != null ? `${formatAngka(hokAngka)} HOK` : null,
         nilai_sub: nilaiSub,
@@ -518,7 +518,7 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
         tanda: pribadi ? "PRB" : "BLJ",
         judul,
         lahan,
-        rinci: rinci.join(" · "),
+        rinci: rinci.join(", "),
         nilai: nilaiTx(t),
         hok: null,
         nilai_sub: null,

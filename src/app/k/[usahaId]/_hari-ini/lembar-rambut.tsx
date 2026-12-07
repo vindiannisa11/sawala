@@ -11,7 +11,7 @@ import { useOffline } from "next/offline";
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { KakiLembar, Lembar } from "@/ui/lembar";
-import { Isian, Label, Tombol } from "@/ui/dasar";
+import { Isian, Label, Pesan, Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -41,13 +41,9 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
 
   return (
     <>
-      <button
-        type="button"
-        onClick={l.buka}
-        className="min-h-11 rounded-tombol border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta"
-      >
+      <Tombol type="button" ragam="kedua" ukuran="padat" onClick={l.buka}>
         Catat keluar rambut
-      </button>
+      </Tombol>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Keluar rambut lahan ${kode}`}>
         <form
           id={idForm}
@@ -65,14 +61,10 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
             <Isian type="date" name="tanggal_keluar_rambut" required defaultValue={hariIni} min={rambut.min ?? undefined} max={hariIni} />
           </Label>
           <KakiLembar>
-            {l.galat && (
-              <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
-                {l.galat}
-              </p>
-            )}
-            {luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Butuh sinyal. Catatan ini tidak disimpan di ponsel; coba lagi begitu sinyal kembali.</p>}
+            {l.galat && <Pesan ragam="galat">{l.galat}</Pesan>}
+            {luring && <Pesan ragam="perhatian">Butuh sinyal. Catatan ini tidak disimpan di HP, coba lagi begitu sinyal kembali.</Pesan>}
             <Tombol type="submit" form={idForm} disabled={l.sedang || luring}>
-              {l.sedang ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
+              {l.sedang ? "Menyimpan…" : "Simpan tanggal"}
             </Tombol>
           </KakiLembar>
         </form>

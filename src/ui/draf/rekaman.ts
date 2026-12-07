@@ -37,7 +37,7 @@ export type Draf = {
   percobaan: number;
   /** ISO waktu dibuat; urutan antrean FIFO. */
   dibuat_pada: string;
-  /** Ringkasan satu baris untuk daftar draf, misalnya "{nama bahan} {banyaknya} · Rp 300.000". */
+  /** Ringkasan satu baris untuk daftar draf, misalnya "{nama bahan} {banyaknya}, Rp 300.000". */
   ringkasan?: string;
 };
 

@@ -3,7 +3,7 @@
  * Formulir Catat kegiatan (RANCANGAN §7.2 tabel Catat kegiatan; alur S2; rancangan Tahap 2 §5, §6.2, K-7, K-15).
  *
  * Isi (urutan prototipe): lahan + umur tanaman, jenis kegiatan (wajib di formulir) + Tambah baru, uraian dengan saran,
- * tenaga kerja (penghitung pekerja, pekerja harian, porsi HOK ½ · 1 · 2 · lainnya, Orang-HOK langsung), bahan dipakai
+ * tenaga kerja (penghitung pekerja, pekerja harian, porsi HOK ½, 1, 2, atau lainnya, Orang-HOK langsung), bahan dipakai
  * dengan sisa stok langsung, atribut modul (cuaca) + Tambah baru, kondisi, status Selesai/Rencana, tanggal, foto.
  *
  * Disimpan lewat FormDraf (draf di HP dulu, lalu Server Action). Peringatan tidak pernah memblokir; tampil sesudah
@@ -12,7 +12,6 @@
  * Komponen klien ini hanya menerima DTO dari opsi.ts (tidak ada hasil hitung mentah). Lembar Tambah baru dirender DI
  * LUAR <form> FormDraf (tidak boleh ada formulir bersarang), dan hasilnya diteruskan ke isi formulir lewat ref.
  */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
@@ -28,8 +27,9 @@ import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { Penghitung } from "@/ui/penghitung";
 import { IsianDesimal } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
+import { KartuSeksi } from "@/ui/kartu-seksi";
 import { KakiLembar, Lembar } from "@/ui/lembar";
-import { Centang, GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolHapusBaris, TombolTambahBaru } from "@/ui/dasar";
+import { Centang, GAYA_TEKS_PANJANG, Isian, Label, Pesan, TautanTombol, Tombol, TombolHapusBaris, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
@@ -49,10 +49,7 @@ type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 type Sasaran = { jenis: "jenis_kegiatan" } | { jenis: "bahan" } | { jenis: "pilihan"; kunci: string; daftar: string; label: string };
 type Tambahan = { jenis: ButirOpsi[]; bahan: ButirBahan[]; pilihan: Record<string, ButirOpsi[]> };
 
-const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
-const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
-
-/** Porsi HOK: ½ · 1 · 2 · lainnya. Nilai dikirim dengan koma desimal ("0,5"), sama dengan urai server. */
+/** Porsi HOK: ½, 1, 2, atau lainnya. Nilai dikirim dengan koma desimal ("0,5"), sama dengan urai server. */
 const OPSI_PORSI: OpsiTombol[] = [
   { nilai: "0,5", label: "½" },
   { nilai: "1", label: "1" },
@@ -198,7 +195,7 @@ export function FormKegiatan({
         ringkas={(fd) => {
           const j = opsi.jenis.find((x) => x.id === fd.get("jenis_kegiatan_id"))?.nama ?? "Kegiatan";
           const l = opsi.lahan.find((x) => x.id === fd.get("unit_id"))?.kode ?? "Umum";
-          return `${j} · ${l} · ${teks(fd.get("tanggal"))}`;
+          return `${j}, ${l}, ${teks(fd.get("tanggal"))}`;
         }}
         onDisimpan={(info) => {
           const isi = nilaiAwalDraf(info.draf);
@@ -214,14 +211,14 @@ export function FormKegiatan({
           const t = s.hasil?.tawaran;
           if (s.tahap !== "terkirim" || !t || t.jenis !== "upah") return null;
           return (
-            <div className="flex flex-col gap-2 rounded-xl border-2 border-rangka bg-white px-3 py-3 text-tinta">
-              <p className="text-base font-bold">Ada pekerja harian. Catat upahnya sekarang?</p>
-              <Link
-                href={`${dasar}/catatan/belanja?upah=${encodeURIComponent(t.kegiatan_id)}`}
-                className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-4 text-[17px] font-bold text-white no-underline shadow-tombol hover:bg-hijau-tua sm:min-h-12"
-              >
-                Catat upahnya
-              </Link>
+            // Tawaran lanjutan (§4.4, anatomi `KartuTawaranUpah`): judul berupa pertanyaan lalu satu aksi utama. Tanpa
+            // kartu sendiri karena sudah berada di dalam `KartuKiriman` (kedalaman wadah, prinsip 2).
+            <div className="flex flex-col gap-2 border-t border-garis pt-3 text-tinta">
+              <p className="text-lg font-extrabold leading-tight">Catat upahnya sekarang?</p>
+              <p className="text-base">Kegiatan ini memakai pekerja harian.</p>
+              <TautanTombol href={`${dasar}/catatan/belanja?upah=${encodeURIComponent(t.kegiatan_id)}`} ragam="utama" className="self-start">
+                Catat upah
+              </TautanTombol>
             </div>
           );
         }}
@@ -298,7 +295,7 @@ function IsiKegiatan({
   const [tandaJadwal] = useState(() => {
     if (!dariJadwal) return null;
     const kode = opsi.lahan.find((l) => l.id === dariJadwal.unit_id)?.kode;
-    return [dariJadwal.uraian, kode ? `lahan ${kode}` : null, tanggalPendek(dariJadwal.tanggal)].filter(Boolean).join(" · ");
+    return [dariJadwal.uraian, kode ? `lahan ${kode}` : null, tanggalPendek(dariJadwal.tanggal)].filter(Boolean).join(", ");
   });
 
   const [unitId, setUnitId] = useState(() => {
@@ -379,7 +376,7 @@ function IsiKegiatan({
   if (opsi.umur && lahan) {
     const tanam = opsi.tanam[lahan.id];
     const n = tanam && tanggal ? selisihHari(tanam, tanggal) : null;
-    teksUmur = n !== null && n >= 0 ? `${lahan.kode} · ${n} ${opsi.umur.singkat}` : `${lahan.kode} · ${opsi.umur.belumDiketahui}`;
+    teksUmur = n !== null && n >= 0 ? `${lahan.kode}: ${n} ${opsi.umur.singkat}` : `${lahan.kode}: ${opsi.umur.belumDiketahui}`;
   }
 
   const opsiLahan: OpsiTombol[] = [{ nilai: "", label: "Umum" }, ...opsi.lahan.map((l) => ({ nilai: l.id, label: labelButir(l, l.kode) }))];
@@ -399,16 +396,15 @@ function IsiKegiatan({
         <input type="hidden" name="rujukan_modul" value={teks(mula.rujukan_modul)} />
       )}
       {tandaJadwal && (
-        <p role="status" className="rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-3 text-base font-semibold text-info-teks">
+        <Pesan ragam="info">
           Diisi dari jadwal: {tandaJadwal}.{" "}
           {dariJadwal?.jenis_kegiatan_id ? "Periksa lagi sebelum menyimpan." : "Pilih jenis kegiatan, lalu periksa lagi sebelum menyimpan."}
-        </p>
+        </Pesan>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Lahan dan kegiatan</h2>
+          <KartuSeksi judul="Lahan dan kegiatan">
             <PilihanTombol
               name="unit_id"
               judul="Lahan"
@@ -455,22 +451,16 @@ function IsiKegiatan({
               {saranJenis.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {saranJenis.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setUraian(s)}
-                      className="min-h-11 rounded-full border-2 border-rangka bg-white px-3.5 text-sm font-bold text-tinta hover:bg-latar"
-                    >
+                    <Tombol key={s} type="button" ragam="kedua" ukuran="padat" onClick={() => setUraian(s)}>
                       {s}
-                    </button>
+                    </Tombol>
                   ))}
                 </div>
               )}
             </div>
-          </section>
+          </KartuSeksi>
 
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Tenaga kerja</h2>
+          <KartuSeksi judul="Tenaga kerja">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Penghitung
                 name="jumlah_pekerja"
@@ -510,22 +500,30 @@ function IsiKegiatan({
               ) : (
                 <input type="hidden" name="porsi_hok" value={porsiPilih} />
               )}
-              <p className="rounded-xl border-2 border-rangka bg-hijau-muda px-3.5 py-2.5 text-sm font-bold text-hijau-teks sm:text-base" aria-live="polite">
-                {pekerja > 0
-                  ? `${pekerja} pekerja × ${porsi === null ? "?" : formatAngka(porsi, 3)} = ${hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK`
-                  : "Tanpa pekerja: dikerjakan sendiri, tidak ada upah."}
-                {pekerja > 0 && harian === "ya" && akanDitawariUpah && <span className="block font-semibold">Sesudah simpan ditawarkan mencatat upahnya.</span>}
-              </p>
+              {/* Ringkasan hitung (§5.7 butir 7). */}
+              <div className="flex flex-col gap-1 rounded-xl border border-garis bg-latar p-3" aria-live="polite">
+                <span className="text-sm font-bold text-redup">Orang-HOK</span>
+                {pekerja > 0 ? (
+                  <>
+                    <span className="num text-2xl font-extrabold">{hok === null ? "Belum bisa dihitung" : formatAngka(hok, 3)}</span>
+                    <span className="num text-[13px] text-redup">
+                      {pekerja} pekerja × {porsi === null ? "?" : formatAngka(porsi, 3)} = {hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK
+                      {harian === "ya" && akanDitawariUpah ? ". Sesudah simpan ditawarkan mencatat upahnya." : ""}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[13px] text-redup">Tanpa pekerja: dikerjakan sendiri, tidak ada upah.</span>
+                )}
+              </div>
               {harian === "ya" && pekerja === 0 && (
                 <p className="text-sm font-semibold text-oker-teks">Pekerja harian tanpa jumlah pekerja tidak dihitung HOK.</p>
               )}
             </div>
-          </section>
+          </KartuSeksi>
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Bahan dipakai</h2>
+          <KartuSeksi judul="Bahan dipakai">
             {bahan.length === 0 && <p className="text-sm text-redup">Tidak ada bahan. Tambahkan bila kegiatan ini memakai bahan dari stok.</p>}
             {bahan.map((b, i) => {
               const info = opsi.bahan.find((x) => x.id === b.bahan_id);
@@ -537,7 +535,6 @@ function IsiKegiatan({
                   info={info ?? null}
                   tambahSisa={awal?.pakaiLama[b.bahan_id] ?? 0}
                   selesai={selesai}
-                  onJumlah={(j) => setBahan((xs) => xs.map((x) => (x.k === b.k ? { ...x, jumlah: j } : x)))}
                   onHapus={() => setBahan((xs) => xs.filter((x) => x.k !== b.k))}
                 />
               );
@@ -549,14 +546,16 @@ function IsiKegiatan({
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {bahanBisaDipilih.map((o) => (
-                      <button
+                      <Tombol
                         key={o.id}
                         type="button"
+                        ragam="kedua"
+                        ukuran="padat"
                         onClick={() => {
                           setBahan((xs) => [...xs, { k: kunciBaris(), bahan_id: o.id, jumlah: "" }]);
                           setPilihBahan(false);
                         }}
-                        className="inline-flex min-h-12 flex-col justify-center rounded-xl border-2 border-rangka bg-white px-3.5 py-2 text-left text-base font-bold text-tinta hover:bg-latar"
+                        className="flex-col items-start gap-0 py-1.5 text-left"
                       >
                         <span>{o.nama}</span>
                         {o.sisa !== null && (
@@ -565,7 +564,7 @@ function IsiKegiatan({
                             {o.satuan ? ` ${o.satuan}` : ""}
                           </span>
                         )}
-                      </button>
+                      </Tombol>
                     ))}
                   </div>
                 )}
@@ -580,10 +579,9 @@ function IsiKegiatan({
               {pilihBahan ? "Tutup daftar bahan" : "+ Tambah bahan dipakai"}
             </TombolTambahBaru>
             {opsi.bolehTambah && luring && <p className="text-[13px] text-redup">Menambah daftar baru butuh sinyal.</p>}
-          </section>
+          </KartuSeksi>
 
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>{opsi.atribut.length ? `${opsi.atribut.map((g) => g.label).join(", ")} dan kondisi` : "Kondisi"}</h2>
+          <KartuSeksi judul={opsi.atribut.length ? `${opsi.atribut.map((g) => g.label).join(", ")} dan kondisi` : "Kondisi"}>
             {opsi.atribut.map((g) => (
               <IsianAtribut
                 key={g.kunci}
@@ -603,13 +601,12 @@ function IsiKegiatan({
                 defaultValue={teks(mula.kondisi)}
                 autoCapitalize="sentences"
                 placeholder="Boleh dikosongkan"
-                className={`${GAYA_ISIAN} resize-y py-3`}
+                className={`${GAYA_TEKS_PANJANG} resize-y`}
               />
             </Label>
-          </section>
+          </KartuSeksi>
 
-          <section className={KARTU}>
-            <h2 className={JUDUL_KARTU}>Waktu, status, dan foto</h2>
+          <KartuSeksi judul="Waktu, status, dan foto">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <PilihanTombol
                 name="status"
@@ -666,7 +663,7 @@ function IsiKegiatan({
               </div>
             )}
             <PilihFoto judul="Foto kegiatan" keterangan="Boleh dikosongkan. Paling banyak 3 foto per catatan." />
-          </section>
+          </KartuSeksi>
         </div>
       </div>
 
@@ -675,13 +672,17 @@ function IsiKegiatan({
   );
 }
 
+/**
+ * Baris berulang bahan dipakai (§5.7 butir 5): kotak sisipan berisi nama, tombol hapus bulat, lalu `IsianDesimal`
+ * bersatuan yang gemanya diikuti keterangan sisa stok (merah bila melebihi). Isian tak terkendali (kunci baris stabil);
+ * nilainya diteruskan lewat `onJumlah` hanya untuk keterangan sisa.
+ */
 function BarisBahan({
   indeks,
   baris,
   info,
   tambahSisa,
   selesai,
-  onJumlah,
   onHapus,
 }: {
   indeks: number;
@@ -690,46 +691,35 @@ function BarisBahan({
   /** Pemakaian lama catatan ini (catatan selesai yang diubah), ditambahkan kembali ke sisa. */
   tambahSisa: number;
   selesai: boolean;
-  onJumlah: (teks: string) => void;
   onHapus: () => void;
 }) {
-  const id = useId();
+  const [jumlah, setJumlah] = useState<number | null>(() => uraiDesimal(baris.jumlah));
   const nama = info ? labelButir(info) : "Bahan tidak dikenal";
   const satuan = info?.satuan ?? "";
-  const jumlah = uraiDesimal(baris.jumlah);
   const sisa = info?.sisa == null ? null : info.sisa + tambahSisa;
   const lewat = selesai && sisa !== null && jumlah !== null && jumlah > sisa;
   let ket: string;
   if (sisa === null) ket = "Sisa stok belum diketahui.";
-  else if (lewat) ket = `Melebihi sisa stok ${formatAngka(sisa, 3)} ${satuan}. Tetap boleh disimpan.`;
-  else if (selesai && jumlah !== null) ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan} → sesudah dipakai ${formatAngka(sisa - jumlah, 3)} ${satuan}`;
-  else ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan}${info?.status ? ` · ${info.status}` : ""}`;
+  else if (lewat) ket = `Melebihi sisa stok ${formatAngka(sisa, 3)} ${satuan}. Tetap bisa disimpan.`;
+  else if (selesai && jumlah !== null) ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan} → sesudah dipakai ${formatAngka(sisa - jumlah, 3)} ${satuan}.`;
+  else ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan}${info?.status ? ` (${info.status})` : ""}.`;
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-garis bg-latar px-3 py-2.5">
+    <div className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
       <input type="hidden" name={`bahan.${indeks}.bahan_id`} value={baris.bahan_id} />
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 break-words text-base font-extrabold">{nama}</span>
         <TombolHapusBaris onClick={onHapus} label={`Hapus ${nama}`} />
       </div>
-      <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm font-semibold text-redup">
-          Jumlah
-        </label>
-        <input
-          id={id}
-          name={`bahan.${indeks}.jumlah`}
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          enterKeyHint="next"
-          value={baris.jumlah}
-          onChange={(e) => onJumlah(e.target.value)}
-          className="num min-h-12 w-28 rounded-xl border-2 border-rangka bg-white px-3 text-[17px] font-semibold text-tinta focus:border-hijau"
-        />
-        <span className="text-sm font-bold">{satuan}</span>
-      </div>
-      {baris.jumlah.trim() !== "" && jumlah === null && <span className="text-[13px] font-semibold text-merah">Isi angka, misalnya 1,5.</span>}
-      <span className={`text-[13px] font-semibold ${lewat ? "text-merah" : "text-redup"}`}>{ket}</span>
+      <IsianDesimal
+        name={`bahan.${indeks}.jumlah`}
+        judul="Jumlah dipakai"
+        awal={baris.jumlah}
+        satuan={satuan || undefined}
+        bolehKosong
+        onNilai={setJumlah}
+      />
+      {/* Di luar bantuan IsianDesimal: galat isian menggantikan bantuan, sisa stok tetap harus terlihat. */}
+      <p className={`-mt-1 text-[13px] ${lewat ? "font-semibold text-merah" : "text-redup"}`}>{ket}</p>
     </div>
   );
 }
@@ -898,8 +888,9 @@ function IsiLembarTambah({
       <KakiLembar>
         <div className="flex flex-col gap-2">
           {galat && <Pesan ragam="galat">{galat}</Pesan>}
-          <Tombol form={idForm} disabled={mengirim || luring} className="min-h-12">
-            {mengirim ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
+          {luring && <Pesan ragam="perhatian">Tidak ada sinyal. Menambah daftar baru butuh sinyal.</Pesan>}
+          <Tombol form={idForm} disabled={mengirim || luring}>
+            {mengirim ? "Menyimpan…" : "Simpan"}
           </Tombol>
         </div>
       </KakiLembar>
@@ -969,10 +960,8 @@ export function TombolHapusKegiatan({
 
   return (
     <div className="flex flex-col gap-2">
-      {galat && (
-        <Pesan ragam="galat">{galat}</Pesan>
-      )}
-      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={konfirmasi.sedang} onClick={minta}>
+      {galat && <Pesan ragam="galat">{galat}</Pesan>}
+      <Tombol type="button" ragam="bahaya" className="self-start" disabled={konfirmasi.sedang} onClick={minta}>
         Hapus catatan ini
       </Tombol>
       {konfirmasi.lembar}

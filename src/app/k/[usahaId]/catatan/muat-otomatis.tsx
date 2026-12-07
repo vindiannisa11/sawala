@@ -3,7 +3,7 @@
  * Pemicu muat lanjut daftar Catatan: menjaga posisi gulir (`scroll: false`) saat diklik maupun saat otomatis
  * memuat ketika pengguna menggulir sampai mendekati bagian bawah daftar.
  */
-import Link from "next/link";
+import { TautanTombol } from "@/ui/dasar";
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useCallback, useEffect, useRef, useTransition } from "react";
@@ -66,18 +66,13 @@ export function MuatLanjut({
   return (
     <div ref={penanda} className="flex flex-col items-center gap-2 py-1 print:hidden">
       {memuat ? (
-        <span role="status" aria-live="polite" className="inline-flex min-h-12 items-center text-sm font-bold text-redup">
+        <span role="status" aria-live="polite" className="inline-flex min-h-14 items-center text-sm font-bold text-redup sm:min-h-12">
           Memuat catatan…
         </span>
       ) : (
-        <Link
-          href={href}
-          replace
-          scroll={false}
-          className="inline-flex min-h-12 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-base font-bold text-tinta no-underline hover:bg-latar"
-        >
+        <TautanTombol href={href} replace scroll={false}>
           {label}
-        </Link>
+        </TautanTombol>
       )}
     </div>
   );

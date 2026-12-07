@@ -125,11 +125,11 @@ export type EntriCatatan = {
   judul: string;
   /** Kode lahan untuk chip (mis. "L3", "Umum"); null untuk belanja pribadi atau bila belum ditentukan. */
   lahan: string | null;
-  /** Keterangan satu baris, sudah digabung dengan " · ". */
+  /** Keterangan satu baris, sudah digabung dengan ", ". */
   rinci: string;
   /** Rupiah atau Orang-HOK yang sudah diformat; null bila tidak ada. */
   nilai: string | null;
-  /** Keterangan kecil di bawah nilai kanan (mis. "harian", "3 org · harian"). */
+  /** Keterangan kecil di bawah nilai kanan (mis. "harian", "3 org, harian"). */
   nilaiSub: string | null;
   /** Angka mentah untuk ringkasan harian (belanja, jual, hok). */
   ringkasAngka: { belanja?: number; jual?: number; hok?: number };
@@ -169,7 +169,7 @@ type BarisPenjualan = typeof S.penjualan.$inferSelect;
 type BarisPemakaian = typeof S.pemakaian_bahan.$inferSelect;
 
 function gabung(...b: (string | null | undefined | false)[]): string {
-  return b.filter(Boolean).join(" · ");
+  return b.filter(Boolean).join(", ");
 }
 
 function lahanTeks(ref: Ref, unit_id: string | null): string {

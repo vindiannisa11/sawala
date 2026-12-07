@@ -20,7 +20,7 @@ import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
 import { Penghitung } from "@/ui/penghitung";
 import { PilihanTombol } from "@/ui/pilihan";
-import { GAYA_ISIAN, Label, Tombol, TombolHapusBaris } from "@/ui/dasar";
+import { Isian, Label, Pesan, Tombol, TombolHapusBaris } from "@/ui/dasar";
 import type { AksiLembar, TawaranUpahHariIni } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -55,21 +55,18 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
 
   return (
     <>
-      <button
+      <Tombol
         type="button"
+        ragam="kedua"
         onClick={() => {
           setBahan(r.bahan);
           l.buka();
         }}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12l5 5 9-10" />
-        </svg>
-        Tandai selesai
-      </button>
+        ✓ Tandai selesai
+      </Tombol>
 
-      <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Tandai selesai: ${r.judul}${r.lahan ? ` · ${r.lahan}` : ""}`}>
+      <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Tandai selesai: ${r.judul}${r.lahan ? ` (${r.lahan})` : ""}`}>
         <form
           id={idForm}
           className="flex flex-col gap-4"
@@ -81,7 +78,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
           <IsianKirim kunci={l.kunci} usahaId={usahaId} penggunaId={penggunaId} />
           <input type="hidden" name="id" value={r.id} />
           <Label judul="Tanggal dikerjakan" wajib>
-            <input type="date" name="tanggal" defaultValue={tanggalAwal} max={hariIni} required className={GAYA_ISIAN} />
+            <Isian type="date" name="tanggal" defaultValue={tanggalAwal} max={hariIni} required />
           </Label>
           <Penghitung name="jumlah_pekerja" judul="Jumlah pekerja" awal={r.jumlah_pekerja ?? 0} />
           <PilihanTombol
@@ -131,16 +128,14 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
             ))}
           </fieldset>
 
-          <Link href={r.href_ubah} className="inline-flex min-h-11 items-center justify-center text-center text-base font-bold text-hijau-teks underline">
+          <Link href={r.href_ubah} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks underline underline-offset-2">
             Ubah lengkap
           </Link>
           <KakiLembar>
             {l.galat && (
-              <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
-                {galatSudah ? `${l.galat} Daftar rencana disegarkan.` : l.galat}
-              </p>
+              <Pesan ragam="galat">{galatSudah ? `${l.galat} Daftar rencana disegarkan.` : l.galat}</Pesan>
             )}
-            {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+            {l.sedang && luring && <Pesan ragam="perhatian">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</Pesan>}
             <Tombol type="submit" form={idForm} disabled={l.sedang || galatSudah}>
               {l.sedang ? "Menyimpan…" : "Simpan, tandai selesai"}
             </Tombol>

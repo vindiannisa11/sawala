@@ -22,15 +22,16 @@
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
+import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { label } from "@/inti/hitung/label";
 import { seninDari, selisihHari } from "@/inti/hitung/bantu";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
-import { Centang, GAYA_BUTIR_PESAN, GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolTambahBaru } from "@/ui/dasar";
+import { Centang, GAYA_BUTIR_PESAN, GAYA_TEKS_PANJANG, Isian, Kartu, Label, Pesan, Pilih, Tombol, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { BarSimpan } from "@/ui/bar-simpan";
+import { KartuSeksi } from "@/ui/kartu-seksi";
 import { teksGemaDesimal } from "@/ui/angka";
 import { KakiLembar, Lembar } from "@/ui/lembar";
 import { FormDraf, useFormDraf, type StatusKiriman } from "@/ui/draf/form-draf";
@@ -190,9 +191,9 @@ export function FormBelanja(p: PropsFormBelanja) {
 function LanjutanBelanja({ s, onNota }: { s: StatusKiriman; onNota: (d: Draf) => void }) {
   if (s.tahap === "ditolak" || nilaiIsian(s.draf, "_untuk") === "pribadi") return null;
   return (
-    <button type="button" onClick={() => onNota(s.draf)} className="min-h-12 rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
+    <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => onNota(s.draf)} className="self-start">
       + Tambah barang dari nota yang sama
-    </button>
+    </Tombol>
   );
 }
 
@@ -402,7 +403,6 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
   const opsiKat: OpsiTombol[] = (pribadi ? katPribadi : katKebun).map((k) => ({ nilai: k.id, label: nama(k) }));
   const opsiSub: OpsiTombol[] = opsi.sub.filter((s) => s.kategori_id === kategoriId).map((s) => ({ nilai: s.id, label: nama(s) }));
   const opsiBahan: OpsiTombol[] = [...opsi.bahan.map((b) => ({ nilai: b.id, label: nama(b) })), { nilai: "", label: "Bukan bahan stok" }];
-  const opsiSatuan: OpsiTombol[] = [...opsi.satuan.map((s) => ({ nilai: s.id, label: nama(s) })), { nilai: "", label: "Tanpa satuan" }];
   const opsiLahan: OpsiTombol[] = [...opsi.lahan.map((l) => ({ nilai: l.id, label: nama(l) })), { nilai: "", label: "Umum" }];
   const opsiMusim: OpsiTombol[] = [...opsi.musim.map((m) => ({ nilai: m.id, label: nama(m) })), { nilai: "", label: "Umum" }];
   const opsiTahun: OpsiTombol[] = opsi.tahun_usaha.map((t) => ({ nilai: t.id, label: t.nama }));
@@ -416,7 +416,14 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
   ];
   const lingkup = lahan === null ? "" : lahan ? "unit" : "umum";
   const asetLama = awal?.aset_id ? opsi.aset.find((a) => a.id === awal.aset_id) : null;
-  const judulSimpan = luring ? "Simpan di HP" : ubah ? "Simpan perubahan" : `Simpan${nilai != null ? ` ${formatRupiah(nilai)}` : ""}`;
+  // Bilah simpan (§5.2, gap A4): kiri jejak kategori dan hasil hitung, tombol menyebut nilainya tanpa pemisah.
+  const judulSimpan = luring ? "Simpan di HP" : ubah ? "Simpan perubahan" : nilai != null ? `Simpan ${formatRupiah(nilai)}` : "Simpan belanja";
+  const satuanBanyak = bahan ? (satuanBeli === "kemasan" ? bahan.kemasan?.nama : satuanBeli === "pakai" ? bahan.satuan_pakai.nama : undefined) : satuan?.nama;
+  const qtyAngka = uraiDesimal(qty);
+  const hargaAngka = uraiRupiah(harga);
+  const teksHitung = qtyAngka != null && hargaAngka != null ? `${formatAngka(qtyAngka, 3)}${satuanBanyak ? ` ${satuanBanyak}` : ""} × ${formatRupiah(hargaAngka)}` : null;
+  const jejak = sub ? `${pribadi ? "Pribadi" : (kat?.nama ?? "")} › ${sub.nama}` : null;
+  const ringkasBar = [jejak, teksHitung].filter(Boolean).join(", ") || undefined;
 
   return (
     <>
@@ -424,18 +431,18 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
       {nota?.nota_id && <input type="hidden" name="nota_id" value={nota.nota_id} />}
 
       {nota && (
-        <section className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-hijau-muda px-4 py-3 text-hijau-teks">
-          <p className="text-base font-extrabold">Barang berikutnya dari nota yang sama</p>
-          <p className="text-sm font-semibold">
+        // Spanduk konteks nota berlanjut (§5.7 butir 3).
+        <Pesan ragam="ok" judul="Barang berikutnya dari nota yang sama">
+          <span className="block text-sm">
             {[nota.dibayar_ke || null, nota.tanggal ? tanggalPendek(nota.tanggal) : null, nota.banyak ? `${nota.banyak} barang sudah dicatat` : "barang pertama masih di antrean"]
               .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {nota.foto > 0 && <p className="text-sm">Foto nota sudah ada; tidak perlu difoto lagi.</p>}
-          <button type="button" onClick={onSelesaiNota} className="min-h-12 self-start rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
+              .join(", ")}
+            .{nota.foto > 0 && " Foto nota sudah ada, tidak perlu difoto lagi."}
+          </span>
+          <Tombol type="button" ragam="kedua" ukuran="padat" onClick={onSelesaiNota} className="mt-2">
             Selesai, mulai nota baru
-          </button>
-        </section>
+          </Tombol>
+        </Pesan>
       )}
 
       {bolehPribadi ? (
@@ -454,7 +461,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          <Kotak judul="Untuk apa">
+          <KartuSeksi judul="Untuk apa">
         {notaTerkunci ? (
           <div className="flex flex-col gap-1">
             <span className="text-base font-bold">Tanggal</span>
@@ -527,9 +534,9 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
             <input type="hidden" name="satuan_beli" value={awal.satuan_beli ?? ""} />
           </>
         )}
-      </Kotak>
+      </KartuSeksi>
 
-      <Kotak judul="Berapa">
+      <KartuSeksi judul="Berapa">
         <div className="flex flex-col gap-3">
           <p className="text-base font-bold">
             Rincian <span className="font-semibold text-redup">{wajibRincian ? "(wajib)" : "(boleh dilewati)"}</span>
@@ -539,7 +546,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               name="kuantitas"
               judul="Banyaknya"
               nilai={qty}
-              satuan={bahan ? (satuanBeli === "kemasan" ? bahan.kemasan?.nama : satuanBeli === "pakai" ? bahan.satuan_pakai.nama : undefined) : satuan?.nama}
+              satuan={satuanBanyak}
               onUbah={(v) => {
                 setQty(v);
                 aturJumlahOtomatis(v, harga);
@@ -555,22 +562,27 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               }}
             />
           </div>
+          {/* Satuan (gap A5, K7): bahan stok membawa satuannya sendiri; tanpa bahan satuan dipilih lewat `Pilih`, bukan
+              puluhan keping terbuka (§4.3 butir 3). */}
           {!bahan && (
-            <PilihanTombol
-              name="satuan_id"
-              judul="Satuan"
-              opsi={opsiSatuan}
-              nilai={satuanId}
-              onPilih={setSatuanId}
-              tambahan={
-                <TombolTambahBaru onClick={() => onTambahBaru("satuan")} disabled={luring} title={luring ? "Butuh sinyal" : undefined}>
-                  + Satuan baru
-                </TombolTambahBaru>
-              }
-            />
+            <div className="flex flex-col gap-2">
+              <Label judul="Satuan" bantuan={luring ? "Menambah satuan baru butuh sinyal." : undefined}>
+                <Pilih name="satuan_id" value={satuanId} onChange={(e) => setSatuanId(e.target.value)}>
+                  <option value="">Tanpa satuan</option>
+                  {opsi.satuan.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {nama(s)}
+                    </option>
+                  ))}
+                </Pilih>
+              </Label>
+              <TombolTambahBaru onClick={() => onTambahBaru("satuan")} disabled={luring}>
+                + Satuan baru
+              </TombolTambahBaru>
+            </div>
           )}
         </div>
-        <div className="flex flex-col gap-1.5 rounded-xl bg-latar p-3">
+        <div className="flex flex-col gap-1.5 rounded-xl border border-garis bg-latar p-3">
           <IsianUang
             name="jumlah"
             judul="Jumlah dibayar"
@@ -594,11 +606,11 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
             }
           />
         </div>
-      </Kotak>
+      </KartuSeksi>
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <Kotak judul="Dibebankan dan dibayar">
+          <KartuSeksi judul="Dibebankan dan dibayar">
         {pribadi ? (
           <>
             <input type="hidden" name="unit_id" value={lahan ?? ""} />
@@ -635,7 +647,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
         {notaTerkunci ? (
           <div className="flex flex-col gap-1">
             <span className="text-base font-bold">Dibayar ke</span>
-            <span className="text-base">{nota?.dibayar_ke || "—"} (sama dengan nota)</span>
+            <span className="text-base">{nota?.dibayar_ke || "Belum diisi"} (sama dengan nota)</span>
             <input type="hidden" name="dibayar_ke" value={nota?.dibayar_ke ?? ""} />
           </div>
         ) : (
@@ -709,9 +721,9 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
           </div>
         )}
         <PilihFoto judul={ubah?.foto.length ? "Tambah foto nota" : "Foto nota"} keterangan="Dikecilkan di HP sebelum dikirim." />
-      </Kotak>
+      </KartuSeksi>
 
-      <Kotak judul="Uraian dan catatan">
+      <KartuSeksi judul="Uraian dan catatan">
         <Label judul="Uraian" bantuan="Boleh dikosongkan.">
           <Isian name="uraian" defaultValue={mula("uraian")} list={`${idDaftar}-uraian`} autoComplete="off" maxLength={200} placeholder="Misalnya nama bahan dan banyaknya" />
           <datalist id={`${idDaftar}-uraian`}>
@@ -721,9 +733,9 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
           </datalist>
         </Label>
         <Label judul="Catatan" bantuan="Boleh dikosongkan.">
-          <textarea name="catatan" defaultValue={mula("catatan")} maxLength={500} rows={2} className={`${GAYA_ISIAN} py-2`} />
+          <textarea name="catatan" defaultValue={mula("catatan")} maxLength={500} rows={2} className={GAYA_TEKS_PANJANG} />
         </Label>
-      </Kotak>
+      </KartuSeksi>
         </div>
       </div>
 
@@ -739,7 +751,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
 
       <BarSimpan
         diAtasNav={opsi.peran === "pengelola"}
-        keterangan={sub ? `${pribadi ? "Pribadi" : (kat?.nama ?? "")} › ${sub.nama}` : undefined}
+        keterangan={ringkasBar}
         aksiLain={
           !ubah && !pribadi ? (
             <Tombol
@@ -973,13 +985,15 @@ function HapusBelanja({
           onYa: () => hapus(form),
         });
       }}
-      className="flex flex-col gap-2 pb-20"
     >
-      <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
-      <input type="hidden" name="id" value={id} />
-      <Tombol type="submit" ragam="bahaya" disabled={konfirmasi.sedang} className="min-h-12 self-start">
-        Hapus catatan ini
-      </Tombol>
+      {/* Zona hapus (§5.7 butir 9): sama dengan Kegiatan dan Penjualan. */}
+      <Kartu judul="Hapus catatan" keterangan="Pemodal bisa memulihkannya dari riwayat perubahan." className="mb-20">
+        <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
+        <input type="hidden" name="id" value={id} />
+        <Tombol type="submit" ragam="bahaya" disabled={konfirmasi.sedang} className="self-start">
+          Hapus catatan ini
+        </Tombol>
+      </Kartu>
       {konfirmasi.lembar}
     </form>
   );
@@ -989,23 +1003,14 @@ function HapusBelanja({
 // Komponen kecil
 // ---------------------------------------------------------------------------
 
-function Kotak({ judul, children }: { judul: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
-      <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>
-      {children}
-    </section>
-  );
-}
-
 function Segmen({ name, nilai, opsi, onPilih }: { name: string; nilai: string; opsi: { nilai: string; label: string }[]; onPilih: (v: string) => void }) {
   return (
-    <fieldset className="flex gap-1 rounded-tombol border-2 border-rangka bg-white p-1">
+    <fieldset className="flex gap-1 rounded-tombol border-2 border-rangka bg-kartu p-1">
       <legend className="sr-only">Untuk apa</legend>
       {opsi.map((o) => (
         <label key={o.nilai} className="flex-1 cursor-pointer">
           <input type="radio" name={name} value={o.nilai} checked={nilai === o.nilai} onChange={() => onPilih(o.nilai)} className="peer sr-only" />
-          <span className="flex min-h-12 items-center justify-center rounded-dalam px-1 text-center text-base font-bold leading-tight text-tinta hover:bg-latar peer-checked:bg-hijau peer-checked:text-white peer-checked:hover:bg-hijau-tua peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
+          <span className="flex min-h-11 items-center justify-center rounded-dalam px-1 text-center text-base font-bold leading-tight text-tinta hover:bg-latar peer-checked:bg-hijau peer-checked:text-white peer-checked:hover:bg-hijau-tua peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
             {o.label}
           </span>
         </label>
@@ -1045,8 +1050,8 @@ function IsianUang({
       bantuan={
         gema || bantuan ? (
           <>
-            {gema && <span className={salah ? "text-merah" : undefined}>{gema}</span>}
-            {gema && bantuan ? " · " : null}
+            {gema && <span className={salah ? "text-merah" : undefined}>{gema && bantuan && !gema.endsWith(".") ? `${gema}.` : gema}</span>}
+            {gema && bantuan ? " " : null}
             {bantuan}
           </>
         ) : undefined
@@ -1146,6 +1151,6 @@ function ringkasBelanja(fd: FormData, opsi: OpsiBelanja): string {
   const g = (k: string) => String(fd.get(k) ?? "").trim();
   const sub = opsi.sub.find((s) => s.id === g("sub_kategori_id"));
   const n = uraiRupiah(g("jumlah")) ?? kali(g("kuantitas"), g("harga_satuan"));
-  return ["Belanja", sub?.nama, g("dibayar_ke") || null, n != null ? formatRupiah(n) : null].filter(Boolean).join(" · ");
+  return ["Belanja", sub?.nama, g("dibayar_ke") || null, n != null ? formatRupiah(n) : null].filter(Boolean).join(", ");
 }
 
