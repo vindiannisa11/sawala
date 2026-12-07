@@ -6,7 +6,7 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { frasaMusim, rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Pesan } from "@/ui/dasar";
+import { ChipStatus, Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
 import { TabelGrafik } from "@/ui/grafik/tabel";
 import { bolehTanamanKx, masukanTanaman, potongKartuLahan } from "@/modul/tanaman/tampil";
 import { konteksTanaman, musimTerkunciData, peranTeks, pilihanMusimTanaman, pilihMusimTanaman } from "@/modul/tanaman/tampil/lahan";
@@ -84,15 +84,9 @@ export default async function HalamanKartuLahan({
 
   return (
     <>
-      <Link href={hrefLahan(dasar, musim?.id ?? null)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-        {`‹ ${unitJamak}`}
-      </Link>
-      <div className="flex flex-col gap-1">
-        {musim && <span className="text-sm font-semibold text-redup">{musim.nama}</span>}
-        <h1 className="text-2xl font-extrabold tracking-tight">{u.kode}</h1>
-      </div>
-      <PemilihMusim pilihan={pilihan} />
+      <KepalaSubHalaman kembali={hrefLahan(dasar, musim?.id ?? null)} labelKembali={`Kembali ke ${unitJamak}`} judul={u.kode} keterangan={musim ? `${unitJamak} · ${musim.nama}` : unitJamak} />
       <TabLahan dasar={dasar} aktif="lahan" musim={musim?.id ?? null} labelUnit={unitJamak} />
+      <PemilihMusim pilihan={pilihan} />
 
       {!musim && <Pesan>{kosongTanpaMusim(peranTeks(p))}</Pesan>}
       {!u.aktif && <Pesan>{`Lahan ${u.kode} nonaktif; data musim lalu tetap tampil.`}</Pesan>}
@@ -232,11 +226,11 @@ function PernyataanKelayakan({ f, namaMusim }: { f: NonNullable<DtoKartuLahan["k
       judul="Kelayakan musim ini"
       keterangan={`${frasaMusim(namaMusim, true)}; biaya Umum dibagi ke lahan yang ikut musim. Titik impas memakai harga jual acuan; estimasi penerimaan dan laba memakai harga jual proyeksi.`}
     >
-      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm">
+      <dl className="flex flex-col divide-y divide-garis text-base">
         {butir.map(([a, v]) => (
-          <div key={a} className="contents">
+          <div key={a} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5">
             <dt className="text-redup">{a}</dt>
-            <dd className="num text-right font-semibold">{v}</dd>
+            <dd className="num ml-auto text-right font-bold">{v}</dd>
           </div>
         ))}
       </dl>
@@ -281,7 +275,7 @@ function PerMusim({ daftar }: { daftar: NonNullable<DtoKartuLahan["per_musim"]> 
                   kunci: x.sub_kategori_id,
                   sel: [
                     x.href ? (
-                      <Link key="n" href={x.href} className="text-tinta underline">
+                      <Link key="n" href={x.href} className="inline-flex min-h-11 items-center text-tinta underline">
                         {x.nama}
                       </Link>
                     ) : (
@@ -330,7 +324,7 @@ function GrafikKartu({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>; kode
           kunci: x.sub_kategori_id,
           sel: [
             x.href ? (
-              <Link key="n" href={x.href} className="text-tinta underline">
+              <Link key="n" href={x.href} className="inline-flex min-h-11 items-center text-tinta underline">
                 {x.nama}
               </Link>
             ) : (

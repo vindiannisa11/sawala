@@ -22,8 +22,8 @@ export function DaftarDraf({ usahaId, penggunaId, judul = "Belum terkirim" }: { 
   if (!milik.length && !akunLain) return null;
 
   return (
-    <section aria-label={judul} className="flex flex-col gap-2 rounded-kartu border border-garis bg-white p-4">
-      <h2 className="text-[15px] font-extrabold">
+    <section aria-label={judul} className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-white p-4">
+      <h2 className="text-base font-extrabold">
         {judul} <span className="font-semibold text-redup">({milik.length})</span>
       </h2>
       {milik.length > 0 && (
@@ -54,7 +54,7 @@ function BarisDraf({ d, turunan }: { d: Draf; turunan: number }) {
   return (
     <li className="flex flex-col gap-1 py-3 text-sm">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${ditolak ? "bg-merah-muda text-merah" : "bg-oker-muda text-oker-teks"}`}>
+        <span className={`rounded-full border-2 border-rangka px-2.5 py-0.5 text-[13px] font-bold ${ditolak ? "bg-merah-muda text-merah" : "bg-kuning text-tinta"}`}>
           {ditolak ? "Ditolak" : d.status === "mengirim" ? "Mengirim" : "Belum terkirim"}
         </span>
         <span className="font-bold">{LABEL_JENIS_DRAF[d.jenis]}</span>
@@ -65,7 +65,7 @@ function BarisDraf({ d, turunan }: { d: Draf; turunan: number }) {
       {d.galat && <p className={ditolak ? "font-semibold text-merah" : "text-redup"}>{ditolak ? `Alasan: ${d.galat}` : d.galat}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         {ditolak && perbaiki && (
-          <Link href={perbaiki} className="inline-flex min-h-11 items-center rounded-xl bg-hijau px-4 font-bold text-white no-underline">
+          <Link href={perbaiki} className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-hijau shadow-tombol px-4 font-bold text-white no-underline">
             Perbaiki
           </Link>
         )}
@@ -75,7 +75,7 @@ function BarisDraf({ d, turunan }: { d: Draf; turunan: number }) {
             if (ditolak) ubahDraf(d.kunci, { status: "menunggu", galat: undefined }).then(mintaKirim, () => {});
             else mintaKirim();
           }}
-          className="min-h-11 rounded-xl border border-garis px-4 font-bold"
+          className="min-h-11 rounded-[14px] border-2 border-rangka bg-white px-4 font-bold"
         >
           {ditolak ? "Coba lagi" : "Kirim sekarang"}
         </button>

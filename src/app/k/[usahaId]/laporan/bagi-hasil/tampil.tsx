@@ -147,31 +147,31 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
     null,
     null,
   ];
-  const kelasSel = "px-3 py-2 text-right tabular-nums whitespace-nowrap";
+  const kelasSel = "px-3 py-2 text-right num whitespace-nowrap";
   return (
     <Kartu judul={TEKS_BAGI_HASIL.per_musim}>
       <div className="overflow-x-auto">
         <table className="min-w-full border-collapse text-sm">
           <caption className="sr-only">Bagi hasil per musim</caption>
           <thead>
-            <tr className="border-b border-garis text-redup">
-              <th scope="col" className="sticky left-0 z-10 bg-kartu px-3 py-2 text-left">
+            <tr className="border-b-2 border-rangka">
+              <th scope="col" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
                 {TEKS_BAGI_HASIL.musim}
               </th>
               {kolom.map((k) => (
-                <th key={k.judul} scope="col" className="px-3 py-2 text-right align-bottom font-semibold">
+                <th key={k.judul} scope="col" className="px-3 py-2 text-right align-bottom font-bold">
                   {k.judul}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2 text-left align-bottom font-semibold">
+              <th scope="col" className="px-3 py-2 text-left align-bottom font-bold">
                 {TEKS_BAGI_HASIL.keterangan}
               </th>
             </tr>
           </thead>
           <tbody>
             {musim.map((m) => (
-              <tr key={m.siklus_id} className="border-b border-[#E8EBE3]">
-                <th scope="row" className="sticky left-0 z-10 bg-kartu px-3 py-2 text-left">
+              <tr key={m.siklus_id} className="border-b border-garis">
+                <th scope="row" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
                   <span className="font-extrabold">{m.nama}</span>
                   <span className="block text-xs font-semibold text-redup">{keteranganMusimBagiHasil(m)}</span>
                 </th>
@@ -191,8 +191,8 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
           </tbody>
           {musim.some((m) => m.ditutup) && (
             <tfoot>
-              <tr className="font-extrabold">
-                <th scope="row" className="sticky left-0 z-10 bg-kartu px-3 py-2 text-left">
+              <tr className="border-t-2 border-rangka font-extrabold">
+                <th scope="row" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
                   {TEKS_BAGI_HASIL.jumlah_ditutup}
                 </th>
                 {jumlah.map((n, i) => (
@@ -221,10 +221,10 @@ function KartuRiwayat({ baris, aksiBaris }: { baris: readonly BarisPembayaran[];
             <li key={b.id} className="flex flex-col gap-1 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-[15px] font-bold">{tanggalPendek(b.tanggal)}</span>
+                  <span className="text-base font-bold">{tanggalPendek(b.tanggal)}</span>
                   <span className="break-words text-xs text-redup">{b.musim}</span>
                 </span>
-                <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{rupiahBertanda(b.jumlah)}</span>
+                <span className="shrink-0 text-base font-extrabold num">{rupiahBertanda(b.jumlah)}</span>
               </div>
               {b.catatan && <p className="break-words text-sm text-redup">{b.catatan}</p>}
               {aksiBaris && <div className="flex flex-wrap items-center gap-1">{aksiBaris(b)}</div>}

@@ -28,7 +28,8 @@ import { Penghitung } from "@/ui/penghitung";
 import { IsianDesimal } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { Lembar } from "@/ui/lembar";
-import { GAYA_ISIAN, Isian, Label, Tombol } from "@/ui/dasar";
+import { GAYA_ISIAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
 import { selisihHari } from "@/inti/hitung/bantu";
@@ -47,10 +48,10 @@ type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 type Sasaran = { jenis: "jenis_kegiatan" } | { jenis: "bahan" } | { jenis: "pilihan"; kunci: string; daftar: string; label: string };
 type Tambahan = { jenis: ButirOpsi[]; bahan: ButirBahan[]; pilihan: Record<string, ButirOpsi[]> };
 
-const KARTU = "flex flex-col gap-4 rounded-kartu border border-garis bg-kartu p-4";
-const JUDUL_KARTU = "text-base font-extrabold";
+const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
+const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
 const TOMBOL_TAMBAH =
-  "inline-flex min-h-12 items-center justify-center rounded-xl border border-dashed border-[#A9B3A0] bg-transparent px-4 text-[15px] font-extrabold text-hijau-teks disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center self-start rounded-xl border-2 border-dashed border-rangka bg-white px-3.5 text-base font-bold text-hijau-teks hover:bg-latar disabled:opacity-50";
 
 /** Porsi HOK: ½ · 1 · 2 · lainnya. Nilai dikirim dengan koma desimal ("0,5"), sama dengan urai server. */
 const OPSI_PORSI: OpsiTombol[] = [
@@ -134,6 +135,8 @@ export function FormKegiatan({
   awal,
   isianAwal,
   kunciDraf,
+  kembaliBawaan,
+  kembaliQuery,
   aksi,
   aksiTambah,
 }: {
@@ -147,6 +150,8 @@ export function FormKegiatan({
   /** Isian awal catatan baru dari jadwal (`?dari=jadwal`); draf yang dibuka tetap menang. */
   isianAwal?: IsianAwalKegiatan | null;
   kunciDraf?: string | null;
+  kembaliBawaan?: string;
+  kembaliQuery?: string | null;
   aksi: AksiKirim;
   aksiTambah: AksiTambah;
 }) {
@@ -170,6 +175,14 @@ export function FormKegiatan({
   const fotoLama = awal?.foto.length ?? 0;
   const fotoMaks = Math.max(0, 3 - (fotoLama - fotoDihapus));
   const dasar = `/k/${usahaId}`;
+  const bawaan = kembaliBawaan ?? (awal ? (adaNavBawah ? `${dasar}/catatan` : `${dasar}/buku/kegiatan`) : dasar);
+  const tujuan = useTujuanKembali({
+    usahaId,
+    bawaan,
+    kembaliQuery,
+    peranPengelola: adaNavBawah,
+    modeBaru: !awal,
+  });
 
   return (
     <>
@@ -196,15 +209,17 @@ export function FormKegiatan({
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         alamatUbah={(h) => `${dasar}/catatan/kegiatan/${encodeURIComponent(h.id)}`}
+        alamatSelesai={tujuan.href}
+        labelSelesai={tujuan.label}
         lanjutan={(s) => {
           const t = s.hasil?.tawaran;
           if (s.tahap !== "terkirim" || !t || t.jenis !== "upah") return null;
           return (
-            <div className="flex flex-col gap-2 rounded-xl border border-garis bg-white px-3 py-3 text-tinta">
-              <p className="font-bold">Ada pekerja harian. Catat upahnya sekarang?</p>
+            <div className="flex flex-col gap-2 rounded-xl border-2 border-rangka bg-white px-3 py-3 text-tinta">
+              <p className="text-base font-bold">Ada pekerja harian. Catat upahnya sekarang?</p>
               <Link
                 href={`${dasar}/catatan/belanja?upah=${encodeURIComponent(t.kegiatan_id)}`}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-hijau px-4 text-[15px] font-extrabold text-white no-underline"
+                className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-4 text-[17px] font-bold text-white no-underline shadow-tombol hover:bg-hijau-tua sm:min-h-12"
               >
                 Catat upahnya
               </Link>
@@ -385,272 +400,279 @@ function IsiKegiatan({
         <input type="hidden" name="rujukan_modul" value={teks(mula.rujukan_modul)} />
       )}
       {tandaJadwal && (
-        <p role="status" className="rounded-[10px] bg-info-muda px-3 py-2.5 text-sm font-semibold text-info-teks">
+        <p role="status" className="rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-3 text-base font-semibold text-info-teks">
           Diisi dari jadwal: {tandaJadwal}.{" "}
           {dariJadwal?.jenis_kegiatan_id ? "Periksa lagi sebelum menyimpan." : "Pilih jenis kegiatan, lalu periksa lagi sebelum menyimpan."}
         </p>
       )}
 
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Lahan dan kegiatan</h2>
-        <PilihanTombol
-          name="unit_id"
-          judul="Lahan"
-          opsi={opsiLahan}
-          nilai={unitId}
-          onPilih={setUnitId}
-          bantuan={teksUmur ?? (unitId === "" ? "Umum: kegiatan yang tidak terikat satu lahan." : undefined)}
-        />
-        <div className="flex flex-col gap-2">
-          <PilihanTombol
-            name="jenis_kegiatan_id"
-            judul="Jenis kegiatan"
-            wajib
-            opsi={opsiJenis}
-            nilai={jenisId}
-            onPilih={setJenisId}
-            kosong="Belum ada jenis kegiatan."
-          />
-          {opsi.bolehTambah && (
-            <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "jenis_kegiatan" })}>
-              + Jenis kegiatan baru
-            </button>
-          )}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label judul="Uraian">
-            <Isian
-              name="uraian"
-              type="text"
-              list={idDatalist}
-              value={uraian}
-              maxLength={200}
-              autoCapitalize="sentences"
-              enterKeyHint="next"
-              placeholder="Misalnya: pembuatan garis tanam"
-              onChange={(e) => setUraian(e.target.value)}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Lahan dan kegiatan</h2>
+            <PilihanTombol
+              name="unit_id"
+              judul="Lahan"
+              opsi={opsiLahan}
+              nilai={unitId}
+              onPilih={setUnitId}
+              bantuan={teksUmur ?? (unitId === "" ? "Umum: kegiatan yang tidak terikat satu lahan." : undefined)}
             />
-          </Label>
-          <datalist id={idDatalist}>
-            {opsi.saranUraian.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-          {saranJenis.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {saranJenis.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setUraian(s)}
-                  className="min-h-11 rounded-full border border-dashed border-[#A9B3A0] bg-[#F7F8F4] px-3 text-[13px] font-bold text-[#3E4A38]"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Tenaga kerja</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Penghitung
-            name="jumlah_pekerja"
-            judul="Jumlah pekerja"
-            awal={pekerja}
-            maks={MAKS_PEKERJA}
-            onUbah={(n) => {
-              setPekerja(n);
-              if (!harianDisentuh) setHarian(n > 0 ? "ya" : "tidak");
-            }}
-          />
-          <PilihanTombol
-            name="pekerja_harian"
-            judul="Pekerja harian?"
-            opsi={[
-              { nilai: "ya", label: "Ya" },
-              { nilai: "tidak", label: "Tidak" },
-            ]}
-            nilai={harian}
-            onPilih={(v) => {
-              setHarian(v);
-              setHarianDisentuh(true);
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <PilihanTombol name="porsi_pilih" judul="Porsi HOK" opsi={OPSI_PORSI} nilai={porsiPilih} onPilih={setPorsiPilih} />
-          {porsiPilih === "lain" ? (
-            <IsianDesimal
-              name="porsi_hok"
-              judul="Porsi HOK lainnya"
-              awal={porsiLainAwal}
-              placeholder="Misalnya 1,5"
-              onNilai={setPorsiLain}
-              bantuan={porsiLain !== null && porsiLain > PORSI_HOK_LAZIM ? `Lebih dari ${PORSI_HOK_LAZIM}: periksa lagi.` : undefined}
-            />
-          ) : (
-            <input type="hidden" name="porsi_hok" value={porsiPilih} />
-          )}
-          <p className="rounded-xl bg-hijau-muda px-3 py-2.5 text-sm font-bold text-hijau-tua" aria-live="polite">
-            {pekerja > 0
-              ? `${pekerja} pekerja × ${porsi === null ? "?" : formatAngka(porsi, 3)} = ${hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK`
-              : "Tanpa pekerja: dikerjakan sendiri, tidak ada upah."}
-            {pekerja > 0 && harian === "ya" && akanDitawariUpah && <span className="block font-semibold">Sesudah simpan ditawarkan mencatat upahnya.</span>}
-          </p>
-          {harian === "ya" && pekerja === 0 && (
-            <p className="text-sm font-semibold text-oker-teks">Pekerja harian tanpa jumlah pekerja tidak dihitung HOK.</p>
-          )}
-        </div>
-      </section>
-
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Bahan dipakai</h2>
-        {bahan.length === 0 && <p className="text-sm text-redup">Tidak ada bahan. Tambahkan bila kegiatan ini memakai bahan dari stok.</p>}
-        {bahan.map((b, i) => {
-          const info = opsi.bahan.find((x) => x.id === b.bahan_id);
-          return (
-            <BarisBahan
-              key={b.k}
-              indeks={i}
-              baris={b}
-              info={info ?? null}
-              tambahSisa={awal?.pakaiLama[b.bahan_id] ?? 0}
-              selesai={selesai}
-              onJumlah={(j) => setBahan((xs) => xs.map((x) => (x.k === b.k ? { ...x, jumlah: j } : x)))}
-              onHapus={() => setBahan((xs) => xs.filter((x) => x.k !== b.k))}
-            />
-          );
-        })}
-        {pilihBahan && (
-          <div className="flex flex-col gap-2 rounded-xl border border-garis bg-[#F7F8F4] p-2.5">
-            {bahanBisaDipilih.length === 0 ? (
-              <p className="text-sm text-redup">Semua bahan sudah dipilih atau daftar bahan masih kosong.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {bahanBisaDipilih.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => {
-                      setBahan((xs) => [...xs, { k: kunciBaris(), bahan_id: o.id, jumlah: "" }]);
-                      setPilihBahan(false);
-                    }}
-                    className="inline-flex min-h-11 flex-col justify-center rounded-[22px] border border-garis bg-white px-3 text-left text-sm font-semibold text-tinta"
-                  >
-                    <span>{o.nama}</span>
-                    {o.sisa !== null && (
-                      <span className={`text-xs ${o.sisa <= 0 ? "text-merah" : "text-redup"}`}>
-                        sisa {formatAngka(o.sisa, 3)}
-                        {o.satuan ? ` ${o.satuan}` : ""}
-                      </span>
-                    )}
+            <PilihanTombol
+              name="jenis_kegiatan_id"
+              judul="Jenis kegiatan"
+              wajib
+              opsi={opsiJenis}
+              nilai={jenisId}
+              onPilih={setJenisId}
+              kosong="Belum ada jenis kegiatan."
+              tambahan={
+                opsi.bolehTambah ? (
+                  <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "jenis_kegiatan" })}>
+                    + Jenis kegiatan baru
                   </button>
+                ) : undefined
+              }
+            />
+            <div className="flex flex-col gap-2">
+              <Label judul="Uraian">
+                <Isian
+                  name="uraian"
+                  type="text"
+                  list={idDatalist}
+                  value={uraian}
+                  maxLength={200}
+                  autoCapitalize="sentences"
+                  enterKeyHint="next"
+                  placeholder="Misalnya: pembuatan garis tanam"
+                  onChange={(e) => setUraian(e.target.value)}
+                />
+              </Label>
+              <datalist id={idDatalist}>
+                {opsi.saranUraian.map((s) => (
+                  <option key={s} value={s} />
                 ))}
+              </datalist>
+              {saranJenis.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {saranJenis.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setUraian(s)}
+                      className="min-h-11 rounded-full border-2 border-rangka bg-white px-3.5 text-sm font-bold text-tinta hover:bg-latar"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Tenaga kerja</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Penghitung
+                name="jumlah_pekerja"
+                judul="Jumlah pekerja"
+                awal={pekerja}
+                maks={MAKS_PEKERJA}
+                onUbah={(n) => {
+                  setPekerja(n);
+                  if (!harianDisentuh) setHarian(n > 0 ? "ya" : "tidak");
+                }}
+              />
+              <PilihanTombol
+                name="pekerja_harian"
+                judul="Pekerja harian?"
+                opsi={[
+                  { nilai: "ya", label: "Ya" },
+                  { nilai: "tidak", label: "Tidak" },
+                ]}
+                nilai={harian}
+                onPilih={(v) => {
+                  setHarian(v);
+                  setHarianDisentuh(true);
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <PilihanTombol name="porsi_pilih" judul="Porsi HOK" opsi={OPSI_PORSI} nilai={porsiPilih} onPilih={setPorsiPilih} />
+              {porsiPilih === "lain" ? (
+                <IsianDesimal
+                  name="porsi_hok"
+                  judul="Porsi HOK lainnya"
+                  awal={porsiLainAwal}
+                  placeholder="Misalnya 1,5"
+                  onNilai={setPorsiLain}
+                  bantuan={porsiLain !== null && porsiLain > PORSI_HOK_LAZIM ? `Lebih dari ${PORSI_HOK_LAZIM}: periksa lagi.` : undefined}
+                />
+              ) : (
+                <input type="hidden" name="porsi_hok" value={porsiPilih} />
+              )}
+              <p className="rounded-xl border-2 border-rangka bg-hijau-muda px-3.5 py-2.5 text-sm font-bold text-hijau-teks sm:text-base" aria-live="polite">
+                {pekerja > 0
+                  ? `${pekerja} pekerja × ${porsi === null ? "?" : formatAngka(porsi, 3)} = ${hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK`
+                  : "Tanpa pekerja: dikerjakan sendiri, tidak ada upah."}
+                {pekerja > 0 && harian === "ya" && akanDitawariUpah && <span className="block font-semibold">Sesudah simpan ditawarkan mencatat upahnya.</span>}
+              </p>
+              {harian === "ya" && pekerja === 0 && (
+                <p className="text-sm font-semibold text-oker-teks">Pekerja harian tanpa jumlah pekerja tidak dihitung HOK.</p>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Bahan dipakai</h2>
+            {bahan.length === 0 && <p className="text-sm text-redup">Tidak ada bahan. Tambahkan bila kegiatan ini memakai bahan dari stok.</p>}
+            {bahan.map((b, i) => {
+              const info = opsi.bahan.find((x) => x.id === b.bahan_id);
+              return (
+                <BarisBahan
+                  key={b.k}
+                  indeks={i}
+                  baris={b}
+                  info={info ?? null}
+                  tambahSisa={awal?.pakaiLama[b.bahan_id] ?? 0}
+                  selesai={selesai}
+                  onJumlah={(j) => setBahan((xs) => xs.map((x) => (x.k === b.k ? { ...x, jumlah: j } : x)))}
+                  onHapus={() => setBahan((xs) => xs.filter((x) => x.k !== b.k))}
+                />
+              );
+            })}
+            {pilihBahan && (
+              <div className="flex flex-col gap-3 rounded-xl border border-garis bg-latar p-3">
+                {bahanBisaDipilih.length === 0 ? (
+                  <p className="text-sm text-redup">Semua bahan sudah dipilih atau daftar bahan masih kosong.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {bahanBisaDipilih.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => {
+                          setBahan((xs) => [...xs, { k: kunciBaris(), bahan_id: o.id, jumlah: "" }]);
+                          setPilihBahan(false);
+                        }}
+                        className="inline-flex min-h-12 flex-col justify-center rounded-xl border-2 border-rangka bg-white px-3.5 py-2 text-left text-base font-bold text-tinta hover:bg-latar"
+                      >
+                        <span>{o.nama}</span>
+                        {o.sisa !== null && (
+                          <span className={`text-[13px] font-medium ${o.sisa <= 0 ? "text-merah" : "text-redup"}`}>
+                            sisa {formatAngka(o.sisa, 3)}
+                            {o.satuan ? ` ${o.satuan}` : ""}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {opsi.bolehTambah && (
+                  <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "bahan" })}>
+                    + Bahan baru
+                  </button>
+                )}
               </div>
             )}
-            {opsi.bolehTambah && (
-              <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "bahan" })}>
-                + Bahan baru
-              </button>
+            <button type="button" className={TOMBOL_TAMBAH} onClick={() => setPilihBahan((x) => !x)}>
+              {pilihBahan ? "Tutup daftar bahan" : "+ Tambah bahan dipakai"}
+            </button>
+            {opsi.bolehTambah && luring && <p className="text-[13px] text-redup">Menambah daftar baru butuh sinyal.</p>}
+          </section>
+
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>{opsi.atribut.length ? `${opsi.atribut.map((g) => g.label).join(", ")} dan kondisi` : "Kondisi"}</h2>
+            {opsi.atribut.map((g) => (
+              <IsianAtribut
+                key={g.kunci}
+                grup={g}
+                nilai={atribut[g.kunci] ?? ""}
+                onPilih={(v) => setAtribut((a) => ({ ...a, [g.kunci]: v }))}
+                bolehTambah={opsi.bolehTambah}
+                luring={luring}
+                onTambah={() => onTambah({ jenis: "pilihan", kunci: g.kunci, daftar: g.daftar, label: g.label })}
+              />
+            ))}
+            <Label judul="Kondisi tanaman atau kendala">
+              <textarea
+                name="kondisi"
+                rows={2}
+                maxLength={500}
+                defaultValue={teks(mula.kondisi)}
+                autoCapitalize="sentences"
+                placeholder="Boleh dikosongkan"
+                className={`${GAYA_ISIAN} resize-y py-3`}
+              />
+            </Label>
+          </section>
+
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Waktu, status, dan foto</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <PilihanTombol
+                name="status"
+                judul="Status"
+                opsi={[
+                  { nilai: "selesai", label: "Selesai" },
+                  { nilai: "rencana", label: "Rencana" },
+                ]}
+                nilai={status}
+                onPilih={(v) => setStatus(v === "rencana" ? "rencana" : "selesai")}
+              />
+              {/* Tanpa `max`: tanggal depan untuk Selesai hanya peringatan (RANCANGAN §8.2, K-7), jadi tidak boleh ditahan
+                  validasi bawaan peramban. Petunjuknya memakai teks W-TGL server agar sama dengan kartu "Periksa lagi". */}
+              <Label
+                judul="Tanggal"
+                wajib
+                bantuan={
+                  tanggalPeringatan ? (
+                    <span className="font-semibold text-oker-teks">{tanggalPeringatan}</span>
+                  ) : tanggal === opsi.hariIni ? (
+                    "Hari ini"
+                  ) : undefined
+                }
+              >
+                <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+              </Label>
+            </div>
+            {awal && awal.foto.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <span className="text-base font-bold">Foto tersimpan</span>
+                <ul className="flex flex-wrap gap-3">
+                  {awal.foto.map((f, i) => {
+                    const dihapus = hapusFoto.includes(f.id);
+                    return (
+                      <li key={f.id} className="flex flex-col items-center gap-1">
+                        <FotoLampiran
+                          src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
+                          alt={`Foto kegiatan ${i + 1}`}
+                          className={`h-20 w-20 rounded-xl border-2 border-rangka ${dihapus ? "opacity-30" : ""}`}
+                          tautan={false}
+                        />
+                        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                          <input
+                            type="checkbox"
+                            name="hapus_foto"
+                            value={f.id}
+                            checked={dihapus}
+                            onChange={(e) => setHapusFoto((xs) => (e.target.checked ? [...xs, f.id] : xs.filter((x) => x !== f.id)))}
+                            className="h-5 w-5 accent-merah"
+                          />
+                          Hapus
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
-          </div>
-        )}
-        <button type="button" className={TOMBOL_TAMBAH} onClick={() => setPilihBahan((x) => !x)}>
-          {pilihBahan ? "Tutup daftar bahan" : "+ Tambah bahan dipakai"}
-        </button>
-        {opsi.bolehTambah && luring && <p className="text-xs text-redup">Menambah daftar baru butuh sinyal.</p>}
-      </section>
-
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>{opsi.atribut.length ? `${opsi.atribut.map((g) => g.label).join(", ")} dan kondisi` : "Kondisi"}</h2>
-        {opsi.atribut.map((g) => (
-          <IsianAtribut
-            key={g.kunci}
-            grup={g}
-            nilai={atribut[g.kunci] ?? ""}
-            onPilih={(v) => setAtribut((a) => ({ ...a, [g.kunci]: v }))}
-            bolehTambah={opsi.bolehTambah}
-            luring={luring}
-            onTambah={() => onTambah({ jenis: "pilihan", kunci: g.kunci, daftar: g.daftar, label: g.label })}
-          />
-        ))}
-        <Label judul="Kondisi tanaman atau kendala">
-          <textarea
-            name="kondisi"
-            rows={2}
-            maxLength={500}
-            defaultValue={teks(mula.kondisi)}
-            autoCapitalize="sentences"
-            placeholder="Boleh dikosongkan"
-            className={`${GAYA_ISIAN} resize-y py-3`}
-          />
-        </Label>
-      </section>
-
-      <section className={KARTU}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <PilihanTombol
-            name="status"
-            judul="Status"
-            opsi={[
-              { nilai: "selesai", label: "Selesai" },
-              { nilai: "rencana", label: "Rencana" },
-            ]}
-            nilai={status}
-            onPilih={(v) => setStatus(v === "rencana" ? "rencana" : "selesai")}
-          />
-          {/* Tanpa `max`: tanggal depan untuk Selesai hanya peringatan (RANCANGAN §8.2, K-7), jadi tidak boleh ditahan
-              validasi bawaan peramban. Petunjuknya memakai teks W-TGL server agar sama dengan kartu "Periksa lagi". */}
-          <Label
-            judul="Tanggal"
-            wajib
-            bantuan={
-              tanggalPeringatan ? (
-                <span className="font-semibold text-oker-teks">{tanggalPeringatan}</span>
-              ) : tanggal === opsi.hariIni ? (
-                "Hari ini"
-              ) : undefined
-            }
-          >
-            <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-          </Label>
+            <PilihFoto judul="Foto kegiatan" keterangan="Boleh dikosongkan. Paling banyak 3 foto per catatan." />
+          </section>
         </div>
-        {awal && awal.foto.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-bold">Foto tersimpan</span>
-            <ul className="flex flex-wrap gap-3">
-              {awal.foto.map((f, i) => {
-                const dihapus = hapusFoto.includes(f.id);
-                return (
-                  <li key={f.id} className="flex flex-col items-center gap-1">
-                    <FotoLampiran
-                      src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
-                      alt={`Foto kegiatan ${i + 1}`}
-                      className={`h-20 w-20 rounded-xl border border-garis ${dihapus ? "opacity-30" : ""}`}
-                      tautan={false}
-                    />
-                    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                      <input
-                        type="checkbox"
-                        name="hapus_foto"
-                        value={f.id}
-                        checked={dihapus}
-                        onChange={(e) => setHapusFoto((xs) => (e.target.checked ? [...xs, f.id] : xs.filter((x) => x !== f.id)))}
-                        className="h-5 w-5 accent-merah"
-                      />
-                      Hapus
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        <PilihFoto judul="Foto kegiatan" keterangan="Boleh dikosongkan. Paling banyak 3 foto per catatan." />
-      </section>
+      </div>
 
       <BarSimpan diAtasNav={adaNavBawah}>{labelSimpan}</BarSimpan>
     </>
@@ -687,21 +709,21 @@ function BarisBahan({
   else if (selesai && jumlah !== null) ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan} → sesudah dipakai ${formatAngka(sisa - jumlah, 3)} ${satuan}`;
   else ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan}${info?.status ? ` · ${info.status}` : ""}`;
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-garis bg-[#F7F8F4] px-3 py-2.5">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-garis bg-latar px-3 py-2.5">
       <input type="hidden" name={`bahan.${indeks}.bahan_id`} value={baris.bahan_id} />
       <div className="flex items-center gap-2">
-        <span className="flex-1 text-[15px] font-extrabold">{nama}</span>
+        <span className="min-w-0 flex-1 break-words text-base font-extrabold">{nama}</span>
         <button
           type="button"
           onClick={onHapus}
           aria-label={`Hapus ${nama}`}
-          className="flex h-11 w-11 items-center justify-center rounded-lg text-xl font-bold text-redup hover:bg-white"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-merah-muda"
         >
           ×
         </button>
       </div>
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm text-redup">
+        <label htmlFor={id} className="text-sm font-semibold text-redup">
           Jumlah
         </label>
         <input
@@ -713,12 +735,12 @@ function BarisBahan({
           enterKeyHint="next"
           value={baris.jumlah}
           onChange={(e) => onJumlah(e.target.value)}
-          className="num min-h-11 w-28 rounded-[10px] border border-garis bg-white px-2.5 text-base"
+          className="num min-h-12 w-28 rounded-xl border-2 border-rangka bg-white px-3 text-[17px] font-semibold text-tinta focus:border-hijau"
         />
         <span className="text-sm font-bold">{satuan}</span>
       </div>
-      {baris.jumlah.trim() !== "" && jumlah === null && <span className="text-xs font-semibold text-merah">Isi angka, misalnya 1,5.</span>}
-      <span className={`text-xs font-semibold ${lewat ? "text-merah" : "text-redup"}`}>{ket}</span>
+      {baris.jumlah.trim() !== "" && jumlah === null && <span className="text-[13px] font-semibold text-merah">Isi angka, misalnya 1,5.</span>}
+      <span className={`text-[13px] font-semibold ${lewat ? "text-merah" : "text-redup"}`}>{ket}</span>
     </div>
   );
 }
@@ -741,14 +763,20 @@ function IsianAtribut({
   // "Tidak dicatat" (nilai kosong) karena tombol radio tidak bisa dikosongkan lagi.
   const opsi: OpsiTombol[] = [{ nilai: "", label: "Tidak dicatat" }, ...grup.pilihan.map((p) => ({ nilai: p.id, label: labelButir(p) }))];
   return (
-    <div className="flex flex-col gap-2">
-      <PilihanTombol name={`atribut.${grup.kunci}`} judul={grup.label} opsi={opsi} nilai={nilai} onPilih={onPilih} />
-      {bolehTambah && (
-        <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
-          + {grup.label} baru
-        </button>
-      )}
-    </div>
+    <PilihanTombol
+      name={`atribut.${grup.kunci}`}
+      judul={grup.label}
+      opsi={opsi}
+      nilai={nilai}
+      onPilih={onPilih}
+      tambahan={
+        bolehTambah ? (
+          <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
+            + {grup.label} baru
+          </button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -878,9 +906,7 @@ function IsiLembarTambah({
         />
       )}
       {galat && (
-        <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-          {galat}
-        </p>
+        <Pesan ragam="galat">{galat}</Pesan>
       )}
       <Tombol disabled={mengirim || luring} className="min-h-12">
         {mengirim ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
@@ -897,11 +923,17 @@ export function TombolHapusKegiatan({
   usahaId,
   penggunaId,
   kegiatanId,
+  peranPengelola = true,
+  kembaliBawaan,
+  kembaliQuery,
   aksi,
 }: {
   usahaId: string;
   penggunaId: string;
   kegiatanId: string;
+  peranPengelola?: boolean;
+  kembaliBawaan?: string;
+  kembaliQuery?: string | null;
   aksi: AksiHapus;
 }) {
   const router = useRouter();
@@ -909,6 +941,8 @@ export function TombolHapusKegiatan({
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const bawaan = kembaliBawaan ?? (peranPengelola ? `/k/${usahaId}/catatan` : `/k/${usahaId}/buku/kegiatan`);
+  const tujuan = useTujuanKembali({ usahaId, bawaan, kembaliQuery, peranPengelola });
 
   async function hapus() {
     if (mengirim) return;
@@ -930,7 +964,7 @@ export function TombolHapusKegiatan({
         setGalat(h.galat);
         return;
       }
-      router.replace(`/k/${usahaId}/catatan`);
+      router.replace(tujuan.href);
     } catch {
       setGalat("Gagal terhubung ke server. Coba lagi saat ada sinyal.");
     } finally {
@@ -941,9 +975,7 @@ export function TombolHapusKegiatan({
   return (
     <div className="flex flex-col gap-2">
       {galat && (
-        <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-          {galat}
-        </p>
+        <Pesan ragam="galat">{galat}</Pesan>
       )}
       <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={mengirim} onClick={hapus}>
         {mengirim ? "Menghapus…" : "Hapus catatan ini"}

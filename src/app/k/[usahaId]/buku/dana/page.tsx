@@ -4,6 +4,7 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { potongDana, type PemakaianKiriman } from "@/inti/tampil/dana";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { Chip, Kartu } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
 import { ChipSorotan, KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
@@ -27,7 +28,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
   const aksiHapus = aksiHapusDana.bind(null, usahaId);
   // ROUND Excel lewat teksCukupHari (rancangan Tahap 3 D-10), sama dengan Hari ini dan KA-6; laju 0 → "—".
   const hariCukup = teksCukupHari(t.cukup_hari, t.laju_per_hari);
-  const cukup = hariCukup == null ? "—" : `${hariCukup} hari`;
+  const cukup = hariCukup == null ? "—" : `± ${hariCukup} hari`;
   const ringkas = `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`;
   const saranTalangan = t.saran.find((s) => s.kode === "hari_7")?.nilai ?? t.talangan;
   const kirimProps = { aksi: aksiKirim, usahaId, penggunaId: kx.pengguna.id, saran: t.saran, pratinjau: t.pratinjau, ringkas };
@@ -71,14 +72,18 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
         <Ubin
           judul="Dibelanjakan"
           nilai={formatRupiah(t.dibelanjakan)}
-          keterangan={`Kebun ${formatRupiah(t.belanja_kebun)} · pribadi ${formatRupiah(t.belanja_pribadi)}${
-            t.persen_terpakai != null ? ` · ${formatAngka(t.persen_terpakai * 100, 0)}% terpakai` : ""
-          }`}
+          keterangan={
+            <span className="flex flex-col">
+              <span>Kebun {formatRupiah(t.belanja_kebun)}</span>
+              <span>Pribadi {formatRupiah(t.belanja_pribadi)}</span>
+              {t.persen_terpakai != null && <span>{formatAngka(t.persen_terpakai * 100, 0)}% terpakai</span>}
+            </span>
+          }
         />
       </div>
 
       {t.talangan > 0 && (
-        <Kartu judul="Talangan Pengelola" keterangan="Belanja melebihi kiriman; kelebihannya dibayar Pengelola dulu (DO-3).">
+        <Kartu judul="Talangan Pengelola" keterangan="Belanja melebihi kiriman; kelebihannya dibayar Pengelola dulu.">
           <p className="num text-2xl font-extrabold text-merah">{formatRupiah(t.talangan)}</p>
           {t.boleh_kirim && (
             <LembarKirimDana {...kirimProps} tombolBuka={`Kirim ${formatRupiah(saranTalangan)} (talangan + 7 hari)`} jumlahAwal={saranTalangan} ragamBuka="kedua" />
@@ -87,22 +92,25 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
         </Kartu>
       )}
 
-      <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama (DO-4). Ketuk kiriman untuk melihat belanja yang ditutupnya.">
+      <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama. Ketuk kiriman untuk melihat belanja yang ditutupnya.">
         {t.kiriman.length === 0 ? (
-          <p className="text-sm text-redup">Belum ada kiriman dana operasional.</p>
+          <p className="text-base text-redup">Belum ada kiriman dana operasional.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.kiriman.map((k) => (
               <li key={k.id}>
                 <details className="group py-2">
-                  <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1">
+                  <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
                     <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
-                    <span className="num text-[15px] font-extrabold">{formatRupiah(k.jumlah)}</span>
+                    <span className="num text-base font-extrabold">{formatRupiah(k.jumlah)}</span>
                     <Chip ragam={k.status === "lunas" ? "redup" : "ok"}>{k.status_label}</Chip>
-                    <span className="ml-auto text-right text-xs text-redup">
-                      terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b> · sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>
+                    <span className="ml-auto flex items-center gap-2 text-right text-[13px] text-redup">
+                      <span>
+                        terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b> · sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>
+                      </span>
+                      <IkonBuka className="flex-none text-redup transition-transform group-open:rotate-180" />
                     </span>
-                    {k.uraian && <span className="w-full text-xs text-redup">{k.uraian}</span>}
+                    {k.uraian && <span className="w-full text-[13px] text-redup">{k.uraian}</span>}
                   </summary>
                   <div className="pt-2">
                     {k.pemakaian.length === 0 ? (
@@ -125,16 +133,16 @@ function DaftarPemakaian({ judul, baris }: { judul?: string; baris: PemakaianKir
   return (
     <div className="flex flex-col gap-1">
       {judul && <span className="text-sm font-bold">{judul}</span>}
-      <ul className="flex flex-col gap-1 rounded-xl bg-latar px-3 py-2">
+      <ul className="flex flex-col gap-2 rounded-xl bg-latar px-3 py-2 sm:gap-1">
         {baris.map((p, i) => (
           <li key={`${p.transaksi_id}-${i}`} className="flex flex-wrap items-baseline gap-x-2 text-sm">
             <span className="w-20 shrink-0 text-redup">{tglPendek(p.tanggal)}</span>
-            <span className="min-w-0 flex-1">
+            <span className="order-last min-w-0 flex-1 basis-full sm:order-none sm:basis-0">
               {p.uraian}
-              <span className="text-xs text-redup"> · {p.no_bukti}</span>
+              <span className="text-[13px] text-redup"> · {p.no_bukti}</span>
               {p.pribadi && <span className="text-xs font-bold text-oker-teks"> · pribadi</span>}
             </span>
-            <span className="num font-bold">
+            <span className="num ml-auto whitespace-nowrap font-bold sm:ml-0">
               {formatRupiah(p.jumlah)}
               {p.terbagi && <span className="text-xs font-semibold text-redup"> dari {formatRupiah(p.nilai)}</span>}
             </span>

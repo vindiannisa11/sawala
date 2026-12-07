@@ -12,7 +12,7 @@ export default function Galat({ error, retry }: { error: unknown; retry?: () => 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-8">
       <Kartu judul="Terjadi kesalahan">
-        <p className="text-[15px]">Halaman ini tidak bisa ditampilkan. Coba lagi sebentar. Catatan yang belum terkirim tetap tersimpan di HP.</p>
+        <p className="text-base">Halaman ini tidak bisa ditampilkan. Coba lagi sebentar. Catatan yang belum terkirim tetap tersimpan di HP.</p>
         {kode && <p className="text-sm text-redup">Kode laporan: {kode}</p>}
         <div className="flex flex-wrap items-center gap-3">
           {retry && (
@@ -20,7 +20,7 @@ export default function Galat({ error, retry }: { error: unknown; retry?: () => 
               Coba lagi
             </Tombol>
           )}
-          <Link href="/" className="inline-flex min-h-11 items-center px-1 text-[15px] font-bold text-hijau underline">
+          <Link href="/" className="inline-flex min-h-11 items-center px-1 text-base font-bold text-hijau underline">
             Ke beranda
           </Link>
         </div>

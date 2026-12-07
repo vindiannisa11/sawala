@@ -104,7 +104,7 @@ export function LembarPos({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-hijau underline disabled:opacity-50"
-            : "inline-flex min-h-12 items-center justify-center rounded-[10px] border border-hijau bg-hijau px-5 text-[15px] font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
+            : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-12"
         }
       >
         {tombolBuka}
@@ -189,10 +189,10 @@ export function LembarPos({
 
               {cara === "per_unit" && (
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1.5 text-sm font-bold">
+                  <legend className="mb-1.5 text-base font-bold">
                     Lahan<span className="text-merah"> *</span>
                   </legend>
-                  <p className="text-xs text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
+                  <p className="text-[13px] text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
                   {lahanPerUnit.length === 0 ? (
                     <p className="text-sm text-redup">Belum ada lahan aktif.</p>
                   ) : (
@@ -258,7 +258,7 @@ export function BagianSusun({ awal, namaMusim }: { awal: BarisPos; namaMusim: st
   const berlaku = awal.per_lahan.filter((u) => u.berlaku);
   const kuantitas = berlaku.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(" · ");
   return (
-    <div className="flex flex-col gap-2 rounded-[10px] border border-garis p-3">
+    <div className="flex flex-col gap-2 rounded-xl bg-latar p-3">
       <Pesan ragam="info">{TEKS_POS_SUSUN}</Pesan>
       <input type="hidden" name="siklus_id" value={awal.siklus_id ?? ""} />
       <input type="hidden" name="cara_kuantitas" value={awal.cara} />
@@ -305,20 +305,20 @@ type LahanPerUnit = { unit_id: string; kode: string; aktif: boolean; berlaku: bo
 function BarisLahan({ u, i }: { u: LahanPerUnit; i: number }) {
   const [berlaku, setBerlaku] = useState(u.berlaku);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-3 rounded-[10px] border border-garis p-3">
+    <li className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-3 rounded-xl border border-garis bg-latar p-3">
       <input type="hidden" name={`lahan.${i}.unit_id`} value={u.unit_id} />
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-bold">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-bold">
         <input
           type="checkbox"
           name={`lahan.${i}.berlaku`}
           value="ya"
           checked={berlaku}
           onChange={(e) => setBerlaku(e.target.checked)}
-          className="h-5 w-5 accent-[var(--color-hijau)]"
+          className="h-6 w-6 shrink-0 accent-hijau"
         />
         <span>
           {u.kode}
-          {!u.aktif && <span className="block text-xs font-semibold text-redup">nonaktif</span>}
+          {!u.aktif && <span className="block text-[13px] font-semibold text-redup">nonaktif</span>}
         </span>
       </label>
       <IsianDesimal

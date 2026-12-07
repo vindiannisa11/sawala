@@ -59,7 +59,7 @@ export function PanelBelumTerkait({
           <label className="flex min-h-11 items-center gap-2.5 text-sm font-bold">
             <input
               type="checkbox"
-              className="size-5 accent-hijau"
+              className="size-6 accent-hijau"
               checked={semua}
               onChange={(e) => setPilih(e.currentTarget.checked ? new Set(baris.map((b) => b.id)) : new Set())}
             />
@@ -71,17 +71,17 @@ export function PanelBelumTerkait({
                 <label className="flex min-h-14 items-start gap-3 py-2.5 hover:bg-latar sm:-mx-2 sm:px-2">
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-5 shrink-0 accent-hijau"
+                    className="mt-0.5 size-6 shrink-0 accent-hijau"
                     checked={pilih.has(b.id)}
                     onChange={(e) => ubah(b.id, e.currentTarget.checked)}
                     aria-label={`Pilih ${b.no_bukti ?? ""} ${b.uraian}`}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="text-[15px] font-bold">{b.uraian}</span>
-                      <span className="num ml-auto text-[15px] font-extrabold">{formatRupiah(b.jumlah)}</span>
+                      <span className="text-base font-bold">{b.uraian}</span>
+                      <span className="num ml-auto text-base font-extrabold">{formatRupiah(b.jumlah)}</span>
                     </span>
-                    <span className="text-xs text-redup">
+                    <span className="text-[13px] text-redup">
                       {b.no_bukti ? `${b.no_bukti} · ` : ""}
                       {tanggalPendek(b.tanggal)}
                     </span>
@@ -121,7 +121,7 @@ export function PanelBelumTerkait({
           </div>
         </>
       )}
-      <p className="text-xs text-redup">Baris yang ditandai bukan aset juga tampil di sini.</p>
+      <p className="text-[13px] text-redup">Baris yang ditandai bukan aset juga tampil di sini.</p>
     </div>
   );
 }
@@ -148,7 +148,7 @@ function LembarTambahkan({
           setPesan(null);
           setBuka(true);
         }}
-        className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60"
       >
         Tambahkan ke aset …
       </button>

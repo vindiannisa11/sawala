@@ -5,7 +5,7 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { potongIndeksLaporan } from "@/inti/tampil/laporan/indeks";
 import type { DtoIndeksLaporan, KodeLaporan } from "@/inti/tampil/laporan/jenis";
 import { TEKS_INDEKS_KOSONG } from "@/inti/tampil/laporan/nama";
-import { JudulHalaman, Kartu } from "@/ui/dasar";
+import { JudulHalaman, Kartu, KepalaSubHalaman } from "@/ui/dasar";
 
 export const metadata: Metadata = { title: "Laporan" };
 
@@ -44,10 +44,14 @@ export default async function IndeksLaporan({ params }: { params: Promise<{ usah
 
   return (
     <>
-      <JudulHalaman judul="Laporan" keterangan={kx.usaha.nama} />
+      {kx.peran === "pengelola" ? (
+        <KepalaSubHalaman kembali={`/k/${usahaId}/lainnya`} labelKembali="Kembali ke Lainnya" judul="Laporan" keterangan="Lainnya" />
+      ) : (
+        <JudulHalaman judul="Laporan" />
+      )}
       {dto.kelompok.length === 0 ? (
         <Kartu>
-          <p className="text-[15px]">{TEKS_INDEKS_KOSONG}</p>
+          <p className="text-base">{TEKS_INDEKS_KOSONG}</p>
         </Kartu>
       ) : (
         <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
@@ -56,9 +60,9 @@ export default async function IndeksLaporan({ params }: { params: Promise<{ usah
               <h2 id={`kelompok-${g.judul}`} className="px-1 text-xs font-bold uppercase tracking-wide text-redup">
                 {g.judul}
               </h2>
-              <ul className="flex flex-col rounded-kartu border border-garis bg-kartu py-1">
+              <ul className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu py-1">
                 {g.butir.map((b) => (
-                  <li key={b.kode} className="border-t border-[#E8EBE3] first:border-t-0">
+                  <li key={b.kode} className="border-t border-garis first:border-t-0">
                     <BarisIndeks b={b} />
                   </li>
                 ))}
@@ -75,15 +79,15 @@ function BarisIndeks({ b }: { b: ButirIndeks }) {
   const hidup = b.href != null;
   const isi = (
     <>
-      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl ${hidup ? "bg-hijau-muda text-hijau-teks" : "bg-latar text-redup"}`}>
+      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl border-2 border-rangka ${hidup ? "bg-hijau-muda text-hijau-teks" : "bg-latar text-redup"}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d={IKON[b.kode]} />
         </svg>
       </span>
       <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className={`text-[15px] font-extrabold ${hidup ? "text-tinta" : "text-redup"}`}>
+        <span className={`text-base font-extrabold ${hidup ? "text-tinta" : "text-redup"}`}>
           {b.judul}
-          {b.tanda && <span className="ml-2 rounded-full bg-latar px-2 py-0.5 align-middle text-[10px] font-bold uppercase text-redup">{b.tanda}</span>}
+          {b.tanda && <span className="ml-2 rounded-full border-2 border-rangka bg-latar px-2 py-0.5 align-middle text-xs font-bold uppercase text-redup">{b.tanda}</span>}
         </span>
         <span className="break-words text-[13px] leading-snug text-redup">{b.ringkas}</span>
       </span>

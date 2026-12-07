@@ -64,9 +64,7 @@ export function LembarKirimDana({
           setVersi((v) => v + 1);
           setBuka(true);
         }}
-        className={`inline-flex min-h-12 items-center justify-center rounded-[10px] px-5 text-[15px] font-extrabold ${
-          ragamBuka === "utama" ? "border border-hijau bg-hijau text-white hover:bg-hijau-tua" : "border border-garis bg-white text-tinta hover:bg-latar"
-        }`}
+        className={ragamBuka === "utama" ? "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none sm:min-h-12" : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"}
       >
         {tombolBuka}
       </button>
@@ -87,22 +85,22 @@ export function LembarKirimDana({
           <p className="text-sm text-redup">{ringkas}</p>
           {saran.length > 0 && (
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-bold">Pilih jumlah</legend>
+              <legend className="mb-1 text-base font-bold">Pilih jumlah</legend>
               {saran.map((s) => (
                 <button
                   key={s.kode}
                   type="button"
                   aria-pressed={jumlah === s.nilai}
                   onClick={() => pilih(s.nilai)}
-                  className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 text-left ${
-                    jumlah === s.nilai ? "border-hijau bg-hijau-muda" : "border-garis bg-white hover:bg-latar"
+                  className={`flex min-h-14 items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-2 text-left ${
+                    jumlah === s.nilai ? "border-rangka bg-hijau-muda shadow-tombol" : "border-rangka bg-white hover:bg-latar"
                   }`}
                 >
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-bold">{s.label}</span>
-                    <span className="text-xs text-redup">{s.keterangan}</span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-base font-bold">{s.label}</span>
+                    <span className="text-[13px] text-redup">{s.keterangan}</span>
                   </span>
-                  <span className="num text-[15px] font-extrabold">{formatRupiah(s.nilai)}</span>
+                  <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{formatRupiah(s.nilai)}</span>
                 </button>
               ))}
             </fieldset>
@@ -133,7 +131,7 @@ export function LembarKirimDana({
             {p.talangan > 0 && <Baris label="Talangan Pengelola" nilai={formatRupiah(p.talangan)} />}
             <Baris label="Status" nilai={p.status_label} />
           </div>
-          <p className="text-xs text-redup">Kiriman dipakai berurutan dari yang terlama (DO-4). Pengelola melihat sisa baru di layar Hari ini.</p>
+          <p className="text-[13px] text-redup">Kiriman dipakai berurutan dari yang terlama (DO-4). Pengelola melihat sisa baru di layar Hari ini.</p>
         </FormLembar>
       </Lembar>
     </>
@@ -142,7 +140,7 @@ export function LembarKirimDana({
 
 function Baris({ label, nilai }: { label: string; nilai: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[15px]">
+    <div className="flex items-baseline justify-between gap-3 text-base">
       <span className="text-redup">{label}</span>
       <span className="num font-extrabold">{nilai}</span>
     </div>

@@ -10,7 +10,8 @@ import { tambahHari } from "@/inti/hitung/bantu";
 import { tanggalWib } from "@/inti/waktu";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { isianHutangSisa } from "@/inti/catat/hutang/hutang";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksesBuku } from "../akses";
 import { IkonKunci, KartuTertutup, KeteranganBaca, NavHalaman, Saring, satuParam, tglPendek } from "../_tampil";
@@ -171,14 +172,24 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
 
   const query: Record<string, string> = {};
   for (const [k, v] of Object.entries(q)) if (v || (k === "dari" && sp.dari !== undefined)) query[k] = v;
+  const qsAsal = new URLSearchParams(halaman > 1 ? { ...query, halaman: String(halaman) } : query).toString();
+  const qKembali = `kembali=${encodeURIComponent(qsAsal ? `${d}/buku/transaksi?${qsAsal}` : `${d}/buku/transaksi`)}`;
   const banyakHalaman = Math.max(1, Math.ceil(hal.banyak / hal.per_halaman));
   const adaSaringan = Object.entries(q).some(([k, v]) => v && k !== "dari") || sp.dari !== undefined;
+  const bolehPeriksa = penuh && A.bolehKx(kx, "periksa_entri");
+  const saringCepat = [
+    { label: "Semua", href: `${d}/buku/transaksi`, aktif: !q.diperiksa && !q.cepat && !adaSaringan },
+    { label: "Belum diperiksa", href: `${d}/buku/transaksi?diperiksa=belum&dari=`, aktif: q.diperiksa === "belum" },
+    { label: "Belum lengkap", href: `${d}/buku/transaksi?cepat=belum_lengkap&dari=`, aktif: q.cepat === "belum_lengkap" },
+    { label: "Kasbon terbuka", href: `${d}/buku/transaksi?cepat=kasbon_terbuka&dari=`, aktif: q.cepat === "kasbon_terbuka" },
+    { label: "DP tanpa hutang", href: `${d}/buku/transaksi?cepat=dp_tanpa_hutang&dari=`, aktif: q.cepat === "dp_tanpa_hutang" },
+  ];
 
   return (
     <>
       {penuh ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <TautanTombol href={`${d}/catatan/belanja`} ragam="utama" className="min-h-12 px-5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <TautanTombol href={`${d}/catatan/belanja?${qKembali}`} ragam="utama" className="w-full sm:w-auto">
             Tambah transaksi
           </TautanTombol>
           <span className="text-sm text-redup">Pembayaran hutang dicatat dari Buku › Hutang › Bayar.</span>
@@ -187,7 +198,20 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
         <KeteranganBaca>Anda melihat seluruh transaksi atas izin Pemodal. Mengubah hanya bisa untuk entri sendiri lewat Catatan.</KeteranganBaca>
       )}
 
-      <form method="get" className="flex flex-col gap-3 rounded-kartu border border-garis bg-kartu p-3 sm:p-4" role="search">
+      <nav aria-label="Saring cepat" className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        {saringCepat.map((c) => (
+          <Link
+            key={c.label}
+            href={c.href}
+            aria-current={c.aktif ? "true" : undefined}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${c.aktif ? "bg-tinta font-bold text-white" : "bg-white font-semibold text-tinta hover:bg-latar"}`}
+          >
+            {c.label}
+          </Link>
+        ))}
+      </nav>
+
+      <form method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-4" role="search">
         <div className="flex gap-2">
           <input
             type="search"
@@ -195,12 +219,15 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
             defaultValue={q.cari}
             placeholder="Cari no bukti, uraian, dibayar ke, catatan"
             aria-label="Cari transaksi"
-            className={`${GAYA_ISIAN} flex-1`}
+            className={`${GAYA_ISIAN} min-w-0 flex-1`}
           />
-          <button className="min-h-11 rounded-[10px] border border-hijau bg-hijau px-4 text-[15px] font-bold text-white">Cari</button>
+          <Tombol className="shrink-0">Cari</Tombol>
         </div>
         <details open={adaSaringan} className="group">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-hijau">Saringan</summary>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-bold text-hijau-teks [&::-webkit-details-marker]:hidden">
+            <span>Saringan lengkap</span>
+            <IkonBuka />
+          </summary>
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
             <Saring nama="kategori" judul="Kategori" nilai={q.kategori} opsi={kat.map((k) => ({ id: k.id, label: k.nama }))} />
             <Saring nama="sub" judul="Sub kategori" nilai={q.sub} opsi={opsiSub} />
@@ -248,17 +275,17 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
               <input type="date" name="sampai" defaultValue={q.sampai} className={GAYA_ISIAN} />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2 pt-3">
-            <button className="min-h-11 rounded-[10px] border border-hijau bg-hijau px-4 text-[15px] font-bold text-white">Terapkan</button>
-            <Link href={`${d}/buku/transaksi`} className="inline-flex min-h-11 items-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta no-underline">
+          <div className="flex flex-wrap items-center gap-2 pt-3">
+            <Tombol>Terapkan</Tombol>
+            <TautanTombol href={`${d}/buku/transaksi`}>
               Atur ulang
-            </Link>
-            <Link href={`${d}/buku/transaksi?dari=`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau">
+            </TautanTombol>
+            <Link href={`${d}/buku/transaksi?dari=`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline">
               Semua tanggal
             </Link>
           </div>
         </details>
-        {sp.dari === undefined && <p className="text-xs text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
+        {sp.dari === undefined && <p className="text-[13px] text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
       </form>
 
       <Kartu
@@ -266,75 +293,101 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
         aksi={<span className="num text-lg font-extrabold">{formatRupiah(hal.total_jumlah)}</span>}
       >
         {tampil.length === 0 ? (
-          <p className="text-sm text-redup">Tidak ada transaksi yang cocok dengan saringan.</p>
+          <p className="text-base text-redup">Tidak ada transaksi yang cocok dengan saringan.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {tampil.map((t) => {
               const sisa = bawaanSisa.get(t.id);
-              const ubah = penuh ? (t.hutang_id ? `${d}/buku/hutang/${t.hutang_id}` : `${d}/catatan/belanja/${t.id}`) : null;
+              const ubah = penuh ? (t.hutang_id ? `${d}/buku/hutang/${t.hutang_id}` : `${d}/catatan/belanja/${t.id}?${qKembali}`) : null;
+              const adaTanda = Boolean(t.kategori || t.status !== "lunas" || t.kas_pemodal || t.terkunci || t.diperiksa);
               return (
-                <li key={t.id} id={`tx-${t.id}`} className="flex flex-col gap-1 py-3">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <li
+                  key={t.id}
+                  id={`tx-${t.id}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 py-3 lg:grid-cols-[120px_minmax(0,1fr)_auto] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-4 lg:gap-y-1"
+                >
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex-col lg:gap-0.5">
                     <span className="text-sm font-semibold text-redup">{tglPendek(t.tanggal)}</span>
                     <span className="text-xs font-bold text-redup">{t.no_bukti}</span>
-                    {t.kategori && <Chip ragam="redup">{t.kategori}</Chip>}
-                    {t.status !== "lunas" && <Chip ragam={t.status === "kasbon" || t.status === "belum_bayar" || t.status === "dp" ? "perhatian" : "info"}>{t.status_label}</Chip>}
-                    {t.kas_pemodal && <Chip ragam="info">{t.sumber_label}</Chip>}
-                    {t.terkunci && <IkonKunci />}
-                    {t.diperiksa && <Chip ragam="ok">✓ Diperiksa</Chip>}
-                    <span className="num ml-auto text-[15px] font-extrabold">
-                      {t.nilai == null ? <span className="text-oker-teks">Jumlah belum diisi</span> : formatRupiah(t.nilai)}
-                    </span>
                   </div>
-                  <div className="text-[15px]">
-                    <b>{t.sub ?? "Sub kategori belum diisi"}</b>
-                    {t.uraian && <span> · {t.uraian}</span>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 text-xs text-redup">
-                    <span>{t.lahan}</span>
-                    <span>{t.musim}</span>
-                    {t.dibayar_ke && <span>ke {t.dibayar_ke}</span>}
-                    <span>oleh {t.pembuat}</span>
-                    {!t.jumlah_diketahui && t.nilai != null && <span>(banyaknya × harga)</span>}
-                    {ubah && (
-                      <Link href={ubah} className="ml-auto inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau">
-                        {t.hutang_id ? "Buka hutang" : t.terkunci ? "Lihat" : "Ubah"}
-                      </Link>
+                  <span className="num col-start-2 row-start-1 whitespace-nowrap text-right text-base font-extrabold lg:col-start-3 lg:row-start-1">
+                    {t.nilai == null ? <span className="text-oker-teks">Jumlah belum diisi</span> : formatRupiah(t.nilai)}
+                  </span>
+                  <div className="col-span-2 flex min-w-0 flex-col gap-1 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                    <div className="text-base leading-snug">
+                      <b>{t.sub ?? "Sub kategori belum diisi"}</b>
+                      {t.uraian && <span> · {t.uraian}</span>}
+                    </div>
+                    {adaTanda && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {t.kategori && <Chip ragam="redup">{t.kategori}</Chip>}
+                        {t.status !== "lunas" && (
+                          <Chip ragam={t.status === "kasbon" || t.status === "belum_bayar" || t.status === "dp" ? "perhatian" : "info"}>{t.status_label}</Chip>
+                        )}
+                        {t.kas_pemodal && <Chip ragam="info">{t.sumber_label}</Chip>}
+                        {t.terkunci && <IkonKunci />}
+                        {t.diperiksa && <Chip ragam="ok">✓ Diperiksa</Chip>}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-redup">
+                      <span>{t.lahan}</span>
+                      <span>{t.musim}</span>
+                      {t.dibayar_ke && <span>ke {t.dibayar_ke}</span>}
+                      <span>oleh {t.pembuat}</span>
+                      {!t.jumlah_diketahui && t.nilai != null && <span>(banyaknya × harga)</span>}
+                    </div>
+                    {t.dp_tanpa_hutang && (
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <Chip ragam="perhatian">DP tanpa hutang</Chip>
+                        {sisa && opsiHutang && (
+                          <LembarHutang
+                            aksi={aksiSimpanHutang.bind(null, usahaId)}
+                            usahaId={usahaId}
+                            penggunaId={kx.pengguna.id}
+                            kecil
+                            tombolBuka="Buat hutang sisa"
+                            judul="Buat hutang sisa"
+                            keterangan={`Sisa pembayaran ${t.no_bukti} yang belum dibayar dicatat sebagai hutang.`}
+                            awal={sisa}
+                            lahan={opsiHutang.lahan}
+                            tahunUsaha={opsiHutang.tahunUsaha}
+                            golongan={opsiGolongan()}
+                            saranPihak={opsiHutang.saranPihak}
+                          />
+                        )}
+                      </div>
                     )}
                   </div>
-                  {t.dp_tanpa_hutang && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Chip ragam="perhatian">DP tanpa hutang</Chip>
-                      {sisa && opsiHutang && (
-                        <LembarHutang
-                          aksi={aksiSimpanHutang.bind(null, usahaId)}
+                  {(ubah || bolehPeriksa) && (
+                    <div className="col-span-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 lg:col-span-1 lg:col-start-3 lg:row-start-2">
+                      {ubah && (
+                        <Link href={ubah} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline">
+                          {t.hutang_id ? "Buka hutang" : t.terkunci ? "Lihat" : "Ubah"}
+                        </Link>
+                      )}
+                      {bolehPeriksa && (
+                        <KolomDiperiksa
                           usahaId={usahaId}
                           penggunaId={kx.pengguna.id}
-                          kecil
-                          tombolBuka="Buat hutang sisa"
-                          judul="Buat hutang sisa"
-                          keterangan={`Sisa pembayaran ${t.no_bukti} yang belum dibayar dicatat sebagai hutang.`}
-                          awal={sisa}
-                          lahan={opsiHutang.lahan}
-                          tahunUsaha={opsiHutang.tahunUsaha}
-                          golongan={opsiGolongan()}
-                          saranPihak={opsiHutang.saranPihak}
+                          id={t.id}
+                          noBukti={t.no_bukti}
+                          diperiksa={t.diperiksa}
+                          semua={t.id === tampil[0]?.id ? tampil.filter((x) => !x.diperiksa).map((x) => x.id) : undefined}
                         />
                       )}
                     </div>
                   )}
-                  {penuh && A.bolehKx(kx, "periksa_entri") && <KolomDiperiksa usahaId={usahaId} penggunaId={kx.pengguna.id} id={t.id} noBukti={t.no_bukti} diperiksa={t.diperiksa} semua={t.id === tampil[0]?.id ? tampil.filter((x) => !x.diperiksa).map((x) => x.id) : undefined} />}
                 </li>
               );
             })}
           </ul>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-garis pt-3 text-sm font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-rangka pt-3 text-base font-extrabold">
           <span>
             {formatAngka(hal.banyak)} transaksi · Σ <span className="num">{formatRupiah(hal.total_jumlah)}</span>
           </span>
           {hal.banyak > PER_HALAMAN && (
-            <span className="text-redup">
+            <span className="text-sm font-semibold text-redup">
               {formatAngka((halaman - 1) * PER_HALAMAN + 1)}–{formatAngka(Math.min(halaman * PER_HALAMAN, hal.banyak))} ditampilkan
             </span>
           )}

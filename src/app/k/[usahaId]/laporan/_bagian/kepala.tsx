@@ -32,7 +32,7 @@ export function KepalaLaporan({
       <Link
         href={`${dasar}/laporan`}
         aria-label="Kembali ke Laporan"
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-garis bg-white text-xl text-tinta no-underline print:hidden"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline print:hidden"
       >
         ‹
       </Link>

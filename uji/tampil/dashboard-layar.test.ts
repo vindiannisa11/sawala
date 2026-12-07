@@ -59,9 +59,9 @@ function layar(dto: DtoDashboard): string {
     h(
       "div",
       null,
+      h(KartuSorotan, { sorotan: dto.sorotan, ringkasan: dto.ringkasan }),
       h(JudulDashboard, { usahaId: "u1", hariIni: dto.hari_ini, ringkasan: dto.ringkasan, musim: dto.musim, tombol: null }),
       h(KeputusanDashboard, { kebutuhan: dto.kebutuhan, dana: dto.dana, sorotan: dto.sorotan }),
-      h(KartuSorotan, { sorotan: dto.sorotan, ringkasan: dto.ringkasan }),
       dto.entri && h(PanelEntriBaru, { entri: dto.entri, usahaId: "u1", penggunaId: "p1" }),
       h(AngkaUtama, { kartu: dto.kartu, ubin: dto.ubin }),
       grafik,
@@ -121,7 +121,7 @@ describe.skipIf(!status.ada)("layar dashboard (workbook, aturan Sawala)", () => 
     for (const x of hash) expect(JANGKAR_DASHBOARD as readonly string[]).toContain(x);
   });
 
-  it("isi pokok tampil; sorotan OK dua kali, lainnya sekali", () => {
+  it("isi pokok tampil; setiap sorotan tepat sekali (indikator OK terlipat di dalam details)", () => {
     expect(html).toContain("Keputusan minggu ini");
     expect(html).toContain(dto.ringkasan.teks);
     expect(html).toContain("Dana operasional cukup");
@@ -137,10 +137,11 @@ describe.skipIf(!status.ada)("layar dashboard (workbook, aturan Sawala)", () => 
     expect(html).not.toContain('<details id="kontrol" open');
     expect(html).not.toContain(TEKS_KEBUTUHAN_KOSONG);
     for (const k of dto.kartu) expect(html).toContain(k.judul);
-    const bagian = html.slice(html.indexOf('id="sorotan"'), html.indexOf('id="entri"'));
+    const awalSorotan = html.indexOf('id="sorotan"');
+    const bagian = html.slice(awalSorotan, html.indexOf("</section>", awalSorotan));
     for (const s of dto.sorotan) {
       const n = bagian.split(`>${s.judul}<`).length - 1;
-      expect(n, s.kode).toBe(s.status === "ok" ? 2 : 1);
+      expect(n, s.kode).toBe(1);
     }
   });
 
@@ -156,7 +157,8 @@ describe.skipIf(!status.ada)("layar dashboard (workbook, aturan Sawala)", () => 
     const tautan = x.match(/<a [^>]*>/g) ?? [];
     // Keping ringkasan, "Buka musim", dua judul entri, "Lihat semua".
     expect(tautan.length).toBeGreaterThanOrEqual(5);
-    for (const a of tautan) expect(a, a).toMatch(/class="[^"]*\bmin-h-11\b/);
+    // Redesign Lapangan: tombol 56 px di HP dan 48 px di layar lebar; tautan lain tetap ≥ 44 px.
+    for (const a of tautan) expect(a, a).toMatch(/class="(?:[^"]* )?min-h-(?:11|12|14)\b/);
   });
 
   it("mode kontras tinggi: isian meter ubin bertanda; tanda tinta memakai CanvasText; aturan tidak terbatas .grafik", () => {

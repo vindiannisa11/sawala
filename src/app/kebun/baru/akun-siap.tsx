@@ -11,10 +11,10 @@ export const PENANDA_AKUN_BARU = "baru";
 export function KartuAkunSiap({ pengenal }: { pengenal: string }) {
   return (
     <Kartu judul="Akun Anda siap">
-      <p className="text-[15px]">
+      <p className="text-base">
         Masuk dengan <strong>{pengenal}</strong> dan kata sandi yang baru Anda buat. Simpan kata sandi itu; Sawala tidak bisa menampilkannya lagi.
       </p>
-      <p className="text-[15px]">
+      <p className="text-base">
         Bila halaman ini terbuka di dalam WhatsApp, buka Sawala di Chrome, masuk sekali, lalu pilih <strong>Tambahkan ke layar utama</strong>. Sesudah itu Sawala
         bisa dibuka dari ikon di HP tanpa lewat WhatsApp.
       </p>

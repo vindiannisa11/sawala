@@ -11,6 +11,7 @@ import type { KasbonHariIni } from "@/inti/tampil/hari-ini";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
+import { Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -37,7 +38,7 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
 
   return (
     <>
-      <button type="button" onClick={l.buka} className="min-h-12 rounded-xl border border-[#c9cfc0] bg-white px-4 text-[15px] font-extrabold text-tinta">
+      <button type="button" onClick={l.buka} className="min-h-12 rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta">
         Tandai lunas
       </button>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul="Tandai kasbon upah lunas">
@@ -66,20 +67,20 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
           />
           <p className="text-sm text-redup">
             Tidak ada uang baru yang keluar. Ada kekurangan upah?{" "}
-            <Link href={`/k/${usahaId}/catatan/belanja`} className="font-bold text-hijau-teks">
+            <Link href={`/k/${usahaId}/catatan/belanja`} className="font-bold text-hijau-teks underline">
               Catat belanja tambahan
             </Link>
             .
           </p>
           {l.galat && (
-            <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
+            <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
               {l.galat}
             </p>
           )}
-          {l.sedang && luring && <p className="text-sm font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
-          <button type="submit" disabled={l.sedang} className="min-h-14 rounded-[14px] bg-hijau px-4 text-base font-extrabold text-white disabled:opacity-60">
+          {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+          <Tombol type="submit" disabled={l.sedang}>
             {l.sedang ? "Menyimpan…" : "Tandai lunas"}
-          </button>
+          </Tombol>
         </form>
       </Lembar>
     </>

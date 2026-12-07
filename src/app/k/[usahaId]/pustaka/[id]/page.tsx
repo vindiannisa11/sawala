@@ -5,6 +5,7 @@ import { konteksKini } from "@/app/_server/sesi";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { muatHalamanPustaka, potongHalamanPustaka } from "@/modul/tanaman/tampil";
 import { hrefPustaka } from "@/modul/tanaman/tampil/tujuan";
+import { KepalaSubHalaman } from "@/ui/dasar";
 import { paragrafPustaka } from "../paragraf";
 
 export const metadata: Metadata = { title: "Pustaka" };
@@ -22,11 +23,8 @@ export default async function HalamanSatuPustaka({ params }: { params: Promise<{
   if (!dto) notFound();
 
   return (
-    <article className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-4">
-      <Link href={hrefPustaka(`/k/${kx.usaha_id}`)} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-hijau-teks">
-        ‹ Pustaka
-      </Link>
-      <h1 className="text-2xl font-extrabold tracking-tight break-words">{dto.judul}</h1>
+    <article className="flex w-full min-w-0 flex-col gap-4">
+      <KepalaSubHalaman kembali={hrefPustaka(`/k/${kx.usaha_id}`)} labelKembali="Kembali ke Pustaka" judul={dto.judul} keterangan="Pustaka" />
       <div className="flex flex-col gap-3 text-base leading-relaxed">
         {paragrafPustaka(dto.isi).map((p, i) => (
           <p key={i} className="whitespace-pre-line break-words">
@@ -36,7 +34,7 @@ export default async function HalamanSatuPustaka({ params }: { params: Promise<{
       </div>
       {dto.sumber && <p className="text-sm text-redup break-words">Sumber: {dto.sumber}</p>}
       {dto.href_ubah && (
-        <Link href={dto.href_ubah} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-hijau-teks">
+        <Link href={dto.href_ubah} className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau-teks">
           Ubah di Pengaturan
         </Link>
       )}

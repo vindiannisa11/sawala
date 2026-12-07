@@ -151,7 +151,7 @@ describe("halaman Timeline", () => {
   it("Pemodal: urutan bagian, kepala, tab, kartu, pita, daftar HP + tabel laptop 10 kolom, aside", async () => {
     const html = await timeline(P);
     expect(html).toContain("Timeline tanam");
-    expect(html).toContain("Lahan › Timeline · Musim Satu");
+    expect(html).toContain("Budidaya · Rencana kegiatan");
     expect(html).toMatch(/<a(?=[^>]*aria-current="page")[^>]*href="\/k\/[^"]+\/lahan\/timeline\?musim=[^"]+"[^>]*>Timeline<\/a>/);
     const urutan = ["Kegiatan berikutnya", "Umur tanaman L1", "Fase tanaman", "Baris timeline", "Kebutuhan bahan musim ini", "Fase dan umur panen", "Jenis kerja dan patokan tenaga", "Catatan templat di Pustaka"];
     const pos = urutan.map((t) => html.indexOf(t));
@@ -168,9 +168,9 @@ describe("halaman Timeline", () => {
     expect(html).toContain("50 HST · 9 Jan 2027 (L1) · dari umur panen");
     expect(html.indexOf("50 HST · 9 Jan 2027 (L1)")).toBeGreaterThan(html.indexOf("25 HST"));
     expect(html).not.toContain("HST belum diketahui");
-    // Tulis: tambah, Lainnya, lembar baris dengan Simpan dan tambah lagi (ux S-10), susun (Pemodal).
+    // Tulis: tambah, Aksi lain, lembar baris dengan Simpan dan tambah lagi (ux S-10), susun (Pemodal).
     expect(html).toContain("+ Tambah baris");
-    expect(html).toContain("Lainnya");
+    expect(html).toContain("Aksi lain");
     expect(html).toContain("Simpan dan tambah lagi");
     expect(html).toContain("Susun pos anggaran dari timeline");
     expect(html).toContain("susun=1");
@@ -227,6 +227,7 @@ describe("halaman Timeline", () => {
   it("musim tanpa baris: kartu kosong dengan Pakai templat, Salin dari musim lain, Tambah baris pertama", async () => {
     const html = await timeline(P, { musim: id.m2 });
     expect(html).toContain("Timeline Musim Dua masih kosong");
+    expect(html.indexOf("Timeline Musim Dua masih kosong")).toBeLessThan(html.indexOf("Kegiatan berikutnya"));
     expect(html).toContain("+ Tambah baris pertama");
     // Pintasan Salin menyebut musim sumber terbaru, dan lembarnya membuka musim itu terpilih dengan pratinjaunya.
     expect(html).toContain("Salin dari Musim Satu");

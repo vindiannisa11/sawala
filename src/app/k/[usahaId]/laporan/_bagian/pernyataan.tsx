@@ -35,7 +35,7 @@ export function BarisPernyataan({
   ekor?: ReactNode;
 }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 text-sm ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-3 text-base ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
       <span className="min-w-0 break-words">
         {href ? (
           // Target sentuh ≥ 44 px di HP (baris bertumpuk; ketukan tidak boleh mengenai baris tetangga).
@@ -53,7 +53,7 @@ export function BarisPernyataan({
         )}
         {keterangan && <span className="block text-xs text-redup">{keterangan}</span>}
       </span>
-      <span className="shrink-0 tabular-nums">{nilaiTeks(nilai)}</span>
+      <span className="shrink-0 num">{nilaiTeks(nilai)}</span>
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function BarisPernyataan({
 /** Baris jumlah (15/800) dengan garis atas. `ekor` seperti BarisPernyataan. */
 export function TotalPernyataan({ label, nilai, ekor }: { label: ReactNode; nilai: number | null; ekor?: ReactNode }) {
   return (
-    <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-garis pt-2 text-[15px] font-extrabold">
+    <div className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-rangka pt-2 text-base font-extrabold">
       <span className="min-w-0 break-words">
         {label}
         {ekor != null && (
@@ -71,7 +71,7 @@ export function TotalPernyataan({ label, nilai, ekor }: { label: ReactNode; nila
           </>
         )}
       </span>
-      <span className="shrink-0 tabular-nums">{nilaiTeks(nilai)}</span>
+      <span className="shrink-0 num">{nilaiTeks(nilai)}</span>
     </div>
   );
 }

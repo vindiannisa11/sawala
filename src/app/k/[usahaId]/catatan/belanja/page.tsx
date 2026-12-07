@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hitungKini } from "@/app/_server/hitung";
-import { JudulHalaman } from "@/ui/dasar";
 import { kunciSah } from "@/ui/draf/kunci";
+import { KepalaCatatan } from "../_kepala";
 import { aksiBelanja, aksiTambahDaftarBelanja } from "./aksi";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { bolehTanamanKx, masukanTanaman, potongJadwal } from "@/modul/tanaman/tampil";
@@ -49,14 +48,19 @@ export default async function CatatBelanja({
     awal = (await muatIsianBahan(kx, opsi, bahanQ, kurang)) ?? null;
   }
 
+  const kembaliQ = satu(q.kembali);
+  const kembaliBawaan = `/k/${usahaId}`;
+
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <Link href={`/k/${usahaId}`} aria-label="Kembali" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-garis bg-white text-xl text-tinta no-underline">
-          ‹
-        </Link>
-        <JudulHalaman judul="Catat belanja" keterangan={kx.peran === "pengelola" ? "Dari dana operasional" : kx.usaha.nama} />
-      </div>
+    <div className="flex w-full flex-col gap-4">
+      <KepalaCatatan
+        usahaId={usahaId}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
+        peranPengelola={kx.peran === "pengelola"}
+        judul="Catat belanja"
+        keterangan={kx.peran === "pengelola" ? "Dari dana operasional" : undefined}
+      />
       <FormBelanja
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
@@ -66,6 +70,8 @@ export default async function CatatBelanja({
         untukAwal={satu(q.untuk) === "pribadi" ? "pribadi" : "kebun"}
         kunciDraf={kunciSah(draf) ? draf : null}
         ubah={null}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
         aksi={aksiBelanja.bind(null, usahaId)}
         aksiDaftar={aksiTambahDaftarBelanja.bind(null, usahaId)}
       />

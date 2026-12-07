@@ -10,7 +10,7 @@ import { useOffline } from "next/offline";
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { Lembar } from "@/ui/lembar";
-import { Isian, Label } from "@/ui/dasar";
+import { Isian, Label, Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -42,7 +42,7 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
       <button
         type="button"
         onClick={l.buka}
-        className="min-h-11 rounded-xl border border-[#c9cfc0] bg-white px-3 text-sm font-extrabold text-tinta"
+        className="min-h-11 rounded-[14px] border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta"
       >
         Catat keluar rambut
       </button>
@@ -62,18 +62,14 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
             <Isian type="date" name="tanggal_keluar_rambut" required defaultValue={hariIni} min={rambut.min ?? undefined} max={hariIni} />
           </Label>
           {l.galat && (
-            <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
+            <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
               {l.galat}
             </p>
           )}
-          {luring && <p className="text-sm font-semibold text-oker-teks">Butuh sinyal. Catatan ini tidak disimpan di ponsel; coba lagi begitu sinyal kembali.</p>}
-          <button
-            type="submit"
-            disabled={l.sedang || luring}
-            className="min-h-14 rounded-[14px] bg-hijau px-4 text-base font-extrabold text-white disabled:opacity-60"
-          >
+          {luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Butuh sinyal. Catatan ini tidak disimpan di ponsel; coba lagi begitu sinyal kembali.</p>}
+          <Tombol type="submit" disabled={l.sedang || luring}>
             {l.sedang ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
-          </button>
+          </Tombol>
         </form>
       </Lembar>
     </>

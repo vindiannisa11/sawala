@@ -15,12 +15,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatRupiah } from "@/inti/angka";
 import type { TampilDana } from "@/inti/tampil/dana";
-import type { DtoDashboard, Nada } from "@/inti/tampil/dashboard/jenis";
-import { jangkar } from "@/inti/tampil/dashboard/tujuan";
+import type { DtoDashboard } from "@/inti/tampil/dashboard/jenis";
 import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
-import { tanggalPendek, teksCukupHari } from "@/inti/tampil/teks-umum";
-import { tanggalPanjang } from "@/inti/waktu";
-import { ChipStatus, TautanTombol } from "@/ui/dasar";
+import { teksCukupHari } from "@/inti/tampil/teks-umum";
+import { TautanTombol } from "@/ui/dasar";
+import { Ikon } from "@/ui/ikon";
 import type { AksiLembar } from "../buku/_lembar/form-lembar";
 
 /** Kunci props `LembarKirimDana` yang boleh menyeberang dari dashboard (kritik ux S-2, bocor S-5). */
@@ -56,16 +55,8 @@ export function propsKirimDashboard(
   };
 }
 
-function nadaRingkasan(r: DtoDashboard["ringkasan"]): Nada {
-  if (r.kritis > 0) return "kritis";
-  if (r.perhatian > 0) return "perhatian";
-  return "ok";
-}
-
 export function JudulDashboard({
   usahaId,
-  hariIni,
-  ringkasan,
   musim,
   tombol,
 }: {
@@ -75,50 +66,50 @@ export function JudulDashboard({
   musim: DtoDashboard["musim"];
   tombol?: ReactNode;
 }) {
+  const adaInfoMusim = musim.terbuka.length === 0 || (musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0);
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm font-semibold text-redup">{tanggalPanjang(hariIni)}</span>
-        {musim.terbuka.length === 0 ? (
-          <span className="text-sm text-redup">
-            Belum ada musim terbuka.{" "}
-            <Link href={`/k/${usahaId}/pengaturan/musim`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
-              Buka musim di Pengaturan › Musim
-            </Link>
-          </span>
-        ) : (
-          <ul className="flex flex-col text-sm text-redup">
-            {musim.terbuka.map((m) => (
-              <li key={m.id}>
-                <span className="font-bold text-tinta">{m.nama}</span>
-                {m.tanggal_buka ? ` · dibuka ${tanggalPendek(m.tanggal_buka)}` : " · tanggal buka belum diisi"}
-                {m.hari_ke != null && m.hari_ke > 0 ? ` · hari ke-${m.hari_ke}` : ""}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
-          <h1 className="text-2xl font-extrabold tracking-tight">Keputusan minggu ini</h1>
-          <Link href={jangkar("sorotan")} className="inline-flex min-h-11 items-center no-underline" aria-label={`${ringkasan.teks}. Lihat sorotan dan peringatan`}>
-            <ChipStatus nada={nadaRingkasan(ringkasan)} label={ringkasan.teks} />
-          </Link>
-        </div>
-        {/* Tahap 4 §6.5 no. 15: saldo rugi (gerbang L, sama dengan halaman Bagi hasil) menaut ke Laporan › Bagi hasil. */}
-        {musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0 && (
-          <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm text-redup no-underline hover:underline">
-            <span>
-              Saldo rugi dibawa: <b className="num text-tinta">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
+    <div className="flex flex-col gap-3">
+      <h1 className="sr-only">Keputusan minggu ini</h1>
+      {adaInfoMusim && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {musim.terbuka.length === 0 && (
+            <span className="text-sm text-redup">
+              Belum ada musim terbuka.{" "}
+              <Link href={`/k/${usahaId}/pengaturan/musim`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks no-underline hover:underline">
+                Buka musim di Pengaturan › Musim
+              </Link>
             </span>
-          </Link>
-        )}
-      </div>
-      <div className="flex w-full flex-col gap-2 sm:w-auto">
-        {tombol && <div className="flex flex-col [&>button]:min-h-11 [&>button]:w-full">{tombol}</div>}
-        {/* Pintasan catat dari beranda Tahap 2, dipertahankan atas keputusan pemilik (4 Des 2026). */}
-        <div className="grid grid-cols-2 gap-2">
-          <TautanTombol href={`/k/${usahaId}/catatan/belanja`}>Catat belanja</TautanTombol>
-          <TautanTombol href={`/k/${usahaId}/catatan/kegiatan`}>Catat kegiatan</TautanTombol>
+          )}
+          {/* Tahap 4 §6.5 no. 15: saldo rugi (gerbang L, sama dengan halaman Bagi hasil) menaut ke Laporan › Bagi hasil. */}
+          {musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0 && (
+            <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm text-redup no-underline hover:underline">
+              <span>
+                Saldo rugi dibawa: <b className="num text-tinta">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
+              </span>
+            </Link>
+          )}
         </div>
+      )}
+      <div className={`grid gap-2.5 lg:gap-4 ${tombol ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+        {tombol && (
+          <div className="col-span-2 flex flex-col sm:col-span-1 [&>button]:w-full sm:[&>button]:whitespace-nowrap sm:[&>button]:px-4 sm:[&>button]:text-base">
+            {tombol}
+          </div>
+        )}
+        <TautanTombol
+          href={`/k/${usahaId}/catatan/kegiatan`}
+          className="px-3 text-[15px] shadow-tombol transition-transform active:translate-y-[2px] active:shadow-none sm:px-4 sm:text-base"
+        >
+          <Ikon nama="kegiatan" ukuran={18} />
+          <span className="whitespace-nowrap">Catat kegiatan</span>
+        </TautanTombol>
+        <TautanTombol
+          href={`/k/${usahaId}/catatan/belanja`}
+          className="px-3 text-[15px] shadow-tombol transition-transform active:translate-y-[2px] active:shadow-none sm:px-4 sm:text-base"
+        >
+          <Ikon nama="belanja" ukuran={18} />
+          <span className="whitespace-nowrap">Catat belanja</span>
+        </TautanTombol>
       </div>
     </div>
   );

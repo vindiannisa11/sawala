@@ -84,6 +84,7 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <LangkahPersiapan usahaId={usahaId} />
+      <KartuSorotan sorotan={dto.sorotan} ringkasan={dto.ringkasan} />
       <JudulDashboard
         usahaId={usahaId}
         hariIni={dto.hari_ini}
@@ -98,6 +99,7 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
         proyeksi={proyeksi}
         // Temuan walkthrough Tahap 6 S-3: judul netral sebelum ada kiriman maupun belanja dana operasional.
         adaDana={hasil.inti.dana.diterima !== 0 || hasil.inti.dana.dibelanjakan !== 0}
+        hrefDana={`${dasar}/buku/dana`}
       />
 
       {liniMasa && (
@@ -105,8 +107,8 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
           id={JANGKAR_LINI_MASA}
           judul="Lini masa musim"
           keterangan={`Fase tiap ${(modul?.istilah.unit ?? "Lahan").toLowerCase()} musim berjalan menurut tanggal tanamnya.`}
-          sisipan={
-            <Link href={hrefLahan(dasar)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+          aksi={
+            <Link href={hrefLahan(dasar)} className="-my-1 inline-flex min-h-9 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
               {`${modul?.istilah.unit_jamak ?? "Lahan"} ›`}
             </Link>
           }
@@ -117,11 +119,12 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_1fr]">
-        {/* aside-A: sorotan dan entri baru (di HP tetap dekat atas) */}
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
-          <KartuSorotan sorotan={dto.sorotan} ringkasan={dto.ringkasan} />
-          {dto.entri && <PanelEntriBaru entri={dto.entri} usahaId={usahaId} penggunaId={kx.pengguna.id} />}
-        </div>
+        {/* aside-A: entri baru dari Pengelola (di HP tetap dekat atas) */}
+        {dto.entri && (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+            <PanelEntriBaru entri={dto.entri} usahaId={usahaId} penggunaId={kx.pengguna.id} />
+          </div>
+        )}
 
         {/* angka utama: selebar penuh di laptop */}
         <div className="min-w-0 lg:col-span-2 lg:row-start-1">
@@ -149,11 +152,17 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
           )}
         </div>
 
-        {/* aside-B: lengkapi data dan kontrol data */}
+        {/* aside-B: lengkapi data */}
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-3 lg:self-start">
           {dto.lengkapi && <DaftarLengkapi data={dto.lengkapi} usahaId={usahaId} />}
-          {dto.kontrol && <KartuKontrol kontrol={dto.kontrol} />}
         </div>
+
+        {/* kontrol data: selebar penuh di kaki dashboard agar seimbang dengan kolom kiri-kanan */}
+        {dto.kontrol && (
+          <div className="min-w-0 lg:col-span-2">
+            <KartuKontrol kontrol={dto.kontrol} />
+          </div>
+        )}
       </div>
     </div>
   );

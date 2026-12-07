@@ -39,7 +39,7 @@ function RingkasParameter({ dto }: { dto: DtoParameter }) {
       {KOLOM_PARAMETER.map((k) => (
         <div key={k} className="flex min-w-0 flex-col gap-0.5">
           <dt className="text-sm font-bold text-redup">{LABEL[k]}</dt>
-          <dd className="break-words text-[15px]">
+          <dd className="break-words text-base">
             {dto.nilai[k] !== "" ? (
               dto.nilai[k]
             ) : dto.petunjuk[k] ? (
@@ -80,7 +80,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
 
   const judul = <JudulHalaman judul="Parameter tanam" keterangan="Pengaturan · Agronomi" />;
   const pengantar = (
-    <p className="max-w-3xl text-[15px] text-redup">
+    <p className="max-w-3xl text-base text-redup">
       Umur panen, hasil, harga jual, dan daftar tabel sensitivitas per musim. Kolom yang dikosongkan memakai nilai bawaan. Musim berjalan dipilih di{" "}
       <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau underline">
         Pengaturan › Parameter
@@ -96,7 +96,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
           {pengantar}
         </div>
         <Kartu judul="Belum ada musim produksi">
-          <p className="text-[15px]">
+          <p className="text-base">
             Parameter tanam diisi per musim produksi.{" "}
             <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau underline">
               Buka musim di Pengaturan › Tahun usaha dan musim

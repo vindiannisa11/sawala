@@ -78,7 +78,7 @@ export default async function LaporanAnggaran({ params, searchParams }: { params
       <>
         {kepala}
         <Kartu>
-          <p className="text-[15px] text-redup">{TEKS_KOSONG.anggaran}</p>
+          <p className="text-base text-redup">{TEKS_KOSONG.anggaran}</p>
           {dto.href_ubah && (
             <TautanTombol href={dto.href_ubah} ragam="utama" className="self-start">
               {TEKS_SUSUN_ANGGARAN}
@@ -187,17 +187,17 @@ function PalingMelebihi({ baris, belumLengkap }: { baris: DtoLaporanAnggaran["pa
           {baris.map((b, i) => (
             <li key={`${b.kategori}-${b.nama}-${i}`} className="flex flex-col gap-0.5 border-t border-garis/60 py-2 first:border-t-0 first:pt-0">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 break-words text-sm font-bold">
-                  <span className="num mr-1.5 text-redup">{i + 1}.</span>
+                <span className="flex min-w-0 items-baseline break-words text-base font-bold">
+                  <span className="num mr-1.5 shrink-0 text-redup">{i + 1}.</span>
                   {b.href ? (
-                    <Link href={b.href} className="inline-flex min-h-11 items-center text-hijau underline">
+                    <Link href={b.href} className="inline-flex min-h-11 min-w-0 items-center text-hijau underline">
                       {b.nama}
                     </Link>
                   ) : (
                     b.nama
                   )}
                 </span>
-                <span className="shrink-0 text-sm font-extrabold">lebih {formatRupiah(b.lebih)}</span>
+                <span className="num shrink-0 text-sm font-extrabold">lebih {formatRupiah(b.lebih)}</span>
               </div>
               <span className="text-xs text-redup">
                 {b.kategori} · {formatRupiah(b.rencana)} → {formatRupiah(b.realisasi)}
@@ -231,7 +231,7 @@ function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Rencana dan realisasi anggaran per musim (Rp)</caption>
           <thead>
-            <tr className="border-b border-garis text-left">
+            <tr className="border-b-2 border-rangka text-left">
               <th scope="col" className={`${SEL} font-bold`}>Musim</th>
               <th scope="col" className={`${SEL} font-bold`}>Pos</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Rencana</th>
@@ -243,7 +243,7 @@ function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
           <tbody>
             {dto.per_musim.map((m) => (
               <tr key={m.siklus_id ?? "umum"} className="border-b border-garis/60">
-                <th scope="row" className={`${SEL} text-left font-semibold`}>
+                <th scope="row" className={`${SEL} min-w-36 text-left font-semibold max-sm:whitespace-normal`}>
                   {m.nama}
                 </th>
                 <td className={SEL}>
@@ -259,7 +259,7 @@ function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
             ))}
           </tbody>
           <tfoot>
-            <tr className="font-bold">
+            <tr className="border-t-2 border-rangka font-bold">
               <th scope="row" className={`${SEL} text-left`}>
                 Jumlah
               </th>
@@ -329,31 +329,31 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
         {dto.per_sub.map((k, ki) => (
           <details key={`${ki}-${k.kategori}`} className="group border-t border-garis/60 first:border-t-0">
             {/* Penanda bawaan hilang karena flex/list-none (dan Safari memakai ::-webkit-details-marker): chevron sendiri. */}
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
               <span aria-hidden="true" className="shrink-0 text-redup transition-transform group-open:rotate-90">
                 ›
               </span>
-              <span className="min-w-0 flex-1 break-words text-sm font-bold">
+              <span className="min-w-0 flex-1 basis-32 break-words text-base font-bold">
                 <NamaBertanda nama={k.kategori} bertanda={k.bertanda} />
                 <span className="block text-xs font-normal text-redup">
                   {formatRupiah(k.realisasi)} dari {formatRupiah(k.rencana)} · {persen(k.rasio)}
                 </span>
               </span>
-              <span className="shrink-0">
+              <span className="ml-auto shrink-0">
                 <ChipAnggaran status={k.status} />
               </span>
             </summary>
             <ul className="flex flex-col pb-2 pl-3">
               {k.baris.map((s, i) => (
-                <li key={`${s.nama}-${i}`} className={`flex items-start justify-between gap-2 py-1.5 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
-                  <span className="min-w-0 break-words text-sm">
+                <li key={`${s.nama}-${i}`} className={`flex flex-wrap items-start justify-between gap-x-2 gap-y-1 py-1.5 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
+                  <span className="min-w-0 flex-1 basis-32 break-words text-base">
                     <NamaSub nama={s.nama} href={s.href} />
                     <span className="block text-xs text-redup">
                       {formatRupiah(s.realisasi)} dari {formatRupiah(s.rencana)} · {persen(s.rasio)}
                       {s.pos_belum_diketahui > 0 ? ` · ${s.pos_belum_diketahui} pos belum diketahui` : ""}
                     </span>
                   </span>
-                  <span className="shrink-0">
+                  <span className="ml-auto shrink-0">
                     <ChipAnggaran status={s.status} />
                   </span>
                 </li>
@@ -363,7 +363,7 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
         ))}
         {adaBk && bk && (
           <div className="flex items-start justify-between gap-2 border-t border-garis/60 py-2">
-            <span className="min-w-0 break-words text-sm font-bold">
+            <span className="min-w-0 break-words text-base font-bold">
               Belum diklasifikasi
               <span className="block text-xs font-normal text-redup">
                 Realisasi {formatRupiah(bk.realisasi)} · rencana {formatRupiah(bk.rencana)}
@@ -381,7 +381,7 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Rencana dan realisasi anggaran per sub kategori (Rp)</caption>
           <thead>
-            <tr className="border-b border-garis text-left">
+            <tr className="border-b-2 border-rangka text-left">
               <th scope="col" className={`${SEL} font-bold`}>Sub kategori</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Rencana</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Realisasi</th>
@@ -456,18 +456,18 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
       <div className="flex flex-col gap-3 lg:hidden print:hidden">
         {m.kelompok.map((k, ki) => (
           <div key={`${ki}-${k.kategori}`} className="flex flex-col">
-            <h3 className="text-sm font-extrabold">{k.kategori}</h3>
+            <h3 className="text-base font-extrabold">{k.kategori}</h3>
             <ul className="flex flex-col pl-3">
               {k.baris.map((s, i) => (
-                <li key={`${s.nama}-${i}`} className={`flex items-start justify-between gap-2 py-1.5 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
-                  <span className="min-w-0 break-words text-sm">
+                <li key={`${s.nama}-${i}`} className={`flex flex-wrap items-start justify-between gap-x-2 gap-y-1 py-1.5 ${s.status.kode === "nihil" ? "text-redup" : ""}`}>
+                  <span className="min-w-0 flex-1 basis-32 break-words text-base">
                     <NamaSub nama={s.nama} href={s.href} />
                     <span className="block text-xs text-redup">
                       {formatRupiah(s.realisasi)} dari {formatRupiah(s.rencana)} · {persen(s.rasio)}
                       {s.pos_belum_diketahui > 0 ? ` · ${s.pos_belum_diketahui} pos belum diketahui` : ""}
                     </span>
                   </span>
-                  <span className="shrink-0">
+                  <span className="ml-auto shrink-0">
                     <ChipAnggaran status={s.status} />
                   </span>
                 </li>
@@ -476,7 +476,7 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
           </div>
         ))}
         {bk && (
-          <p className="border-t border-garis/60 pt-2 text-sm">
+          <p className="border-t border-garis/60 pt-2 text-base">
             <span className="font-bold">Belum diklasifikasi</span>
             <span className="block text-xs text-redup">
               Realisasi {formatRupiah(bk.realisasi)} · rencana {formatRupiah(bk.rencana)}
@@ -484,8 +484,8 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
             </span>
           </p>
         )}
-        <div className="flex items-start justify-between gap-2 border-t border-garis pt-2">
-          <span className="min-w-0 break-words text-sm font-bold">
+        <div className="flex items-start justify-between gap-2 border-t-2 border-rangka pt-2">
+          <span className="min-w-0 break-words text-base font-bold">
             Jumlah musim ini
             <span className="block text-xs font-normal text-redup">
               {formatRupiah(m.total.realisasi)} dari {formatRupiah(m.total.rencana)} · {persen(m.total.rasio)}
@@ -501,7 +501,7 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Rencana dan realisasi anggaran per sub kategori untuk musim terpilih (Rp)</caption>
           <thead>
-            <tr className="border-b border-garis text-left">
+            <tr className="border-b-2 border-rangka text-left">
               <th scope="col" className={`${SEL} font-bold`}>Sub kategori</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Rencana</th>
               <th scope="col" className={`${SEL} text-right font-bold`}>Realisasi</th>
@@ -548,7 +548,7 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
                 <td className={SEL} />
               </tr>
             )}
-            <tr className="font-bold">
+            <tr className="border-t-2 border-rangka font-bold">
               <th scope="row" className={`${SEL} text-left`}>
                 Jumlah musim ini
               </th>

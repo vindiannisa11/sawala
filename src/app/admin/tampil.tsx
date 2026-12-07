@@ -19,9 +19,27 @@ export function HalamanAdmin({ judul, keterangan, children }: { judul: string; k
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-10 lg:max-w-5xl">
       <div className="flex flex-col gap-1">
-        <span className="text-lg font-extrabold text-hijau-tua">Sawala</span>
-        <h1 className="text-2xl font-extrabold tracking-tight">{judul}</h1>
-        {keterangan && <p className="text-[15px] text-redup">{keterangan}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/?pilih" className="text-lg font-extrabold text-hijau no-underline hover:underline">
+            Sawala
+          </Link>
+          <nav aria-label="Navigasi admin" className="flex flex-wrap items-center gap-1">
+            <Link
+              href="/?pilih"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-tinta no-underline hover:bg-kartu hover:underline"
+            >
+              Daftar kebun
+            </Link>
+            <Link
+              href="/akun"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-tinta no-underline hover:bg-kartu hover:underline"
+            >
+              Akun saya
+            </Link>
+          </nav>
+        </div>
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
+        {keterangan && <p className="text-base text-redup">{keterangan}</p>}
       </div>
       {children}
     </main>
@@ -30,9 +48,9 @@ export function HalamanAdmin({ judul, keterangan, children }: { judul: string; k
 
 function Ubin({ label, nilai }: { label: string; nilai: number }) {
   return (
-    <div className="flex flex-col rounded-[10px] border border-garis bg-white p-3">
-      <span className="text-2xl font-extrabold tabular-nums">{nilai}</span>
-      <span className="text-xs text-redup">{label}</span>
+    <div className="flex flex-col rounded-xl bg-latar p-3">
+      <span className="num text-2xl font-extrabold">{nilai}</span>
+      <span className="text-[13px] text-redup">{label}</span>
     </div>
   );
 }
@@ -55,7 +73,7 @@ export function KartuRingkasanSitus({ r }: { r: RingkasanSitus }) {
           {r.kebun.map((k) => (
             <li key={k.usaha_id} className="flex flex-col gap-0.5 py-2.5">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-bold">{k.nama}</span>
+                <span className="text-base font-bold">{k.nama}</span>
                 {k.diarsipkan && <Chip ragam="redup">Diarsipkan</Chip>}
               </span>
               <span className="text-sm text-redup">
@@ -73,7 +91,7 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
   return (
     <Kartu judul="Undangan belum dipakai" keterangan="Undangan Pemodal baru yang masih berlaku. Tautan yang hilang bisa diganti tanpa membuat undangan kedua.">
       {daftar.length === 0 ? (
-        <p className="text-sm text-redup">Tidak ada undangan yang menunggu.</p>
+        <p className="text-base text-redup">Tidak ada undangan yang menunggu.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {daftar.map((u) => {
@@ -81,7 +99,7 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
             return (
               <li key={u.id} className="flex flex-col gap-2 py-3">
                 <div className="flex flex-col">
-                  <span className="font-bold">{nama}</span>
+                  <span className="text-base font-bold">{nama}</span>
                   <span className="text-sm text-redup">
                     Berlaku sampai {saatCetakWib(new Date(u.kedaluwarsa))} · dibuat oleh {u.pembuat}
                   </span>
@@ -99,7 +117,7 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
 export function KartuCadanganTerakhir({ c }: { c: KartuCadangan }) {
   return (
     <Kartu judul="Cadangan terakhir">
-      {c.jenis === "penyedia" && <p className="text-[15px]">Cadangan dikelola penyedia basis data (lihat PASANG §7).</p>}
+      {c.jenis === "penyedia" && <p className="text-base">Cadangan dikelola penyedia basis data (lihat PASANG §7).</p>}
       {c.jenis === "belum" && (
         <div className="flex flex-wrap items-center gap-2">
           <Chip ragam="galat">Belum ada cadangan</Chip>
@@ -109,7 +127,7 @@ export function KartuCadanganTerakhir({ c }: { c: KartuCadangan }) {
       {c.jenis === "tidak_terbaca" && <p className="text-sm text-redup">Status cadangan tidak terbaca. Periksa folder cadangan di server.</p>}
       {c.jenis === "ada" && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-bold">{c.dibuat_wib}</span>
+          <span className="text-base font-bold">{c.dibuat_wib}</span>
           {c.gagal && <Chip ragam="galat">Pemeriksaan cadangan gagal</Chip>}
           {c.basi && <Chip ragam="galat">Lebih dari 36 jam</Chip>}
           {!c.gagal && !c.basi && <Chip ragam="ok">Baru</Chip>}
@@ -175,11 +193,11 @@ export function IsiAkunAdmin({
   return (
     <div className="flex flex-col gap-3">
       {akun.map((a) => (
-        <section key={a.id} id={`akun-${a.id}`} className="flex flex-col gap-2 rounded-kartu border border-garis bg-kartu p-4">
+        <section key={a.id} id={`akun-${a.id}`} className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex flex-col">
               <span className="flex flex-wrap items-center gap-2">
-                <span className="font-bold">{a.nama}</span>
+                <span className="text-base font-bold">{a.nama}</span>
                 {a.admin_situs && <Chip ragam="info">Admin</Chip>}
                 {!a.aktif && <Chip ragam="galat">Nonaktif</Chip>}
               </span>
@@ -190,7 +208,7 @@ export function IsiAkunAdmin({
           </div>
           {terpilih === a.id ? (
             <details className="text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 font-bold">Aktivitas akun terakhir ({jejak.length})</summary>
+              <summary className="min-h-11 cursor-pointer py-2 text-base font-bold">Aktivitas akun terakhir ({jejak.length})</summary>
               {jejak.length === 0 ? (
                 <p className="text-redup">Belum ada aktivitas tercatat.</p>
               ) : (
@@ -208,7 +226,7 @@ export function IsiAkunAdmin({
               )}
             </details>
           ) : (
-            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline">
+            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau underline">
               Lihat aktivitas akun
             </Link>
           )}

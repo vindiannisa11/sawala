@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DaftarSW } from "@/ui/pwa/daftar-sw";
+import "@fontsource-variable/archivo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2E6B37",
+  themeColor: "#17692A",
   width: "device-width",
   initialScale: 1,
 };

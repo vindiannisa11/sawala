@@ -26,7 +26,7 @@ export function semuaGrafikKosong(d: Pick<DtoDashboard, "arus" | "dana_minggu" |
 
 export function GrafikKosongDashboard({ usahaId, denganDanaOperasional = false }: { usahaId: string; denganDanaOperasional?: boolean }) {
   return (
-    <section id="arus-kas" className="flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4 sm:p-5">
+    <section id="arus-kas" className="flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
       <span id="anggaran" />
       <span id="kebutuhan" />
       {denganDanaOperasional && <span id="dana-operasional" />}

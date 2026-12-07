@@ -61,7 +61,7 @@ export function FormLembar({
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       {children}
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      <Tombol ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="min-h-14 w-full text-lg">
+      <Tombol ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="w-full text-lg">
         {sedang ? "Menyimpan…" : tombol}
       </Tombol>
     </form>
@@ -73,9 +73,9 @@ export function PesanLembar({ pesan, onTutup }: { pesan: string | null; onTutup:
   if (!pesan) return null;
   const ada = pesan.includes("Periksa lagi:");
   return (
-    <div role="status" className={`flex items-start gap-3 rounded-kartu border px-4 py-3 text-sm font-semibold ${ada ? "border-oker bg-oker-muda text-oker-teks" : "border-hijau bg-hijau-muda text-hijau-teks"}`}>
+    <div role="status" className={`flex items-start gap-3 rounded-xl border-2 border-rangka px-3.5 py-3 text-base font-semibold ${ada ? "bg-oker-muda text-oker-teks" : "bg-hijau-muda text-hijau-teks"}`}>
       <p className="flex-1">{pesan}</p>
-      <button type="button" onClick={onTutup} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-lg font-bold opacity-70">
+      <button type="button" onClick={onTutup} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-xl text-xl font-bold">
         ×
       </button>
     </div>

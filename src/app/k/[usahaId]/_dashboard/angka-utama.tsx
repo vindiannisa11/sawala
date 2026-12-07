@@ -15,6 +15,7 @@ import type { KartuDash, Nada, UbinTambahan } from "@/inti/tampil/dashboard/jeni
 import { nadaJatah } from "@/inti/tampil/dashboard/teks";
 import { jangkar } from "@/inti/tampil/dashboard/tujuan";
 import { teksPersen } from "@/inti/tampil/teks-umum";
+import { IkonPanah } from "@/ui/ikon";
 
 const JALUR_METER: Record<Nada, string> = {
   ok: "bg-hijau-muda",
@@ -59,16 +60,19 @@ export function UbinAngka({
 }) {
   const isi = (
     <>
-      <span className="text-[13px] font-bold leading-snug text-redup">{judul}</span>
+      <span className="flex items-start justify-between gap-1">
+        <span className="text-[13px] font-bold leading-snug text-redup">{judul}</span>
+        {href && <IkonPanah className="-mr-1 shrink-0 text-redup" />}
+      </span>
       <span className="num text-xl font-extrabold leading-tight tracking-tight break-words sm:text-[22px]">{nilai}</span>
-      <span className="text-xs leading-snug text-redup">{keterangan}</span>
+      <span className="text-[13px] leading-snug text-redup">{keterangan}</span>
       {meter && <Meter {...meter} />}
     </>
   );
-  const gaya = "flex h-full min-h-12 min-w-0 flex-col gap-1 rounded-kartu border border-garis bg-kartu p-3.5";
+  const gaya = "flex h-full min-h-12 min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5";
   if (!href) return <div className={gaya}>{isi}</div>;
   return (
-    <Link href={href} className={`${gaya} text-tinta no-underline hover:border-hijau hover:bg-latar`}>
+    <Link href={href} className={`${gaya} text-tinta no-underline transition-colors hover:bg-latar`}>
       {isi}
     </Link>
   );
@@ -86,7 +90,7 @@ export function AngkaUtama({ kartu, ubin }: { kartu: KartuDash[]; ubin: UbinTamb
   const b = ubin.belum_diperiksa;
   return (
     <section aria-labelledby="judul-angka-utama" className="flex min-w-0 flex-col gap-2.5">
-      <h2 id="judul-angka-utama" className="text-base font-extrabold">
+      <h2 id="judul-angka-utama" className="text-lg font-extrabold leading-tight">
         Angka utama
       </h2>
       <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">

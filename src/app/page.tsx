@@ -27,9 +27,9 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       {akunBaru && <KartuAkunSiap pengenal={tampilkanPengenal(p.pengenal_masuk)} />}
       <div className="flex flex-col gap-3">
         {kebun.map((k) => (
-          <Link key={k.id} href={`/k/${k.id}`} className="block rounded-kartu border border-garis bg-kartu p-4 hover:border-hijau">
+          <Link key={k.id} href={`/k/${k.id}`} className="block rounded-kartu border-2 border-rangka bg-kartu p-4 text-tinta no-underline hover:bg-latar">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-lg font-extrabold">{k.nama}</span>
+              <span className="min-w-0 break-words text-lg font-extrabold leading-tight">{k.nama}</span>
               <Chip ragam={k.peran === "pemodal" ? "ok" : "info"}>{k.peran === "pemodal" ? "Pemodal" : "Pengelola"}</Chip>
             </div>
             {k.lokasi && <span className="text-sm text-redup">{k.lokasi}</span>}
@@ -37,7 +37,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         ))}
         {!kebun.length && !bolehBuat && (
           <Kartu>
-            <p className="text-[15px]">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari HP ini.</p>
+            <p className="text-base">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari HP ini.</p>
           </Kartu>
         )}
       </div>
@@ -50,7 +50,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <TautanTombol href="/akun">Akun saya</TautanTombol>
         {p.admin_situs && <TautanTombol href="/admin">Admin situs</TautanTombol>}
         <form action={aksiKeluar}>
-          <button className="min-h-11 rounded-[10px] px-4 text-[15px] font-bold text-redup underline">Keluar</button>
+          <button className="min-h-11 rounded-xl px-4 text-base font-bold text-redup underline">Keluar</button>
         </form>
       </div>
     </HalamanSempit>

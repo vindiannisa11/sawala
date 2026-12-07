@@ -69,12 +69,12 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
               <li key={a.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-col">
-                    <span className="text-[15px] font-bold">
+                    <span className="text-base font-bold">
                       {a.nama}
                       {diriSendiri && <span className="font-semibold text-redup"> (Anda)</span>}
                     </span>
                     <span className="break-all text-sm text-redup">{tampilkanPengenal(a.pengenal_masuk)}</span>
-                    <span className="text-xs text-redup">Bergabung {tanggal(a.bergabung, FORMAT_TANGGAL)}</span>
+                    <span className="text-[13px] text-redup">Bergabung {tanggal(a.bergabung, FORMAT_TANGGAL)}</span>
                   </div>
                   <Chip ragam={a.peran === "pemodal" ? "ok" : "info"}>{LABEL_PERAN[a.peran]}</Chip>
                 </div>
@@ -104,14 +104,14 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
 
       <Kartu judul="Undangan yang belum dipakai" keterangan="Cabut undangan yang terkirim ke orang yang salah.">
         {undangan.length === 0 ? (
-          <p className="text-[15px] text-redup">Tidak ada undangan yang masih berlaku.</p>
+          <p className="text-base text-redup">Tidak ada undangan yang masih berlaku.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {undangan.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-bold">{u.nama_usulan || "Tanpa nama"}</span>
+                    <span className="text-base font-bold">{u.nama_usulan || "Tanpa nama"}</span>
                     {u.peran && <Chip ragam={u.peran === "pemodal" ? "ok" : "info"}>{LABEL_PERAN[u.peran]}</Chip>}
                   </div>
                   <span className="text-sm text-redup">Berlaku sampai {tanggal(u.kedaluwarsa, FORMAT_WAKTU)} WIB</span>
@@ -132,7 +132,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
       </Kartu>
 
       <Kartu judul="Akses Pengelola" keterangan="Berlaku untuk semua Pengelola di kebun ini.">
-        <div className="rounded-[10px] bg-latar p-3 text-sm">
+        <div className="rounded-xl bg-latar p-3 text-sm">
           <p className="font-bold">Pengelola selalu bisa:</p>
           <p>
             melihat entri sendiri, seluruh catatan kegiatan, sisa dana operasional, kasbon pribadi, stok bahan, dan jadwal; serta mencatat kegiatan,
@@ -141,7 +141,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Setelan cepat</span>
+          <span className="text-base font-bold">Setelan cepat</span>
           <FormAksi aksi={aksiSetelanCepat.bind(null, usahaId)} className="flex flex-col gap-2">
             <div className="grid gap-2 sm:grid-cols-3">
               {SETELAN.map((s) => (
@@ -151,22 +151,22 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                   name="setelan"
                   value={s.kode}
                   aria-pressed={setelanAktif === s.kode}
-                  className={`flex min-h-11 flex-col items-start gap-0.5 rounded-[10px] border px-4 py-2 text-left text-[15px] font-bold ${
-                    setelanAktif === s.kode ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"
+                  className={`flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-[14px] border-2 px-4 py-2 text-left text-base font-bold ${
+                    setelanAktif === s.kode ? "border-rangka bg-hijau text-white shadow-tombol" : "border-rangka bg-white text-tinta hover:bg-latar"
                   }`}
                 >
                   <span>{s.judul}</span>
-                  <span className="text-xs font-semibold opacity-80">{s.ket}</span>
+                  <span className="text-[13px] font-medium opacity-85">{s.ket}</span>
                 </button>
               ))}
             </div>
           </FormAksi>
-          <span className="text-xs text-redup">Setelan cepat hanya mengubah tiga sakelar &quot;Melihat ...&quot; di bawah.</span>
+          <span className="text-[13px] text-redup">Setelan cepat hanya mengubah tiga sakelar &quot;Melihat ...&quot; di bawah.</span>
         </div>
 
         <FormAksi aksi={aksiUbahAkses.bind(null, usahaId)} tombol="Simpan akses">
-          <fieldset className="flex flex-col">
-            <legend className="mb-1 text-sm font-bold">Yang boleh dicatat Pengelola</legend>
+          <fieldset className="flex flex-col [&_input]:shrink-0">
+            <legend className="mb-1 text-base font-bold">Yang boleh dicatat Pengelola</legend>
             {SAKELAR.slice(0, 3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}
@@ -174,14 +174,14 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                 defaultChecked={p[s.kode]}
                 judul={
                   <>
-                    {s.judul} <span className="text-xs text-redup">(bawaan: {s.bawaan})</span>
+                    {s.judul} <span className="text-[13px] text-redup">(bawaan: {s.bawaan})</span>
                   </>
                 }
               />
             ))}
           </fieldset>
-          <fieldset className="flex flex-col">
-            <legend className="mb-1 text-sm font-bold">Yang boleh dilihat Pengelola</legend>
+          <fieldset className="flex flex-col [&_input]:shrink-0">
+            <legend className="mb-1 text-base font-bold">Yang boleh dilihat Pengelola</legend>
             {SAKELAR.slice(3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}
@@ -189,7 +189,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                 defaultChecked={p[s.kode]}
                 judul={
                   <>
-                    {s.judul} <span className="text-xs text-redup">(bawaan: {s.bawaan})</span>
+                    {s.judul} <span className="text-[13px] text-redup">(bawaan: {s.bawaan})</span>
                   </>
                 }
               />

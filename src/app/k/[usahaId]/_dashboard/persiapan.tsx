@@ -57,13 +57,13 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${l.selesai ? "bg-hijau text-white" : "bg-latar text-redup"}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${l.selesai ? "bg-hijau text-white" : "bg-latar text-redup"}`}
               >
                 {l.selesai ? "✓" : i + 1}
               </span>
               <div className="flex flex-col">
                 <span className="flex flex-wrap items-center gap-2">
-                  <Link href={l.href} className="text-[15px] font-bold text-tinta no-underline hover:underline">
+                  <Link href={l.href} className="text-base font-bold text-tinta no-underline hover:underline">
                     {l.judul}
                   </Link>
                   {l.opsional && <Chip ragam="redup">Opsional</Chip>}
@@ -71,7 +71,7 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
                 <span className="text-sm text-redup">{l.ket}</span>
               </div>
             </div>
-            {l.selesai ? <Chip ragam="ok">Sudah</Chip> : <TautanTombol href={l.href}>Atur</TautanTombol>}
+            {l.selesai ? <Chip ragam="ok">Sudah</Chip> : <TautanTombol ukuran="padat" href={l.href}>Atur</TautanTombol>}
           </li>
         ))}
       </ol>

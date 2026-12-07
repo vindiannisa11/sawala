@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
@@ -7,7 +6,7 @@ import { hutang as tabelHutang, transaksi } from "@/inti/skema";
 import { formatRupiah } from "@/inti/angka";
 import { potongDetailHutang } from "@/inti/tampil/hutang";
 import { isianBayarHutang } from "@/inti/catat/hutang/hutang";
-import { Chip, Kartu } from "@/ui/dasar";
+import { Chip, Kartu, KepalaSubHalaman } from "@/ui/dasar";
 import { hitungKini } from "../../../../../_server/hitung";
 import { aksesBuku } from "../../akses";
 import { KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../../_tampil";
@@ -119,16 +118,20 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Link href={`/k/${usahaId}/buku/hutang`} className="text-sm font-bold text-hijau no-underline">
-          ‹ Semua hutang
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-extrabold">{h.pihak}</h2>
-          <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
-          <Chip ragam="redup">{h.golongan_label}</Chip>
-        </div>
-        {h.uraian && <p className="text-[15px] text-redup">{h.uraian}</p>}
+      <div className="flex flex-col gap-2">
+        <KepalaSubHalaman
+          kembali={`/k/${usahaId}/buku/hutang`}
+          labelKembali="Kembali ke Hutang"
+          judul={h.pihak}
+          keterangan="Detail hutang"
+          aksi={
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
+              <Chip ragam="redup">{h.golongan_label}</Chip>
+            </div>
+          }
+        />
+        {h.uraian && <p className="text-base text-redup">{h.uraian}</p>}
       </div>
 
       {kelola ?? <KeteranganBaca>Hutang dicatat dan dibayar oleh Pemodal. Anda melihat saja.</KeteranganBaca>}
@@ -151,7 +154,7 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
 
       {(h.lahan || h.tahun_usaha || asal || t.catatan) && (
         <Kartu>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
             {h.lahan && (
               <>
                 <dt className="text-redup">Lahan</dt>
@@ -184,20 +187,20 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
 
       <Kartu judul="Pembayaran" keterangan={t.ada_tersembunyi ? "Sebagian pembayaran tidak ditampilkan karena tidak termasuk transaksi yang boleh Anda lihat; angka di atas tetap menghitungnya." : undefined}>
         {t.cicilan.length === 0 ? (
-          <p className="text-sm text-redup">Belum ada pembayaran yang bisa ditampilkan.</p>
+          <p className="text-base text-redup">Belum ada pembayaran yang bisa ditampilkan.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.cicilan.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(c.tanggal)}</span>
-                <span className="min-w-0 flex-1 text-[15px]">
+                <span className="order-last min-w-0 flex-1 basis-full text-base sm:order-none sm:basis-0">
                   {c.uraian ?? "Cicilan"}
-                  <span className="block text-xs text-redup">
+                  <span className="block text-[13px] text-redup">
                     {c.no_bukti} · {c.sumber_label}
                     {c.dibayar_ke ? ` · ${c.dibayar_ke}` : ""}
                   </span>
                 </span>
-                <span className="num text-[15px] font-extrabold">{formatRupiah(c.jumlah)}</span>
+                <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(c.jumlah)}</span>
                 {t.boleh_kelola && (
                   <LembarHapus
                     aksi={aksiHapusBayar.bind(null, usahaId)}

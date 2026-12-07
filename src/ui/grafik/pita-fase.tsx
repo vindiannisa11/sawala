@@ -406,6 +406,7 @@ export function LiniMasa({
   id = null,
   judul,
   keterangan,
+  aksi,
   sisipan,
   data,
   satuan,
@@ -416,6 +417,7 @@ export function LiniMasa({
   id?: string | null;
   judul: ReactNode;
   keterangan?: ReactNode;
+  aksi?: ReactNode;
   sisipan?: ReactNode;
   data: DataLiniMasa;
   /** Istilah umur singkat dari modul (`istilahUmur.singkat`). */
@@ -432,7 +434,7 @@ export function LiniMasa({
 
   if (data.kosong || !sumbu || !adaTanggal || !(maks > 0)) {
     return (
-      <GrafikKartu id={id} judul={judul} keterangan={keterangan} sisipan={sisipan}>
+      <GrafikKartu id={id} judul={judul} keterangan={keterangan} aksi={aksi} sisipan={sisipan}>
         <GrafikKosong pesan={data.kosong ?? TEKS_LINI_MASA_KOSONG} tautan={tautanKosong} tinggi={96} />
       </GrafikKartu>
     );
@@ -487,6 +489,7 @@ export function LiniMasa({
       id={id}
       judul={judul}
       keterangan={keterangan}
+      aksi={aksi}
       sisipan={sisipan}
       // Temuan walkthrough Tahap 6 S-1: tanpa legenda "Hari ini" (label di atas garis penanda sudah menyebutnya, dan
       // label itu terbaca pembaca layar), supaya "Hari ini" tidak tampil dua kali.
@@ -494,13 +497,19 @@ export function LiniMasa({
     >
       <div className="flex min-w-0 flex-col">
         {posHariIni != null && <LabelHariIni pos={posHariIni} teks={TEKS_HARI_INI} />}
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2.5">
           {lajur.map((l) => (
             <li key={l.unit_id} className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm">
-                <span className="font-bold">{l.kode}</span>
+              <p className="flex flex-wrap items-center gap-1.5 text-sm">
+                <span
+                  className={`inline-flex h-6 min-w-8 items-center justify-center rounded-full border-2 border-rangka px-2 text-xs font-extrabold ${
+                    l.tanggal_tanam ? "bg-hijau-muda text-hijau-teks" : "bg-netral-muda text-netral-teks"
+                  }`}
+                >
+                  {l.kode}
+                </span>
                 {l.tanggal_tanam && (l.hst != null || l.fase_kini) && (
-                  <span className="text-redup">
+                  <span className="font-semibold text-redup">
                     {l.hst != null ? ` · ${angkaSumbu(l.hst)} ${satuan}` : ""}
                     {l.fase_kini ? ` · ${l.fase_kini}` : ""}
                   </span>
@@ -515,7 +524,7 @@ export function LiniMasa({
                   <BarisNomor ruas={l.ruasG} />
                 </>
               ) : (
-                <div data-lajur-kosong="" className="flex h-[18px] items-center rounded-[3px] bg-latar px-2 text-xs leading-none text-redup">
+                <div data-lajur-kosong="" className="flex h-6 items-center rounded-md border border-garis bg-latar px-2.5 text-xs font-medium leading-none text-redup">
                   {teksTanpaTanggal}
                 </div>
               )}

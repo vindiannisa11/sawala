@@ -80,7 +80,7 @@ export function LembarSumber({
   };
 
   const pratinjau = s && (
-    <div className="flex flex-col gap-2 rounded-[10px] border border-garis bg-latar px-3 py-2.5 text-[15px]">
+    <div className="flex flex-col gap-2 rounded-xl bg-latar px-3 py-2.5 text-base">
       {kalimatPratinjau(s.pratinjau, s.tanpa_bahan).map((k) => (
         <p key={k}>{k}</p>
       ))}
@@ -97,18 +97,18 @@ export function LembarSumber({
     <Lembar buka={buka} onTutup={tutup} judul={cara === "ganti" && s ? judulGanti(n, musim.nama, s.banyak, s.nama) : judul}>
       {sumber.length === 0 ? (
         <>
-          <p className="text-[15px]">{kosongSumber}</p>
+          <p className="text-base">{kosongSumber}</p>
           <TombolBatal onClick={tutup}>Tutup</TombolBatal>
         </>
       ) : !cara || !s ? (
         <div className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-bold">{labelSumber}</legend>
+            <legend className="mb-1.5 text-base font-bold">{labelSumber}</legend>
             {sumber.map((x) => (
               <label key={x.id} className="cursor-pointer">
                 <input type="radio" name={namaRadio} value={x.id} checked={pilih === x.id} onChange={() => setPilih(x.id)} className="peer sr-only" />
-                <span className="flex min-h-12 flex-col justify-center rounded-xl border border-garis bg-white px-4 py-2 peer-checked:border-hijau peer-checked:bg-hijau-muda peer-focus-visible:ring-2 peer-focus-visible:ring-[#3f6fb5]">
-                  <span className="text-[15px] font-bold">{x.nama}</span>
+                <span className="flex min-h-12 flex-col justify-center rounded-[14px] border-2 border-rangka bg-white px-4 py-2 peer-checked:bg-hijau-muda peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
+                  <span className="text-base font-bold">{x.nama}</span>
                   <span className="text-xs text-redup">{formatAngka(x.banyak, 0)} baris</span>
                 </span>
               </label>
@@ -159,10 +159,10 @@ export function LembarSumber({
           <input type="hidden" name="sidik_lama" value={sidik} />
           {cara === "ganti" ? (
             <>
-              <p className="text-[15px]">Baris lama dihapus dan tercatat di riwayat.</p>
-              <details className="rounded-[10px] border border-garis px-3 py-2">
-                <summary className="min-h-11 cursor-pointer content-center text-[15px] font-bold">Baris yang dihapus ({formatAngka(n, 0)})</summary>
-                <ul className="mt-1 flex flex-col gap-1 text-[15px]">
+              <p className="text-base">Baris lama dihapus dan tercatat di riwayat.</p>
+              <details className="rounded-xl bg-latar px-3 py-2">
+                <summary className="min-h-11 cursor-pointer content-center text-base font-bold">Baris yang dihapus ({formatAngka(n, 0)})</summary>
+                <ul className="mt-1 flex flex-col gap-1 text-base">
                   {barisAda.slice(0, TAMPIL_HAPUS).map((b) => (
                     <li key={b.id}>
                       <span className="num text-redup">{b.hst == null ? umur.belum : `${b.hst} ${umur.singkat}`}</span> · {b.kegiatan}

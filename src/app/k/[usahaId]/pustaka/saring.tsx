@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useId, useState } from "react";
+import { GAYA_ISIAN } from "@/ui/dasar";
 import type { DtoPustaka } from "@/modul/tanaman/tampil/jenis";
 
 export function SaringPustaka({ halaman }: { halaman: DtoPustaka["halaman"] }) {
@@ -17,8 +18,8 @@ export function SaringPustaka({ halaman }: { halaman: DtoPustaka["halaman"] }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {halaman.length > 1 && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={id} className="text-sm font-bold">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-base font-bold">
             Cari judul
           </label>
           <input
@@ -26,13 +27,13 @@ export function SaringPustaka({ halaman }: { halaman: DtoPustaka["halaman"] }) {
             type="search"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
-            className="min-h-12 w-full rounded-xl border border-[#c9cfc0] bg-white px-3 text-base"
+            className={GAYA_ISIAN}
             autoComplete="off"
           />
         </div>
       )}
       {tampil.length === 0 ? (
-        <p className="text-[15px] text-redup" role="status">
+        <p className="text-base text-redup" role="status">
           Tidak ada judul yang cocok.
         </p>
       ) : (
@@ -41,9 +42,9 @@ export function SaringPustaka({ halaman }: { halaman: DtoPustaka["halaman"] }) {
             <li key={h.id}>
               <Link
                 href={h.href}
-                className="flex min-h-[72px] min-w-0 flex-col justify-center gap-0.5 rounded-kartu border border-garis bg-kartu px-4 py-3 no-underline hover:border-hijau"
+                className="flex min-h-[72px] min-w-0 flex-col justify-center gap-0.5 rounded-kartu border-2 border-rangka bg-kartu px-4 py-3 no-underline hover:bg-latar"
               >
-                <span className="text-[15px] font-extrabold break-words text-tinta">{h.judul}</span>
+                <span className="text-base font-extrabold break-words text-tinta">{h.judul}</span>
                 {h.cuplikan && <span className="line-clamp-2 text-sm break-words text-redup">{h.cuplikan}</span>}
                 {h.sumber && <span className="text-xs text-redup">Sumber: {h.sumber}</span>}
               </Link>

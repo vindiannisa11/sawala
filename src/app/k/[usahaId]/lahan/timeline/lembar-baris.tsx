@@ -98,7 +98,7 @@ function nilaiDari(b: BarisIsian | null, bawaan: Partial<NilaiBaris>): NilaiBari
   };
 }
 
-const GAYA_TEKS_PANJANG = "min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 py-2 text-base text-tinta focus:border-hijau";
+const GAYA_TEKS_PANJANG = "min-h-11 w-full rounded-xl border-2 border-rangka bg-white px-3 py-2 text-base text-tinta focus:border-hijau";
 
 /** Isian baris (dipasang ulang tiap sesi lembar / kunci baru). */
 function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umur: LabelUmur }) {
@@ -143,7 +143,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
           <IsianDesimal name="dosis_per_1000" judul="Dosis per 1.000 m²" awal={awal.dosis} bolehKosong satuan={awal.satuan_dosis === "kemasan" && bahan?.kemasan ? bahan.kemasan : satuanPakai} />
           {bahan?.kemasan ? (
             <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1.5 text-sm font-bold">Satuan dosis</legend>
+              <legend className="mb-1.5 text-base font-bold">Satuan dosis</legend>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
@@ -153,7 +153,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
                 ).map(([nilai, label]) => (
                   <label key={nilai} className="cursor-pointer">
                     <input type="radio" name="satuan_dosis" value={nilai} defaultChecked={awal.satuan_dosis === nilai} className="peer sr-only" />
-                    <span className="inline-flex min-h-11 items-center rounded-xl border border-garis bg-white px-4 text-[15px] font-bold peer-checked:border-hijau peer-checked:bg-hijau peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#3f6fb5]">
+                    <span className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta peer-checked:bg-hijau peer-checked:text-white peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
                       {label}
                     </span>
                   </label>
@@ -287,7 +287,7 @@ export function LembarBaris({
   return (
     <Lembar buka={buka} onTutup={onTutup} judul={judul}>
       {pesanLanjut && pesanLanjut.sesi === sesi && (
-        <p role="status" className="rounded-[10px] bg-hijau-muda px-3 py-2.5 text-sm font-semibold text-hijau-teks">
+        <p role="status" className="rounded-xl border-2 border-rangka bg-hijau-muda px-3 py-2.5 text-sm font-semibold text-hijau-teks">
           {pesanLanjut.pesan}
         </p>
       )}
@@ -367,8 +367,8 @@ export function LembarBaris({
               Hapus baris ini
             </button>
           ) : (
-            <div className="flex flex-col gap-2 rounded-[10px] border border-garis p-3">
-              <p className="text-[15px] font-semibold">
+            <div className="flex flex-col gap-2 rounded-xl bg-latar p-3">
+              <p className="text-base font-semibold">
                 Hapus baris {baris.kegiatan}? {teksHapus}
               </p>
               <div className="flex gap-2">

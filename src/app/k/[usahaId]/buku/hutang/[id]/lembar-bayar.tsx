@@ -67,7 +67,7 @@ export function LembarBayar({
           setJumlah(awal.jumlah ? Number(awal.jumlah) : null);
           setBuka(true);
         }}
-        className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-hijau bg-hijau px-6 text-[15px] font-extrabold text-white hover:bg-hijau-tua"
+        className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
       >
         Bayar
       </button>

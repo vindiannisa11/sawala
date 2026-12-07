@@ -123,10 +123,16 @@ export type EntriCatatan = {
   tanda: TandaCatatan;
   tanggal: Tanggal;
   judul: string;
+  /** Kode lahan untuk chip (mis. "L3", "Umum"); null untuk belanja pribadi atau bila belum ditentukan. */
+  lahan: string | null;
   /** Keterangan satu baris, sudah digabung dengan " · ". */
   rinci: string;
   /** Rupiah atau Orang-HOK yang sudah diformat; null bila tidak ada. */
   nilai: string | null;
+  /** Keterangan kecil di bawah nilai kanan (mis. "harian", "3 org · harian"). */
+  nilaiSub: string | null;
+  /** Angka mentah untuk ringkasan harian (belanja, jual, hok). */
+  ringkasAngka: { belanja?: number; jual?: number; hok?: number };
   /** Keping status kecil (Rencana, Kasbon, DP, Belum Bayar, Kas Pemodal, Belum lengkap). */
   keping: string[];
   terkunci: boolean;
@@ -181,13 +187,30 @@ export function entriTransaksi(kx: A.Konteks, t: BarisTransaksi, ref: Ref, kunci
   const dasar = `/k/${kx.usaha_id}`;
   const href =
     t.status === "cicilan_hutang" || t.hutang_id ? (t.hutang_id ? `${dasar}/buku/hutang/${t.hutang_id}` : null) : `${dasar}/catatan/belanja/${t.id}`;
+  const uraianMentah = t.uraian?.trim() || "";
+  const awalanSub = pribadi && sub?.nama && uraianMentah.toLowerCase().startsWith(`${sub.nama.toLowerCase()} `);
+  const judul = awalanSub && sub ? sub.nama : uraianMentah || sub?.nama || "Belanja";
+  const sisaUraian = awalanSub && sub ? uraianMentah.slice(sub.nama.length).trim() : "";
+  const rinciSub = sisaUraian
+    ? sisaUraian.charAt(0).toUpperCase() + sisaUraian.slice(1)
+    : uraianMentah && sub?.nama && uraianMentah.toLowerCase() !== sub.nama.toLowerCase()
+      ? sub.nama
+      : null;
   return {
     kunci: `transaksi:${t.id}`,
     tanda: pribadi ? "PRB" : "BLJ",
     tanggal: t.tanggal,
-    judul: t.uraian?.trim() || sub?.nama || "Belanja",
-    rinci: gabung(t.no_bukti, sub?.nama, pribadi ? null : t.lingkup_unit === "belum" ? "Lahan belum ditentukan" : lahanTeks(ref, t.unit_id), t.dibayar_ke),
+    judul,
+    lahan: pribadi || t.lingkup_unit === "belum" ? null : lahanTeks(ref, t.unit_id),
+    rinci: gabung(
+      rinciSub,
+      !pribadi && t.lingkup_unit === "belum" ? "Lahan belum ditentukan" : null,
+      t.dibayar_ke && !(pribadi && t.dibayar_ke === kx.pengguna.nama) ? t.dibayar_ke : null,
+      t.no_bukti,
+    ),
     nilai: nilai == null ? null : formatRupiah(nilai),
+    nilaiSub: null,
+    ringkasAngka: nilai != null ? { belanja: nilai } : {},
     keping,
     terkunci: alasanTerkunci("transaksi", t, kunci) != null,
     diperiksa: t.diperiksa_pada != null,
@@ -199,6 +222,7 @@ export function entriTransaksi(kx: A.Konteks, t: BarisTransaksi, ref: Ref, kunci
 
 export function entriKegiatan(kx: A.Konteks, g: BarisKegiatan, pakai: BarisPemakaian[], ref: Ref, kunci: KonteksKunci): EntriCatatan {
   const jenis = g.jenis_kegiatan_id ? ref.jenisKegiatan.get(g.jenis_kegiatan_id) : undefined;
+  const uraian = g.uraian?.trim() || "";
   const hok = orangHok(g);
   const bahan = pakai
     .map((p) => {
@@ -208,13 +232,18 @@ export function entriKegiatan(kx: A.Konteks, g: BarisKegiatan, pakai: BarisPemak
     .filter(Boolean)
     .join(", ");
   const milik = g.dibuat_oleh === kx.pengguna.id;
+  const bedaOrang = g.jumlah_pekerja != null && hok != null && g.jumlah_pekerja !== hok;
+  const nilaiSub = gabung(bedaOrang ? `${g.jumlah_pekerja} org` : null, g.jumlah_pekerja && g.pekerja_harian ? "harian" : null) || null;
   return {
     kunci: `kegiatan:${g.id}`,
     tanda: "KEG",
     tanggal: g.tanggal,
-    judul: gabung(jenis || g.uraian?.trim() || "Kegiatan", lahanTeks(ref, g.unit_id)),
-    rinci: gabung(jenis && g.uraian?.trim(), g.jumlah_pekerja ? `${g.jumlah_pekerja} orang${g.pekerja_harian ? " harian" : ""}` : null, bahan || null),
+    judul: uraian || jenis || "Kegiatan",
+    lahan: lahanTeks(ref, g.unit_id),
+    rinci: gabung(uraian ? jenis : null, bahan || null),
     nilai: hok == null ? null : `${formatAngka(hok)} HOK`,
+    nilaiSub,
+    ringkasAngka: hok != null ? { hok } : {},
     keping: g.status === "rencana" ? ["Rencana"] : [],
     terkunci: alasanTerkunci("kegiatan", g, kunci) != null,
     diperiksa: false,
@@ -232,13 +261,16 @@ export function entriPenjualan(kx: A.Konteks, p: BarisPenjualan, ref: Ref, kunci
     kunci: `penjualan:${p.id}`,
     tanda: "JUAL",
     tanggal: p.tanggal,
-    judul: gabung(bentuk ? `Penjualan ${bentuk}` : "Penjualan", lahanTeks(ref, p.unit_id)),
+    judul: bentuk ? `Penjualan ${bentuk}` : "Penjualan",
+    lahan: lahanTeks(ref, p.unit_id),
     rinci: gabung(
       p.berat_kg != null ? `${formatAngka(p.berat_kg)} kg` : null,
       p.harga_per_kg != null ? `${formatRupiah(p.harga_per_kg)}/kg` : null,
       p.pembeli,
     ),
     nilai: lengkap ? formatRupiah(penerimaan_bersih) : null,
+    nilaiSub: null,
+    ringkasAngka: lengkap ? { jual: penerimaan_bersih } : {},
     keping: lengkap ? [] : ["Belum lengkap"],
     terkunci: alasanTerkunci("penjualan", p, kunci) != null,
     diperiksa: false,

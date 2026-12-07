@@ -54,7 +54,7 @@ export function teksStatusMusim(p: Pick<PilihanMusim, "status" | "tanggal_tutup"
   return p.status === "rencana" ? "Rencana" : "Sementara";
 }
 
-const KELAS_TAUTAN = "inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline";
+const KELAS_TAUTAN = "inline-flex min-h-11 items-center text-base font-bold text-hijau underline";
 
 /**
  * Cetak (Tahap 6 D-23, kritik ux W-5): yang dicetak tabel laptop, bukan kartu HP; sampai 4 musim muat A4 tegak, lebih
@@ -191,18 +191,18 @@ function DaftarSemuaMusim({ dto }: { dto: DtoLaba }) {
             <li key={m.siklus_id} className="flex min-h-12 items-center justify-between gap-3 py-2">
               <span className="flex min-w-0 flex-col">
                 {p ? (
-                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className="inline-flex min-h-11 items-center break-words text-[15px] font-bold text-hijau underline">
+                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className="inline-flex min-h-11 items-center break-words text-base font-bold text-hijau underline">
                     {m.nama}
                   </Link>
                 ) : (
-                  <span className="break-words text-[15px] font-bold">{m.nama}</span>
+                  <span className="break-words text-base font-bold">{m.nama}</span>
                 )}
                 <span className="text-xs text-redup">
                   {p ? teksStatusMusim(p) : ""}
                   {bh3 != null ? ` · laba musim ${rupiahBertanda(bh3)}` : ""}
                 </span>
               </span>
-              <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{lb5 == null ? "—" : rupiahBertanda(lb5)}</span>
+              <span className="shrink-0 text-base font-extrabold num">{lb5 == null ? "—" : rupiahBertanda(lb5)}</span>
             </li>
           );
         })}
@@ -239,8 +239,8 @@ function jumlahKolom(total: DtoLaba["total"], kode: string): number | null {
 function TabelLaba({ dto }: { dto: DtoLaba }) {
   const pilihan = new Map(dto.pilihan.map((p) => [p.id, p]));
   const baris = dto.semua[0]?.baris ?? [];
-  const sel = "px-3 py-2 text-right tabular-nums whitespace-nowrap";
-  const label = "sticky left-0 z-10 bg-kartu px-3 py-2 text-left font-semibold";
+  const sel = "px-3 py-2 text-right num whitespace-nowrap";
+  const label = "sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left font-semibold";
   const sorot = (id: string) => (id === dto.terpilih ? "bg-latar" : "");
   return (
     <Kartu judul={TEKS_LABA.judul_semua}>
@@ -248,7 +248,7 @@ function TabelLaba({ dto }: { dto: DtoLaba }) {
         <table className="min-w-full border-collapse text-sm">
           <caption className="sr-only">Laba per musim, semua musim produksi</caption>
           <thead>
-            <tr className="border-b border-garis">
+            <tr className="border-b-2 border-rangka">
               <th scope="col" className={`${label} text-redup`}>
                 Pos
               </th>
@@ -277,7 +277,7 @@ function TabelLaba({ dto }: { dto: DtoLaba }) {
               const total = KODE_TOTAL_LABA.has(b.kode);
               const j = jumlahKolom(dto.total, b.kode);
               return (
-                <tr key={b.kode} className={total ? "border-t border-garis font-extrabold" : ""}>
+                <tr key={b.kode} className={total ? "border-t-2 border-rangka font-extrabold" : ""}>
                   <th scope="row" className={label}>
                     {b.label}
                   </th>

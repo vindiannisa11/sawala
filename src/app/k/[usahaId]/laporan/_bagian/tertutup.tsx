@@ -14,8 +14,8 @@ function judulHalaman(h: HalamanLaporan): string {
 export function KartuLaporanTertutup({ halaman, dasar }: { halaman: HalamanLaporan; dasar: string }) {
   return (
     <Kartu judul={`${judulHalaman(halaman)} belum terbuka untuk Anda`}>
-      <p className="text-[15px]">{TEKS_TERTUTUP[halaman]}</p>
-      <p className="text-[15px]">
+      <p className="text-base">{TEKS_TERTUTUP[halaman]}</p>
+      <p className="text-base">
         <Link href={`${dasar}/laporan`} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
           Kembali ke Laporan
         </Link>

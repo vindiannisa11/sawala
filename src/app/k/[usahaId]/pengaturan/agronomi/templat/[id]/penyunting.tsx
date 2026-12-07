@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Centang, Chip, Isian, Kartu, Label, Tombol } from "@/ui/dasar";
+import { Centang, Chip, GAYA_ISIAN, Isian, Kartu, Label, Tombol } from "@/ui/dasar";
 import { IsianDesimal } from "@/ui/angka";
 import { formatAngka } from "@/inti/angka";
 import { HST_MULAI_MAKS, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
@@ -20,7 +20,7 @@ import type { BarisTemplatDto, DtoTemplat, FaseTemplatDto } from "../muat";
 
 export type AksiPenyunting = { simpan: AksiTL; simpanBaris: AksiTL; hapusBaris: AksiTL; simpanFase: AksiTL; hapusFase: AksiTL };
 
-const GAYA_TEKS_PANJANG = "min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 py-2 text-base text-tinta focus:border-hijau";
+const GAYA_TEKS_PANJANG = `${GAYA_ISIAN} py-3 leading-snug`;
 
 function isianDariTemplat(b: BarisTemplatDto): BarisIsian {
   return {
@@ -60,7 +60,7 @@ function BlokTemplat({ t, umur, aksi, usahaId, penggunaId, onPesan }: { t: DtoTe
           onPesan(pesan);
         }}
         kaki={(sedang) => (
-          <Tombol disabled={sedang} aria-busy={sedang} className="min-h-12 self-start">
+          <Tombol disabled={sedang} aria-busy={sedang} className="self-start">
             {sedang ? "Menyimpan…" : "Simpan templat"}
           </Tombol>
         )}
@@ -143,7 +143,7 @@ function LembarFase({
         kaki={(sedang) => (
           <div className="flex gap-2">
             <TombolBatal onClick={onTutup} />
-            <Tombol disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
+            <Tombol disabled={sedang} aria-busy={sedang} className="flex-1">
               {sedang ? "Menyimpan…" : "Simpan fase"}
             </Tombol>
           </div>
@@ -165,7 +165,7 @@ function LembarFase({
           {fase.dipakai > 0 ? (
             <p className="text-sm text-redup">Fase ini dipakai {formatAngka(fase.dipakai, 0)} baris templat, jadi belum bisa dihapus. Ganti fasenya dulu di baris itu.</p>
           ) : yakin !== sesi ? (
-            <button type="button" onClick={() => setYakin(sesi)} className="min-h-11 self-start px-1 text-sm font-bold text-merah underline">
+            <button type="button" onClick={() => setYakin(sesi)} className="min-h-11 self-start px-1 text-base font-bold text-merah underline">
               Hapus fase ini
             </button>
           ) : (
@@ -175,7 +175,7 @@ function LembarFase({
               usahaId={usahaId}
               penggunaId={penggunaId}
               kunci={kunciHapus}
-              className="flex flex-col gap-2 rounded-[10px] border border-garis p-3"
+              className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3"
               onOk={(p) => {
                 putarHapus();
                 setYakin(null);
@@ -185,14 +185,14 @@ function LembarFase({
               kaki={(sedang) => (
                 <div className="flex gap-2">
                   <TombolBatal onClick={() => setYakin(null)} autoFocus />
-                  <Tombol ragam="bahaya" disabled={sedang} className="min-h-12 flex-1">
+                  <Tombol ragam="bahaya" disabled={sedang} className="flex-1">
                     {sedang ? "Menyimpan…" : "Hapus"}
                   </Tombol>
                 </div>
               )}
             >
               <input type="hidden" name="id" value={fase.id} />
-              <p className="text-[15px] font-semibold">Hapus fase {fase.nama} dari templat ini?</p>
+              <p className="text-base font-semibold">Hapus fase {fase.nama} dari templat ini?</p>
             </FormTL>
           )}
         </div>
@@ -215,7 +215,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-garis bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-base font-bold text-tinta hover:bg-latar"
     >
       Ubah
     </button>
@@ -227,26 +227,26 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-extrabold">Baris templat ({formatAngka(t.baris.length, 0)})</h2>
+            <h2 className="text-lg font-extrabold leading-tight">Baris templat ({formatAngka(t.baris.length, 0)})</h2>
             <Tombol type="button" onClick={() => bukaBaris(null)}>
               + Tambah baris
             </Tombol>
           </div>
           {t.baris.length === 0 ? (
-            <p className="text-[15px] text-redup">Templat ini belum punya baris.</p>
+            <p className="text-base text-redup">Templat ini belum punya baris.</p>
           ) : (
             <>
               <div className="flex flex-col gap-3 lg:hidden">
                 {kelompok.map((k) => (
-                  <section key={k.hst ?? "tanpa"} className="rounded-kartu border border-garis bg-kartu">
-                    <h3 className="num border-b border-garis px-4 py-2 text-sm font-extrabold">{judulKelompok(k.hst, null, null, umur)}</h3>
+                  <section key={k.hst ?? "tanpa"} className="rounded-kartu border-2 border-rangka bg-kartu">
+                    <h3 className="num border-b-2 border-rangka px-4 py-2 text-base font-extrabold">{judulKelompok(k.hst, null, null, umur)}</h3>
                     <ul className="divide-y divide-garis">
                       {k.baris.map((b) => (
                         <li key={b.id} className="flex items-start gap-3 px-4 py-3">
                           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="font-bold">{b.kegiatan}</span>
+                            <span className="break-words font-bold">{b.kegiatan}</span>
                             {teksBarisTemplat(b) && <span className="text-sm">{teksBarisTemplat(b)}</span>}
-                            {b.fase_nama && <span className="text-xs text-redup">{b.fase_nama}</span>}
+                            {b.fase_nama && <span className="text-[13px] text-redup">{b.fase_nama}</span>}
                           </div>
                           {tombolUbah(`Ubah ${b.kegiatan}`, () => bukaBaris(b.id))}
                         </li>
@@ -255,11 +255,11 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                   </section>
                 ))}
               </div>
-              <div className="hidden overflow-x-auto rounded-kartu border border-garis bg-kartu lg:block">
+              <div className="hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
                 <table className="w-full min-w-[48rem] border-collapse text-sm">
                   <caption className="sr-only">Baris templat {t.nama}</caption>
                   <thead>
-                    <tr className="border-b border-garis text-left text-xs font-bold text-redup">
+                    <tr className="border-b-2 border-rangka text-left text-[13px] font-extrabold text-tinta">
                       <th scope="col" className="px-3 py-2 text-right">{umur.singkat}</th>
                       <th scope="col" className="px-3 py-2">Fase</th>
                       <th scope="col" className="px-3 py-2">Kegiatan</th>
@@ -301,13 +301,13 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
             }
           >
             {t.fase.length === 0 ? (
-              <p className="text-[15px] text-redup">Templat ini belum punya fase. Baris tanpa fase tetap bisa dipakai.</p>
+              <p className="text-base text-redup">Templat ini belum punya fase. Baris tanpa fase tetap bisa dipakai.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-garis">
                 {t.fase.map((f) => (
                   <li key={f.id} className="flex items-center gap-3 py-2">
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-semibold">{f.nama}</span>
+                      <span className="break-words font-bold">{f.nama}</span>
                       <span className="num text-sm text-redup">
                         {f.tanda_panen ? "panen" : f.hst_mulai == null ? "label timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
                         {f.tanda_rambut ? " · keluar rambut" : ""} · {formatAngka(f.dipakai, 0)} baris

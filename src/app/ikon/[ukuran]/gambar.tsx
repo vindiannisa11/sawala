@@ -2,7 +2,7 @@
  * Gambar ikon aplikasi Sawala untuk ImageResponse (Tahap 2 §6.3): huruf "S" putih di atas hijau tema, tanpa berkas
  * biner di repo. Versi maskable memberi zona aman ±20% di tiap sisi (Android memotong ikon menjadi lingkaran dll.).
  */
-export const HIJAU = "#2E6B37";
+export const HIJAU = "#17692A";
 
 export function GambarIkon({ sisi, maskable = false }: { sisi: number; maskable?: boolean }) {
   const huruf = Math.round(sisi * (maskable ? 0.5 : 0.68));

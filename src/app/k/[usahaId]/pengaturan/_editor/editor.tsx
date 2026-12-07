@@ -93,7 +93,7 @@ export async function EditorDaftar({
       {Judul && (
         <div className="flex flex-col gap-1">
           <Judul className="text-xl font-extrabold tracking-tight">{k.judul}</Judul>
-          <p className="text-[15px] text-redup">{k.keterangan}</p>
+          <p className="text-base text-redup">{k.keterangan}</p>
         </div>
       )}
 
@@ -124,7 +124,7 @@ export async function EditorDaftar({
         }
       >
         {tampil.length === 0 ? (
-          <p className="text-[15px] text-redup">
+          <p className="text-base text-redup">
             {rows.length ? "Semua baris nonaktif." : `Belum ada ${k.sebutan}. Tambahkan lewat formulir di atas.`}
           </p>
         ) : (
@@ -135,9 +135,9 @@ export async function EditorDaftar({
               const alasan = k.terkunci?.(b);
               if (alasan) {
                 return (
-                  <li key={kunci} id={`baris-${b.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-[12px] border border-garis bg-latar p-3">
+                  <li key={kunci} id={`baris-${b.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-bold">{nama}</span>
+                      <span className="text-base font-bold">{nama}</span>
                       <Chip ragam="redup">Hanya dilihat</Chip>
                     </div>
                     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -148,7 +148,7 @@ export async function EditorDaftar({
                         </div>
                       ))}
                     </dl>
-                    <p className="text-xs text-redup">{alasan}</p>
+                    <p className="text-[13px] text-redup">{alasan}</p>
                   </li>
                 );
               }

@@ -17,6 +17,7 @@ export function GrafikKartu({
   id,
   judul,
   keterangan,
+  aksi,
   sisipan,
   legenda,
   ringkasan,
@@ -28,6 +29,8 @@ export function GrafikKartu({
   id?: string | null;
   judul: ReactNode;
   keterangan?: ReactNode;
+  /** Tindakan/tautan di kanan atas kepala kartu (mis. "Lahan ›"). */
+  aksi?: ReactNode;
   /** Isi tambahan di bawah judul, sebelum legenda (mis. meter dari layar). */
   sisipan?: ReactNode;
   legenda?: ReactNode;
@@ -41,10 +44,17 @@ export function GrafikKartu({
   children?: ReactNode;
 }) {
   return (
-    <section id={id ?? undefined} className="grafik @container flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4 sm:p-5">
+    <section id={id ?? undefined} className="grafik @container flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
       <figure className="m-0 flex min-w-0 flex-col gap-3">
         <figcaption className="flex flex-col gap-0.5">
-          <h2 className="text-base font-extrabold">{judul}</h2>
+          {aksi ? (
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>
+              {aksi}
+            </div>
+          ) : (
+            <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>
+          )}
           {keterangan && <div className="text-sm text-redup">{keterangan}</div>}
         </figcaption>
         {sisipan}
@@ -54,7 +64,7 @@ export function GrafikKartu({
       </figure>
       {tabel}
       {tautan && (
-        <Link href={tautan.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
+        <Link href={tautan.href} className="-mb-1.5 -mt-1 inline-flex min-h-11 items-center self-start border-t border-garis pt-1 text-sm font-bold text-hijau-teks no-underline hover:underline print:hidden">
           {tautan.teks}
         </Link>
       )}

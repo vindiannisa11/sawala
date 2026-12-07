@@ -31,8 +31,8 @@ function KartuProyeksiLaba({ proyeksi }: { proyeksi: NonNullable<DtoProyeksiDash
   const { laba } = proyeksi;
   const kosong = proyeksi.isi_kurang || laba == null;
   return (
-    <section aria-labelledby="judul-proyeksi" className="flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4">
-      <div className="flex flex-col gap-0.5">
+    <section aria-labelledby="judul-proyeksi" className="flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
         <h2 id="judul-proyeksi" className="text-[13px] font-semibold text-redup">
           Proyeksi laba musim
         </h2>
@@ -44,16 +44,22 @@ function KartuProyeksiLaba({ proyeksi }: { proyeksi: NonNullable<DtoProyeksiDash
               <p className="num min-w-0 break-words text-[34px] font-extrabold leading-tight tracking-tight">{rupiahBertanda(laba)}</p>
               {laba < 0 && <ChipStatus nada="perhatian" label="Rugi" />}
             </div>
-            <p className="text-sm text-redup">
-              Pada {formatAngka(proyeksi.produktivitas, 2)} ton/ha × {formatRupiah(proyeksi.harga)}/kg.
-              {proyeksi.bagian_pengelola != null && ` Bagian Pengelola ${rupiahBertanda(proyeksi.bagian_pengelola)} (bagi hasil ${proyeksi.porsi_label}).`}
-            </p>
+            <span className="inline-flex min-h-[26px] items-center self-start rounded-full border-2 border-rangka bg-latar px-2.5 text-xs font-bold text-tinta">
+              Pada {formatAngka(proyeksi.produktivitas, 2)} ton/ha × {formatRupiah(proyeksi.harga)}/kg
+            </span>
+            {proyeksi.bagian_pengelola != null && (
+              <p className="text-[13px] leading-snug text-redup">
+                Bagian Pengelola {rupiahBertanda(proyeksi.bagian_pengelola)} (bagi hasil {proyeksi.porsi_label}).
+              </p>
+            )}
           </>
         )}
       </div>
-      <Link href={proyeksi.href} className="mt-auto inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-        Lihat kelayakan ›
-      </Link>
+      <div className="mt-auto border-t border-garis pt-2">
+        <Link href={proyeksi.href} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          Lihat kelayakan ›
+        </Link>
+      </div>
     </section>
   );
 }
@@ -62,8 +68,8 @@ function KartuKebutuhan({ kebutuhan, sr9 }: { kebutuhan: NonNullable<DtoDashboar
   // Aturan ux W-7 yang sama dengan kalimat SR-9 dan kartu DN: tanpa keping OK bila belum bisa dihitung.
   const belumBisa = kebutuhanBelumBisaDihitung({ perlu_disiapkan: kebutuhan.perlu, ada_rencana: kebutuhan.ada_rencana, ada_hutang: kebutuhan.ada_hutang });
   return (
-    <section aria-labelledby="judul-perlu" className="flex min-w-0 flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4">
-      <div className="flex flex-col gap-0.5">
+    <section aria-labelledby="judul-perlu" className="flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+      <div className="flex flex-col gap-1">
         <h2 id="judul-perlu" className="text-[13px] font-semibold text-redup">
           Dana perlu disiapkan · 30 hari
         </h2>
@@ -71,14 +77,16 @@ function KartuKebutuhan({ kebutuhan, sr9 }: { kebutuhan: NonNullable<DtoDashboar
         {sr9 && (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {!belumBisa && <ChipStatus nada={nadaSorotan(sr9.status)} label={sr9.status_label} />}
-            <span className="text-sm text-redup">{sr9.keterangan}</span>
+            <span className="text-sm font-medium text-redup">{sr9.keterangan}</span>
           </div>
         )}
       </div>
-      <p className="text-xs leading-snug text-redup">Hutang jatuh tempo dan sisa rencana 30 hari ke depan, dikurangi sisa dana operasional di tangan Pengelola.</p>
-      <Link href={jangkar("kebutuhan")} className="mt-auto inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-        Lihat perhitungannya
-      </Link>
+      <p className="text-[13px] leading-snug text-redup">Hutang jatuh tempo dan sisa rencana 30 hari ke depan, dikurangi sisa dana operasional di tangan Pengelola.</p>
+      <div className="mt-auto border-t border-garis pt-2">
+        <Link href={jangkar("kebutuhan")} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          Lihat perhitungannya ›
+        </Link>
+      </div>
     </section>
   );
 }
@@ -89,6 +97,7 @@ export function KeputusanDashboard({
   sorotan,
   proyeksi = null,
   adaDana = true,
+  hrefDana,
 }: {
   kebutuhan: DtoDashboard["kebutuhan"];
   dana: DtoDashboard["dana"];
@@ -101,6 +110,8 @@ export function KeputusanDashboard({
    * juga netral bila ada talangan atau status SR-2 kritis.
    */
   adaDana?: boolean;
+  /** Tautan opsional ke Buku › Dana operasional di kanan atas kartu dana. */
+  hrefDana?: string;
 }) {
   const sr9 = sorotan.find((s) => s.kode === "SR-9") ?? null;
   // "Dana operasional cukup" hanya bila dana memang tidak bermasalah: sudah ada data, tanpa talangan, dan SR-2 tidak
@@ -113,11 +124,14 @@ export function KeputusanDashboard({
       <HeroDana
         dana={dana}
         judul={cukup ? "Dana operasional cukup" : undefined}
+        hrefRincian={hrefDana}
         pesanTalangan={`Pengelola menalangi ${formatRupiah(dana.talangan)}. Kirim dana operasional sekarang.`}
       >
-        <Link href={jangkar("dana-operasional")} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-          Lihat belanja per minggu
-        </Link>
+        <div className="mt-auto border-t border-garis pt-2">
+          <Link href={jangkar("dana-operasional")} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+            Lihat belanja per minggu ›
+          </Link>
+        </div>
       </HeroDana>
       {proyeksi && <KartuProyeksiLaba proyeksi={proyeksi} />}
     </div>

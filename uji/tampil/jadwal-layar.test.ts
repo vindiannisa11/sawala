@@ -268,7 +268,7 @@ describe("halaman Jadwal Tahap 6 (TJ)", () => {
       ubah?.(x);
     });
 
-  it("Terlewat (1) di atas hari-hari, dengan Catat dan Tidak dikerjakan untuk Pengelola; kop dan tombol cetak", async () => {
+  it("Terlewat (1) di atas hari-hari, dengan Catat dan Tidak dikerjakan untuk Pengelola; kop cetak tanpa tombol cetak layar", async () => {
     pasang(kx("pengelola"), kebun6());
     const html = await jadwal();
     expect(html).toContain('id="terlewat"');
@@ -283,7 +283,7 @@ describe("halaman Jadwal Tahap 6 (TJ)", () => {
     const divTombol = /<div class="([^"]*print:hidden[^"]*)"><a [^>]*>Catat<\/a>/.exec(html)?.[1] ?? "";
     expect(divTombol.split(" ")).toEqual(expect.arrayContaining(["basis-full", "pl-12", "sm:basis-auto", "sm:shrink-0", "sm:pl-0", "print:hidden"]));
     expect(divTombol.split(" ")).not.toContain("shrink-0");
-    expect(html).toContain("Cetak");
+    expect(html).not.toContain("Cetak / Simpan PDF");
     expect(html).toContain("Kebun Uji");
   });
 

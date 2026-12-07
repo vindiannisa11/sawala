@@ -6,14 +6,18 @@
  */
 import { useEffect, useRef, type ReactNode } from "react";
 
-/** Geser `wadah` mendatar agar butir `[aria-current]` di dalamnya terlihat penuh (ke tengah bila terpotong). */
+/** Geser `wadah` mendatar agar butir `[aria-current]` di dalamnya terlihat penuh (rata kiri bila terpotong). */
+/** Jarak butir aktif dari tepi kiri wadah sesudah digulir: sama dengan padding 1rem baris `.gulir-keping`. */
+const TEPI = 16;
+
 export function gulirKeAktif(wadah: HTMLElement | null): void {
   const aktif = wadah?.querySelector<HTMLElement>("[aria-current]");
   if (!wadah || !aktif) return;
   const w = wadah.getBoundingClientRect();
   const a = aktif.getBoundingClientRect();
   if (a.left >= w.left && a.right <= w.right) return;
-  wadah.scrollLeft += a.left - w.left - (w.width - a.width) / 2;
+  // Rata kiri di belakang padding wadah (bukan ke tengah): butir aktif utuh dan butir berikutnya mengintip di kanan.
+  wadah.scrollLeft += a.left - w.left - TEPI;
 }
 
 /**

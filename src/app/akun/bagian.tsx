@@ -31,12 +31,12 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
   return (
     <Kartu judul="Aktivitas masuk terakhir" keterangan="Bila ada yang tidak Anda kenal, ganti kata sandi lalu keluar dari semua perangkat.">
       {baris.length === 0 ? (
-        <p className="text-[15px] text-redup">Belum ada aktivitas tercatat.</p>
+        <p className="text-base text-redup">Belum ada aktivitas tercatat.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {baris.map((b) => (
             <li key={b.id} className="flex flex-col gap-0.5 py-2">
-              <span className="text-[15px] font-bold">{NAMA_JEJAK[b.jenis]}</span>
+              <span className="text-base font-bold">{NAMA_JEJAK[b.jenis]}</span>
               <span className="text-sm text-redup">
                 {saatCetakWib(new Date(b.waktu_ms))}
                 {b.ip_ringkas ? ` · jaringan ${b.ip_ringkas}` : ""}
@@ -53,7 +53,7 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
 export function TautanMasukan({ href }: { href: string | null }) {
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
       Kirim masukan ke admin
     </a>
   );

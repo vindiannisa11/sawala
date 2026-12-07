@@ -24,6 +24,7 @@ import * as A from "@/inti/akses";
 import { kegiatan, transaksi } from "@/inti/skema";
 import type { HasilHitungUsaha } from "@/inti/akses";
 import type { StatusSorotan, Tanggal, TransaksiHitung } from "@/inti/hitung/jenis";
+import { orangHok } from "@/inti/hitung/indeks";
 import { seninDari, tambahHari } from "@/inti/hitung/bantu";
 import { label } from "@/inti/hitung/label";
 import { formatAngka, formatRupiah } from "@/inti/angka";
@@ -119,9 +120,15 @@ export type EntriHariIni = {
   jenis: "kegiatan" | "transaksi";
   tanda: "KEG" | "BLJ" | "PRB";
   judul: string;
+  /** Kode lahan untuk chip (mis. "L3", "Umum"); null untuk belanja pribadi atau belum ditentukan. */
+  lahan: string | null;
   rinci: string;
   /** Rupiah (transaksi); null untuk kegiatan atau nilai belum diketahui. */
   nilai: number | null;
+  /** Orang-HOK terformat untuk kegiatan (mis. "3 HOK"); null bila 0/kosong atau bukan kegiatan. */
+  hok: string | null;
+  /** Keterangan kecil di bawah HOK (mis. "harian", "3 org · harian"); null bila tidak ada. */
+  nilai_sub: string | null;
   href: string;
 };
 
@@ -460,10 +467,13 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
   for (const k of m.kegiatan) {
     if (k.dibuat_oleh !== saya) continue;
     const jenis = k.jenis_kegiatan_id ? (jenisNama.get(k.jenis_kegiatan_id) ?? null) : null;
-    const lahan = k.unit_id ? unitKode.get(k.unit_id) : null;
+    const uraian = k.uraian?.trim() || "";
+    const lahan = k.unit_id ? (unitKode.get(k.unit_id) ?? "Lahan") : "Umum";
+    const hokAngka = orangHok(k);
+    const bedaOrang = k.jumlah_pekerja != null && hokAngka != null && k.jumlah_pekerja !== hokAngka;
+    const nilaiSub = [bedaOrang ? `${k.jumlah_pekerja} org` : null, k.jumlah_pekerja && k.pekerja_harian ? "harian" : null].filter(Boolean).join(" · ") || null;
     const rinci: string[] = [];
-    if (jenis && k.uraian) rinci.push(k.uraian);
-    if (k.jumlah_pekerja != null) rinci.push(`${k.jumlah_pekerja} pekerja`);
+    if (uraian && jenis) rinci.push(jenis);
     if (k.status === "rencana") rinci.push("rencana");
     if (k.tanggal !== hariIni) rinci.push(`tanggal ${tanggalPendek(k.tanggal)}`);
     entriWaktu.push({
@@ -472,9 +482,12 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
         id: k.id,
         jenis: "kegiatan",
         tanda: "KEG",
-        judul: [jenis ?? k.uraian ?? "Kegiatan", lahan].filter(Boolean).join(" · "),
+        judul: uraian || jenis || "Kegiatan",
+        lahan,
         rinci: rinci.join(" · "),
         nilai: null,
+        hok: hokAngka != null ? `${formatAngka(hokAngka)} HOK` : null,
+        nilai_sub: nilaiSub,
         href: `${u}/catatan/kegiatan/${k.id}`,
       },
     });
@@ -483,12 +496,19 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
     if (t.dibuat_oleh !== saya) continue;
     const sub = t.sub_kategori_id ? subBaris.get(t.sub_kategori_id) : undefined;
     const pribadi = sub?.jenis === "piutang_pengelola";
-    const lahan = t.unit_id ? unitKode.get(t.unit_id) : null;
-    const rinci: string[] = [t.no_bukti];
-    if (t.uraian) rinci.push(t.uraian);
-    else if (t.dibayar_ke) rinci.push(t.dibayar_ke);
+    const lahan = pribadi || t.lingkup_unit === "belum" ? null : t.unit_id ? (unitKode.get(t.unit_id) ?? "Lahan") : "Umum";
+    const uraianMentah = t.uraian?.trim() || "";
+    const awalanSub = pribadi && sub?.nama && uraianMentah.toLowerCase().startsWith(`${sub.nama.toLowerCase()} `);
+    const judul = awalanSub && sub ? sub.nama : uraianMentah || sub?.nama || "Belanja";
+    const sisaUraian = awalanSub && sub ? uraianMentah.slice(sub.nama.length).trim() : "";
+    const rinci: string[] = [];
+    if (sisaUraian) rinci.push(sisaUraian.charAt(0).toUpperCase() + sisaUraian.slice(1));
+    else if (sub?.nama && uraianMentah && uraianMentah.toLowerCase() !== sub.nama.toLowerCase()) rinci.push(sub.nama);
+    if (!pribadi && t.lingkup_unit === "belum") rinci.push("Lahan belum ditentukan");
+    if (t.dibayar_ke && !(pribadi && t.dibayar_ke === kx.pengguna.nama)) rinci.push(t.dibayar_ke);
     if (t.status !== "lunas") rinci.push(label("status_transaksi", t.status).toLowerCase());
     if (t.tanggal !== hariIni) rinci.push(`tanggal ${tanggalPendek(t.tanggal)}`);
+    rinci.push(t.no_bukti);
     const href = t.status === "cicilan_hutang" && t.hutang_id ? `${u}/buku/hutang/${t.hutang_id}` : `${u}/catatan/belanja/${t.id}`;
     entriWaktu.push({
       dibuat_pada: t.dibuat_pada,
@@ -496,9 +516,12 @@ export function potongHariIni(kx: A.Konteks, hasil: HasilHitungUsaha, hariIni: T
         id: t.id,
         jenis: "transaksi",
         tanda: pribadi ? "PRB" : "BLJ",
-        judul: [sub?.nama ?? t.uraian ?? "Belanja", lahan].filter(Boolean).join(" · "),
+        judul,
+        lahan,
         rinci: rinci.join(" · "),
         nilai: nilaiTx(t),
+        hok: null,
+        nilai_sub: null,
         href,
       },
     });

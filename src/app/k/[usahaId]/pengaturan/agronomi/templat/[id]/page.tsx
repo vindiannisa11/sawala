@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { konteksKini } from "@/app/_server/sesi";
 import { bolehKx } from "@/inti/akses";
 import { ambilModul } from "@/inti/kontrak/modul";
-import { Chip, JudulHalaman } from "@/ui/dasar";
+import { Chip, KepalaSubHalaman } from "@/ui/dasar";
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import type { LabelUmur } from "../../../../lahan/timeline/bantu";
 import { aksiHapusBarisTemplat, aksiHapusFaseTemplat, aksiSimpanBarisTemplat, aksiSimpanFaseTemplat, aksiSimpanTemplat } from "../aksi";
@@ -30,9 +29,11 @@ export default async function HalamanUbahTemplat({ params }: { params: Promise<{
 
   return (
     <>
-      <JudulHalaman
+      <KepalaSubHalaman
+        kembali={hrefAgronomi(dasar, "templat")}
+        labelKembali="Kembali ke Templat timeline"
         judul={t.nama}
-        keterangan="Pengaturan · Agronomi · Templat timeline"
+        keterangan="Pengaturan · Agronomi · Templat"
         aksi={
           <span className="flex gap-1">
             {t.bawaan && <Chip ragam="netral">Bawaan</Chip>}
@@ -40,9 +41,6 @@ export default async function HalamanUbahTemplat({ params }: { params: Promise<{
           </span>
         }
       />
-      <Link href={hrefAgronomi(dasar, "templat")} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline">
-        ‹ Semua templat
-      </Link>
       <PenyuntingTemplat
         t={t}
         umur={umur}

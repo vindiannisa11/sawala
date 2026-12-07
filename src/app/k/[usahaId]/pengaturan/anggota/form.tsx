@@ -52,7 +52,7 @@ export function FormAturUlang({ aksi, penggunaId, nama, pengirim }: { aksi: Aksi
   const tautan = hasil?.nilai?.tautan;
   return (
     <div className="flex flex-col gap-2">
-      <form action={kirim}>
+      <form action={kirim} className="flex flex-col">
         <IsianKirim kunci={kunci} usahaId={pengirim.usahaId} penggunaId={pengirim.penggunaId} />
         <input type="hidden" name="pengguna_id" value={penggunaId} />
         <TombolKirim ragam="kedua">Buat tautan atur ulang sandi</TombolKirim>

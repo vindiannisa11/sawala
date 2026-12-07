@@ -40,18 +40,18 @@ export function KerangkaLaporan({ indeks, kelompok, children }: { indeks: string
 
 function MenuLaporan({ kelompok, jalur }: { kelompok: KelompokMenuLaporan[]; jalur: string }) {
   return (
-    <nav aria-label="Menu laporan" className="hidden flex-col gap-4 rounded-kartu border border-garis bg-white p-3 lg:sticky lg:top-4 lg:flex lg:self-start print:hidden">
+    <nav aria-label="Menu laporan" className="hidden flex-col gap-4 rounded-kartu border-2 border-rangka bg-white p-3 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto print:hidden">
       {kelompok.map((k) => (
         <div key={k.judul} className="flex flex-col gap-0.5">
-          <span className="px-2 text-xs font-bold uppercase tracking-wide text-redup">{k.judul}</span>
+          <span className="px-2 text-[13px] font-bold uppercase tracking-wide text-redup">{k.judul}</span>
           <ul className="flex flex-col gap-0.5">
             {k.butir.map((b) => {
               if (!b.href) {
                 return (
                   <li key={b.kunci}>
-                    <span aria-disabled="true" className="flex min-h-10 items-center gap-2 rounded-[8px] px-2 text-[15px] font-semibold text-redup/70">
+                    <span aria-disabled="true" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-transparent px-2.5 text-base font-semibold text-redup/70">
                       {b.label}
-                      {b.tanda && <span className="rounded-full bg-latar px-1.5 py-0.5 text-[10px] font-bold uppercase text-redup">{b.tanda}</span>}
+                      {b.tanda && <span className="rounded-full border-2 border-rangka bg-latar px-1.5 py-0.5 text-xs font-bold uppercase text-redup">{b.tanda}</span>}
                     </span>
                   </li>
                 );
@@ -62,7 +62,7 @@ function MenuLaporan({ kelompok, jalur }: { kelompok: KelompokMenuLaporan[]; jal
                   <Link
                     href={b.href}
                     aria-current={aktif ? "page" : undefined}
-                    className={`flex min-h-10 items-center rounded-[8px] px-2 text-[15px] no-underline ${aktif ? "bg-hijau-muda font-extrabold text-hijau-teks" : "font-semibold text-tinta hover:bg-latar"}`}
+                    className={`flex min-h-11 items-center rounded-xl border-2 px-2.5 text-base no-underline ${aktif ? "border-rangka bg-hijau-muda font-extrabold text-hijau-teks" : "border-transparent font-semibold text-tinta hover:bg-latar"}`}
                   >
                     {b.label}
                   </Link>

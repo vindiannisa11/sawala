@@ -45,7 +45,7 @@ export function LembarHapus({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-merah underline"
-            : "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-merah hover:bg-merah-muda"
+            : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-merah hover:bg-merah-muda sm:min-h-12"
         }
       >
         {tombolBuka}
@@ -68,7 +68,7 @@ export function LembarHapus({
           {Object.entries(isianTersembunyi).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}
-          <div className="text-[15px]">{keterangan}</div>
+          <div className="text-base">{keterangan}</div>
         </FormLembar>
       </Lembar>
     </>

@@ -79,10 +79,10 @@ function nilaiSuku(dto: DtoLaporanKebutuhan, kode: KodeKebutuhan): { label: stri
 /** Satu kartu suku DN: label dan Rupiah di kepala, rincian di bawahnya. */
 function KartuSuku({ judul, nilai, children }: { judul: string; nilai: number; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2 rounded-kartu border border-garis bg-kartu p-4">
+    <section className="flex min-w-0 flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 break-words text-[15px] font-extrabold">{judul}</h2>
-        <span className="shrink-0 text-[15px] font-extrabold">{formatRupiah(Math.abs(nilai))}</span>
+        <h2 className="min-w-0 break-words text-base font-extrabold">{judul}</h2>
+        <span className="shrink-0 text-base font-extrabold">{formatRupiah(Math.abs(nilai))}</span>
       </div>
       {children}
     </section>
@@ -94,7 +94,7 @@ function DaftarNilai({ baris, kosong }: { baris: readonly { nama: string; nilai:
   return (
     <ul className="flex flex-col">
       {baris.map((b, i) => (
-        <li key={`${i}-${b.nama}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-sm first:border-t-0">
+        <li key={`${i}-${b.nama}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-base first:border-t-0">
           <span className="min-w-0 break-words">{b.nama}</span>
           <span className="num shrink-0">{formatRupiah(b.nilai)}</span>
         </li>
@@ -117,7 +117,7 @@ function Rincian({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutuhan; hari
         ) : (
           <ul className="flex flex-col">
             {dto.hutang_30.map((h, i) => (
-              <li key={`${i}-${h.href}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-sm first:border-t-0">
+              <li key={`${i}-${h.href}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-base first:border-t-0">
                 <span className="min-w-0 break-words">
                   <Link href={h.href} className="inline-flex min-h-11 items-center font-semibold text-hijau underline">
                     {h.pihak || "Hutang"}

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hitungKini } from "@/app/_server/hitung";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { label } from "@/inti/hitung/label";
 import type { StatusTransaksi, SumberDana } from "@/inti/hitung/jenis";
 import { tanggalPanjang } from "@/inti/waktu";
-import { Kartu, JudulHalaman, Pesan, TautanTombol } from "@/ui/dasar";
+import { Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { kunciSah } from "@/ui/draf/kunci";
 import { FotoLampiran } from "@/ui/foto/foto-lampiran";
+import { KepalaCatatan } from "../../_kepala";
 import { aksiBelanja, aksiHapusBelanja, aksiTambahDaftarBelanja } from "../aksi";
 import { muatOpsiBelanja, muatUbahBelanja, type IsianAwal, type OpsiBelanja } from "../muat";
 import { FormBelanja } from "../form";
@@ -35,16 +35,20 @@ export default async function UbahBelanja({
   const { baris, muat } = u;
   const opsi = await muatOpsiBelanja(kx, hasil, hariIni, baris);
   const draf = typeof q.draf === "string" ? q.draf : null;
+  const kembaliQ = typeof q.kembali === "string" ? q.kembali : null;
+  const kembaliBawaan = kx.peran === "pemodal" ? `/k/${usahaId}/buku/transaksi` : `/k/${usahaId}/catatan`;
   const pribadi = opsi.sub.find((s) => s.id === muat.awal.sub_kategori_id)?.jenis === "piutang_pengelola";
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <Link href={`/k/${usahaId}/catatan`} aria-label="Kembali" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-garis bg-white text-xl text-tinta no-underline">
-          ‹
-        </Link>
-        <JudulHalaman judul={muat.alasan_baca ? "Catatan belanja" : "Ubah belanja"} keterangan={muat.no_bukti} />
-      </div>
+    <div className="flex w-full flex-col gap-4">
+      <KepalaCatatan
+        usahaId={usahaId}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
+        peranPengelola={kx.peran === "pengelola"}
+        judul={muat.alasan_baca ? "Catatan belanja" : "Ubah belanja"}
+        keterangan={muat.no_bukti}
+      />
 
       {muat.alasan_baca ? (
         <>
@@ -54,9 +58,16 @@ export default async function UbahBelanja({
       ) : (
         <>
           {muat.nota && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-redup">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-redup">
               <span>Bagian dari nota berisi {muat.nota.banyak} barang.</span>
-              {muat.nota.tambah && <TautanTombol href={`/k/${usahaId}/catatan/belanja?nota=${muat.nota.id}`}>+ Tambah barang ke nota ini</TautanTombol>}
+              {muat.nota.tambah && (
+                <TautanTombol
+                  href={`/k/${usahaId}/catatan/belanja?nota=${muat.nota.id}${kembaliQ ? `&kembali=${encodeURIComponent(kembaliQ)}` : ""}`}
+                  className="min-h-12 px-4 text-base"
+                >
+                  + Tambah barang ke nota ini
+                </TautanTombol>
+              )}
             </div>
           )}
           <FormBelanja
@@ -68,6 +79,8 @@ export default async function UbahBelanja({
             untukAwal={pribadi ? "pribadi" : "kebun"}
             kunciDraf={kunciSah(draf) ? draf : null}
             ubah={{ id: muat.awal.id, no_bukti: muat.no_bukti, ada_hutang: muat.ada_hutang, foto: muat.foto, nota: muat.nota && { id: muat.nota.id, banyak: muat.nota.banyak } }}
+            kembaliBawaan={kembaliBawaan}
+            kembaliQuery={kembaliQ}
             aksi={aksiBelanja.bind(null, usahaId)}
             aksiDaftar={aksiTambahDaftarBelanja.bind(null, usahaId)}
             aksiHapus={aksiHapusBelanja.bind(null, usahaId)}
@@ -103,20 +116,20 @@ function RingkasanBelanja({ awal, opsi, usahaId, foto }: { awal: IsianAwal; opsi
   ];
   return (
     <Kartu>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
         {baris
           .filter(([, v]) => v)
           .map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="font-bold text-redup">{k}</dt>
-              <dd>{v}</dd>
+              <dd className="min-w-0 break-words font-semibold">{v}</dd>
             </div>
           ))}
       </dl>
       {foto.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {foto.map((id) => (
-            <FotoLampiran key={id} src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-24 w-24 rounded-lg border border-garis" />
+            <FotoLampiran key={id} src={`/k/${usahaId}/lampiran/${id}`} alt="Foto nota" className="h-24 w-24 rounded-xl border-2 border-rangka" />
           ))}
         </div>
       )}

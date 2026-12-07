@@ -69,7 +69,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
       <>
         {kepala}
         <Kartu>
-          <p className="text-[15px] text-redup">{kosongTanpaMusim(peran)}</p>
+          <p className="text-base text-redup">{kosongTanpaMusim(peran)}</p>
         </Kartu>
       </>
     );
@@ -82,10 +82,10 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
         {kepala}
         {dasarTeks}
         <Kartu>
-          <p className="text-[15px]">{kosongLahanIkut(dto.musim.nama, peran)}</p>
+          <p className="text-base">{kosongLahanIkut(dto.musim.nama, peran)}</p>
           {dto.rencana_biaya != null && (
             // §6.2: PR-3 tetap terlihat sebagai biaya yang sudah direncanakan (N, dari proyektor).
-            <p className="text-[15px]">
+            <p className="text-base">
               Biaya yang sudah direncanakan: <b className="num">{formatRupiah(dto.rencana_biaya)}</b>
             </p>
           )}
@@ -118,7 +118,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
         {dasarTeks}
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
           <Kartu>
-            <p className="text-[15px]">{pesan}</p>
+            <p className="text-base">{pesan}</p>
             <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
               Buka halaman Lahan ›
             </Link>

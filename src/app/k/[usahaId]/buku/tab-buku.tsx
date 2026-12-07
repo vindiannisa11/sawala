@@ -17,7 +17,11 @@ export function TabBuku({ tab }: { tab: { label: string; href: string }[] }) {
     gulirKeAktif(ref.current);
   }, [jalur]);
   return (
-    <nav ref={ref} aria-label="Bagian buku" className="-mx-4 flex gap-1 overflow-x-auto border-b border-garis px-4 sm:mx-0 sm:px-0">
+    <nav
+      ref={ref}
+      aria-label="Bagian buku"
+      className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden px-4 shadow-[inset_0_-2px_0_var(--color-garis)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+    >
       {tab.map((t) => {
         const aktif = jalur === t.href || jalur.startsWith(t.href + "/");
         return (
@@ -25,7 +29,7 @@ export function TabBuku({ tab }: { tab: { label: string; href: string }[] }) {
             key={t.href}
             href={t.href}
             aria-current={aktif ? "page" : undefined}
-            className={`inline-flex min-h-12 shrink-0 items-center border-b-[3px] px-3 text-[15px] no-underline ${
+            className={`inline-flex min-h-12 shrink-0 items-center border-b-[3px] px-3 text-base no-underline ${
               aktif ? "border-hijau font-extrabold text-tinta" : "border-transparent font-semibold text-redup hover:text-tinta"
             }`}
           >

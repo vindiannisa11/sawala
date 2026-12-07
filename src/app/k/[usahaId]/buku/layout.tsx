@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { konteksKini } from "../../../_server/sesi";
 import { JudulHalaman } from "@/ui/dasar";
 import { aksesBuku, tabTerbuka, LABEL_TAB_BUKU } from "./akses";
@@ -12,9 +13,23 @@ export default async function TataLetakBuku({ children, params }: { children: Re
   const kx = await konteksKini(usahaId);
   const d = `/k/${usahaId}/buku`;
   const tab = tabTerbuka(aksesBuku(kx)).map((t) => ({ label: LABEL_TAB_BUKU[t], href: `${d}/${t}` }));
+  const pengelola = kx.peran === "pengelola";
   return (
     <div className="flex flex-col gap-4">
-      <JudulHalaman judul="Buku" keterangan={kx.usaha.nama} />
+      {pengelola ? (
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/k/${usahaId}/lainnya`}
+            aria-label="Kembali ke Lainnya"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline"
+          >
+            ‹
+          </Link>
+          <JudulHalaman judul="Buku" keterangan="Lainnya" />
+        </div>
+      ) : (
+        <JudulHalaman judul="Buku" />
+      )}
       <TabBuku tab={tab} />
       {children}
     </div>

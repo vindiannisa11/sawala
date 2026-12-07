@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { bolehKx } from "@/inti/akses";
 import { konteksKini } from "@/app/_server/sesi";
 import { tanggalWib } from "@/inti/waktu";
-import { JudulHalaman, Kartu, TautanTombol } from "@/ui/dasar";
+import { Kartu } from "@/ui/dasar";
+import { KepalaCatatan } from "../_kepala";
 import { muatOpsiPenjualan } from "./opsi";
 import { FormPenjualan } from "./form";
 import { aksiPenjualan, aksiTambahBentuk } from "./aksi";
@@ -24,18 +25,24 @@ export default async function HalamanCatatPenjualan({
   const sp = await searchParams;
   const kx = await konteksKini(usahaId);
   const dasar = `/k/${usahaId}`;
-  const kembali = (
-    <TautanTombol href={`${dasar}/catatan`} className="min-h-11">
-      Catatan
-    </TautanTombol>
+  const kembaliQ = typeof sp.kembali === "string" ? sp.kembali : null;
+  const kembaliBawaan = kx.peran === "pengelola" ? `${dasar}/lainnya` : `${dasar}/buku/penjualan`;
+  const kepala = (
+    <KepalaCatatan
+      usahaId={usahaId}
+      kembaliBawaan={kembaliBawaan}
+      kembaliQuery={kembaliQ}
+      peranPengelola={kx.peran === "pengelola"}
+      judul="Catat penjualan"
+    />
   );
 
   if (!bolehKx(kx, "catat_penjualan")) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <JudulHalaman judul="Catat penjualan" keterangan={kx.usaha.nama} aksi={kembali} />
+      <div className="flex w-full flex-col gap-4">
+        {kepala}
         <Kartu judul="Belum bisa mencatat penjualan">
-          <p className="text-[15px]">Pemodal belum memberi izin mencatat penjualan untuk akun ini. Minta Pemodal menyalakannya di Pengaturan › Anggota bila Anda yang menjual hasil panen.</p>
+          <p className="text-base">Pemodal belum memberi izin mencatat penjualan untuk akun ini. Minta Pemodal menyalakannya di Pengaturan › Anggota bila Anda yang menjual hasil panen.</p>
         </Kartu>
       </div>
     );
@@ -45,14 +52,16 @@ export default async function HalamanCatatPenjualan({
   const draf = typeof sp.draf === "string" ? sp.draf : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <JudulHalaman judul="Catat penjualan" keterangan={kx.usaha.nama} aksi={kembali} />
+    <div className="flex w-full flex-col gap-4">
+      {kepala}
       <FormPenjualan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
         adaNavBawah={kx.peran === "pengelola"}
         opsi={opsi}
         kunciDraf={draf}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
         aksi={aksiPenjualan.bind(null, usahaId)}
         aksiTambah={aksiTambahBentuk.bind(null, usahaId)}
       />

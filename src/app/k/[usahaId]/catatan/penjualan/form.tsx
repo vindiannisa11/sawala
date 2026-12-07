@@ -20,7 +20,8 @@ import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { Lembar } from "@/ui/lembar";
-import { GAYA_ISIAN, Isian, Label, Tombol } from "@/ui/dasar";
+import { GAYA_ISIAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { peringatanBelumLengkap } from "@/inti/catat/penjualan/peringatan";
@@ -32,10 +33,10 @@ import type { AwalPenjualan, ButirOpsi, OpsiPenjualan } from "./opsi";
 type AksiTambah = (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
 type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 
-const KARTU = "flex flex-col gap-4 rounded-kartu border border-garis bg-kartu p-4";
-const JUDUL_KARTU = "text-base font-extrabold";
+const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
+const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
 const TOMBOL_TAMBAH =
-  "inline-flex min-h-12 items-center justify-center rounded-xl border border-dashed border-[#A9B3A0] bg-transparent px-4 text-[15px] font-extrabold text-hijau-teks disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center self-start rounded-xl border-2 border-dashed border-rangka bg-white px-3.5 text-base font-bold text-hijau-teks hover:bg-latar disabled:opacity-50";
 
 function teks(v: unknown): string {
   return typeof v === "string" ? v : "";
@@ -52,6 +53,8 @@ export function FormPenjualan({
   opsi,
   awal,
   kunciDraf,
+  kembaliBawaan,
+  kembaliQuery,
   aksi,
   aksiTambah,
 }: {
@@ -63,6 +66,8 @@ export function FormPenjualan({
   /** Penjualan yang diubah; kosong untuk catatan baru. */
   awal?: AwalPenjualan | null;
   kunciDraf?: string | null;
+  kembaliBawaan?: string;
+  kembaliQuery?: string | null;
   aksi: AksiKirim;
   aksiTambah: AksiTambah;
 }) {
@@ -72,6 +77,15 @@ export function FormPenjualan({
   /** Isian terakhir yang disimpan: dipakai saat formulir dipasang ulang sesudah simpan. */
   const [terakhir, setTerakhir] = useState<Record<string, unknown> | null>(null);
   const dasar = `/k/${usahaId}`;
+  const bawaan =
+    kembaliBawaan ?? (awal ? (adaNavBawah ? `${dasar}/catatan` : `${dasar}/buku/penjualan`) : adaNavBawah ? `${dasar}/lainnya` : `${dasar}/buku/penjualan`);
+  const tujuan = useTujuanKembali({
+    usahaId,
+    bawaan,
+    kembaliQuery,
+    peranPengelola: adaNavBawah,
+    modeBaru: !awal,
+  });
   const bentuk = opsi.bentuk ? [...opsi.bentuk, ...bentukBaru.filter((b) => !opsi.bentuk!.some((x) => x.id === b.id))] : null;
   const opsiGabung: OpsiPenjualan = { ...opsi, bentuk };
 
@@ -101,6 +115,8 @@ export function FormPenjualan({
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
         alamatUbah={(h) => `${dasar}/catatan/penjualan/${encodeURIComponent(h.id)}`}
+        alamatSelesai={tujuan.href}
+        labelSelesai={tujuan.label}
       >
         <IsiPenjualan
           key={awal?.versi ?? "baru"}
@@ -194,83 +210,93 @@ function IsiPenjualan({
       {awal && <input type="hidden" name="id" value={awal.id} />}
       <input type="hidden" name="cara_jual" value="timbang" />
 
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Hasil yang dijual</h2>
-        <Label judul="Tanggal" wajib>
-          <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-        </Label>
-        <PilihanTombol name="unit_id" judul="Lahan" wajib opsi={opsiLahan} nilai={unitId} onPilih={setUnitId} kosong="Belum ada lahan aktif." />
-        <PilihanTombol
-          name="siklus_id"
-          judul="Musim"
-          wajib
-          opsi={opsiMusim}
-          nilai={siklusId}
-          onPilih={setSiklusId}
-          kosong="Belum ada musim yang terbuka. Pemodal membuka musim di Pengaturan."
-        />
-        {opsi.bentuk && (
-          <div className="flex flex-col gap-2">
-            <PilihanTombol name="bentuk_id" judul="Bentuk hasil" opsi={opsiBentuk} nilai={bentukId} onPilih={setBentukId} />
-            {opsi.bolehTambahBentuk && (
-              <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
-                + Bentuk hasil baru
-              </button>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Hasil yang dijual</h2>
+            <Label judul="Tanggal" wajib>
+              <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+            </Label>
+            <PilihanTombol name="unit_id" judul="Lahan" wajib opsi={opsiLahan} nilai={unitId} onPilih={setUnitId} kosong="Belum ada lahan aktif." />
+            <PilihanTombol
+              name="siklus_id"
+              judul="Musim"
+              wajib
+              opsi={opsiMusim}
+              nilai={siklusId}
+              onPilih={setSiklusId}
+              kosong="Belum ada musim yang terbuka. Pemodal membuka musim di Pengaturan."
+            />
+            {opsi.bentuk && (
+              <PilihanTombol
+                name="bentuk_id"
+                judul="Bentuk hasil"
+                opsi={opsiBentuk}
+                nilai={bentukId}
+                onPilih={setBentukId}
+                tambahan={
+                  opsi.bolehTambahBentuk ? (
+                    <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
+                      + Bentuk hasil baru
+                    </button>
+                  ) : undefined
+                }
+              />
             )}
-          </div>
-        )}
-        <p className="text-sm text-redup">
-          Cara jual: <b className="text-tinta">Timbang</b> (berat × harga per kg)
-        </p>
-      </section>
-
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Berat dan harga</h2>
-        <IsianDesimal name="berat_kg" judul="Berat" satuan="kg" besar bolehKosong awal={teks(mula.berat_kg)} onNilai={setBerat} placeholder="0" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <IsianRupiah name="harga_per_kg" judul="Harga per kg" bolehKosong awal={teks(mula.harga_per_kg)} onNilai={setHarga} placeholder="0" />
-          <IsianRupiah
-            name="potongan_per_kg"
-            judul="Potongan per kg"
-            bolehKosong
-            awal={teks(mula.potongan_per_kg)}
-            onNilai={setPotongan}
-            placeholder="0"
-            bantuan="Misalnya potongan kadar air atau sortir. Kosong = tanpa potongan."
-          />
+            <p className="text-sm text-redup">
+              Cara jual: <b className="text-tinta">Timbang</b> (berat × harga per kg)
+            </p>
+          </section>
         </div>
-        <div className="flex flex-col gap-1 rounded-xl bg-latar px-4 py-3" aria-live="polite">
-          <span className="text-sm font-bold text-redup">Penerimaan bersih</span>
-          <span className="num text-2xl font-extrabold">{formatRupiah(penerimaan_bersih)}</span>
-          {berat != null && harga != null && (
-            <span className="text-xs text-redup">
-              {formatAngka(berat, 3)} kg × {formatRupiah(harga)} = {formatRupiah(penerimaan_kotor)}
-              {potongan ? ` − potongan ${formatRupiah(berat * potongan)}` : ""}
-            </span>
-          )}
-        </div>
-        {potonganLebih && (
-          <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-            Potongan per kg tidak boleh melebihi harga per kg.
-          </p>
-        )}
-        {belumLengkap && <p className="rounded-xl bg-oker-muda px-4 py-3 text-sm font-semibold text-oker-teks">{belumLengkap.pesan} Tetap bisa disimpan dan dilengkapi nanti.</p>}
-      </section>
 
-      <section className={KARTU}>
-        <h2 className={JUDUL_KARTU}>Pembeli dan catatan</h2>
-        <Label judul="Pembeli">
-          <Isian name="pembeli" type="text" list={idPembeli} defaultValue={teks(mula.pembeli)} maxLength={100} autoCapitalize="words" enterKeyHint="next" />
-        </Label>
-        <datalist id={idPembeli}>
-          {opsi.saranPembeli.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-        <Label judul="Catatan">
-          <textarea name="catatan" defaultValue={teks(mula.catatan)} maxLength={500} rows={2} className={`${GAYA_ISIAN} py-2`} />
-        </Label>
-      </section>
+        <div className="flex min-w-0 flex-col gap-4">
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Berat dan harga</h2>
+            <IsianDesimal name="berat_kg" judul="Berat" satuan="kg" besar bolehKosong awal={teks(mula.berat_kg)} onNilai={setBerat} placeholder="0" />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <IsianRupiah name="harga_per_kg" judul="Harga per kg" bolehKosong awal={teks(mula.harga_per_kg)} onNilai={setHarga} placeholder="0" />
+              <IsianRupiah
+                name="potongan_per_kg"
+                judul="Potongan per kg"
+                bolehKosong
+                awal={teks(mula.potongan_per_kg)}
+                onNilai={setPotongan}
+                placeholder="0"
+                bantuan="Misalnya potongan kadar air atau sortir. Kosong = tanpa potongan."
+              />
+            </div>
+            <div className="flex flex-col gap-1 rounded-xl bg-latar px-4 py-3" aria-live="polite">
+              <span className="text-sm font-bold text-redup">Penerimaan bersih</span>
+              <span className="num text-2xl font-extrabold">{formatRupiah(penerimaan_bersih)}</span>
+              {berat != null && harga != null && (
+                <span className="num text-[13px] text-redup">
+                  {formatAngka(berat, 3)} kg × {formatRupiah(harga)} = {formatRupiah(penerimaan_kotor)}
+                  {potongan ? ` − potongan ${formatRupiah(berat * potongan)}` : ""}
+                </span>
+              )}
+            </div>
+            {potonganLebih && (
+              <Pesan ragam="galat">Potongan per kg tidak boleh melebihi harga per kg.</Pesan>
+            )}
+            {belumLengkap && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-2.5 text-sm font-semibold text-oker-teks">{belumLengkap.pesan} Tetap bisa disimpan dan dilengkapi nanti.</p>}
+          </section>
+
+          <section className={KARTU}>
+            <h2 className={JUDUL_KARTU}>Pembeli dan catatan</h2>
+            <Label judul="Pembeli">
+              <Isian name="pembeli" type="text" list={idPembeli} defaultValue={teks(mula.pembeli)} maxLength={100} autoCapitalize="words" enterKeyHint="next" />
+            </Label>
+            <datalist id={idPembeli}>
+              {opsi.saranPembeli.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+            <Label judul="Catatan">
+              <textarea name="catatan" defaultValue={teks(mula.catatan)} maxLength={500} rows={2} className={`${GAYA_ISIAN} py-2`} />
+            </Label>
+          </section>
+        </div>
+      </div>
 
       <BarSimpan diAtasNav={adaNavBawah} nonaktif={potonganLebih} keterangan={`Penerimaan bersih ${formatRupiah(penerimaan_bersih)}`}>
         {labelSimpan}
@@ -323,9 +349,7 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
         <Isian ref={namaRef} name="nama" type="text" required maxLength={60} autoCapitalize="sentences" placeholder="Nama bentuk hasil yang dijual" />
       </Label>
       {galat && (
-        <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-          {galat}
-        </p>
+        <Pesan ragam="galat">{galat}</Pesan>
       )}
       <Tombol className="min-h-12" disabled={mengirim}>
         {mengirim ? "Menyimpan…" : "Tambah"}
@@ -335,12 +359,30 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
 }
 
 /** Tombol hapus penjualan (formulir ubah). Aksi dipanggil dengan FormData buatan; tidak di dalam formulir lain. */
-export function TombolHapusPenjualan({ usahaId, penggunaId, penjualanId, aksi }: { usahaId: string; penggunaId: string; penjualanId: string; aksi: AksiHapus }) {
+export function TombolHapusPenjualan({
+  usahaId,
+  penggunaId,
+  penjualanId,
+  peranPengelola = true,
+  kembaliBawaan,
+  kembaliQuery,
+  aksi,
+}: {
+  usahaId: string;
+  penggunaId: string;
+  penjualanId: string;
+  peranPengelola?: boolean;
+  kembaliBawaan?: string;
+  kembaliQuery?: string | null;
+  aksi: AksiHapus;
+}) {
   const router = useRouter();
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
   const [mengirim, setMengirim] = useState(false);
+  const bawaan = kembaliBawaan ?? (peranPengelola ? `/k/${usahaId}/catatan` : `/k/${usahaId}/buku/penjualan`);
+  const tujuan = useTujuanKembali({ usahaId, bawaan, kembaliQuery, peranPengelola });
 
   async function hapus() {
     if (mengirim) return;
@@ -362,7 +404,7 @@ export function TombolHapusPenjualan({ usahaId, penggunaId, penjualanId, aksi }:
         setGalat(h.galat);
         return;
       }
-      router.replace(`/k/${usahaId}/catatan`);
+      router.replace(tujuan.href);
     } catch {
       setGalat("Gagal terhubung ke server. Coba lagi saat ada sinyal.");
     } finally {
@@ -373,9 +415,7 @@ export function TombolHapusPenjualan({ usahaId, penggunaId, penjualanId, aksi }:
   return (
     <div className="flex flex-col gap-2">
       {galat && (
-        <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-          {galat}
-        </p>
+        <Pesan ragam="galat">{galat}</Pesan>
       )}
       <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={mengirim} onClick={hapus}>
         {mengirim ? "Menghapus…" : "Hapus catatan ini"}

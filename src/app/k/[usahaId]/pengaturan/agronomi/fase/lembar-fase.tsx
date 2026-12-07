@@ -54,8 +54,8 @@ export function LembarFase({
         }}
         className={
           kecil
-            ? "min-h-11 px-2 text-sm font-bold text-hijau underline"
-            : "inline-flex min-h-12 items-center justify-center rounded-[10px] border border-hijau bg-hijau px-5 text-[15px] font-extrabold text-white hover:bg-hijau-tua"
+            ? "min-h-11 px-2 text-base font-bold text-hijau underline"
+            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
         }
       >
         {tombolBuka}

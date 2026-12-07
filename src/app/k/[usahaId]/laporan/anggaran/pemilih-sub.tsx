@@ -16,7 +16,7 @@ export function PemilihMusimSub({ pilihan }: { pilihan: readonly PilihanMusimSub
     <NavGulir
       label="Pilih musim untuk sub kategori"
       kunci={pilihan.find((m) => m.terpilih)?.id ?? "semua"}
-      className="-mx-4 overflow-x-auto px-4 print:hidden sm:mx-0 sm:px-0"
+      className="gulir-keping -mx-4 px-4 print:hidden sm:mx-0 sm:px-0"
     >
       <ul className="flex w-max gap-2">
         {pilihan.map((m) => (
@@ -25,8 +25,8 @@ export function PemilihMusimSub({ pilihan }: { pilihan: readonly PilihanMusimSub
               href={m.href}
               scroll={false}
               aria-current={m.terpilih ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold no-underline ${
-                m.terpilih ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"
+              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold no-underline ${
+                m.terpilih ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
               }`}
             >
               {m.nama}

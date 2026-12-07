@@ -13,7 +13,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
 import { Lembar } from "@/ui/lembar";
-import { Pesan } from "@/ui/dasar";
+import { Pesan, Tombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
 import { NAMA_BAYAR, NAMA_BH, TEKS_BATAL_TUTUP } from "@/inti/tampil/laporan/nama";
@@ -74,55 +74,57 @@ export function BatalTutupBuku({
 
   return (
     <div className="flex flex-col items-start gap-2 print:hidden">
-      <button
+      <Tombol
         type="button"
+        ragam="bahaya"
         onClick={() => {
           setGalat(null);
           setBuka(true);
         }}
-        className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-merah hover:bg-merah-muda"
       >
         {TEKS_BATAL_TUTUP.tombol}
-      </button>
+      </Tombol>
       {galat && <Pesan ragam="galat">{galat}</Pesan>}
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={`${TEKS_BATAL_TUTUP.tombol} ${musim}?`}>
         <form className="flex flex-col gap-4" onSubmit={kirim}>
           <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
           <input type="hidden" name="tutup_buku_id" value={tutupBukuId} />
-          <p className="text-[15px]">{TEKS_BATAL_TUTUP.isi}</p>
-          <p className="text-[15px]">{teksEntri}</p>
+          <p className="text-base">{TEKS_BATAL_TUTUP.isi}</p>
+          <p className="text-base">{teksEntri}</p>
           {(bagianPengelola != null || dibayarkan != null) && (
-            <div className="flex flex-col rounded-xl bg-latar px-4 py-2 text-[15px]">
+            <div className="flex flex-col rounded-xl bg-latar px-4 py-2 text-base">
               {bagianPengelola != null && (
                 <div className="flex items-baseline justify-between gap-3 py-1.5">
                   <span>{NAMA_BH["BH-4"]} tersimpan</span>
-                  <span className="shrink-0 tabular-nums">{rupiahBertanda(bagianPengelola)}</span>
+                  <span className="shrink-0 num">{rupiahBertanda(bagianPengelola)}</span>
                 </div>
               )}
               {dibayarkan != null && (
                 <div className="flex items-baseline justify-between gap-3 py-1.5 font-extrabold">
                   <span>{NAMA_BAYAR.dibayarkan} tersimpan</span>
-                  <span className="shrink-0 tabular-nums">{rupiahBertanda(dibayarkan)}</span>
+                  <span className="shrink-0 num">{rupiahBertanda(dibayarkan)}</span>
                 </div>
               )}
             </div>
           )}
-          <button
+          <Tombol
             type="submit"
+            ragam="bahaya"
             disabled={mengirim}
             aria-busy={mengirim}
-            className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-lg font-bold text-merah hover:bg-merah-muda disabled:opacity-60"
+            className="w-full"
           >
             {mengirim ? "Membatalkan…" : TEKS_BATAL_TUTUP.ya}
-          </button>
+          </Tombol>
         </form>
-        <button
+        <Tombol
           type="button"
+          ragam="kedua"
           onClick={() => setBuka(false)}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-[10px] border border-garis bg-white text-[15px] font-bold text-tinta hover:bg-latar"
+          className="w-full"
         >
           Batal
-        </button>
+        </Tombol>
       </Lembar>
     </div>
   );

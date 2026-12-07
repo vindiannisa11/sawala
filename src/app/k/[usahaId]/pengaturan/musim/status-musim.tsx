@@ -59,13 +59,13 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
         <h2 id="judul-status-musim" className="text-xl font-extrabold tracking-tight">
           Status musim
         </h2>
-        <p className="text-[15px] text-redup">
+        <p className="text-base text-redup">
           Musim dibuka di sini. Biaya umum dibebankan ke musim mulai tanggal bukanya. Musim ditutup lewat Laporan › Tutup buku musim.
         </p>
       </div>
       <Kartu>
         {musim.length === 0 ? (
-          <p className="text-[15px] text-redup">Belum ada musim. Tambahkan lewat formulir Musim di atas.</p>
+          <p className="text-base text-redup">Belum ada musim. Tambahkan lewat formulir Musim di atas.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {musim.map((s) => {
@@ -78,7 +78,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                 <li key={s.id} id={`musim-${s.id}`} className="flex scroll-mt-24 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[16px] font-extrabold">{s.nama}</span>
+                      <span className="text-base font-extrabold">{s.nama}</span>
                       <Chip ragam={RAGAM_STATUS[status]}>{LABEL_STATUS[status]}</Chip>
                       {persiapan && <Chip ragam="redup">Persiapan</Chip>}
                       {s.id === berjalan && <Chip ragam="info">Musim berjalan</Chip>}
@@ -95,7 +95,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                       persiapan ? null : (
                         <Link
                           href={hrefLaporan(dasar, "tutup_buku", { musim: s.id }) ?? `${dasar}/laporan`}
-                          className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline"
+                          className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline"
                         >
                           {TEKS_TOMBOL_BUKA.lihat}
                         </Link>
@@ -114,7 +114,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                       />
                     )}
                     {hrefIkut && (
-                      <Link href={hrefIkut} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+                      <Link href={hrefIkut} className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
                         Atur lahan yang ikut ›
                       </Link>
                     )}

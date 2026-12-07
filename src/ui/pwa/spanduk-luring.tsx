@@ -10,7 +10,7 @@ export function SpandukLuring() {
   const luring = useOffline();
   if (!luring) return null;
   return (
-    <div role="status" aria-live="polite" className="rounded-kartu border border-oker bg-oker-muda px-4 py-3 text-sm font-semibold text-oker-teks print:hidden">
+    <div role="status" aria-live="polite" className="rounded-kartu border-2 border-rangka bg-oker-muda px-4 py-3 text-base font-semibold text-oker-teks print:hidden">
       Tidak ada sinyal. Catatan disimpan di HP dan dikirim saat sinyal kembali.
     </div>
   );

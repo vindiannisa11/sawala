@@ -21,9 +21,9 @@ export function tglPendek(nilai: string | null | undefined): string {
 export function KartuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: string }) {
   return (
     <Kartu judul={`${LABEL_TAB_BUKU[tab]} belum terbuka untuk Anda`}>
-      <p className="text-[15px]">{PESAN_TAB_TERTUTUP[tab]}</p>
-      <p className="text-[15px]">
-        <Link href={`/k/${usahaId}/catatan`} className="font-bold text-hijau underline">
+      <p className="text-base">{PESAN_TAB_TERTUTUP[tab]}</p>
+      <p className="text-base">
+        <Link href={`/k/${usahaId}/catatan`} className="font-bold text-hijau-teks underline">
           Buka Catatan
         </Link>
       </p>
@@ -33,16 +33,16 @@ export function KartuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: string 
 
 /** Keterangan "baca saja" untuk Pengelola. */
 export function KeteranganBaca({ children }: { children: ReactNode }) {
-  return <p className="rounded-[10px] bg-info-muda px-3 py-2.5 text-sm font-semibold text-info-teks">{children}</p>;
+  return <p className="rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-2.5 text-sm font-semibold text-info-teks">{children}</p>;
 }
 
 /** Ubin angka besar (prototipe kartu angka). */
 export function Ubin({ judul, nilai, keterangan, ragam }: { judul: ReactNode; nilai: ReactNode; keterangan?: ReactNode; ragam?: "galat" | "perhatian" }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border border-garis bg-kartu p-3.5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-3.5">
       <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className={`num text-xl font-extrabold sm:text-2xl ${ragam === "galat" ? "text-merah" : ragam === "perhatian" ? "text-oker-teks" : ""}`}>{nilai}</span>
-      {keterangan && <span className="text-xs text-redup">{keterangan}</span>}
+      <span className={`num break-words text-lg font-extrabold leading-tight tracking-tight sm:text-2xl ${ragam === "galat" ? "text-merah" : ragam === "perhatian" ? "text-oker-teks" : ""}`}>{nilai}</span>
+      {keterangan && <span className="text-[13px] text-redup">{keterangan}</span>}
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function NavHalaman({ dasar, query, halaman, banyakHalaman }: { dasar: st
   return (
     <nav aria-label="Halaman" className="flex items-center justify-between gap-2 text-sm font-bold">
       {halaman > 1 ? (
-        <Link href={ke(halaman - 1)} className="inline-flex min-h-11 items-center rounded-[10px] border border-garis bg-white px-4 no-underline">
+        <Link href={ke(halaman - 1)} className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-tinta no-underline hover:bg-latar">
           ‹ Sebelumnya
         </Link>
       ) : (
@@ -75,7 +75,7 @@ export function NavHalaman({ dasar, query, halaman, banyakHalaman }: { dasar: st
         Halaman {halaman} dari {banyakHalaman}
       </span>
       {halaman < banyakHalaman ? (
-        <Link href={ke(halaman + 1)} className="inline-flex min-h-11 items-center rounded-[10px] border border-garis bg-white px-4 no-underline">
+        <Link href={ke(halaman + 1)} className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-tinta no-underline hover:bg-latar">
           Berikutnya ›
         </Link>
       ) : (

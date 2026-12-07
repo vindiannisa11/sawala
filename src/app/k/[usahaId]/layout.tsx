@@ -3,6 +3,7 @@ import { konteksKini } from "../../_server/sesi";
 import { NavKebun, type ButirNav } from "./nav";
 import { tanggalPanjang, tanggalWib } from "@/inti/waktu";
 import { Antrean } from "@/ui/draf/antrean";
+import { PerekamAsal } from "@/ui/jejak-asal";
 import { SpandukLuring } from "@/ui/pwa/spanduk-luring";
 import { aksiKegiatan } from "./catatan/kegiatan/aksi";
 import { aksiBelanja } from "./catatan/belanja/aksi";
@@ -19,9 +20,9 @@ import { ambilModul } from "@/inti/kontrak/modul";
  *
  * Tahap 5 (rancangan §6.1, §6.3, D-18): Lahan (label = `istilah.unit_jamak` modul) dan Jadwal adalah halaman modul
  * Tanaman, jadi hanya tampil untuk kebun bermodul `tanaman` (rute lain `notFound()`). Pemodal: Lahan juga menyala di
- * `/jadwal` dan `/pustaka` (tab Lahan · Timeline · Jadwal · Pustaka). Pengelola: Jadwal di menu bawah; Lahan dan Pustaka
- * dibuka dari Lainnya, jadi Lainnya juga menyala di `/lahan` dan `/pustaka`. Menu hanya memuat halaman yang ada
- * (tanpa butir nonaktif); halaman modul lain tidak dimasukkan untuk kebun bermodul lain.
+ * `/jadwal` dan `/pustaka` (tab Lahan · Timeline · Jadwal · Pustaka). Pengelola: Jadwal di menu bawah juga menyala di
+ * `/lahan` dan `/pustaka` supaya berpindah antar tab Lahan · Timeline · Jadwal · Pustaka tidak melompat ke Lainnya.
+ * Menu hanya memuat halaman yang ada (tanpa butir nonaktif); halaman modul lain tidak dimasukkan untuk kebun bermodul lain.
  *
  * Untuk kedua peran (rancangan Tahap 2 §6.2, D1): spanduk "tidak ada sinyal" dan Antrean draf HP. Antrean menerima
  * Server Action formulir catat yang diikat ke kebun ini; hanya fungsi terikat dan id yang menyeberang ke klien.
@@ -39,25 +40,25 @@ export default async function TataLetakKebun({ children, params }: { children: R
   const unitJamak = ambilModul(kx.usaha.modul)?.istilah.unit_jamak ?? "Lahan";
   const menu: ButirNav[] = pengelola
     ? [
-        { label: "Hari ini", href: dasar },
-        { label: "Catatan", href: `${dasar}/catatan` },
-        { label: "Stok", href: `${dasar}/stok` },
-        ...(tanaman ? [{ label: "Jadwal", href: `${dasar}/jadwal` }] : []),
-        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan), Laporan (yang diizinkan Pemodal), Lahan dan
-        // Pustaka (Tahap 5, ux S-3) dari Lainnya.
+        { label: "Hari ini", href: dasar, ikon: "hari-ini" },
+        { label: "Catatan", href: `${dasar}/catatan`, ikon: "catatan" },
+        { label: "Stok", href: `${dasar}/stok`, ikon: "stok" },
+        ...(tanaman ? [{ label: "Jadwal", href: `${dasar}/jadwal`, ikon: "jadwal" as const, juga: [`${dasar}/lahan`, `${dasar}/pustaka`] }] : []),
+        // Pengelola membuka Buku (dana, hutang, dan tab yang diizinkan) dan Laporan (yang diizinkan Pemodal) dari Lainnya.
         {
           label: "Lainnya",
+          ikon: "lainnya",
           href: `${dasar}/lainnya`,
-          juga: [`${dasar}/buku`, `${dasar}/laporan`, ...(tanaman ? [`${dasar}/lahan`, `${dasar}/pustaka`] : [])],
+          juga: [`${dasar}/buku`, `${dasar}/laporan`],
         },
       ]
     : [
         // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
-        { label: "Dashboard", href: dasar, juga: [`${dasar}/lengkapi`] },
-        { label: "Buku", href: `${dasar}/buku` },
-        { label: "Laporan", href: `${dasar}/laporan`, juga: [`${dasar}/stok`] },
-        ...(tanaman ? [{ label: unitJamak, href: `${dasar}/lahan`, juga: [`${dasar}/jadwal`, `${dasar}/pustaka`] }] : []),
-        { label: "Pengaturan", href: `${dasar}/pengaturan` },
+        { label: "Dashboard", href: dasar, ikon: "hari-ini", juga: [`${dasar}/lengkapi`] },
+        { label: "Buku", href: `${dasar}/buku`, ikon: "catatan" },
+        { label: "Laporan", href: `${dasar}/laporan`, ikon: "laporan", juga: [`${dasar}/stok`] },
+        ...(tanaman ? [{ label: unitJamak, href: `${dasar}/lahan`, ikon: "kegiatan" as const, juga: [`${dasar}/jadwal`, `${dasar}/pustaka`] }] : []),
+        { label: "Pengaturan", href: `${dasar}/pengaturan`, ikon: "pengaturan" },
       ];
   const aksi = {
     kegiatan: aksiKegiatan.bind(null, usahaId),
@@ -67,31 +68,37 @@ export default async function TataLetakKebun({ children, params }: { children: R
   };
   return (
     <div className="flex flex-1 flex-col">
-      <header className="border-b border-garis bg-white print:hidden">
-        <div className="mx-auto flex min-h-16 w-full max-w-[1280px] flex-wrap items-stretch gap-x-6 px-4 sm:px-7 lg:flex-nowrap">
-          <div className="flex min-h-16 items-center gap-3">
-            <Link href="/?pilih" className="text-[19px] font-extrabold tracking-tight text-hijau-tua no-underline">
+      <header className="sticky top-0 z-20 border-b-2 border-rangka bg-white/95 backdrop-blur print:hidden">
+        <div className="mx-auto flex min-h-14 w-full max-w-[1280px] items-stretch gap-x-6 px-4 sm:min-h-16 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/?pilih" className="text-[21px] font-extrabold tracking-tight text-hijau no-underline">
               Sawala
             </Link>
-            <span className="h-6 w-px bg-garis" aria-hidden />
-            <span className="text-sm font-bold">{kx.usaha.nama}</span>
+            <span className="h-6 w-0.5 shrink-0 bg-rangka" aria-hidden />
+            <span className="truncate text-sm font-bold">{kx.usaha.nama}</span>
           </div>
-          {!pengelola && <NavKebun menu={menu} gaya="atas" />}
-          <div className="ml-auto flex items-center gap-3">
+          {!pengelola && <NavKebun menu={menu} gaya="atas" className="hidden lg:flex" />}
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             <span className="hidden text-[13px] font-semibold text-redup xl:inline">{tanggalPanjang(tanggalWib())}</span>
-            <span className="text-[13px] font-semibold text-redup">{kx.pengguna.nama}</span>
+            <Link
+              href={`/akun?dari=${encodeURIComponent(dasar)}`}
+              className="inline-flex min-h-11 items-center rounded-xl px-2 text-[13px] font-bold text-tinta no-underline hover:bg-latar"
+            >
+              {kx.pengguna.nama}
+            </Link>
           </div>
         </div>
       </header>
-      {/* Pengelola: ruang untuk menu bawah (4rem + safe area) dan bar simpan lengket di atasnya (BarSimpan diAtasNav). */}
+      {/* Di HP kedua peran memakai menu bawah (4rem + safe area); di layar lebar Pemodal memakai topbar. */}
       <main
-        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-6 sm:px-7 print:max-w-none print:gap-3 print:p-0 ${pengelola ? "pb-[calc(7rem+env(safe-area-inset-bottom))]" : "pb-10"}`}
+        className={`mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-4 px-4 pt-5 sm:px-7 sm:pt-6 print:max-w-none print:gap-3 print:p-0 pb-[calc(7rem+env(safe-area-inset-bottom))] ${pengelola ? "" : "lg:pb-10"}`}
       >
+        <PerekamAsal usahaId={usahaId} />
         <SpandukLuring />
         <Antrean usahaId={usahaId} penggunaId={kx.pengguna.id} aksi={aksi} />
         {children}
       </main>
-      {pengelola && <NavKebun menu={menu} gaya="bawah" />}
+      <NavKebun menu={menu} gaya="bawah" className={pengelola ? undefined : "lg:hidden"} />
     </div>
   );
 }

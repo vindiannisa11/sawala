@@ -8,7 +8,7 @@ import { hitungKini } from "../../../../_server/hitung";
 import { riwayatBahan, type BarisRiwayatBahan } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
-import { Kartu, JudulHalaman, Pesan } from "@/ui/dasar";
+import { Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
 import { GAYA_STATUS } from "../gaya";
 
 export const metadata: Metadata = { title: "Riwayat bahan" };
@@ -30,12 +30,7 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Link href={`/k/${usahaId}/stok`} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold">
-          ‹ Stok bahan
-        </Link>
-        <JudulHalaman judul={b.nama} keterangan="Riwayat beli-pakai" />
-      </div>
+      <KepalaSubHalaman kembali={`/k/${usahaId}/stok`} labelKembali="Kembali ke Stok" judul={b.nama} keterangan="Riwayat beli-pakai" />
 
       <Kartu>
         <div className="flex items-start gap-3">
@@ -45,7 +40,7 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
               {formatAngka(b.sisa)} <span className="text-lg">{b.satuan}</span>
             </span>
           </div>
-          <span className={`rounded-full px-3 py-1 text-[13px] font-bold ${GAYA_STATUS[b.status]}`}>{b.label}</span>
+          <span className={`shrink-0 rounded-full border-2 border-rangka px-3 py-1 text-[13px] font-bold ${GAYA_STATUS[b.status]}`}>{b.label}</span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <Angka judul="Dibeli (termasuk stok awal)" nilai={`${formatAngka(b.dibeli)} ${b.satuan}`} />
@@ -71,13 +66,13 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
         )}
       </Kartu>
 
-      <section aria-label="Riwayat beli-pakai" className="flex flex-col rounded-kartu border border-garis bg-kartu px-4 py-1">
+      <section aria-label="Riwayat beli-pakai" className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu px-4 py-1">
         {baris.length === 0 ? (
-          <p className="py-3 text-[15px] text-redup">Belum ada pembelian atau pemakaian bahan ini.</p>
+          <p className="py-3 text-base text-redup">Belum ada pembelian atau pemakaian bahan ini.</p>
         ) : (
           <ul className="flex flex-col">
             {baris.map((x) => (
-              <li key={x.kunci} className="border-t border-[#E8EBE3] first:border-t-0">
+              <li key={x.kunci} className="border-t border-garis first:border-t-0">
                 <BarisRiwayat x={x} satuan={b.satuan} />
               </li>
             ))}
@@ -92,7 +87,7 @@ function Angka({ judul, nilai }: { judul: string; nilai: string }) {
   return (
     <div className="flex flex-col">
       <dt className="text-redup">{judul}</dt>
-      <dd className="num font-bold">{nilai}</dd>
+      <dd className="num text-base font-bold">{nilai}</dd>
     </div>
   );
 }
@@ -110,16 +105,16 @@ function BarisRiwayat({ x, satuan }: { x: BarisRiwayatBahan; satuan: string }) {
   const isi = (
     <>
       <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className={`text-[15px] font-extrabold ${redup ? "text-redup" : "text-tinta"}`}>{x.judul}</span>
+        <span className={`text-base font-extrabold ${redup ? "text-redup" : "text-tinta"}`}>{x.judul}</span>
         <span className="text-[13px] leading-snug text-redup">
           {[x.tanggal ? tanggalPanjang(x.tanggal) : null, x.rinci].filter(Boolean).join(" · ")}
         </span>
-        {x.catatan && <span className="text-xs font-semibold text-oker-teks">{x.catatan}</span>}
+        {x.catatan && <span className="text-[13px] font-semibold text-oker-teks">{x.catatan}</span>}
       </span>
-      <span className="flex flex-col items-end gap-0.5 whitespace-nowrap text-[15px]">
+      <span className="flex flex-col items-end gap-0.5 whitespace-nowrap text-base">
         {angka}
         {x.saldo != null && (
-          <span className="num text-xs text-redup">
+          <span className="num text-[13px] text-redup">
             sisa {formatAngka(x.saldo)} {satuan}
           </span>
         )}

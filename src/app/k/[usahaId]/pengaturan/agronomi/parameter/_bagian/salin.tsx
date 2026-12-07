@@ -33,10 +33,10 @@ export function KartuSalin({
   catatan: string;
 }) {
   return (
-    <section className={salin ? "flex flex-col gap-3 rounded-kartu border border-garis bg-kartu p-4 sm:p-5" : "contents"} aria-label={salin ? judul : undefined}>
+    <section className={salin ? "flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5" : "contents"} aria-label={salin ? judul : undefined}>
       {salin && (
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-base font-extrabold">{judul}</h2>
+          <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>
           <p className="text-sm text-redup">{keterangan}</p>
         </div>
       )}
@@ -53,7 +53,7 @@ export function KartuSalin({
           tombol="Salin"
         >
           <input type="hidden" name="ke_siklus_id" value={musimId} />
-          <p className="text-[15px] text-redup">{catatan}</p>
+          <p className="text-base text-redup">{catatan}</p>
           <PilihanTombol
             name="sumber"
             judul="Sumber"

@@ -44,7 +44,7 @@ export function usePendengarCetak() {
 export function TombolCetak({ className }: { className?: string }) {
   usePendengarCetak();
   return (
-    <Tombol type="button" ragam="kedua" onClick={() => window.print()} className={`min-h-11 shrink-0 print:hidden${className ? ` ${className}` : ""}`}>
+    <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => window.print()} className={`shrink-0 print:hidden${className ? ` ${className}` : ""}`}>
       Cetak / Simpan PDF
     </Tombol>
   );

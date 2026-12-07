@@ -58,7 +58,7 @@ function Baris({
   tebal?: boolean;
 }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${href ? "py-0" : "py-1.5"} ${tebal ? "mt-1 border-t border-garis pt-2 text-[15px] font-extrabold" : "text-sm"}`}>
+    <div className={`flex items-baseline justify-between gap-3 ${href ? "py-0" : "py-1.5"} ${tebal ? "mt-1 border-t-2 border-rangka pt-2 text-base font-extrabold" : "text-base"}`}>
       <span className="min-w-0 break-words">
         {href ? (
           <Link href={href} className="inline-flex min-h-11 items-center text-hijau underline">
@@ -69,7 +69,7 @@ function Baris({
         )}
         {keterangan && <span className="block text-xs font-normal text-redup">{keterangan}</span>}
       </span>
-      <span className="shrink-0 tabular-nums">{nilai}</span>
+      <span className="shrink-0 num">{nilai}</span>
     </div>
   );
 }
@@ -78,7 +78,7 @@ function BarisAnak({ label, nilai }: { label: string; nilai: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1 pl-4 text-xs text-redup">
       <span className="min-w-0 break-words">{label}</span>
-      <span className="shrink-0 tabular-nums">{nilai}</span>
+      <span className="shrink-0 num">{nilai}</span>
     </div>
   );
 }
@@ -198,18 +198,18 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
       judul="Sensitivitas laba"
       keterangan={TEKS_SENSITIVITAS}
       className="cetak-lebar"
-      aksi={s.bawaan ? <span className="rounded-full bg-latar px-2 py-0.5 text-[10px] font-bold uppercase text-redup">Daftar {TEKS_BAWAAN}</span> : null}
+      aksi={s.bawaan ? <span className="rounded-full border-2 border-rangka bg-latar px-2 py-0.5 text-xs font-bold uppercase text-redup">Daftar {TEKS_BAWAAN}</span> : null}
     >
       <div className="max-w-full overflow-x-auto">
-        <table className="w-full border-separate border-spacing-0 text-right text-xs tabular-nums">
+        <table className="w-full border-separate border-spacing-0 text-right text-xs num">
           <caption className="pb-2 text-left text-xs text-redup">Laba, juta Rp. Baris: produktivitas (ton/ha). Kolom: harga jual (Rp/kg).</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 w-11 min-w-11 bg-kartu px-1 py-1.5 text-left font-bold text-redup">
+              <th scope="col" className="sticky left-0 w-11 min-w-11 border-b-2 border-rangka bg-kartu px-1 py-1.5 text-left font-bold text-redup">
                 ton/ha
               </th>
               {s.harga.map((h, j) => (
-                <th key={j} scope="col" className="px-1 py-1.5 font-bold text-redup">
+                <th key={j} scope="col" className="border-b-2 border-rangka px-1 py-1.5 font-bold text-redup">
                   {formatAngka(h, 0)}
                 </th>
               ))}
@@ -220,7 +220,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
               <tr key={i}>
                 <th scope="row" className="sticky left-0 w-11 min-w-11 border-t border-garis/60 bg-kartu px-1 py-1.5 text-left font-bold">
                   {formatAngka(p, 2)}
-                  {dalamPotensi(p) && <span className="block text-[10px] font-semibold text-hijau-teks">potensi</span>}
+                  {dalamPotensi(p) && <span className="block text-xs font-semibold text-hijau-teks">potensi</span>}
                 </th>
                 {s.harga.map((h, j) => {
                   const v = s.laba[i]?.[j];
@@ -237,7 +237,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
                       key={j}
                       title={rupiahBertanda(v)}
                       aria-current={kini ? "true" : undefined}
-                      className={`border-t border-garis/60 px-1 py-1.5 ${v < 0 ? "text-merah" : ""} ${kini ? "rounded-[6px] border-2 border-tinta bg-hijau-muda font-extrabold" : ""}`}
+                      className={`border-t border-garis/60 px-1 py-1.5 ${v < 0 ? "text-merah" : ""} ${kini ? "rounded-[6px] border-2 border-rangka bg-hijau-muda font-extrabold" : ""}`}
                     >
                       <span aria-hidden>{juta(v)}</span>
                       <span className="sr-only">{rupiahBertanda(v)}</span>

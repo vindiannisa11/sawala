@@ -95,20 +95,20 @@ export function IsiKotakTautan({
   onSalin?: () => void;
   onBagikan?: () => void;
 }) {
-  const tombol = "min-h-11 rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold";
+  const tombol = "min-h-11 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold";
   return (
-    <div className="flex flex-col gap-2 rounded-[10px] border border-garis bg-latar p-3">
+    <div className="flex flex-col gap-2 rounded-xl border-2 border-rangka bg-latar p-3">
       <input
         ref={isianRef}
         readOnly
         value={tautan}
         aria-label="Tautan"
         onFocus={(e) => e.currentTarget.select()}
-        className="w-full rounded-[8px] border border-garis bg-white px-2 py-2 font-mono text-sm"
+        className="w-full rounded-xl border-2 border-rangka bg-white px-2.5 py-2 font-mono text-sm"
       />
       <div className="flex flex-wrap gap-2">
         {bisaBagikan && (
-          <button type="button" className={`${tombol} border-hijau text-hijau-tua`} onClick={onBagikan}>
+          <button type="button" className={`${tombol} text-hijau-tua`} onClick={onBagikan}>
             Bagikan…
           </button>
         )}
@@ -116,7 +116,7 @@ export function IsiKotakTautan({
           {salin === "tersalin" ? "Tersalin" : "Salin tautan"}
         </button>
         <a
-          className="inline-flex min-h-11 items-center rounded-[10px] bg-hijau px-4 text-[15px] font-bold text-white"
+          className="inline-flex min-h-11 items-center rounded-xl border-2 border-rangka bg-hijau shadow-tombol px-4 text-base font-bold text-white"
           href={`https://wa.me/?text=${encodeURIComponent(`${pesanWa}\n${tautan}`)}`}
           target="_blank"
           rel="noopener noreferrer"

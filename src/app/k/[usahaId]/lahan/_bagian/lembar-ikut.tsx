@@ -135,7 +135,7 @@ export function PenyediaIkut({
           <fieldset className="flex flex-col gap-1">
             <legend className="sr-only">{`${labelUnit} aktif`}</legend>
             {lahan.map((l) => (
-              <label key={l.unit_id} className="flex min-h-11 items-center gap-3 rounded-[10px] px-1 text-[15px] hover:bg-latar">
+              <label key={l.unit_id} className="flex min-h-11 items-center gap-3 rounded-xl px-1 text-base hover:bg-latar">
                 <input
                   type="checkbox"
                   name="unit_ids"
@@ -147,7 +147,7 @@ export function PenyediaIkut({
                     else baru.delete(l.unit_id);
                     setPilih(baru);
                   }}
-                  className="h-5 w-5 shrink-0 accent-hijau"
+                  className="h-6 w-6 shrink-0 accent-hijau"
                 />
                 <span className="font-bold">{l.kode}</span>
                 <span className="num text-sm text-redup">{l.luas_m2 != null ? `${formatAngka(l.luas_m2, 0)} ${satuanUkuran}` : "Luas belum diisi"}</span>
@@ -155,7 +155,7 @@ export function PenyediaIkut({
               </label>
             ))}
             {tetap.map((t) => (
-              <p key={t.unit_id} className="flex min-h-11 items-center gap-3 px-1 text-[15px] text-redup">
+              <p key={t.unit_id} className="flex min-h-11 items-center gap-3 px-1 text-base text-redup">
                 <input type="hidden" name="unit_ids" value={t.unit_id} />
                 <span className="font-bold">{t.kode}</span>
                 <span className="text-sm">{`nonaktif, tetap ikut musim ini`}</span>
@@ -163,8 +163,8 @@ export function PenyediaIkut({
             ))}
           </fieldset>
           {keluarBertanggal.length > 0 && (
-            <label className="flex items-start gap-2.5 rounded-[10px] border border-oker bg-oker-muda px-3 py-2.5 text-sm font-semibold text-oker-teks">
-              <input type="checkbox" name="yakin" required className="mt-0.5 h-5 w-5 shrink-0 accent-hijau" />
+            <label className="flex items-start gap-2.5 rounded-xl border-2 border-rangka bg-oker-muda px-3 py-2.5 text-sm font-semibold text-oker-teks">
+              <input type="checkbox" name="yakin" required className="h-6 w-6 shrink-0 accent-hijau" />
               <span>{`Yakin, keluarkan ${keluarBertanggal.map((l) => l.kode).join(", ")} dari musim ini walau sudah punya tanggal tanam.`}</span>
             </label>
           )}
@@ -198,8 +198,8 @@ export function TombolIkut({
   const gaya =
     gayaTombol === "tautan"
       ? "inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline"
-      : `inline-flex min-h-11 items-center justify-center rounded-[10px] border px-4 text-[15px] font-bold ${
-          gayaTombol === "utama" ? "border-hijau bg-hijau text-white hover:bg-hijau-tua" : "border-garis bg-white text-tinta hover:bg-latar"
+      : `inline-flex min-h-11 items-center justify-center rounded-[14px] border-2 px-4 text-base font-bold ${
+          gayaTombol === "utama" ? "border-rangka bg-hijau shadow-tombol text-white hover:bg-hijau-tua" : "border-rangka bg-white text-tinta hover:bg-latar"
         }`;
   return (
     <button type="button" onClick={() => ctx.buka({ tambah, semua })} className={gaya}>

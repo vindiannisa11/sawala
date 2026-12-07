@@ -68,7 +68,7 @@ export function TombolGagalPanen({
         type="submit"
         disabled={mengirim}
         aria-busy={mengirim}
-        className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar disabled:opacity-60"
+        className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
       >
         {mengirim ? "Menyimpan…" : nilai ? TEKS_TOMBOL_GAGAL_PANEN.batal : TEKS_TOMBOL_GAGAL_PANEN.tandai}
       </button>

@@ -59,17 +59,17 @@ function FormTanda({
         disabled={sedang}
         aria-busy={sedang}
         aria-label={judulAria}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 ${gaya}`}
+        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 ${gaya}`}
       >
         {sedang ? labelSedang : label}
       </button>
       {hasil?.galat && (
-        <p role="alert" className="max-w-xs text-right text-xs font-semibold text-merah">
+        <p role="alert" className="max-w-xs text-right text-[13px] font-semibold text-merah">
           {hasil.galat}
         </p>
       )}
       {tampilPesan && hasil?.ok && hasil.pesan && !sedang && (
-        <p role="status" className="text-right text-xs font-semibold text-hijau-teks">
+        <p role="status" className="text-right text-[13px] font-semibold text-hijau-teks">
           {hasil.pesan}
         </p>
       )}
@@ -101,7 +101,7 @@ export function KolomDiperiksa({
           nilai
           label={`✓ Tandai semua di halaman ini (${semua.length})`}
           labelSedang="Menandai…"
-          gaya="border border-hijau bg-hijau-muda text-hijau-teks hover:bg-white"
+          gaya="border-2 border-rangka bg-hijau-muda text-hijau-teks hover:bg-white"
           tampilPesan
         />
       )}
@@ -114,7 +114,7 @@ export function KolomDiperiksa({
           label="Lepas tanda diperiksa"
           labelSedang="Melepas…"
           judulAria={`Lepas tanda diperiksa ${noBukti}`}
-          gaya="text-redup hover:text-tinta"
+          gaya="text-redup underline hover:text-tinta"
         />
       ) : (
         <FormTanda
@@ -125,7 +125,7 @@ export function KolomDiperiksa({
           label="✓ Tandai diperiksa"
           labelSedang="Menandai…"
           judulAria={`Tandai ${noBukti} diperiksa`}
-          gaya="border border-garis bg-white text-tinta hover:bg-latar"
+          gaya="border-2 border-rangka bg-white text-tinta hover:bg-latar"
         />
       )}
     </div>

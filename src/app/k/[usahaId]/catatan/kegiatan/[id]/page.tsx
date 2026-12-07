@@ -8,8 +8,9 @@ import { orangHok } from "@/inti/hitung/indeks";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
 import { hitungKini } from "@/app/_server/hitung";
-import { JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { Kartu, Pesan } from "@/ui/dasar";
 import { FotoLampiran } from "@/ui/foto/foto-lampiran";
+import { KepalaCatatan } from "../../_kepala";
 import { alasanBacaSaja, muatAwalKegiatan, muatOpsiKegiatan, type AwalKegiatan, type OpsiKegiatan } from "../opsi";
 import { FormKegiatan, TombolHapusKegiatan } from "../form";
 import { aksiHapusKegiatan, aksiKegiatan, aksiTambahDaftar } from "../aksi";
@@ -38,17 +39,23 @@ export default async function HalamanKegiatan({
   const opsi = await muatOpsiKegiatan(kx, hasil, hariIni, { kegiatan: k, bahanIds: awal.bahan.map((b) => b.bahan_id) });
   const alasan = alasanBacaSaja(kx, k, ctx);
   const dasar = `/k/${usahaId}`;
-  const kembali = (
-    <TautanTombol href={`${dasar}/catatan`} className="min-h-11">
-      Catatan
-    </TautanTombol>
+  const kembaliQ = typeof sp.kembali === "string" ? sp.kembali : null;
+  const kembaliBawaan = kx.peran === "pemodal" ? `${dasar}/buku/kegiatan` : `${dasar}/catatan`;
+  const kepala = (
+    <KepalaCatatan
+      usahaId={usahaId}
+      kembaliBawaan={kembaliBawaan}
+      kembaliQuery={kembaliQ}
+      peranPengelola={kx.peran === "pengelola"}
+      judul={alasan ? "Catatan kegiatan" : "Ubah kegiatan"}
+    />
   );
 
   if (alasan) {
     const nama = k.dibuat_oleh ? ((await A.namaAnggotaPernah(kx)).get(k.dibuat_oleh) ?? null) : null;
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <JudulHalaman judul="Catatan kegiatan" keterangan={kx.usaha.nama} aksi={kembali} />
+      <div className="flex w-full flex-col gap-4">
+        {kepala}
         <Pesan ragam="perhatian">{alasan} Catatan ini hanya bisa dilihat.</Pesan>
         <TampilKegiatan awal={awal} opsi={opsi} usahaId={usahaId} pencatat={nama} />
       </div>
@@ -57,8 +64,8 @@ export default async function HalamanKegiatan({
 
   const draf = typeof sp.draf === "string" ? sp.draf : null;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <JudulHalaman judul="Ubah kegiatan" keterangan={kx.usaha.nama} aksi={kembali} />
+    <div className="flex w-full flex-col gap-4">
+      {kepala}
       <FormKegiatan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
@@ -66,11 +73,21 @@ export default async function HalamanKegiatan({
         opsi={opsi}
         awal={awal}
         kunciDraf={draf}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
         aksi={aksiKegiatan.bind(null, usahaId)}
         aksiTambah={aksiTambahDaftar.bind(null, usahaId)}
       />
-      <Kartu judul="Hapus catatan" keterangan="Bahan dipakai dan foto catatan ini ikut dihapus. Riwayat perubahan tetap tersimpan.">
-        <TombolHapusKegiatan usahaId={usahaId} penggunaId={kx.pengguna.id} kegiatanId={k.id} aksi={aksiHapusKegiatan.bind(null, usahaId)} />
+      <Kartu judul="Hapus catatan" keterangan="Bahan dipakai dan foto catatan ini ikut dihapus. Riwayat perubahan tetap tersimpan." className="mb-20">
+        <TombolHapusKegiatan
+          usahaId={usahaId}
+          penggunaId={kx.pengguna.id}
+          kegiatanId={k.id}
+          peranPengelola={kx.peran === "pengelola"}
+          kembaliBawaan={kembaliBawaan}
+          kembaliQuery={kembaliQ}
+          aksi={aksiHapusKegiatan.bind(null, usahaId)}
+        />
       </Kartu>
     </div>
   );
@@ -80,7 +97,7 @@ function Baris({ judul, children }: { judul: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 border-t border-garis pt-2.5 first:border-t-0 first:pt-0">
       <dt className="text-sm font-semibold text-redup">{judul}</dt>
-      <dd className="text-[15px] font-semibold">{children}</dd>
+      <dd className="text-base font-semibold">{children}</dd>
     </div>
   );
 }
@@ -139,7 +156,7 @@ function TampilKegiatan({ awal, opsi, usahaId, pencatat }: { awal: AwalKegiatan;
                   <FotoLampiran
                     src={`/k/${usahaId}/lampiran/${encodeURIComponent(f.id)}`}
                     alt={`Foto kegiatan ${i + 1}`}
-                    className="h-24 w-24 rounded-xl border border-garis"
+                    className="h-24 w-24 rounded-xl border-2 border-rangka"
                   />
                 </li>
               ))}

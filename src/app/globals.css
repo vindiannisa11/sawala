@@ -1,24 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Tema Sawala: polos, sesuai prototipe yang disetujui.
- * Latar #F1F2EC, kartu putih bergaris #DDE1D6 sudut 16px, hijau #2E6B37. Tanpa gradien dan bayangan tebal.
+ * Tema Sawala "Lapangan" (redesign 5 Des 2026): tebal, kontras tinggi, target sentuh besar.
+ * Latar #F3F4EE, kartu putih berangka 2px tinta (`rangka`) sudut 16px, hijau #17692A, kuning #FFC42E untuk peringatan.
+ * `garis` tetap tipis dan terang, hanya untuk pemisah baris; semua yang bisa disentuh memakai `border-2 border-rangka`.
+ * Bayangan hanya `shadow-tombol` (tegas, 3px ke bawah) di tombol utama. Palet grafik (seri, fase) tidak diubah.
  */
 @theme {
-  --color-latar: #f1f2ec;
+  --color-latar: #f3f4ee;
   --color-kartu: #ffffff;
-  --color-garis: #dde1d6;
-  --color-tinta: #1b2417;
-  --color-redup: #55604f;
-  --color-hijau: #2e6b37;
-  --color-hijau-tua: #1c4722;
-  --color-hijau-muda: #e3eedf;
-  --color-hijau-teks: #235a2c;
+  --color-garis: #d3d7ca;
+  --color-rangka: #11150f;
+  --color-tinta: #11150f;
+  --color-redup: #454b40;
+  --color-hijau: #17692a;
+  --color-hijau-tua: #0f4f1e;
+  --color-hijau-muda: #d6f0cf;
+  --color-hijau-teks: #0f4f1e;
   --color-oker: #d9822b;
-  --color-oker-muda: #fbebd9;
-  --color-oker-teks: #7a4108;
-  --color-merah: #b42318;
-  --color-merah-muda: #fde7e4;
+  --color-oker-muda: #ffe7a3;
+  --color-oker-teks: #5c3a00;
+  --color-kuning: #ffc42e;
+  --color-merah: #b3221a;
+  --color-merah-muda: #fde2de;
   --color-info-muda: #e6eaf2;
   --color-info-teks: #2a3b5c;
   /* Netral (keping Kasbon/Piutang, status tanpa nilai). */
@@ -46,11 +50,13 @@
   --color-fase-7: #0b3310;
   --color-fokus: #3f6fb5;
   --radius-kartu: 16px;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-tombol: 0 3px 0 var(--color-rangka);
+  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -90,6 +96,35 @@ body {
   }
   [data-jalur] {
     outline: 1px solid CanvasText;
+  }
+}
+
+/*
+ * Baris keping yang bergulir mendatar di HP (pemilih musim, saringan Catatan). Tanpa batang gulir; kedua tepi memudar
+ * selebar padding 1rem supaya keping tidak tampak terpotong mentah di tepi layar; keping berhenti rapi di tepi kiri
+ * (scroll-snap). Ruang bawah untuk `shadow-tombol` keping terpilih. Di layar lebar (sm) barisnya tidak keluar tepi,
+ * jadi pudar dimatikan.
+ */
+.gulir-keping {
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  padding-bottom: 0.375rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+}
+.gulir-keping::-webkit-scrollbar {
+  display: none;
+}
+.gulir-keping a {
+  scroll-snap-align: start;
+}
+@media (min-width: 40rem) {
+  .gulir-keping {
+    scroll-padding-inline: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 
@@ -186,5 +221,9 @@ body {
   }
   .rounded-kartu {
     border-color: #999;
+    border-width: 1px;
+  }
+  .shadow-tombol {
+    box-shadow: none !important;
   }
 }

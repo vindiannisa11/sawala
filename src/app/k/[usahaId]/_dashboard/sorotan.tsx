@@ -15,33 +15,29 @@ import type { DtoDashboard, Nada, SorotanDash } from "@/inti/tampil/dashboard/je
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { nadaSorotan } from "@/inti/tampil/dashboard/teks";
 import { ChipStatus } from "@/ui/dasar";
+import { IkonStatus } from "@/ui/grafik/ikon-status";
+import { IkonBuka, IkonPanah } from "@/ui/ikon";
 
 const ID_SOROTAN = "sorotan" satisfies JangkarDashboard;
-
-function Chevron() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" className="shrink-0 text-redup" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3.5L10.5 8 6 12.5" />
-    </svg>
-  );
-}
 
 export function BarisSorotan({ s }: { s: SorotanDash }) {
   const isi = (
     <>
-      <ChipStatus nada={nadaSorotan(s.status)} label={s.status_label} lebarMin={84} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[13px] font-bold leading-snug">{s.judul}</span>
-        <span className="text-xs leading-snug text-redup">{s.keterangan}</span>
+      <span className="mt-0.5 shrink-0">
+        <IkonStatus nada={nadaSorotan(s.status)} label={s.status_label} />
       </span>
-      {s.href && <Chevron />}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-extrabold leading-snug">{s.judul}</span>
+        <span className="text-[13px] leading-snug text-redup">{s.keterangan}</span>
+      </span>
+      {s.href && <IkonPanah className="mt-1 shrink-0 text-redup" />}
     </>
   );
-  const gaya = "flex min-h-12 items-start gap-3 py-2.5";
+  const gaya = "flex min-h-12 items-start gap-2.5 py-2.5";
   return (
-    <li className="border-t border-grafik-grid first:border-t-0">
+    <li className="border-t border-garis first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
       {s.href ? (
-        <Link href={s.href} className={`${gaya} -mx-2 rounded-[10px] px-2 text-tinta no-underline hover:bg-latar`}>
+        <Link href={s.href} className={`${gaya} -mx-2 rounded-xl px-2 text-tinta no-underline hover:bg-latar/70`}>
           {isi}
         </Link>
       ) : (
@@ -61,48 +57,46 @@ export function KartuSorotan({ sorotan, ringkasan }: { sorotan: SorotanDash[]; r
   const terbuka = sorotan.filter((s) => s.status !== "ok");
   const ok = sorotan.filter((s) => s.status === "ok");
   return (
-    <section id={ID_SOROTAN} aria-labelledby="judul-sorotan" className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-kartu border border-garis bg-kartu p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="judul-sorotan" className="text-base font-extrabold">
-          Sorotan dan peringatan
-        </h2>
-        {sorotan.length > 0 && <ChipStatus nada={nadaRingkasan(ringkasan)} label={ringkasan.teks} />}
-      </div>
-      {sorotan.length === 0 ? (
-        <p className="text-sm text-redup">Belum ada indikator yang bisa ditampilkan.</p>
-      ) : (
-        <>
-          {terbuka.length > 0 && (
-            <ul className="flex flex-col">
-              {terbuka.map((s) => (
-                <BarisSorotan key={s.kode} s={s} />
-              ))}
-            </ul>
-          )}
-          {ok.length > 0 && (
+    <section id={ID_SOROTAN} aria-labelledby="judul-sorotan" className="min-w-0 scroll-mt-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+      <details open={ringkasan.kritis > 0} className="group/sorotan">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2.5 [&::-webkit-details-marker]:hidden">
+          <span id="judul-sorotan" role="heading" aria-level={2} className="text-lg font-extrabold leading-tight">
+            Sorotan dan peringatan
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {sorotan.length > 0 && <ChipStatus nada={nadaRingkasan(ringkasan)} label={ringkasan.teks} />}
+            <IkonBuka className="shrink-0 text-redup transition-transform group-open/sorotan:rotate-180" />
+          </span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-2 border-t border-garis pt-1">
+          {sorotan.length === 0 ? (
+            <p className="py-1 text-sm text-redup">Belum ada indikator yang bisa ditampilkan.</p>
+          ) : (
             <>
-              <details className={`group lg:hidden ${terbuka.length > 0 ? "border-t border-grafik-grid" : ""}`}>
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-hijau-teks">
-                  <span>{ok.length} indikator OK</span>
-                  <span aria-hidden="true" className="text-redup transition-transform group-open:rotate-90">
-                    ›
-                  </span>
-                </summary>
-                <ul className="flex flex-col">
-                  {ok.map((s) => (
+              {terbuka.length > 0 && (
+                <ul className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+                  {terbuka.map((s) => (
                     <BarisSorotan key={s.kode} s={s} />
                   ))}
                 </ul>
-              </details>
-              <ul className={`hidden flex-col lg:flex ${terbuka.length > 0 ? "border-t border-grafik-grid" : ""}`}>
-                {ok.map((s) => (
-                  <BarisSorotan key={s.kode} s={s} />
-                ))}
-              </ul>
+              )}
+              {ok.length > 0 && (
+                <details className={`group/ok ${terbuka.length > 0 ? "border-t border-garis pt-1" : ""}`}>
+                  <summary className="-my-1 inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-hijau-teks hover:underline [&::-webkit-details-marker]:hidden">
+                    <span>{ok.length} indikator OK</span>
+                    <IkonPanah className="shrink-0 text-redup transition-transform group-open/ok:rotate-90" />
+                  </summary>
+                  <ul className="mt-1 grid grid-cols-1 gap-x-6 border-t border-garis pt-1 lg:grid-cols-2">
+                    {ok.map((s) => (
+                      <BarisSorotan key={s.kode} s={s} />
+                    ))}
+                  </ul>
+                </details>
+              )}
             </>
           )}
-        </>
-      )}
+        </div>
+      </details>
     </section>
   );
 }

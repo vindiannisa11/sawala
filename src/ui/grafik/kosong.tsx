@@ -18,7 +18,7 @@ export const TEKS_SUSUN_ANGGARAN = "Susun anggaran";
 
 export function GrafikKosong({ pesan, tautan, tinggi = 150 }: { pesan: string; tautan?: { href: string; teks: string } | null; tinggi?: number }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-[10px] bg-latar px-4 py-6 text-center" style={{ minHeight: tinggi }}>
+    <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-latar px-4 py-6 text-center" style={{ minHeight: tinggi }}>
       <p className="text-sm font-semibold text-redup">{pesan}</p>
       {tautan && (
         <Link href={tautan.href} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline underline-offset-2">

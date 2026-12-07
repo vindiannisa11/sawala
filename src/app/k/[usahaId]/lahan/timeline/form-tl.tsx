@@ -81,7 +81,7 @@ export function TombolBatal({ onClick, autoFocus, children = "Batal" }: { onClic
       type="button"
       onClick={onClick}
       autoFocus={autoFocus}
-      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar"
+      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
     >
       {children}
     </button>

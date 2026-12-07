@@ -103,18 +103,18 @@ export function GrafikKebutuhanDana({
         {r.baris.map((b) => (
           <li
             key={b.kode}
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-[10px] px-2 py-1.5 hover:bg-latar focus-within:bg-latar ${
-              b.peran === "hasil" ? "mt-1 border-t border-garis pt-2.5 font-extrabold" : ""
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-2 py-1.5 hover:bg-latar focus-within:bg-latar ${
+              b.peran === "hasil" ? "mt-1 rounded-t-none border-t-2 border-rangka pt-2.5 font-extrabold" : ""
             }`}
           >
-            <span className="min-w-0 text-sm">
+            <span className="min-w-0 text-base">
               <span aria-hidden="true" className="num mr-1.5 inline-block w-3 text-center font-extrabold">
                 {TANDA_TAMPIL[b.tanda]}
               </span>
               <span className="sr-only">{b.bacaan} </span>
               {b.label}
             </span>
-            <span className="num self-center whitespace-nowrap text-right text-sm font-bold">{formatRupiah(b.besar)}</span>
+            <span className="num self-center whitespace-nowrap text-right text-base font-bold">{formatRupiah(b.besar)}</span>
             {/* Jalur batang selebar penuh di baris sendiri: lebarnya sama di setiap baris, tidak bergantung panjang angka. */}
             <div aria-hidden="true" className="relative col-span-2 h-2.5 border-l border-grafik-sumbu">
               {b.lebar > 0 && (

@@ -73,7 +73,7 @@ export default async function HalamanRiwayat({
             {tabel && (
               <Link
                 href={`/k/${usahaId}/pengaturan/riwayat`}
-                className="inline-flex min-h-11 items-center px-2 text-[15px] font-bold text-hijau underline"
+                className="inline-flex min-h-11 items-center px-2 text-base font-bold text-hijau underline"
               >
                 Hapus saringan
               </Link>
@@ -87,12 +87,12 @@ export default async function HalamanRiwayat({
 
       <Kartu>
         {baris.length === 0 ? (
-          <p className="text-[15px] text-redup">Belum ada perubahan{tabel ? ` pada ${labelTabel(tabel)}` : ""}.</p>
+          <p className="text-base text-redup">Belum ada perubahan{tabel ? ` pada ${labelTabel(tabel)}` : ""}.</p>
         ) : (
           <div className="flex flex-col">
             <div
               aria-hidden
-              className="hidden gap-3 border-b border-garis pb-2 text-xs font-bold uppercase tracking-wide text-redup md:grid md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]"
+              className="hidden gap-3 border-b-2 border-rangka pb-2 text-[13px] font-extrabold uppercase tracking-wide text-tinta md:grid md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]"
             >
               <span>Waktu</span>
               <span>Siapa</span>
@@ -110,7 +110,7 @@ export default async function HalamanRiwayat({
                       <span className="text-redup md:hidden">Oleh </span>
                       {(r.pengguna_id && nama.get(r.pengguna_id)) || "—"}
                     </span>
-                    <span className="font-bold md:font-semibold">{labelTabel(r.tabel)}</span>
+                    <span className="text-base font-bold md:text-sm md:font-semibold">{labelTabel(r.tabel)}</span>
                     <span>
                       <Chip ragam={RAGAM_AKSI[r.aksi] ?? "redup"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
                     </span>

@@ -110,10 +110,11 @@ describe("S-2: gulirKeAktif", () => {
     return w as unknown as HTMLElement & { scrollLeft: number };
   }
 
-  it("butir terpotong di kanan digulir ke tengah; butir yang sudah terlihat tidak menggeser", () => {
+  it("butir terpotong di kanan digulir rata kiri; butir yang sudah terlihat tidak menggeser", () => {
     const w = wadah(0, 375, { left: 340, width: 100 });
     gulirKeAktif(w);
-    expect(w.scrollLeft).toBe(340 - (375 - 100) / 2);
+    // Redesign Lapangan: rata kiri 16 px dari tepi wadah (bukan ke tengah), supaya butir aktif utuh.
+    expect(w.scrollLeft).toBe(340 - 16);
     const terlihat = wadah(0, 375, { left: 20, width: 100 });
     gulirKeAktif(terlihat);
     expect(terlihat.scrollLeft).toBe(0);

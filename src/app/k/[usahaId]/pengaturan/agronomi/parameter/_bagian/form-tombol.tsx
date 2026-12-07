@@ -54,12 +54,12 @@ export function FormTombol({
         disabled={nonaktif || sedang}
         aria-label={labelAria}
         aria-busy={sedang}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border border-garis bg-white text-lg font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[14px] border-2 border-rangka bg-white text-lg font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
       >
         {label}
       </button>
       {hasil?.galat && (
-        <span role="alert" className="max-w-48 text-right text-xs font-semibold text-merah">
+        <span role="alert" className="max-w-48 text-right text-[13px] font-semibold text-merah">
           {hasil.galat}
         </span>
       )}

@@ -35,10 +35,10 @@ export function Penghitung({
     onUbah?.(b);
   };
   const tombol =
-    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-garis bg-white text-2xl font-bold text-tinta hover:bg-latar disabled:opacity-40";
+    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-rangka bg-white text-2xl font-bold text-tinta hover:bg-latar disabled:opacity-40";
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-bold">{judul}</span>
+      <span className="text-base font-bold">{judul}</span>
       <div className="flex items-center gap-2">
         <button type="button" className={tombol} aria-label="Kurangi" disabled={(n ?? min) <= min} onClick={() => setel((n ?? min) - langkah)}>
           −
@@ -56,13 +56,13 @@ export function Penghitung({
             if (v !== "") onUbah?.(batasi(Number(v), min, maks));
           }}
           onBlur={() => setel(n ?? min)}
-          className="num h-12 w-20 rounded-[10px] border border-garis bg-white text-center text-xl font-extrabold text-tinta focus:border-hijau"
+          className="num h-12 w-20 rounded-xl border-2 border-rangka bg-white text-center text-xl font-extrabold text-tinta focus:border-hijau"
         />
         <button type="button" className={tombol} aria-label="Tambah" disabled={(n ?? min) >= maks} onClick={() => setel((n ?? min) + langkah)}>
           +
         </button>
       </div>
-      {bantuan && <span className="text-xs text-redup">{bantuan}</span>}
+      {bantuan && <span className="text-[13px] text-redup">{bantuan}</span>}
     </div>
   );
 }

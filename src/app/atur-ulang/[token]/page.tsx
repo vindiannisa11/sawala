@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { infoUndangan, SANDI_MIN, type InfoUndangan } from "@/inti/akses";
 import { db } from "../../_server/sesi";
-import { HalamanSempit, Isian, Kartu, Label, TautanTombol } from "@/ui/dasar";
+import { HalamanSempit, Kartu, Label, TautanTombol } from "@/ui/dasar";
+import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
 import { tokenSah } from "../../undangan/token";
 import { pesanTautanTidakSah } from "../../undangan/pesan-tautan";
@@ -22,7 +23,7 @@ export default async function HalamanAturUlang({ params }: { params: Promise<{ t
     return (
       <HalamanSempit judul={m.judul}>
         <Kartu>
-          <p className="text-[15px]">{m.isi}</p>
+          <p className="text-base">{m.isi}</p>
           <p className="text-sm text-redup">{m.saran}</p>
           <div>
             <TautanTombol href="/masuk">Ke halaman Masuk</TautanTombol>
@@ -41,10 +42,10 @@ export default async function HalamanAturUlang({ params }: { params: Promise<{ t
         <FormAksi aksi={aksiAturUlang} tombol="Simpan kata sandi">
           <input type="hidden" name="token" value={token} />
           <Label judul="Kata sandi baru" wajib bantuan={`Minimal ${SANDI_MIN} karakter.`}>
-            <Isian name="sandi" type="password" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
+            <IsianSandi name="sandi" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
           </Label>
           <Label judul="Ulangi kata sandi baru" wajib>
-            <Isian name="ulangi" type="password" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
+            <IsianSandi name="ulangi" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
           </Label>
         </FormAksi>
         <p className="text-sm text-redup">Semua perangkat lain yang masih masuk dengan akun ini akan dikeluarkan.</p>

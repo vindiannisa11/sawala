@@ -45,7 +45,7 @@ function TombolUrut({
           disabled={nonaktif || sedang}
           aria-label={label}
           title={label}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-garis bg-white text-base font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-2 border-rangka bg-white text-base font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
         >
           <span aria-hidden="true">{arah === "naik" ? "↑" : "↓"}</span>
         </button>

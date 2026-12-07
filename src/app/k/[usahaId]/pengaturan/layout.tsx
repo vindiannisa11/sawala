@@ -12,7 +12,7 @@ export default async function TataLetakPengaturan({ children, params }: { childr
   if (kx.peran !== "pemodal") {
     return (
       <Kartu judul="Pengaturan hanya untuk Pemodal">
-        <p className="text-[15px]">
+        <p className="text-base">
           Minta Pemodal kebun mengubah pengaturan. <Link href={`/k/${usahaId}`} className="font-bold text-hijau underline">Kembali</Link>
         </p>
       </Kartu>
@@ -75,7 +75,7 @@ export default async function TataLetakPengaturan({ children, params }: { childr
   // Rancangan Tahap 6 D-24: tautan masukan di kaki Pengaturan, hanya bila nomor admin diisi (SAWALA_KONTAK_ADMIN).
   const masukan = tautanMasukan();
   return (
-    <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:grid-cols-[256px_minmax(0,1fr)]">
       <MenuPengaturan kelompok={kelompok} />
       <div className="flex min-w-0 flex-col gap-4">
         {children}

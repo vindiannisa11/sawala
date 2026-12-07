@@ -78,15 +78,15 @@ export function LembarBukaMusim({
           setJadikan(jadikanBawaan);
           setBuka(true);
         }}
-        className={`inline-flex min-h-11 items-center justify-center rounded-[10px] px-4 text-[15px] font-bold ${
-          mode === "buka" ? "border border-hijau bg-hijau text-white hover:bg-hijau-tua" : "border border-garis bg-white text-tinta hover:bg-latar"
+        className={`inline-flex min-h-12 items-center justify-center rounded-[14px] px-4 text-base font-bold ${
+          mode === "buka" ? "border-2 border-rangka bg-hijau text-white shadow-tombol hover:bg-hijau-tua" : "border-2 border-rangka bg-white text-tinta hover:bg-latar"
         }`}
       >
         {tombolBuka}
       </button>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       {pesan && lanjut && (
-        <Link href={lanjut} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline">
+        <Link href={lanjut} className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
           Lanjut: atur lahan yang ikut ›
         </Link>
       )}
@@ -122,8 +122,8 @@ export function LembarBukaMusim({
             </p>
           )}
           {tampilJadikan && (
-            <label className="flex min-h-11 items-center gap-3 text-[15px] font-semibold">
-              <input type="checkbox" className="h-5 w-5 accent-hijau" checked={jadikan} onChange={(e) => setJadikan(e.target.checked)} />
+            <label className="flex min-h-11 items-center gap-3 text-base font-semibold">
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-hijau" checked={jadikan} onChange={(e) => setJadikan(e.target.checked)} />
               {teksJadikanBerjalanBuka(musim.nama)}
             </label>
           )}
@@ -131,7 +131,7 @@ export function LembarBukaMusim({
         <button
           type="button"
           onClick={() => setBuka(false)}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-[10px] border border-garis bg-white text-[15px] font-bold text-tinta hover:bg-latar"
+          className="inline-flex min-h-14 w-full items-center justify-center rounded-[14px] border-2 border-rangka bg-white text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"
         >
           Batal
         </button>

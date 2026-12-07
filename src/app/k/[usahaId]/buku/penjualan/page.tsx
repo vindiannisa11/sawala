@@ -7,7 +7,7 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
 import { IkonKunci, KartuTertutup, KeteranganBaca, satuParam, tglPendek } from "../_tampil";
@@ -64,15 +64,17 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
     bersih: xs.reduce((s, p) => s + penerimaanPenjualan({ ...p, id: "", tanggal: "", unit_id: null, siklus_id: null }).penerimaan_bersih, 0),
   });
 
+  const qKembali = `kembali=${encodeURIComponent(pilihMusim ? `${d}/buku/penjualan?musim=${encodeURIComponent(pilihMusim)}` : `${d}/buku/penjualan`)}`;
+
   return (
     <>
       <div className="flex flex-wrap items-end gap-3">
         {bolehCatat && (
-          <TautanTombol href={`${d}/catatan/penjualan`} ragam="utama" className="min-h-12 px-5">
+          <TautanTombol href={`${d}/catatan/penjualan?${qKembali}`} ragam="utama" className="w-full sm:w-auto">
             Catat penjualan
           </TautanTombol>
         )}
-        <form method="get" className="flex items-end gap-2">
+        <form method="get" className="flex min-w-0 items-end gap-2">
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-bold">Musim</span>
             <select name="musim" defaultValue={pilihMusim} className={`${GAYA_ISIAN} pr-8`}>
@@ -84,14 +86,14 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
               ))}
             </select>
           </label>
-          <button className="min-h-11 rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold">Tampilkan</button>
+          <Tombol ragam="kedua">Tampilkan</Tombol>
         </form>
       </div>
       {kx.peran !== "pemodal" && <KeteranganBaca>Anda melihat penjualan atas izin Pemodal. Mengubah hanya bisa untuk penjualan yang Anda catat sendiri.</KeteranganBaca>}
 
       {kelompok.length === 0 && (
         <Kartu>
-          <p className="text-sm text-redup">Belum ada penjualan{pilihMusim ? " pada musim ini" : ""}.</p>
+          <p className="text-base text-redup">Belum ada penjualan{pilihMusim ? " pada musim ini" : ""}.</p>
         </Kartu>
       )}
 
@@ -136,8 +138,8 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
               const sub = jumlah(l.baris);
               return (
                 <div key={l.id ?? "tanpa"} className="flex flex-col gap-1">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-garis pb-1">
-                    <span className="text-[15px] font-extrabold">{l.kode}</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-b-2 border-rangka pb-1">
+                    <span className="text-base font-extrabold">{l.kode}</span>
                     <span className="text-sm text-redup">
                       {formatAngka(sub.berat)} kg · <b className="num text-tinta">{formatRupiah(sub.bersih)}</b>
                     </span>
@@ -150,9 +152,9 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                       return (
                         <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                           <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(p.tanggal)}</span>
-                          <span className="min-w-0 flex-1 text-[15px]">
+                          <span className="order-last min-w-0 flex-1 basis-full text-base sm:order-none sm:basis-0">
                             {p.bentuk_id ? (namaBentuk.get(p.bentuk_id) ?? "—") : "Hasil panen"}
-                            <span className="block text-xs text-redup">
+                            <span className="block text-[13px] text-redup">
                               {p.berat_kg != null ? `${formatAngka(p.berat_kg, 3)} kg` : "berat ?"} × {p.harga_per_kg != null ? formatRupiah(p.harga_per_kg) : "harga ?"}
                               {p.potongan_per_kg ? ` − potongan ${formatRupiah(p.potongan_per_kg)}/kg` : ""}
                               {p.pembeli ? ` · ${p.pembeli}` : ""}
@@ -160,8 +162,8 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                           </span>
                           {belumLengkap.has(p.id) && <Chip ragam="perhatian">Belum lengkap</Chip>}
                           {terkunci && <IkonKunci />}
-                          <span className="num text-[15px] font-extrabold">{formatRupiah(bersih)}</span>
-                          <Link href={`${d}/catatan/penjualan/${p.id}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau">
+                          <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(bersih)}</span>
+                          <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline">
                             {bolehUbah ? "Ubah" : "Lihat"}
                           </Link>
                         </li>
@@ -181,7 +183,7 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
 function Angka({ label, nilai }: { label: string; nilai: string }) {
   return (
     <div className="flex flex-col">
-      <dt className="text-xs text-redup">{label}</dt>
+      <dt className="text-[13px] text-redup">{label}</dt>
       <dd className="num font-bold">{nilai}</dd>
     </div>
   );

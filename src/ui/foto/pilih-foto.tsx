@@ -62,12 +62,12 @@ export function PilihFoto({
 
   const penuh = foto.length >= maks;
   const gayaTombol =
-    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-garis bg-white px-4 text-[15px] font-bold text-tinta disabled:opacity-50";
+    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-2" role="group" aria-labelledby={idJudul}>
       <div className="flex items-baseline justify-between gap-2">
-        <span id={idJudul} className="text-sm font-bold">
+        <span id={idJudul} className="text-base font-bold">
           {judul}
         </span>
         <span className="text-[13px] font-semibold text-redup">
@@ -84,7 +84,7 @@ export function PilihFoto({
                 type="button"
                 onClick={() => setFoto(foto.filter((_, j) => j !== i))}
                 aria-label={`Hapus ${judul.toLowerCase()} ${i + 1}`}
-                className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-garis bg-white text-base font-bold text-merah"
+                className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-rangka bg-white text-base font-bold text-merah"
               >
                 ×
               </button>
@@ -138,5 +138,5 @@ function Pratinjau({ blob, alt }: { blob: Blob; alt: string }) {
     return () => URL.revokeObjectURL(url);
   }, [blob]);
   // eslint-disable-next-line @next/next/no-img-element -- Blob lokal; next/image tidak bisa memakai object URL.
-  return <img ref={ref} alt={alt} className="h-20 w-20 rounded-xl border border-garis object-cover" />;
+  return <img ref={ref} alt={alt} className="h-20 w-20 rounded-xl border-2 border-rangka object-cover" />;
 }

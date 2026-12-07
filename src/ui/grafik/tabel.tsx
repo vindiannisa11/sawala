@@ -26,15 +26,15 @@ export function TabelGrafik({
 }) {
   const rata = (i: number) => (kolom[i]?.angka ? "num text-right" : "text-left");
   return (
-    <details className="text-sm">
-      <summary data-cetak-sembunyi="" className="inline-flex min-h-11 cursor-pointer items-center font-bold text-hijau-teks">
+    <details className="border-t border-garis pt-1 text-sm">
+      <summary data-cetak-sembunyi="" className="-my-1.5 inline-flex min-h-11 cursor-pointer list-none items-center font-bold text-hijau-teks hover:underline">
         Lihat sebagai tabel
       </summary>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
           <thead>
-            <tr className="border-b border-garis">
+            <tr className="border-b-2 border-rangka">
               {kolom.map((k, i) => (
                 <th key={k.judul} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${rata(i)}${i === 0 ? " print:whitespace-normal" : ""}`}>
                   {k.judul}
@@ -44,7 +44,7 @@ export function TabelGrafik({
           </thead>
           <tbody>
             {baris.map((b) => (
-              <tr key={b.kunci} className="border-b border-garis/60">
+              <tr key={b.kunci} className="border-b border-garis">
                 {b.sel.map((s, i) =>
                   i === 0 ? (
                     <th key={i} scope="row" className="whitespace-nowrap px-2 py-1.5 text-left font-semibold print:whitespace-normal">

@@ -120,8 +120,8 @@ export function LembarTanam({
             setPesan(null);
             setBuka(true);
           }}
-          className={`inline-flex min-h-11 items-center justify-center rounded-[10px] border px-4 text-[15px] font-bold ${
-            gayaTombol === "utama" ? "border-hijau bg-hijau text-white hover:bg-hijau-tua" : "border-garis bg-white text-tinta hover:bg-latar"
+          className={`inline-flex min-h-11 items-center justify-center rounded-[14px] border-2 px-4 text-base font-bold ${
+            gayaTombol === "utama" ? "border-rangka bg-hijau shadow-tombol text-white hover:bg-hijau-tua" : "border-rangka bg-white text-tinta hover:bg-latar"
           }`}
         >
           {tombolBuka}
@@ -192,7 +192,7 @@ export function LembarTanam({
             </>
           )}
           {pratinjau && (
-            <p role="status" className="rounded-[10px] bg-latar px-3 py-2.5 text-sm font-semibold">
+            <p role="status" className="rounded-xl bg-latar px-3 py-2.5 text-sm font-semibold">
               {pratinjau}
             </p>
           )}

@@ -187,7 +187,7 @@ export function PelacakMinggu({ label, minggu, children }: { label: string; ming
       {isi && pertama && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute z-20 flex flex-col gap-1 rounded-[10px] border border-garis bg-kartu px-3 py-2 text-xs shadow-sm print:hidden"
+          className="pointer-events-none absolute z-20 flex flex-col gap-1 rounded-xl border-2 border-rangka bg-kartu px-3 py-2 text-xs print:hidden"
           style={{ top: pertama.atas, left: kiriTooltip, width: lebarTooltip }}
         >
           <p className="font-semibold text-redup">{isi.judul}</p>

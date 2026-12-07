@@ -81,7 +81,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   ]);
 
   const baris = urutTampil(dto.baris);
-  const remah = musim ? `${unitJamak} › Timeline · ${musim.nama}` : `${unitJamak} › Timeline`;
+  const remah = "Budidaya · Rencana kegiatan";
   const terpilih = dto.lahan.find((l) => l.unit_id === dto.lahan_terpilih) ?? null;
   const bertanggal = dto.lahan.filter((l) => l.tanggal_tanam);
   const tanpaTanggal = dto.lahan.filter((l) => !l.tanggal_tanam);
@@ -89,8 +89,8 @@ export default async function HalamanTimeline({ params, searchParams }: { params
 
   const kepalaNav = (
     <>
-      <PemilihMusim pilihan={dto.pilihan} />
       <TabLahan dasar={dasar} aktif="timeline" musim={musim?.id ?? null} labelUnit={unitJamak} />
+      <PemilihMusim pilihan={dto.pilihan} />
     </>
   );
 
@@ -99,7 +99,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
       <>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-redup">{remah}</span>
-          <h1 className="text-2xl font-extrabold tracking-tight">Timeline tanam</h1>
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">Timeline tanam</h1>
         </div>
         {kepalaNav}
         <Pesan>{kosongTimelineTanpaMusim(peran)}</Pesan>
@@ -119,8 +119,8 @@ export default async function HalamanTimeline({ params, searchParams }: { params
               href={hrefTimeline(dasar, musim.id, { lahan: l.unit_id })}
               scroll={false}
               aria-current={ini ? "true" : undefined}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm font-bold no-underline ${
-                ini ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 px-4 text-sm font-bold no-underline ${
+                ini ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
               }`}
             >
               {l.kode}
@@ -134,37 +134,40 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   const kartuUmur = dto.kartu.umur;
   const sebelum = (
     <>
-      {kepalaNav}
       {musim.terkunci && <Pesan ragam="perhatian">{PESAN_TERKUNCI} Timeline hanya bisa dilihat.</Pesan>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Kartu judul="Kegiatan berikutnya" keterangan={terpilih?.tanggal_tanam ? `Menurut tanggal tanam ${terpilih.kode}` : undefined}>
           {berikut ? (
             <div className="flex flex-col gap-1">
-              <p className="num text-[15px] font-bold">
+              <p className="num text-base font-bold">
                 {tanggalPendek(berikut.tanggal)}
                 {berikut.hst != null ? ` · ${formatAngka(berikut.hst, 0)} ${umur.singkat}` : ""}
               </p>
-              <ul className="flex flex-col gap-0.5 text-[15px]">
+              <ul className="flex flex-col gap-0.5 text-base">
                 {berikut.kegiatan.map((k, i) => (
                   <li key={`${i}-${k}`}>{k}</li>
                 ))}
               </ul>
             </div>
           ) : (
-            <p className="text-[15px] text-redup">
-              {terpilih?.tanggal_tanam ? "Tidak ada kegiatan terjadwal lagi." : "Tanggal kegiatan muncul setelah tanggal tanam diisi."}
+            <p className="text-base text-redup">
+              {!terpilih?.tanggal_tanam
+                ? "Tanggal kegiatan muncul setelah tanggal tanam diisi."
+                : baris.length === 0
+                  ? "Belum ada baris timeline untuk musim ini."
+                  : "Tidak ada kegiatan terjadwal lagi."}
             </p>
           )}
           {/* Temuan walkthrough S-2: tautan menyebut lahan yang belum bertanggal; hilang bila semua sudah bertanggal. */}
           {dto.href.isi_tanam && tanpaTanggal.length > 0 && (
-            <Link href={dto.href.isi_tanam} className="min-h-11 self-start content-center text-sm font-bold text-hijau underline">
+            <Link href={dto.href.isi_tanam} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
               {`Isi tanggal tanam ${tanpaTanggal.map((l) => l.kode).join(", ")} ›`}
             </Link>
           )}
         </Kartu>
         {kartuUmur && (
           <Kartu judul={`Umur tanaman ${kartuUmur.kode}`}>
-            <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[15px]">
+            <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
               <dt className="text-redup">Umur</dt>
               <dd className="font-bold">{kartuUmur.hst == null ? umur.belum : `${formatAngka(kartuUmur.hst, 0)} ${umur.singkat}`}</dd>
               <dt className="text-redup">Tanggal tanam</dt>
@@ -199,9 +202,9 @@ export default async function HalamanTimeline({ params, searchParams }: { params
       />
       <Kartu judul="Fase dan umur panen">
         {dto.fase.length === 0 ? (
-          <p className="text-[15px] text-redup">{kosongFase(peran)}</p>
+          <p className="text-base text-redup">{kosongFase(peran)}</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-[15px]">
+          <ul className="flex flex-col gap-1 text-base">
             {dto.fase.map((f) => (
               <li key={f.id} className="flex flex-wrap justify-between gap-x-3">
                 <span className="font-semibold">{f.nama}</span>
@@ -213,7 +216,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
             ))}
           </ul>
         )}
-        <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-garis pt-2 text-[15px]">
+        <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-garis pt-2 text-base">
           <dt className="text-redup">Umur panen</dt>
           <dd className="font-bold">
             {rentang(p.umur_awal, p.umur_akhir)} {umur.singkat}
@@ -227,16 +230,16 @@ export default async function HalamanTimeline({ params, searchParams }: { params
           </p>
         )}
         {dto.href.fase && (
-          <Link href={dto.href.fase} className="min-h-11 self-start content-center text-sm font-bold text-hijau underline">
+          <Link href={dto.href.fase} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
             Atur fase ›
           </Link>
         )}
       </Kartu>
       <Kartu judul="Jenis kerja dan patokan tenaga">
         {dto.jenis_kerja.filter((j) => j.aktif).length === 0 ? (
-          <p className="text-[15px] text-redup">Belum ada jenis kerja.</p>
+          <p className="text-base text-redup">Belum ada jenis kerja.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-[15px]">
+          <ul className="flex flex-col gap-1 text-base">
             {dto.jenis_kerja
               .filter((j) => j.aktif)
               .map((j) => (
@@ -251,7 +254,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
           </ul>
         )}
         {dto.href.jenis_kerja && (
-          <Link href={dto.href.jenis_kerja} className="min-h-11 self-start content-center text-sm font-bold text-hijau underline">
+          <Link href={dto.href.jenis_kerja} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
             Atur jenis kerja ›
           </Link>
         )}
@@ -261,7 +264,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
 
   const sesudah = (
     <p>
-      <Link href={hrefPustaka(dasar)} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau underline">
+      <Link href={hrefPustaka(dasar)} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline">
         Catatan templat di Pustaka ›
       </Link>
     </p>
@@ -314,6 +317,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
         simpanTemplat: aksiSimpanSebagaiTemplat.bind(null, usahaId),
         susun: aksiSusunAnggaran.bind(null, usahaId),
       }}
+      nav={kepalaNav}
       sebelum={sebelum}
       samping={samping}
       sesudah={sesudah}

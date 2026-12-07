@@ -9,7 +9,7 @@ import type { Nada } from "@/inti/tampil/dashboard/jenis";
 
 const GAYA_NADA: Record<Nada, string> = {
   ok: "bg-hijau-muda text-hijau-teks",
-  perhatian: "bg-oker-muda text-oker-teks",
+  perhatian: "bg-kuning text-tinta",
   kritis: "bg-merah-muda text-merah",
   info: "bg-info-muda text-info-teks",
   netral: "bg-netral-muda text-netral-teks",
@@ -17,7 +17,7 @@ const GAYA_NADA: Record<Nada, string> = {
 
 export function IkonStatus({ nada, label }: { nada: Nada; label: string }) {
   return (
-    <span role="img" aria-label={label} title={label} className={`inline-flex size-5 items-center justify-center rounded-full ${GAYA_NADA[nada]}`}>
+    <span role="img" aria-label={label} title={label} className={`inline-flex size-6 items-center justify-center rounded-full border-2 border-rangka ${GAYA_NADA[nada]}`}>
       <svg aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {nada === "ok" && <path d="M2.5 6.5l2.3 2.3L9.5 3.6" />}
         {nada === "perhatian" && (

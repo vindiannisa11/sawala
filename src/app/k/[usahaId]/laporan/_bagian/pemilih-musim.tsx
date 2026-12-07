@@ -14,7 +14,7 @@ const TANDA: Record<PilihanMusim["status"], string> = { ditutup: "Ditutup", terb
 export function PemilihMusim({ pilihan, label = "Pilih musim" }: { pilihan: readonly PilihanMusim[]; label?: string }) {
   if (!pilihan.length) return null;
   return (
-    <NavGulir label={label} kunci={pilihan.find((m) => m.terpilih)?.id ?? null} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 print:hidden">
+    <NavGulir label={label} kunci={pilihan.find((m) => m.terpilih)?.id ?? null} className="gulir-keping -mx-4 px-4 sm:mx-0 sm:px-0 print:hidden">
       <ul className="flex w-max gap-2">
         {pilihan.map((m) => (
           <li key={m.id}>
@@ -22,8 +22,8 @@ export function PemilihMusim({ pilihan, label = "Pilih musim" }: { pilihan: read
               href={m.href}
               scroll={false}
               aria-current={m.terpilih ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold no-underline ${
-                m.terpilih ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold no-underline ${
+                m.terpilih ? "border-rangka bg-tinta text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
               }`}
             >
               <span>{m.nama}</span>

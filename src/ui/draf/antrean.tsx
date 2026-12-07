@@ -70,14 +70,14 @@ export function Antrean({ usahaId, penggunaId, aksi, alamatDaftar }: { usahaId: 
   if (!jumlah.menunggu && !jumlah.ditolak && !jumlah.akunLain) {
     if (!hasilTerakhir?.terkirim) return null;
     return (
-      <div role="status" className="rounded-kartu border border-garis bg-hijau-muda px-4 py-3 text-sm font-semibold text-hijau-teks print:hidden">
+      <div role="status" className="rounded-kartu border-2 border-rangka bg-hijau-muda px-4 py-3 text-sm font-semibold text-hijau-teks print:hidden">
         {hasilTerakhir.terkirim} catatan dari HP sudah terkirim.
       </div>
     );
   }
 
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-kartu border border-garis bg-white px-4 py-3 text-sm print:hidden">
+    <div role="status" aria-live="polite" className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-white px-4 py-3 text-sm print:hidden">
       {jumlah.menunggu > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="font-bold">
@@ -88,7 +88,7 @@ export function Antrean({ usahaId, penggunaId, aksi, alamatDaftar }: { usahaId: 
             <button
               type="button"
               onClick={kirim}
-              className="min-h-11 rounded-xl bg-hijau px-4 font-bold text-white disabled:opacity-60"
+              className="min-h-11 rounded-xl border-2 border-rangka bg-hijau shadow-tombol px-4 font-bold text-white disabled:opacity-60"
             >
               Kirim sekarang
             </button>

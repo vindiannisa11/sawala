@@ -48,7 +48,7 @@ export default async function LaporanNeraca({ params }: { params: Promise<{ usah
       <>
         {kepala}
         <Kartu>
-          <p className="text-[15px] text-redup">{TEKS_KOSONG.neraca}</p>
+          <p className="text-base text-redup">{TEKS_KOSONG.neraca}</p>
         </Kartu>
       </>
     );
@@ -89,7 +89,7 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
           <div className="flex grow flex-col">
             {dto.pasiva.map((k) => (
               <div key={k.kelompok} className="flex flex-col pb-3">
-                <h3 className="pt-1 text-sm font-extrabold">{k.judul}</h3>
+                <h3 className="pt-1 text-base font-extrabold">{k.judul}</h3>
                 {k.baris.map((b) => (
                   <BarisPernyataan key={b.kode} label={b.label} nilai={b.nilai} href={b.href} redup={b.redup} />
                 ))}
@@ -103,8 +103,8 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
         </Kartu>
       ) : (
         <Kartu judul="Kewajiban dan ekuitas" className="min-w-0">
-          <p className="text-[15px] text-redup">{dto.catatan}</p>
-          <p className="text-[15px] print:hidden">
+          <p className="text-base text-redup">{dto.catatan}</p>
+          <p className="text-base print:hidden">
             <Link href={`${dasar}/laporan`} className="font-bold text-hijau underline">
               Laporan lain yang terbuka
             </Link>
@@ -136,7 +136,7 @@ function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
   }
   return (
     <div className="flex flex-col pb-3">
-      <h3 className="pt-1 text-sm font-extrabold">{k.judul}</h3>
+      <h3 className="pt-1 text-base font-extrabold">{k.judul}</h3>
       {k.baris.map((b) => (
         <BarisPernyataan key={b.kode} label={b.label} ekor={porsiEkor(b.porsi)} nilai={b.nilai} href={b.href} redup={b.redup} />
       ))}
@@ -148,7 +148,7 @@ function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
 /** Subtotal kelompok: tebal dengan garis tipis di atas (lebih ringan dari TotalPernyataan). `ekor` di luar tautan. */
 function SubtotalBaris({ label, nilai, href, redup, ekor }: { label: ReactNode; nilai: number; href?: string | null; redup?: boolean; ekor?: ReactNode }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 border-t border-garis/60 text-sm font-bold ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-3 border-t border-garis/60 text-base font-bold ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
       <span className="min-w-0 break-words">
         {href ? (
           <Link href={href} className="inline-flex min-h-11 items-center text-hijau underline">
@@ -164,7 +164,7 @@ function SubtotalBaris({ label, nilai, href, redup, ekor }: { label: ReactNode; 
           </>
         )}
       </span>
-      <span className="shrink-0 tabular-nums">{rupiahBertanda(nilai)}</span>
+      <span className="shrink-0 num">{rupiahBertanda(nilai)}</span>
     </div>
   );
 }

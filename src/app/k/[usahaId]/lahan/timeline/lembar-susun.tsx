@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
+import { GAYA_ISIAN, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { Id } from "@/inti/hitung/jenis";
 import { URUTAN_KELOMPOK_SUSUN, type BarisSusun, type KelompokSusun, type LahanSusun, type PratinjauSusun } from "@/modul/tanaman/catat/susun-pratinjau";
@@ -110,12 +110,12 @@ export function LembarSusun({
     <Lembar buka={buka} onTutup={tutup} judul={`Susun pos anggaran dari timeline · ${dto.musim}`}>
       {dto.kosong ? (
         <>
-          <p className="text-[15px]">{TEKS_KOSONG[dto.kosong]}</p>
+          <p className="text-base">{TEKS_KOSONG[dto.kosong]}</p>
           <TombolBatal onClick={tutup}>Tutup</TombolBatal>
         </>
       ) : dto.baris.length === 0 ? (
         <>
-          <p className="text-[15px]">Timeline musim ini belum memakai bahan berdosis. Tidak ada pos yang bisa disusun.</p>
+          <p className="text-base">Timeline musim ini belum memakai bahan berdosis. Tidak ada pos yang bisa disusun.</p>
           <TombolBatal onClick={tutup}>Tutup</TombolBatal>
         </>
       ) : (
@@ -164,7 +164,7 @@ export function LembarSusun({
         >
           <input type="hidden" name="siklus_id" value={dto.siklus_id} />
           <input type="hidden" name="sidik" value={dto.sidik} />
-          <p className="text-[15px]">{dto.teks_lahan}</p>
+          <p className="text-base">{dto.teks_lahan}</p>
           {adaBaru && dto.pilihan_sub.length > 0 && (
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-0 flex-1">
@@ -194,7 +194,7 @@ export function LembarSusun({
             if (!idx.length) return null;
             return (
               <section key={k} className="flex flex-col gap-2">
-                <h3 className="text-sm font-extrabold">
+                <h3 className="text-base font-extrabold">
                   {JUDUL_KELOMPOK[k]} ({formatAngka(idx.length, 0)})
                 </h3>
                 <ul className="flex flex-col gap-2">
@@ -208,7 +208,7 @@ export function LembarSusun({
                     // Kotak pilih dan nama bahan satu label (target sentuh selebar baris kepala, bukan kotak 24 px).
                     const Kepala = bisaPilih ? "label" : "div";
                     return (
-                      <li key={b.bahan_id} className="flex flex-col gap-2 rounded-[10px] border border-garis p-3">
+                      <li key={b.bahan_id} className="flex flex-col gap-2 rounded-xl bg-latar p-3">
                         <Kepala className={`flex items-start gap-2 ${bisaPilih ? "min-h-11 cursor-pointer" : ""}`}>
                           {bisaPilih && (
                             <input
@@ -263,7 +263,7 @@ export function LembarSusun({
                                   autoComplete="off"
                                   value={x.harga}
                                   onChange={(e) => ubah(i, { harga: e.target.value })}
-                                  className="num min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 text-base text-tinta focus:border-hijau"
+                                  className={`${GAYA_ISIAN} num`}
                                 />
                               </Label>
                             )}
@@ -284,8 +284,8 @@ export function LembarSusun({
                           </div>
                         )}
                         {k === "tidak_lagi" && (
-                          <label className="flex min-h-11 items-center gap-2.5 text-[15px]">
-                            <input type="checkbox" name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} className="h-5 w-5 accent-hijau" />
+                          <label className="flex min-h-11 items-center gap-2.5 text-base">
+                            <input type="checkbox" name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} className="h-6 w-6 shrink-0 accent-hijau" />
                             <span>Simpan pos ini (tidak dihapus)</span>
                           </label>
                         )}

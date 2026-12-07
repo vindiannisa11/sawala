@@ -100,7 +100,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
             judul="Hapus pembayaran bagi hasil?"
             keterangan={
               <>
-                Pembayaran <b className="tabular-nums">{formatRupiah(b.jumlah)}</b> tanggal {tanggalPendek(b.tanggal)} untuk {b.musim} dihapus. Hutang bagi
+                Pembayaran <b className="num">{formatRupiah(b.jumlah)}</b> tanggal {tanggalPendek(b.tanggal)} untuk {b.musim} dihapus. Hutang bagi
                 hasil musim itu kembali bertambah. Pembayaran yang dihapus tetap tercatat di Riwayat perubahan.
               </>
             }
@@ -116,7 +116,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
   return (
     <>
       <KepalaLaporan dasar={dasar} judul={judulBagiHasil(dto)} cetak />
-      <p className="text-[15px] text-redup">
+      <p className="text-base text-redup">
         {dto.perlakuan_label}
         {pemodal && (
           <span className="print:hidden">

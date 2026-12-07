@@ -41,9 +41,9 @@ function BarisFaseTampil({ f, no, dto, aksi }: { f: FaseDto; no: number; dto: Dt
   return (
     <li className="flex flex-col gap-2 border-b border-garis py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-latar text-sm font-extrabold text-redup">{no}</span>
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-latar text-sm font-extrabold text-tinta num">{no}</span>
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="break-words text-[15px] font-bold">{f.nama}</span>
+          <span className="break-words text-base font-bold">{f.nama}</span>
           <span className="flex flex-wrap items-center gap-1.5 text-sm text-redup">
             <span>{teksMulai(f, dto)}</span>
             {f.tanda_panen && dto.umur.bawaan && <Chip ragam="redup">{TEKS_BAWAAN}</Chip>}
@@ -53,7 +53,7 @@ function BarisFaseTampil({ f, no, dto, aksi }: { f: FaseDto; no: number; dto: Dt
           </span>
         </div>
       </div>
-      {aksi && <div className="flex flex-wrap items-center justify-end gap-1 pl-10 sm:pl-0">{aksi}</div>}
+      {aksi && <div className="flex flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">{aksi}</div>}
     </li>
   );
 }
@@ -88,7 +88,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
   const kepala = (
     <div className="flex flex-col gap-2">
       <JudulHalaman judul="Fase" keterangan="Pengaturan · Agronomi" />
-      <p className="max-w-3xl text-[15px] text-redup">
+      <p className="max-w-3xl text-base text-redup">
         Tahap pertumbuhan per musim, menurut HST mulai. Fase panen mulai pada umur panen di{" "}
         <Link href={hrefAgronomi(dasar, "parameter", pm.musim ? { musim: pm.musim.id } : undefined)} className="font-bold text-hijau underline">
           Parameter tanam
@@ -102,7 +102,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
       <>
         {kepala}
         <Kartu judul="Belum ada musim produksi">
-          <p className="text-[15px]">
+          <p className="text-base">
             Fase diatur per musim produksi.{" "}
             <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau underline">
               Buka musim di Pengaturan › Tahun usaha dan musim
@@ -154,7 +154,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
         }
       >
         {dto.fase.length === 0 ? (
-          <p className="text-[15px] text-redup">{kosongFase("pemodal")}</p>
+          <p className="text-base text-redup">{kosongFase("pemodal")}</p>
         ) : (
           <>
             {/* `tanpaKartu` tidak mencetak judul, jadi judul pratinjau ditulis di sini. */}
@@ -203,7 +203,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
                           pesanHalaman
                         >
                           <input type="hidden" name="id" value={f.id} />
-                          <p className="text-[15px]">
+                          <p className="text-base">
                             Hapus fase <strong>{f.nama}</strong> dari {musim.nama}? Riwayat perubahan tetap mencatatnya.
                           </p>
                         </LembarAksi>

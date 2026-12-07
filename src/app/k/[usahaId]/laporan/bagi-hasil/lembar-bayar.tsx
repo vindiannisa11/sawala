@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
-import { Isian, Label, Pilih } from "@/ui/dasar";
+import { Isian, Label, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
@@ -92,13 +92,9 @@ export function LembarBayar({
         {pesan && <PesanBayar pesan={pesan} hrefNeraca={hrefNeraca ?? null} onTutup={() => setPesan(null)} />}
         {!ubah && (
           <>
-            <button
-              type="button"
-              disabled
-              className="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-hijau bg-hijau px-5 text-[15px] font-extrabold text-white opacity-60"
-            >
+            <Tombol type="button" disabled>
               {TEKS_LEMBAR_BAYAR.catat}
-            </button>
+            </Tombol>
             {teksMati && <p className="text-sm text-redup">{teksMati}</p>}
           </>
         )}
@@ -117,7 +113,7 @@ export function LembarBayar({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-hijau underline"
-            : "inline-flex min-h-12 items-center justify-center rounded-[10px] border border-hijau bg-hijau px-5 text-[15px] font-extrabold text-white hover:bg-hijau-tua"
+            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
         }
       >
         {ubah ? TEKS_LEMBAR_BAYAR.ubah : TEKS_LEMBAR_BAYAR.catat}
@@ -159,8 +155,8 @@ export function LembarBayar({
           ) : (
             <div className="flex flex-col gap-0.5">
               <input type="hidden" name="siklus_id" value={terpilih.siklus_id} />
-              <span className="text-sm font-bold">{TEKS_LEMBAR_BAYAR.musim}</span>
-              <span className="text-[15px]">
+              <span className="text-base font-bold">{TEKS_LEMBAR_BAYAR.musim}</span>
+              <span className="text-base">
                 {terpilih.nama} · sisa {formatRupiah(ubah ? terpilih.sisa_bulat - awal.jumlah : terpilih.sisa_bulat)}
               </span>
             </div>
@@ -190,13 +186,9 @@ export function LembarBayar({
             <Isian name="catatan" maxLength={500} autoComplete="off" defaultValue={awal?.catatan ?? ""} />
           </Label>
         </FormLembar>
-        <button
-          type="button"
-          onClick={() => setBuka(false)}
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-[10px] border border-garis bg-white text-[15px] font-bold text-tinta hover:bg-latar"
-        >
+        <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="w-full">
           {TEKS_LEMBAR_BAYAR.batal}
-        </button>
+        </Tombol>
       </Lembar>
     </div>
   );
@@ -208,7 +200,7 @@ function PesanBayar({ pesan, hrefNeraca, onTutup }: { pesan: string; hrefNeraca:
   return (
     <div
       role="status"
-      className={`flex items-start gap-3 rounded-kartu border px-4 py-3 text-sm font-semibold ${ada ? "border-oker bg-oker-muda text-oker-teks" : "border-hijau bg-hijau-muda text-hijau-teks"}`}
+      className={`flex items-start gap-3 rounded-xl border-2 border-rangka px-3.5 py-3 text-base font-semibold ${ada ? "bg-oker-muda text-oker-teks" : "bg-hijau-muda text-hijau-teks"}`}
     >
       <p className="flex-1">
         {pesan}
@@ -222,7 +214,7 @@ function PesanBayar({ pesan, hrefNeraca, onTutup }: { pesan: string; hrefNeraca:
           </>
         )}
       </p>
-      <button type="button" onClick={onTutup} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-lg font-bold opacity-70">
+      <button type="button" onClick={onTutup} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-xl text-xl font-bold">
         ×
       </button>
     </div>

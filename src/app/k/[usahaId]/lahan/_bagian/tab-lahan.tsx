@@ -20,7 +20,11 @@ const URUTAN: readonly TabLahan[] = ["lahan", "timeline", "jadwal", "pustaka"];
 export function TabLahan({ dasar, aktif, musim = null, labelUnit = "Lahan" }: { dasar: string; aktif: TabLahan; musim?: string | null; labelUnit?: string }) {
   const label: Record<TabLahan, string> = { lahan: labelUnit, timeline: "Timeline", jadwal: "Jadwal", pustaka: "Pustaka" };
   return (
-    <NavGulir label={`Bagian ${labelUnit.toLowerCase()}`} kunci={aktif} className="-mx-4 flex gap-1 overflow-x-auto border-b border-garis px-4 sm:mx-0 sm:px-0">
+    <NavGulir
+      label={`Bagian ${labelUnit.toLowerCase()}`}
+      kunci={aktif}
+      className="-mx-4 flex gap-1 overflow-x-auto overflow-y-hidden px-4 shadow-[inset_0_-2px_0_var(--color-garis)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+    >
       {URUTAN.map((t) => {
         const ini = t === aktif;
         return (
@@ -28,7 +32,7 @@ export function TabLahan({ dasar, aktif, musim = null, labelUnit = "Lahan" }: { 
             key={t}
             href={hrefTab(dasar, t, musim)}
             aria-current={ini ? "page" : undefined}
-            className={`inline-flex min-h-12 shrink-0 items-center border-b-[3px] px-3 text-[15px] no-underline ${
+            className={`inline-flex min-h-12 shrink-0 items-center border-b-[3px] px-3 text-base no-underline ${
               ini ? "border-hijau font-extrabold text-tinta" : "border-transparent font-semibold text-redup hover:text-tinta"
             }`}
           >

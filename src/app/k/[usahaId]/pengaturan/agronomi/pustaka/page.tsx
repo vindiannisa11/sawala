@@ -25,7 +25,7 @@ function IsianPustaka({ h }: { h: HalamanPustakaDto | null }) {
         <Isian name="judul" required maxLength={PANJANG.judul} defaultValue={h?.judul ?? ""} autoComplete="off" />
       </Label>
       <Label judul="Isi" wajib bantuan="Teks biasa. Baris kosong memisahkan paragraf.">
-        <textarea name="isi" required maxLength={PANJANG.isi} rows={10} defaultValue={h?.isi ?? ""} className={`${GAYA_ISIAN} min-h-48 py-2 leading-relaxed`} />
+        <textarea name="isi" required maxLength={PANJANG.isi} rows={10} defaultValue={h?.isi ?? ""} className={`${GAYA_ISIAN} min-h-48 py-3 leading-relaxed`} />
       </Label>
       <Label judul="Sumber" bantuan="Boleh kosong, misalnya judul buku, jurnal, atau nama penyuluh.">
         <Isian name="sumber" maxLength={PANJANG.sumber} defaultValue={h?.sumber ?? ""} autoComplete="off" />
@@ -63,7 +63,7 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
     <PenyediaPesanHalaman>
       <div className="flex flex-col gap-2">
         <JudulHalaman judul="Pustaka" keterangan="Pengaturan · Agronomi" />
-        <p className="max-w-3xl text-[15px] text-redup">
+        <p className="max-w-3xl text-base text-redup">
           Catatan budidaya kebun: cara tanam, pemupukan, hama. Semua anggota membacanya di{" "}
           <Link href={hrefPustaka(dasar)} className="font-bold text-hijau underline">
             Pustaka
@@ -81,17 +81,17 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
         }
       >
         {dto.halaman.length === 0 ? (
-          <p className="text-[15px] text-redup">{kosongPustaka("pemodal")}</p>
+          <p className="text-base text-redup">{kosongPustaka("pemodal")}</p>
         ) : (
           <ul className="flex flex-col">
             {dto.halaman.map((h) => (
               <li key={h.id} id={`pustaka-${h.id}`} className="flex flex-col gap-2 border-b border-garis py-3 last:border-b-0">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <Link href={hrefPustaka(dasar, h.id)} className="break-words text-[15px] font-bold text-hijau underline">
+                  <Link href={hrefPustaka(dasar, h.id)} className="break-words text-base font-bold text-hijau underline">
                     {h.judul}
                   </Link>
                   <p className="whitespace-pre-line break-words text-sm text-redup">{h.cuplikan}</p>
-                  {h.sumber && <p className="break-words text-xs text-redup">Sumber: {h.sumber}</p>}
+                  {h.sumber && <p className="break-words text-[13px] text-redup">Sumber: {h.sumber}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
                   <LembarAksi
@@ -120,7 +120,7 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
                     pesanHalaman
                   >
                     <input type="hidden" name="id" value={h.id} />
-                    <p className="break-words text-[15px]">
+                    <p className="break-words text-base">
                       Hapus halaman <strong>{h.judul}</strong>? Riwayat perubahan tetap mencatatnya.
                     </p>
                   </LembarAksi>

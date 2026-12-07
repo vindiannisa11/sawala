@@ -28,7 +28,7 @@ import { pesanTutupBerhasil } from "@/inti/tampil/laporan/teks";
 import { hrefMusimPengaturan } from "@/inti/tampil/laporan/tujuan";
 import { pesanBatalBerhasil } from "@/inti/catat/musim/teks";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Pesan } from "@/ui/dasar";
+import { ChipStatus, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { PemilihMusim } from "../_bagian/pemilih-musim";
 import { PernyataanLaba, UbinPanen } from "../laba/pernyataan";
 import { teksBelumDibuka } from "../laba/tampil";
@@ -146,22 +146,22 @@ export function TampilanTutupBuku({
           )}
           <div id="h-rugi" className="scroll-mt-20">
             {dto.bila_rugi ? (
-              <section className="flex flex-col gap-2 rounded-kartu border border-dashed border-garis p-4">
+              <section className="flex flex-col gap-2 rounded-kartu border-2 border-dashed border-rangka bg-kartu p-4">
                 <h2 className="text-base font-extrabold">{TEKS_TUTUP_BUKU.bila_rugi}</h2>
-                <p className="text-[15px]">{dto.bila_rugi}</p>
+                <p className="text-base">{dto.bila_rugi}</p>
               </section>
             ) : (
-              <details className="rounded-kartu border border-garis bg-kartu px-4 py-3">
-                <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-bold">{TEKS_TUTUP_BUKU.rugi_ringkas}</summary>
+              <details className="rounded-kartu border-2 border-rangka bg-kartu px-4 py-3">
+                <summary className="min-h-11 cursor-pointer py-2 text-base font-bold">{TEKS_TUTUP_BUKU.rugi_ringkas}</summary>
                 <p className="pb-2 text-sm text-redup">{TEKS_TUTUP_BUKU.rugi_umum}</p>
               </details>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-2 lg:self-start">
-          <section id="h-sesudah" className="scroll-mt-20 rounded-kartu border border-oker bg-oker-muda px-4 py-3 text-oker-teks">
-            <h2 className="text-sm font-extrabold">{TEKS_TUTUP_BUKU.sesudah}</h2>
+        <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:self-start">
+          <section id="h-sesudah" className="scroll-mt-20 rounded-kartu border-2 border-rangka bg-oker-muda px-4 py-3 text-oker-teks">
+            <h2 className="text-base font-extrabold">{TEKS_TUTUP_BUKU.sesudah}</h2>
             <p className="text-sm">{TEKS_SESUDAH_DITUTUP}</p>
           </section>
           {formulir}
@@ -202,14 +202,14 @@ function KartuPeriksa({ periksa }: { periksa: readonly ButirPeriksaDto[] }) {
   const adaSaran = periksa.some((b) => jenisPeriksa(b) === "saran");
   return (
     <Kartu judul={TEKS_TUTUP_BUKU.periksa}>
-      <ul className="flex flex-col divide-y divide-[#E8EBE3]">
+      <ul className="flex flex-col divide-y divide-garis">
         {gagalWajib.map((b) => (
           <BarisPeriksa key={b.kode} b={b} />
         ))}
         {/* Hanya bila tidak ada wajib gagal: di bawah ✕ merah kalimat ini terbaca "semua beres". */}
         {gagalWajib.length === 0 && !adaSaran && (
-          <li className="flex items-center gap-3 py-2.5 text-[15px] font-semibold text-hijau-teks">
-            <span aria-hidden className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${IKON_PERIKSA.lulus.kelas}`}>
+          <li className="flex items-center gap-3 py-2.5 text-base font-semibold text-hijau-teks">
+            <span aria-hidden className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${IKON_PERIKSA.lulus.kelas}`}>
               {IKON_PERIKSA.lulus.tanda}
             </span>
             {TEKS_TANPA_CATATAN}
@@ -228,11 +228,11 @@ function BarisPeriksa({ b }: { b: ButirPeriksaDto }) {
   const ikon = IKON_PERIKSA[j];
   return (
     <li className="flex items-start gap-3 py-2.5">
-      <span aria-hidden className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${ikon.kelas}`}>
+      <span aria-hidden className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${ikon.kelas}`}>
         {ikon.tanda}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="break-words text-[15px] font-semibold">
+        <span className="break-words text-base font-semibold">
           <span className="sr-only">{TEKS_TUTUP_BUKU.sr[j]} </span>
           {b.judul}
         </span>
@@ -295,16 +295,22 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
           )}
         </div>
         {d && (
-          <div className="flex flex-col items-start gap-3 lg:sticky lg:top-4">
-            {d.href_bayar && (
-              <Link href={d.href_bayar} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline print:hidden">
-                {TEKS_TUTUP_BUKU.catat_bayar}
-              </Link>
-            )}
-            {d.href_buka_berikutnya && (
-              <Link href={d.href_buka_berikutnya} className="inline-flex min-h-11 items-center text-[15px] font-bold text-hijau underline print:hidden">
-                {TEKS_TUTUP_BUKU.buka_berikutnya}
-              </Link>
+          <div className="flex flex-col items-start gap-3 lg:sticky lg:top-20">
+            {(d.href_bayar || d.href_buka_berikutnya) && (
+              <Kartu judul="Langkah berikutnya" className="w-full print:hidden">
+                <div className="flex flex-col gap-2">
+                  {d.href_bayar && (
+                    <TautanTombol href={d.href_bayar} ragam="utama" ukuran="padat" className="w-full">
+                      {TEKS_TUTUP_BUKU.catat_bayar}
+                    </TautanTombol>
+                  )}
+                  {d.href_buka_berikutnya && (
+                    <TautanTombol href={d.href_buka_berikutnya} ragam="kedua" ukuran="padat" className="w-full">
+                      {TEKS_TUTUP_BUKU.buka_berikutnya}
+                    </TautanTombol>
+                  )}
+                </div>
+              </Kartu>
             )}
             {d.boleh_batal ? batal : d.alasan_tidak_batal && <p className="text-sm text-redup">{d.alasan_tidak_batal}</p>}
           </div>

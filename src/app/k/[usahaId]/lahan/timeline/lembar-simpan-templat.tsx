@@ -53,7 +53,7 @@ export function LembarSimpanTemplat({
         )}
       >
         <input type="hidden" name="siklus_id" value={musim.id} />
-        <p className="text-[15px]">
+        <p className="text-base">
           {formatAngka(banyak, 0)} baris timeline {musim.nama}, beserta fase dan parameter tanamnya, disimpan sebagai templat baru.
         </p>
         <Label judul="Nama templat" wajib>
@@ -63,7 +63,7 @@ export function LembarSimpanTemplat({
           <Isian name="komoditas" maxLength={PANJANG_TIMELINE.komoditas} autoComplete="off" />
         </Label>
         <Label judul="Keterangan" bantuan="Tampil di pratinjau setiap kali templat ini dipakai.">
-          <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} className="min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 py-2 text-base text-tinta focus:border-hijau" />
+          <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} className="min-h-11 w-full rounded-xl border-2 border-rangka bg-white px-3 py-2 text-base text-tinta focus:border-hijau" />
         </Label>
       </FormTL>
     </Lembar>

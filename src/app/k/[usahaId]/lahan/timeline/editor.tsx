@@ -14,6 +14,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { BarisTimelineDto, DtoTimeline } from "@/modul/tanaman/tampil/jenis";
@@ -75,6 +76,7 @@ export function EditorTimeline({
   susun,
   hrefTutupSusun,
   aksi,
+  nav,
   sebelum,
   samping,
   sesudah,
@@ -105,6 +107,7 @@ export function EditorTimeline({
   susun: DtoSusun | null;
   hrefTutupSusun: string;
   aksi: AksiTimeline;
+  nav?: ReactNode;
   sebelum: ReactNode;
   samping: ReactNode;
   sesudah?: ReactNode;
@@ -212,38 +215,38 @@ export function EditorTimeline({
         {adaMenu && (
           <>
             <Tombol ref={tombolMenu} type="button" ragam="kedua" aria-expanded={menu} aria-controls={idMenu} onClick={() => setMenu((x) => !x)}>
-              Lainnya <span aria-hidden="true">▾</span>
+              Aksi lain <IkonBuka className={`transition-transform ${menu ? "rotate-180" : ""}`} />
             </Tombol>
             {menu && (
               <ul
                 id={idMenu}
                 aria-label="Tindakan lain"
-                className="flex w-full basis-full flex-col rounded-kartu border border-garis bg-kartu py-1 shadow-sm sm:absolute sm:right-0 sm:top-full sm:z-10 sm:mt-1 sm:w-60 sm:max-w-[calc(100vw-2rem)] sm:basis-auto"
+                className="flex w-full basis-full flex-col rounded-kartu border-2 border-rangka bg-kartu py-1 sm:absolute sm:right-0 sm:top-full sm:z-10 sm:mt-1 sm:w-60 sm:max-w-[calc(100vw-2rem)] sm:basis-auto"
               >
                 {bisaTemplat && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("templat")} className="min-h-11 w-full px-4 text-left text-[15px] font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("templat")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
                       Pakai templat
                     </button>
                   </li>
                 )}
                 {bisaSalin && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("salin")} className="min-h-11 w-full px-4 text-left text-[15px] font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("salin")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
                       Salin dari musim lain
                     </button>
                   </li>
                 )}
                 {bisaSimpanTemplat && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("simpan")} className="min-h-11 w-full px-4 text-left text-[15px] font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("simpan")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
                       Simpan sebagai templat
                     </button>
                   </li>
                 )}
                 {bisaGeser && (
                   <li>
-                    <button type="button" onClick={mulaiGeser} className="min-h-11 w-full px-4 text-left text-[15px] font-semibold hover:bg-latar">
+                    <button type="button" onClick={mulaiGeser} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
                       Geser {umur.singkat}
                     </button>
                   </li>
@@ -278,7 +281,7 @@ export function EditorTimeline({
         const semua = bisaPilih.length > 0 && bisaPilih.every((id) => pilih.has(id));
         const judul = judulKelompok(k.hst, tgl, kodeTerpilih, umur, k.dari_umur, k.dari_rambut);
         return (
-          <section key={`${k.dari_rambut ? "r" : k.dari_umur ? "u" : "h"}${k.hst ?? "tanpa"}`} className="rounded-kartu border border-garis bg-kartu">
+          <section key={`${k.dari_rambut ? "r" : k.dari_umur ? "u" : "h"}${k.hst ?? "tanpa"}`} className="rounded-kartu border-2 border-rangka bg-kartu">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-garis px-4 py-2">
               {geser && bisaPilih.length > 0 ? (
                 <label className="flex min-h-11 flex-1 items-center gap-2.5">
@@ -289,7 +292,7 @@ export function EditorTimeline({
               ) : (
                 <h3 className="num flex-1 text-sm font-extrabold">{judul}</h3>
               )}
-              {faseKepala && <span className="rounded-full bg-latar px-2.5 py-0.5 text-xs font-bold text-redup">{faseKepala}</span>}
+              {faseKepala && <span className="rounded-full border-2 border-rangka bg-latar px-2.5 py-0.5 text-xs font-bold text-redup">{faseKepala}</span>}
             </div>
             <ul className="divide-y divide-garis">
               {k.baris.map((b) => (
@@ -308,7 +311,7 @@ export function EditorTimeline({
                       </span>
                     ))}
                     {geser && b.hst != null && (
-                      <button type="button" onClick={() => sampaiAkhir(b.id)} className="min-h-11 self-start text-sm font-bold text-hijau underline">
+                      <button type="button" onClick={() => sampaiAkhir(b.id)} className="min-h-11 self-start text-sm font-bold text-hijau-teks underline">
                         Pilih baris ini sampai akhir
                       </button>
                     )}
@@ -317,7 +320,7 @@ export function EditorTimeline({
                     <button
                       type="button"
                       onClick={() => bukaBaris(b.id)}
-                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-garis bg-white px-3 text-sm font-bold text-tinta"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
                       aria-label={`Ubah ${b.kegiatan}`}
                     >
                       Ubah
@@ -333,11 +336,11 @@ export function EditorTimeline({
   );
 
   const tabelLaptop = (
-    <div className="hidden overflow-x-auto rounded-kartu border border-garis bg-kartu lg:block">
+    <div className="hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
       <table className="w-full min-w-[56rem] border-collapse text-sm">
         <caption className="sr-only">Baris timeline {musim?.nama ?? ""}</caption>
         <thead>
-          <tr className="border-b border-garis text-left text-xs font-bold text-redup">
+          <tr className="border-b-2 border-rangka text-left text-[13px] font-bold text-tinta">
             {geser && <th scope="col" className="w-12 px-3 py-2"><span className="sr-only">Pilih</span></th>}
             <th scope="col" className="px-3 py-2 text-right">{umur.singkat}</th>
             <th scope="col" className="px-3 py-2">Fase</th>
@@ -401,7 +404,7 @@ export function EditorTimeline({
                       <button
                         type="button"
                         onClick={() => bukaBaris(b.id)}
-                        className="inline-flex min-h-11 items-center rounded-[10px] border border-garis bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
+                        className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
                         aria-label={`Ubah ${b.kegiatan}`}
                       >
                         Ubah
@@ -419,7 +422,7 @@ export function EditorTimeline({
 
   const kosongBaris = musim && baris.length === 0 && (
     <Kartu judul={`Timeline ${musim.nama} masih kosong`}>
-      {teksKosong && <p className="text-[15px]">{teksKosong}</p>}
+      {teksKosong && <p className="text-base">{teksKosong}</p>}
       {ubah && (
         <div className="flex flex-wrap gap-2">
           {bisaTemplat && templat.length > 0 && (
@@ -443,49 +446,56 @@ export function EditorTimeline({
 
   return (
     <>
-      <JudulHalaman judul="Timeline tanam" keterangan={remah} aksi={aksiKepala} />
+      <JudulHalaman judul="Timeline tanam" keterangan={remah} />
+      {nav}
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
-      {sebelum}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
+      {baris.length === 0 ? (
+        <>
           {kosongBaris}
-          {baris.length > 0 && (
-            <>
+          {sebelum}
+          <div className="grid gap-4 lg:grid-cols-3 lg:items-start">{samping}</div>
+        </>
+      ) : (
+        <>
+          {aksiKepala}
+          {sebelum}
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            <div className="flex min-w-0 flex-col gap-3">
               <h2 className="text-base font-extrabold">Baris timeline</h2>
               {geser && (
-                <div ref={statusGeser} tabIndex={-1} data-status-geser="" className="scroll-mt-4 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-tinta">
+                <div ref={statusGeser} tabIndex={-1} data-status-geser="" className="scroll-mt-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-tinta">
                   <Pesan ragam="info">Centang baris yang akan digeser, lalu ketuk Geser di bawah.</Pesan>
                 </div>
               )}
               {daftarHp}
               {tabelLaptop}
-            </>
-          )}
-          {geser && musim && (
-            <LembarGeser
-              dipilih={dipilih}
-              musimId={musim.id}
-              lahan={kodeTerpilih && lahanTerpilih ? { unit_id: lahanTerpilih, kode: kodeTerpilih } : null}
-              fase={fase}
-              umur={umur}
-              diAtasNav={diAtasNav}
-              aksi={aksi.geser}
-              usahaId={usahaId}
-              penggunaId={penggunaId}
-              onSelesai={(p) => {
-                setPesan(p);
-                setGeser(false);
-                setPilih(new Set());
-              }}
-              onBatal={() => {
-                setGeser(false);
-                setPilih(new Set());
-              }}
-            />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">{samping}</div>
-      </div>
+              {geser && musim && (
+                <LembarGeser
+                  dipilih={dipilih}
+                  musimId={musim.id}
+                  lahan={kodeTerpilih && lahanTerpilih ? { unit_id: lahanTerpilih, kode: kodeTerpilih } : null}
+                  fase={fase}
+                  umur={umur}
+                  diAtasNav={diAtasNav}
+                  aksi={aksi.geser}
+                  usahaId={usahaId}
+                  penggunaId={penggunaId}
+                  onSelesai={(p) => {
+                    setPesan(p);
+                    setGeser(false);
+                    setPilih(new Set());
+                  }}
+                  onBatal={() => {
+                    setGeser(false);
+                    setPilih(new Set());
+                  }}
+                />
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">{samping}</div>
+          </div>
+        </>
+      )}
       {sesudah}
 
       {ubah && musim && (

@@ -9,7 +9,8 @@ import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tanggalPanjang, tanggalWib } from "@/inti/waktu";
 import { konteksKini } from "@/app/_server/sesi";
-import { JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { Kartu, Pesan } from "@/ui/dasar";
+import { KepalaCatatan } from "../../_kepala";
 import { alasanBacaSajaPenjualan, awalPenjualan, muatOpsiPenjualan } from "../opsi";
 import { FormPenjualan, TombolHapusPenjualan } from "../form";
 import { aksiHapusPenjualan, aksiPenjualan, aksiTambahBentuk } from "../aksi";
@@ -37,10 +38,16 @@ export default async function HalamanPenjualan({
   const ctx = await muatKonteksKunci(kx);
   const alasan = alasanBacaSajaPenjualan(kx, p, ctx);
   const dasar = `/k/${usahaId}`;
-  const kembali = (
-    <TautanTombol href={A.bolehLihatKx(kx, "laba_bagi_hasil") ? `${dasar}/buku/penjualan` : `${dasar}/catatan`} className="min-h-11">
-      Kembali
-    </TautanTombol>
+  const kembaliQ = typeof sp.kembali === "string" ? sp.kembali : null;
+  const kembaliBawaan = A.bolehLihatKx(kx, "laba_bagi_hasil") ? `${dasar}/buku/penjualan` : `${dasar}/catatan`;
+  const kepala = (
+    <KepalaCatatan
+      usahaId={usahaId}
+      kembaliBawaan={kembaliBawaan}
+      kembaliQuery={kembaliQ}
+      peranPengelola={kx.peran === "pengelola"}
+      judul={alasan ? "Catatan penjualan" : "Ubah penjualan"}
+    />
   );
 
   if (alasan) {
@@ -52,8 +59,8 @@ export default async function HalamanPenjualan({
     ]);
     const { penerimaan_kotor, penerimaan_bersih } = penerimaanPenjualan(p);
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <JudulHalaman judul="Catatan penjualan" keterangan={kx.usaha.nama} aksi={kembali} />
+      <div className="flex w-full flex-col gap-4">
+        {kepala}
         <Pesan ragam="perhatian">{alasan} Catatan ini hanya bisa dilihat.</Pesan>
         <Kartu>
           <dl className="flex flex-col gap-2.5">
@@ -81,8 +88,8 @@ export default async function HalamanPenjualan({
   const opsi = await muatOpsiPenjualan(kx, tanggalWib(), p);
   const draf = typeof sp.draf === "string" ? sp.draf : null;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <JudulHalaman judul="Ubah penjualan" keterangan={kx.usaha.nama} aksi={kembali} />
+    <div className="flex w-full flex-col gap-4">
+      {kepala}
       <FormPenjualan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
@@ -90,11 +97,21 @@ export default async function HalamanPenjualan({
         opsi={opsi}
         awal={awalPenjualan(p)}
         kunciDraf={draf}
+        kembaliBawaan={kembaliBawaan}
+        kembaliQuery={kembaliQ}
         aksi={aksiPenjualan.bind(null, usahaId)}
         aksiTambah={aksiTambahBentuk.bind(null, usahaId)}
       />
-      <Kartu judul="Hapus catatan" keterangan="Riwayat perubahan tetap tersimpan.">
-        <TombolHapusPenjualan usahaId={usahaId} penggunaId={kx.pengguna.id} penjualanId={p.id} aksi={aksiHapusPenjualan.bind(null, usahaId)} />
+      <Kartu judul="Hapus catatan" keterangan="Riwayat perubahan tetap tersimpan." className="mb-20">
+        <TombolHapusPenjualan
+          usahaId={usahaId}
+          penggunaId={kx.pengguna.id}
+          penjualanId={p.id}
+          peranPengelola={kx.peran === "pengelola"}
+          kembaliBawaan={kembaliBawaan}
+          kembaliQuery={kembaliQ}
+          aksi={aksiHapusPenjualan.bind(null, usahaId)}
+        />
       </Kartu>
     </div>
   );
@@ -104,7 +121,7 @@ function Baris({ judul, children }: { judul: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 border-t border-garis pt-2.5 first:border-t-0 first:pt-0">
       <dt className="text-sm font-semibold text-redup">{judul}</dt>
-      <dd className="text-[15px] font-semibold">{children}</dd>
+      <dd className="text-base font-semibold">{children}</dd>
     </div>
   );
 }

@@ -36,7 +36,7 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
       <table className="w-full border-collapse text-sm">
         <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
         <thead>
-          <tr className="border-b border-garis">
+          <tr className="border-b-2 border-rangka">
             {kolom.map((k, i) => (
               <th key={`${k}-${i}`} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${i === 0 ? "sticky left-0 bg-kartu text-left" : "text-right"}`}>
                 {k}
@@ -46,7 +46,7 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
         </thead>
         <tbody>
           {baris.map((b) => (
-            <tr key={b.kunci} className={`border-b border-garis/60 ${b.tebal ? "font-bold" : ""}`}>
+            <tr key={b.kunci} className={`border-b border-garis last:border-b-0 ${b.tebal ? "font-bold" : ""}`}>
               {b.sel.map((s, i) =>
                 i === 0 ? (
                   <th key={i} scope="row" className="sticky left-0 min-w-32 bg-kartu px-2 py-1.5 text-left font-semibold">
@@ -69,8 +69,8 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
 
 export function Bagian({ judul, keterangan, children, buka = false }: { judul: string; keterangan?: ReactNode; children: ReactNode; buka?: boolean }) {
   return (
-    <details open={buka} className="group rounded-kartu border border-garis bg-kartu">
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-[15px] font-extrabold sm:px-5">{judul}</summary>
+    <details open={buka} className="group rounded-kartu border-2 border-rangka bg-kartu">
+      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-base font-extrabold sm:px-5">{judul}</summary>
       <div className="flex min-w-0 flex-col gap-2 px-4 pb-4 sm:px-5">
         {keterangan && <p className="text-sm text-redup">{keterangan}</p>}
         {children}

@@ -61,7 +61,7 @@ export function LembarGeser({
   return (
     <>
       <div
-        className={`sticky z-[5] -mx-4 border-t border-garis bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border ${
+        className={`sticky z-[5] -mx-4 border-t-2 border-rangka bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border-2 ${
           diAtasNav ? "bottom-[calc(4rem+env(safe-area-inset-bottom))]" : "bottom-[env(safe-area-inset-bottom)]"
         }`}
       >
@@ -70,7 +70,7 @@ export function LembarGeser({
           <button
             type="button"
             onClick={onBatal}
-            className="inline-flex min-h-14 items-center justify-center rounded-xl border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar"
+            className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
           >
             Batal
           </button>
@@ -78,7 +78,7 @@ export function LembarGeser({
             type="button"
             disabled={n === 0}
             onClick={() => setBuka(true)}
-            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-hijau bg-hijau px-4 text-lg font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau shadow-tombol px-4 text-lg font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
           >
             Geser {formatAngka(n, 0)} baris
           </button>
@@ -111,13 +111,13 @@ export function LembarGeser({
             <input key={b.id} type="hidden" name="ids" value={b.id} />
           ))}
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-sm font-bold">Geser berapa hari</legend>
+            <legend className="mb-1.5 text-base font-bold">Geser berapa hari</legend>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => ubah(hari - 1)}
                 aria-label="Kurangi satu hari"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-[10px] border border-garis bg-white text-2xl font-bold"
+                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-rangka bg-white text-2xl font-bold"
               >
                 −
               </button>
@@ -131,13 +131,13 @@ export function LembarGeser({
                 value={hari}
                 onChange={(e) => ubah(Math.trunc(Number(e.target.value) || 0))}
                 aria-label="Pergeseran hari"
-                className="num min-h-12 w-24 rounded-[10px] border border-garis bg-white px-3 text-center text-xl font-extrabold"
+                className="num min-h-12 w-24 rounded-xl border-2 border-rangka bg-white px-3 text-center text-xl font-extrabold"
               />
               <button
                 type="button"
                 onClick={() => ubah(hari + 1)}
                 aria-label="Tambah satu hari"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-[10px] border border-garis bg-white text-2xl font-bold"
+                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-rangka bg-white text-2xl font-bold"
               >
                 +
               </button>
@@ -147,7 +147,7 @@ export function LembarGeser({
             </span>
           </fieldset>
           {p.baris.length > 0 && (
-            <ul className="flex flex-col gap-1 text-[15px]">
+            <ul className="flex flex-col gap-1 text-base">
               {p.baris.slice(0, TAMPIL).map((g) => (
                 <li key={g.id}>
                   <span className="font-bold">{g.kegiatan}</span>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { muatDashboard, penontonDari, potongLengkapi } from "@/inti/tampil/dashboard";
-import { Kartu, JudulHalaman } from "@/ui/dasar";
+import { Kartu, KepalaSubHalaman } from "@/ui/dasar";
 import { hitungKini } from "../../../_server/hitung";
 import { DaftarLengkapi } from "../_dashboard/lengkapi";
 
@@ -23,8 +23,8 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
   if (kx.peran !== "pemodal") {
     return (
       <Kartu judul="Lengkapi data hanya untuk Pemodal">
-        <p className="text-[15px]">Daftar data yang perlu dilengkapi diperiksa oleh Pemodal. Catatan Anda tetap bisa diubah dari Catatan.</p>
-        <p className="text-[15px]">
+        <p className="text-base">Daftar data yang perlu dilengkapi diperiksa oleh Pemodal. Catatan Anda tetap bisa diubah dari Catatan.</p>
+        <p className="text-base">
           <Link href={dasar} className="font-bold text-hijau-teks underline">
             Kembali ke Hari ini
           </Link>
@@ -37,11 +37,10 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
   const data = potongLengkapi(penontonDari(kx), hasil, m, { batasContoh: BATAS_CONTOH_HALAMAN, modul: kx.usaha.modul });
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <Link href={dasar} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-        ‹ Kembali ke Dashboard
-      </Link>
-      <JudulHalaman
+    <div className="flex w-full flex-col gap-4">
+      <KepalaSubHalaman
+        kembali={dasar}
+        labelKembali="Kembali ke Dashboard"
         judul="Lengkapi data"
         keterangan="Data yang belum lengkap membuat angka dashboard dihitung 0 atau tidak terbagi. Ketuk baris untuk memperbaikinya."
       />
@@ -49,7 +48,7 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
         <DaftarLengkapi data={data} usahaId={usahaId} lengkap />
       ) : (
         <Kartu judul="Lengkapi data hanya untuk Pemodal">
-          <p className="text-[15px]">Daftar ini tidak tersedia untuk akun Anda.</p>
+          <p className="text-base">Daftar ini tidak tersedia untuk akun Anda.</p>
         </Kartu>
       )}
     </div>

@@ -56,30 +56,35 @@ export function KepalaPantau({
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        {judul === "pil" && <span className="rounded-full bg-hijau-muda px-3 py-1 text-sm font-extrabold text-hijau-teks">{p.kode}</span>}
+        {judul === "pil" && <span className="rounded-full border-2 border-rangka bg-hijau-muda px-3 py-1 text-sm font-extrabold text-hijau-teks">{p.kode}</span>}
         <span className="text-sm text-redup">{teksLuas(p, satuanUkuran)}</span>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {p.hst != null ? (
           <span className="num text-[28px] font-extrabold leading-none">{`${formatAngka(p.hst, 0)} ${satuanUmur}`}</span>
         ) : (
-          !p.tanggal_tanam && <span className="text-[15px] font-bold text-redup">{TEKS_BELUM_TANGGAL_TANAM}</span>
+          !p.tanggal_tanam && <span className="text-base font-extrabold text-tinta">{TEKS_BELUM_TANGGAL_TANAM}</span>
         )}
         {fase && p.fase.kode !== "belum_ada_tanggal_tanam" && <Chip ragam="ok">{fase}</Chip>}
         {bawaan && p.hst != null && <Chip ragam="redup">{TEKS_BAWAAN}</Chip>}
       </div>
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col gap-1 text-base">
         {p.tanggal_tanam && (
           <li>
             {`Ditanam ${tanggalPendek(p.tanggal_tanam)}`}
             {p.tanggal_keluar_rambut ? ` · keluar rambut ${tanggalPendek(p.tanggal_keluar_rambut)}` : ""}
           </li>
         )}
-        <li className="font-semibold">{p.panen.teks}</li>
+        <li className={p.tanggal_tanam ? "font-semibold" : "text-sm text-redup"}>{p.panen.teks}</li>
         {p.kegiatan_terakhir && (
           <li>
-            <Link href={p.kegiatan_terakhir.href} className="text-tinta">
-              {`Kegiatan terakhir ${tanggalPendek(p.kegiatan_terakhir.tanggal)}${p.kegiatan_terakhir.uraian ? `: ${p.kegiatan_terakhir.uraian}` : ""}`}
+            <Link href={p.kegiatan_terakhir.href} className="group inline-flex min-h-9 flex-wrap items-baseline gap-x-1 py-1 text-sm text-redup no-underline hover:text-tinta">
+              <span>{`Kegiatan terakhir ${tanggalPendek(p.kegiatan_terakhir.tanggal)}${p.kegiatan_terakhir.uraian ? ":" : ""}`}</span>
+              {p.kegiatan_terakhir.uraian ? (
+                <span className="font-semibold text-hijau-teks group-hover:underline">{`${p.kegiatan_terakhir.uraian} ›`}</span>
+              ) : (
+                <span className="font-semibold text-hijau-teks" aria-hidden="true">›</span>
+              )}
             </Link>
           </li>
         )}

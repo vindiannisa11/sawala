@@ -129,7 +129,7 @@ describe("potongHariIni: allowlist", () => {
       ["alasan", "bahan", "boleh_tandai", "href_ubah", "id", "judul", "jumlah_pekerja", "kurang_stok", "lahan", "pekerja_harian", "porsi_hok", "rinci", "tanggal"].sort(),
     );
     expect(Object.keys(d.rencana[0].bahan[0] ?? d.rencana[1].bahan[0]).sort()).toEqual(["bahan_id", "jumlah", "nama", "satuan", "sisa"]);
-    expect(Object.keys(d.entri[0]).sort()).toEqual(["href", "id", "jenis", "judul", "nilai", "rinci", "tanda"]);
+    expect(Object.keys(d.entri[0]).sort()).toEqual(["hok", "href", "id", "jenis", "judul", "lahan", "nilai", "nilai_sub", "rinci", "tanda"]);
     for (const p of d.perhatian) expect(Object.keys(p).sort()).toEqual(["berat", "kode", "teks"]);
     // Tidak ada id pengguna di DTO (pembuat rencana tidak dibocorkan).
     expect(JSON.stringify(d)).not.toContain(k.pemodal.id);

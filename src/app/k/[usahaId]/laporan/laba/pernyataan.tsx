@@ -87,7 +87,7 @@ export function UbinPanen({ musim }: { musim: Pick<MusimLaba, "panen_kg" | "biay
 
 function Ubin({ judul, nilai }: { judul: string; nilai: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border border-garis bg-kartu p-3.5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5">
       <span className="text-xs font-bold text-redup">{judul}</span>
       <span className="break-words text-[17px] font-extrabold leading-tight sm:text-[19px]">{nilai}</span>
     </div>

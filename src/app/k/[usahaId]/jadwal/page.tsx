@@ -10,8 +10,7 @@ import * as A from "@/inti/akses";
 import { kegiatan } from "@/inti/skema";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
 import { saatCetakWib } from "@/inti/waktu";
-import { JudulHalaman, Pesan } from "@/ui/dasar";
-import { TombolCetak } from "@/ui/cetak";
+import { JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { HARI_JADWAL, HARI_TERLEWAT } from "@/modul/tanaman/hitung/jadwal";
 import { bolehTanamanKx, masukanTanaman, potongJadwal } from "@/modul/tanaman/tampil";
 import { TabLahan } from "../lahan/_bagian/tab-lahan";
@@ -22,27 +21,36 @@ import { aksiAbaikanJadwal, aksiBatalAbaikanJadwal } from "./aksi";
 
 export const metadata: Metadata = { title: "Jadwal" };
 
+const satu = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+
 /**
  * Jadwal 14 hari (rancangan Tahap 5 §5.1, §6.2; catatan-layar §4.4; keputusan kritik ux W-4, W-8; bocor W-3).
  * Terlihat semua peran. "Catat" per entri hanya bila boleh `catat_kegiatan` (href dari proyektor); "Catat belanja" per
  * bahan hanya Pemodal.
  *
  * Tahap 6: bagian "Terlewat (n)" (#terlewat, D-27) dengan Catat / Tidak dikerjakan / Batalkan; chip Sudah dicatat /
- * Direncanakan; perkiraan rupiah belanja hanya penonton N (D-31); tombol cetak + kop (D-23), kontrol `print:hidden`.
+ * Direncanakan; perkiraan rupiah belanja hanya penonton N (D-31); kop cetak (D-23), kontrol `print:hidden`.
  *
  * - Halaman server: `hitungKini` sekali, lalu `masukanTanaman(hasil)` dan `potongJadwal`. Satu pulau klien
  *   (`BagianTerlewat`) yang hanya menerima bagian DTO. Kebun bermodul lain → 404.
- * - Urutan DOM (375 px): judul → tab → keterangan sumber + lahan tanpa tanggal → pesan kosong → hari per hari → daftar
- *   belanja → tautan Timeline/Stok. Laptop: hari di kiri, daftar belanja melekat di kolom kanan 360 px. Tabel belanja
- *   di dalam `overflow-x-auto`, jadi halaman tidak bergulir mendatar.
+ * - Urutan DOM (375 px): judul → tab → keterangan ringkas + saring lahan (bila > 1) + peringatan → hari per hari →
+ *   daftar belanja. Laptop: hari di kiri, daftar belanja melekat di kolom kanan 360 px.
  */
-export default async function HalamanJadwal({ params }: { params: Promise<{ usahaId: string }> }) {
+export default async function HalamanJadwal({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ usahaId: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { usahaId } = await params;
+  const sp = searchParams ? await searchParams : {};
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
   if (kx.usaha.modul !== "tanaman") notFound();
 
   const modul = ambilModul(kx.usaha.modul);
   const unitJamak = modul?.istilah.unit_jamak ?? "Lahan";
+  const unitTunggal = modul?.istilah.unit ?? unitJamak;
   const dasar = `/k/${kx.usaha_id}`;
   // `href_kegiatan` (Tahap 6 D-27): kegiatan tertaut yang boleh diubah penonton ini (entri sendiri atau Pemodal).
   // Dibaca hanya bila ada entri tertaut di jendela (hasil mesin tidak memuat `dibuat_oleh`).
@@ -55,17 +63,61 @@ export default async function HalamanJadwal({ params }: { params: Promise<{ usah
   const hok = hasil.data.satuan.find((s) => s.tanda_hok && s.aktif) ?? hasil.data.satuan.find((s) => s.tanda_hok);
   const label: LabelJadwal = { satuanHok: hok?.nama ?? null, istilahUmur: modul?.layar?.istilahUmur?.singkat ?? "" };
 
+  // Keping saring per lahan (hanya muncul bila > 1 lahan punya entri terjadwal atau terlewat).
+  const daftarLahan = new Map<string, string>();
+  for (const t of dto.terlewat) if (t.unit_id && t.kode) daftarLahan.set(t.unit_id, t.kode);
+  for (const h of dto.hari) for (const e of h.entri) if (e.unit_id && e.kode) daftarLahan.set(e.unit_id, e.kode);
+  const opsiLahan = [...daftarLahan.entries()].sort((a, b) => a[1].localeCompare(b[1], "id"));
+  const lahanQ = satu(sp.lahan);
+  const lahanAktif = lahanQ && daftarLahan.has(lahanQ) ? lahanQ : null;
+
+  const terlewatTampil = lahanAktif ? dto.terlewat.filter((t) => t.unit_id === lahanAktif) : dto.terlewat;
+  const diabaikanTampil = lahanAktif ? dto.diabaikan.filter((d) => d.kode === daftarLahan.get(lahanAktif)) : dto.diabaikan;
+  const hariTampil = lahanAktif
+    ? dto.hari.map((h) => ({ ...h, entri: h.entri.filter((e) => e.unit_id === lahanAktif) })).filter((h) => h.entri.length > 0)
+    : dto.hari;
+
+  const tanpaIsiTimeline = dto.kosong === "tanpa_timeline" || dto.kosong === "tanpa_musim";
+  const adaJadwalAtauBelanja = !tanpaIsiTimeline && (dto.hari.length > 0 || dto.terlewat.length > 0 || dto.belanja.length > 0);
+  const pemodal = kx.peran === "pemodal";
+
   return (
     <>
       <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
-      <JudulHalaman judul="Jadwal" keterangan={`${tanggalPendek(dto.awal)} sampai ${tanggalPendek(dto.akhir)}`} aksi={<TombolCetak />} />
+      <JudulHalaman judul="Jadwal" keterangan={`Budidaya · ${HARI_JADWAL} hari ke depan`} />
       <TabLahan dasar={dasar} aktif="jadwal" musim={dto.musim?.id ?? null} labelUnit={unitJamak} />
 
-      {dto.musim && (
-        <p className="text-sm text-redup">
-          {`${HARI_JADWAL} hari ke depan, dari timeline ${dto.musim.nama} dan tanggal tanam tiap ${unitJamak.toLowerCase()}.`}
-        </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm text-redup">
+        {dto.musim && <span className="font-semibold text-tinta">{dto.musim.nama}</span>}
+        <span className="num">{`${tanggalPendek(dto.awal)} – ${tanggalPendek(dto.akhir)}`}</span>
+      </div>
+
+      {opsiLahan.length > 1 && (
+        <nav aria-label={`Saring ${unitTunggal.toLowerCase()}`} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
+          <Link
+            href={`${dasar}/jadwal`}
+            aria-current={lahanAktif === null ? "true" : undefined}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm no-underline ${
+              lahanAktif === null ? "border-rangka bg-hijau font-bold text-white shadow-tombol" : "border-rangka bg-white font-semibold text-tinta hover:bg-latar"
+            }`}
+          >
+            {`Semua ${unitTunggal.toLowerCase()}`}
+          </Link>
+          {opsiLahan.map(([id, kode]) => (
+            <Link
+              key={id}
+              href={`${dasar}/jadwal?lahan=${encodeURIComponent(id)}`}
+              aria-current={lahanAktif === id ? "true" : undefined}
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm no-underline ${
+                lahanAktif === id ? "border-rangka bg-hijau font-bold text-white shadow-tombol" : "border-rangka bg-white font-semibold text-tinta hover:bg-latar"
+              }`}
+            >
+              {kode}
+            </Link>
+          ))}
+        </nav>
       )}
+
       {dto.kosong !== "tanpa_tanggal" && dto.lahan_tanpa_tanggal.length > 0 && (
         <Pesan ragam="perhatian">
           Belum ada tanggal tanam:{" "}
@@ -84,33 +136,43 @@ export default async function HalamanJadwal({ params }: { params: Promise<{ usah
           . Jadwalnya muncul setelah tanggal tanam diisi.
         </Pesan>
       )}
-      {dto.pesan && <Pesan>{dto.pesan}</Pesan>}
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
-          {dto.musim && (
+      {dto.kosong === "tanpa_timeline" && dto.pesan ? (
+        <Kartu judul="Belum ada jadwal kegiatan">
+          <p className="text-base text-redup">{dto.pesan}</p>
+          <div>
+            <TautanTombol href={dto.href_timeline} ragam="utama">
+              Buka Timeline ›
+            </TautanTombol>
+          </div>
+        </Kartu>
+      ) : (
+        dto.pesan && <Pesan>{dto.pesan}</Pesan>
+      )}
+
+      {dto.musim && !tanpaIsiTimeline && (
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-3">
             <BagianTerlewat
-              terlewat={dto.terlewat}
-              diabaikan={dto.diabaikan}
+              terlewat={terlewatTampil}
+              diabaikan={diabaikanTampil}
               aksiAbaikan={aksiAbaikanJadwal.bind(null, usahaId)}
               aksiBatal={aksiBatalAbaikanJadwal.bind(null, usahaId)}
               usahaId={kx.usaha_id}
               penggunaId={kx.pengguna.id}
-              labelUnit={modul?.istilah.unit ?? unitJamak}
+              labelUnit={unitTunggal}
               hari={HARI_TERLEWAT}
             />
-          )}
-          {dto.hari.map((h) => (
-            <HariJadwal key={h.tanggal} hari={h} label={label} />
-          ))}
-          {dto.hari.length > 0 && dto.berikutnya && (
-            <p className="text-sm text-redup">
-              {`Sesudah ${tanggalPendek(dto.akhir)}: ${tanggalPendek(dto.berikutnya.tanggal)}, ${dto.berikutnya.kegiatan}${dto.berikutnya.kode ? ` (${dto.berikutnya.kode})` : ""}.`}
-            </p>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-4">
-          {dto.musim && (
+            {hariTampil.map((h) => (
+              <HariJadwal key={h.tanggal} hari={h} label={label} />
+            ))}
+            {hariTampil.length > 0 && !lahanAktif && dto.berikutnya && (
+              <p className="text-sm text-redup">
+                {`Sesudah ${tanggalPendek(dto.akhir)}: ${tanggalPendek(dto.berikutnya.tanggal)}, ${dto.berikutnya.kegiatan}${dto.berikutnya.kode ? ` (${dto.berikutnya.kode})` : ""}.`}
+              </p>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20">
             <DaftarBelanja
               belanja={dto.belanja}
               hari={HARI_JADWAL}
@@ -118,17 +180,21 @@ export default async function HalamanJadwal({ params }: { params: Promise<{ usah
               total={dto.total_kurang_rupiah}
               hrefAnggaran={dto.href_anggaran}
             />
-          )}
-          <div className="flex flex-wrap gap-x-5 px-1 text-[15px]">
-            <Link href={dto.href_timeline} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
-              Timeline lengkap ›
-            </Link>
-            <Link href={dto.href_stok} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
-              Stok ›
-            </Link>
+            {(pemodal || adaJadwalAtauBelanja) && (
+              <div className="flex flex-wrap gap-x-5 px-1 text-base print:hidden">
+                <Link href={dto.href_timeline} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
+                  Timeline lengkap ›
+                </Link>
+                {pemodal && (
+                  <Link href={dto.href_stok} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
+                    Stok ›
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

@@ -66,7 +66,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
           {kx.peran === "pemodal" && (
             <>
               {" "}
-              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks">
+              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks underline">
                 Betulkan lewat Lengkapi data
               </Link>
             </>
@@ -76,7 +76,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
 
       <Kartu judul="Daftar hutang">
         {t.hutang.length === 0 ? (
-          <p className="text-sm text-redup">Belum ada hutang.</p>
+          <p className="text-base text-redup">Belum ada hutang.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.hutang.map((h) => (
@@ -103,12 +103,12 @@ function BarisHutang({ h, href }: { h: HutangTampil; href: string }) {
   return (
     <Link href={href} className="flex min-h-16 flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[15px] font-extrabold">{h.pihak}</span>
+        <span className="text-base font-extrabold">{h.pihak}</span>
         <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
         <ChipTempo h={h} />
-        <span className="num ml-auto text-[15px] font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
+        <span className="num ml-auto text-base font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
       </div>
-      <div className="flex flex-wrap gap-x-3 text-xs text-redup">
+      <div className="flex flex-wrap gap-x-3 text-[13px] text-redup">
         <span>{h.golongan_label}</span>
         {h.uraian && <span>{h.uraian}</span>}
         <span>

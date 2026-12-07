@@ -6,6 +6,7 @@
  * Catatan: tawaran pasang hanya muncul di HTTPS atau localhost, tidak lewat alamat jaringan lokal http.
  */
 import { useSyncExternalStore } from "react";
+import { IkonBuka } from "@/ui/ikon";
 
 type Keadaan = "server" | "terpasang" | "ios" | "lain";
 
@@ -26,9 +27,12 @@ export function PetunjukPasang() {
   const keadaan = useSyncExternalStore<Keadaan>(langganan, bacaKeadaan, () => "server");
   if (keadaan === "server" || keadaan === "terpasang") return null;
   return (
-    <details className="rounded-kartu border border-garis bg-white px-4 py-1">
-      <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-bold">Pasang Sawala di layar utama</summary>
-      <div className="flex flex-col gap-2 pb-3 text-[15px] leading-snug">
+    <details className="group rounded-kartu border-2 border-rangka bg-kartu px-4 py-1">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-base font-extrabold [&::-webkit-details-marker]:hidden">
+        <span>Pasang Sawala di layar utama</span>
+        <IkonBuka />
+      </summary>
+      <div className="flex flex-col gap-2 pb-3 text-base leading-snug">
         {keadaan === "ios" ? (
           <ol className="ml-5 list-decimal">
             <li>Buka Sawala di Safari.</li>

@@ -24,7 +24,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
 import { Lembar } from "@/ui/lembar";
-import { Pesan } from "@/ui/dasar";
+import { Isian, Pesan, Tombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { DtoTutupBuku } from "@/inti/tampil/laporan/jenis";
@@ -164,8 +164,8 @@ export function FormulirTutup({
         >
           <input type="hidden" name="musim" value={musim.id} />
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold">{TEKS_FORMULIR_TUTUP.tanggal}</span>
-            <input
+            <span className="text-base font-bold">{TEKS_FORMULIR_TUTUP.tanggal}</span>
+            <Isian
               type="date"
               name="tanggal"
               required
@@ -176,14 +176,13 @@ export function FormulirTutup({
                 setNilai(e.target.value);
                 hitungUlangNanti(e.target.value);
               }}
-              className="min-h-11 w-full rounded-[10px] border border-garis bg-white px-3 text-base text-tinta focus:border-hijau"
             />
             <span className="text-xs text-redup">{teksBantuanTanggal(formulir.min, formulir.max)}</span>
           </label>
           <button
             type="submit"
             disabled={menghitung}
-            className="inline-flex min-h-11 items-center justify-center self-start rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar disabled:opacity-60"
+            className="inline-flex min-h-12 items-center justify-center self-start rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
           >
             {menghitung ? TEKS_FORMULIR_TUTUP.menghitung : TEKS_FORMULIR_TUTUP.hitung_ulang}
           </button>
@@ -192,7 +191,7 @@ export function FormulirTutup({
 
       {galat && <Pesan ragam="galat">{galat}</Pesan>}
 
-      <button
+      <Tombol
         type="button"
         disabled={!bisa}
         aria-busy={menghitung || mengirim}
@@ -200,10 +199,10 @@ export function FormulirTutup({
           setGalat(null);
           setBuka(true);
         }}
-        className="inline-flex min-h-14 w-full items-center justify-center rounded-[14px] border border-hijau bg-hijau px-4 text-[17px] font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full py-2 text-center"
       >
         {labelTombol}
-      </button>
+      </Tombol>
 
       {formulir && konfirmasi && teks && (
         <Lembar buka={buka} onTutup={() => setBuka(false)} judul={teks.judul}>
@@ -236,34 +235,35 @@ export function FormulirTutup({
             <p className="text-sm">{teks.terkunci}</p>
             {teks.gagal_panen && <p className="text-sm font-semibold text-oker-teks">{teks.gagal_panen}</p>}
             {formulir.berjalan_baru && teksJadikan && (
-              <label className="flex min-h-11 items-center gap-3 text-[15px] font-semibold">
+              <label className="flex min-h-12 items-center gap-3 text-base font-semibold">
                 <input
                   type="checkbox"
                   name="berjalan_baru"
                   value={formulir.berjalan_baru.id}
                   checked={jadikan}
                   onChange={(e) => setJadikan(e.target.checked)}
-                  className="h-5 w-5 accent-hijau"
+                  className="h-6 w-6 shrink-0 accent-hijau"
                 />
                 {teksJadikan}
               </label>
             )}
-            <button
+            <Tombol
               type="submit"
               disabled={mengirim}
               aria-busy={mengirim}
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border border-hijau bg-hijau px-4 text-lg font-bold text-white hover:bg-hijau-tua disabled:opacity-60"
+              className="w-full"
             >
               {mengirim ? TEKS_FORMULIR_TUTUP.menutup : teks.tombol}
-            </button>
+            </Tombol>
           </form>
-          <button
+          <Tombol
             type="button"
+            ragam="kedua"
             onClick={() => setBuka(false)}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-[10px] border border-garis bg-white text-[15px] font-bold text-tinta hover:bg-latar"
+            className="w-full"
           >
             {TEKS_FORMULIR_TUTUP.batal}
-          </button>
+          </Tombol>
         </Lembar>
       )}
     </div>
@@ -272,9 +272,9 @@ export function FormulirTutup({
 
 function Baris({ label, nilai, tebal }: { label: string; nilai: number; tebal?: boolean }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 py-1.5 text-[15px] ${tebal ? "font-extrabold" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-3 py-1.5 text-base ${tebal ? "font-extrabold" : ""}`}>
       <span className="min-w-0 break-words">{label}</span>
-      <span className="shrink-0 tabular-nums">{rupiahBertanda(nilai)}</span>
+      <span className="shrink-0 num">{rupiahBertanda(nilai)}</span>
     </div>
   );
 }

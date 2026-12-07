@@ -50,7 +50,7 @@ export default async function LaporanHargaJual({ params }: { params: Promise<{ u
       <>
         {kepala}
         <Kartu>
-          <p className="text-[15px] text-redup">{TEKS_KOSONG.harga_jual}</p>
+          <p className="text-base text-redup">{TEKS_KOSONG.harga_jual}</p>
         </Kartu>
       </>
     );
@@ -94,7 +94,7 @@ function KartuMusim({ m }: { m: MusimHarga }) {
         <span className="text-sm font-semibold text-redup">Rata-rata</span>
         <span className="break-words text-[26px] font-extrabold leading-tight tracking-tight">{rpKg(m.rata_rata)}</span>
       </div>
-      <dl className="flex flex-col text-sm">
+      <dl className="flex flex-col text-base">
         <div className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5">
           <dt className="text-redup">Terendah – tertinggi</dt>
           <dd className="shrink-0 text-right font-bold">
@@ -125,7 +125,7 @@ function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Riwayat harga jual per musim (Rp per kg)</caption>
           <thead>
-            <tr className="border-b border-garis text-left">
+            <tr className="border-b-2 border-rangka text-left">
               <th scope="col" className={`${SEL} sticky left-0 bg-kartu font-bold`}>
                 Musim
               </th>

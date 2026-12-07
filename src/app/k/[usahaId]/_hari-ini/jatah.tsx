@@ -19,6 +19,7 @@ import type { AksiKirim } from "@/ui/draf/kirim";
 import { useDrafKebun } from "@/ui/draf/pakai-draf";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
+import { Tombol } from "@/ui/dasar";
 import { useHariIni } from "./penyedia";
 
 type Props = {
@@ -70,7 +71,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
         <button
           type="button"
           onClick={() => setBuka(true)}
-          className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[14px] bg-hijau px-3 py-2 text-white"
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[14px] border-2 border-rangka bg-hijau shadow-tombol px-3 py-2 text-white"
         >
           <span className="text-base font-extrabold">Ambil sisa jatah minggu ini</span>
           <span className="text-[13px] font-bold text-hijau-muda">{formatRupiah(jatah.sisa)} dicatat sebagai kasbon</span>
@@ -80,7 +81,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
           type="button"
           disabled
           aria-disabled="true"
-          className="min-h-13 rounded-[14px] border border-dashed border-[#c9cfc0] bg-transparent px-3 py-2 text-[15px] font-bold text-redup"
+          className="min-h-11 rounded-xl border-2 border-dashed border-rangka bg-latar/60 px-3 py-2 text-sm font-bold text-redup"
         >
           {teksMati}
         </button>
@@ -115,22 +116,20 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
         >
           {tertahan ? (
             <div className="flex flex-col gap-3">
-              <p className="text-[15px] text-redup">Jatah sudah disimpan. Lembar ini bisa ditutup.</p>
-              <button type="button" onClick={() => setBuka(false)} className="min-h-12 rounded-xl border border-garis bg-white px-4 text-[15px] font-bold">
+              <p className="text-base text-redup">Jatah sudah disimpan. Lembar ini bisa ditutup.</p>
+              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)}>
                 Tutup
-              </button>
+              </Tombol>
             </div>
           ) : (
             <div key={tanda} className="flex flex-col gap-4">
-              <p className="text-[15px] leading-snug">
+              <p className="text-base leading-snug">
                 Belanja pribadi minggu ini {formatRupiah(jatah.terpakai_minggu_ini)}
                 {jatah.per_minggu != null && <> dari jatah {formatRupiah(jatah.per_minggu)}</>}. Sisa jatah {formatRupiah(jatah.sisa)}.
               </p>
               <IsianJumlahJatah sisa={jatah.sisa} />
               <p className="text-sm text-redup">Dicatat hari ini sebagai belanja pribadi dari dana operasional, dan dipotong saat bagi hasil.</p>
-              <button type="submit" className="min-h-14 rounded-[14px] bg-hijau px-4 text-base font-extrabold text-white">
-                Simpan jatah
-              </button>
+              <Tombol type="submit">Simpan jatah</Tombol>
             </div>
           )}
         </FormDraf>

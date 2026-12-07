@@ -28,10 +28,10 @@ export function Lembar({ buka, onTutup, judul, children }: { buka: boolean; onTu
       }}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md print:hidden"
     >
-      <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-kartu border border-garis bg-kartu p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-kartu">
+      <div className="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto rounded-t-kartu border-2 border-rangka bg-kartu p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-kartu">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-extrabold">{judul}</h2>
-          <button type="button" onClick={onTutup} aria-label="Tutup" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-xl text-redup hover:bg-latar">
+          <h2 className="text-xl font-extrabold leading-tight">{judul}</h2>
+          <button type="button" onClick={onTutup} aria-label="Tutup" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-latar">
             ×
           </button>
         </div>

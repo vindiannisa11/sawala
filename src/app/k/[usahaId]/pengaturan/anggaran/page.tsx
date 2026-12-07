@@ -92,7 +92,7 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
             />
           }
         />
-        <p className="max-w-3xl text-[15px] text-redup">
+        <p className="max-w-3xl text-base text-redup">
           Rencana biaya per musim dan Umum. Jumlah tiap pos dihitung dari kuantitas × harga satuan, kecuali pos lumpsum. Pos yang
           kuantitas atau harganya belum diisi tercatat belum diketahui.
         </p>
@@ -114,11 +114,11 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
 
       {t.banyak_pos === 0 ? (
         <Kartu>
-          <p className="text-[15px] text-redup">{TEKS_POS_KOSONG}</p>
+          <p className="text-base text-redup">{TEKS_POS_KOSONG}</p>
         </Kartu>
       ) : t.kelompok.length === 0 ? (
         <Kartu>
-          <p className="text-[15px] text-redup">{TEKS_KELOMPOK_KOSONG}</p>
+          <p className="text-base text-redup">{TEKS_KELOMPOK_KOSONG}</p>
         </Kartu>
       ) : (
         t.kelompok.map((k) => (
@@ -146,7 +146,7 @@ function BarisSaring({ judul, pilihan }: { judul: string; pilihan: PilihanSaring
             <Link
               href={p.href}
               aria-current={p.terpilih ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold ${p.terpilih ? "border-hijau bg-hijau text-white" : "border-garis bg-white text-tinta hover:bg-latar"}`}
+              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold ${p.terpilih ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"}`}
             >
               {p.label}
             </Link>
@@ -184,7 +184,7 @@ function KartuKelompok({
         </p>
       )}
       {k.baris.length === 0 ? (
-        <p className="text-[15px] text-redup">{TEKS_KELOMPOK_KOSONG}</p>
+        <p className="text-base text-redup">{TEKS_KELOMPOK_KOSONG}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {k.baris.map((b) => (
@@ -218,10 +218,10 @@ function BarisPosTampil({
 }) {
   const lahan = b.per_lahan.filter((u) => u.berlaku);
   return (
-    <li id={b.anchor} className="flex scroll-mt-4 flex-col gap-2 py-3 first:pt-0 last:pb-0 target:rounded-[10px] target:bg-oker-muda target:px-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4">
+    <li id={b.anchor} className="flex scroll-mt-4 flex-col gap-2 py-3 first:pt-0 last:pb-0 target:rounded-xl target:bg-oker-muda target:px-2 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-bold">{b.uraian}</span>
+          <span className="text-base font-bold">{b.uraian}</span>
           {b.dari_timeline && <Chip ragam="info">{LABEL_DARI_TIMELINE}</Chip>}
           {b.belum_diketahui && <Chip ragam="perhatian">Belum diketahui · {TEKS_BELUM_DIKETAHUI[b.belum_diketahui]}</Chip>}
         </div>
@@ -230,7 +230,7 @@ function BarisPosTampil({
           {b.kelompok ? ` · ${b.kelompok}` : ""}
         </p>
         {lahan.length > 0 && (
-          <p className="text-xs text-redup">
+          <p className="num text-[13px] text-redup">
             {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(" · ")}
           </p>
         )}
@@ -239,7 +239,7 @@ function BarisPosTampil({
         <span className="num text-sm text-redup">{teksKuantitas(b)}</span>
         <span className="num text-base font-extrabold">{b.jumlah == null ? "Belum diketahui" : formatRupiah(b.jumlah)}</span>
         {b.terkunci ? (
-          <span className="text-xs font-semibold text-redup">{b.terkunci}</span>
+          <span className="text-[13px] font-semibold text-redup">{b.terkunci}</span>
         ) : (
           <div className="-mx-2 flex flex-wrap items-center">
             <LembarPos

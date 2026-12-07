@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { Chip, Isian, Label, Pesan } from "@/ui/dasar";
+import { Chip, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
 import type { AmbangSorotan } from "@/inti/hitung/jenis";
 import { KELOMPOK_AMBANG, type NilaiAmbang } from "./bidang";
@@ -75,15 +75,8 @@ export function FormAmbang({
 function TombolKembalikan() {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      name="kembalikan"
-      value="1"
-      formNoValidate
-      disabled={pending}
-      className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta hover:bg-latar disabled:opacity-60"
-    >
+    <Tombol ragam="kedua" name="kembalikan" value="1" formNoValidate disabled={pending}>
       Kembalikan ke bawaan
-    </button>
+    </Tombol>
   );
 }

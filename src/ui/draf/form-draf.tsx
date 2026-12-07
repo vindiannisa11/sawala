@@ -25,6 +25,8 @@ import { kunciBaru } from "./kunci";
 import { kirimDraf, mintaKirim, type AksiKirim } from "./kirim";
 import { drafDariFormData, FOTO_MAKS, KOLOM_FOTO, nilaiAwalDraf, type Draf, type JenisDraf } from "./rekaman";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "../foto/kecilkan";
+import { Lembar } from "../lembar";
+import { Tombol } from "../dasar";
 import { useSemuaDraf } from "./pakai-draf";
 
 export type InfoSimpan = { kunci: string; draf: Draf; diGudang: boolean };
@@ -85,6 +87,10 @@ export type PropsFormDraf = {
   lanjutan?: (s: StatusKiriman) => ReactNode;
   /** Alamat Ubah untuk kartu "Periksa lagi" (peringatan sesudah simpan). */
   alamatUbah?: (hasil: HasilCatat) => string | null | undefined;
+  /** Alamat tombol "Selesai" sesudah berhasil disimpan (mis. kembali ke Hari ini). */
+  alamatSelesai?: string;
+  /** Label tombol selesai; bawaan "Selesai". */
+  labelSelesai?: string;
   /** Judul kartu hasil, mis. "Belanja". */
   judulHasil?: string;
   className?: string;
@@ -235,6 +241,8 @@ export function FormDraf(p: PropsFormDraf) {
             judul={p.judulHasil}
             lanjutan={p.lanjutan}
             alamatUbah={p.alamatUbah}
+            alamatSelesai={p.alamatSelesai}
+            labelSelesai={p.labelSelesai}
             onPerbaiki={bukaUntukPerbaiki}
             onTutup={() => setStatus(null)}
           />
@@ -270,6 +278,8 @@ function KartuKiriman({
   judul,
   lanjutan,
   alamatUbah,
+  alamatSelesai,
+  labelSelesai = "Selesai",
   onPerbaiki,
   onTutup,
 }: {
@@ -278,9 +288,12 @@ function KartuKiriman({
   judul?: string;
   lanjutan?: (s: StatusKiriman) => ReactNode;
   alamatUbah?: (hasil: HasilCatat) => string | null | undefined;
+  alamatSelesai?: string;
+  labelSelesai?: string;
   onPerbaiki: (d: Draf) => void;
   onTutup: () => void;
 }) {
+  const [konfirmasiBuang, setKonfirmasiBuang] = useState(false);
   // Draf yang menunggu bisa dikirim Antrean (tab ini atau lain); bila sudah hilang dari HP berarti terkirim.
   const semua = useSemuaDraf();
   const masihAda = semua ? semua.some((d) => d.kunci === status.kunci) : true;
@@ -290,59 +303,64 @@ function KartuKiriman({
   const nama = judul ?? "Catatan";
   const ubah = h && alamatUbah ? alamatUbah(h) : null;
 
-  let gaya = "border-garis bg-white";
+  let gaya = "border-rangka bg-white";
   let teks: ReactNode;
   if (s.tahap === "terkirim") {
-    gaya = "border-hijau bg-hijau-muda text-hijau-teks";
+    gaya = "border-rangka bg-hijau-muda text-hijau-teks";
     teks = h?.ulang ? "Sudah tersimpan sebelumnya" : `${nama} tersimpan${h?.no_bukti ? ` · ${h.no_bukti}` : ""}`;
   } else if (s.tahap === "ditolak") {
-    gaya = "border-merah bg-merah-muda text-merah";
+    gaya = "border-rangka bg-merah-muda text-merah";
     teks = `Belum tersimpan: ${s.galat ?? "ditolak server"}`;
   } else if (s.tahap === "menunggu") {
-    gaya = "border-oker bg-oker-muda text-oker-teks";
+    gaya = "border-rangka bg-oker-muda text-oker-teks";
     teks = s.diGudang ? "Tersimpan di HP · akan dikirim otomatis" : "Belum terkirim dan tidak bisa disimpan di HP. Jangan tutup halaman ini.";
   } else {
     teks = s.diGudang ? (luring ? "Tersimpan di HP · menunggu sinyal" : "Tersimpan di HP · mengirim…") : "Mengirim…";
   }
 
   return (
-    <div role="status" aria-live="polite" className={`flex flex-col gap-2 rounded-kartu border px-4 py-3 text-sm ${gaya}`}>
+    <div role="status" aria-live="polite" className={`flex flex-col gap-2 rounded-kartu border-2 px-4 py-3 text-base ${gaya}`}>
       <div className="flex items-start gap-3">
         <p className="font-bold">
           {teks}
-          {s.ringkasan && <span className="block font-semibold opacity-80">{s.ringkasan}</span>}
-          {s.tahap === "menunggu" && s.galat && <span className="block font-semibold opacity-80">{s.galat}</span>}
+          {s.ringkasan && <span className="block text-sm font-semibold opacity-85">{s.ringkasan}</span>}
+          {s.tahap === "menunggu" && s.galat && <span className="block text-sm font-semibold opacity-85">{s.galat}</span>}
         </p>
-        <button type="button" onClick={onTutup} aria-label="Tutup" className="ml-auto min-h-8 min-w-8 rounded-lg font-bold opacity-70">
+        <button
+          type="button"
+          onClick={onTutup}
+          aria-label="Tutup"
+          className="ml-auto -my-1 -mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-latar"
+        >
           ×
         </button>
       </div>
       {s.tahap === "ditolak" && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onPerbaiki(s.draf)} className="min-h-11 rounded-xl bg-white px-4 font-bold text-tinta">
+          <button type="button" onClick={() => onPerbaiki(s.draf)} className="min-h-11 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
             Perbaiki
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm("Buang catatan ini dari HP?")) {
-                // Kritik 15: baris lain nota ini yang masih di HP dilepas menjadi nota sendiri, lalu dikirim.
-                buangDraf(s.kunci)
-                  .then((n) => {
-                    if (n) mintaKirim();
-                  })
-                  .catch(() => {});
-                onTutup();
-              }
-            }}
-            className="min-h-11 rounded-xl px-4 font-semibold underline"
+            onClick={() => setKonfirmasiBuang(true)}
+            className="min-h-11 rounded-xl px-4 text-base font-semibold underline"
           >
             Buang
           </button>
         </div>
       )}
+      {s.tahap === "terkirim" && alamatSelesai && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={alamatSelesai}
+            className="inline-flex min-h-11 items-center rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta no-underline hover:bg-latar"
+          >
+            {labelSelesai}
+          </Link>
+        </div>
+      )}
       {s.tahap === "terkirim" && h && h.peringatan.length > 0 && (
-        <div className="rounded-xl border border-oker bg-oker-muda px-3 py-2 text-oker-teks">
+        <div className="rounded-xl border-2 border-rangka bg-oker-muda px-3 py-2 text-sm text-oker-teks">
           <p className="font-bold">Periksa lagi</p>
           <ul className="ml-4 list-disc">
             {h.peringatan.map((x) => (
@@ -357,6 +375,30 @@ function KartuKiriman({
         </div>
       )}
       {lanjutan?.(s)}
+      <Lembar buka={konfirmasiBuang} onTutup={() => setKonfirmasiBuang(false)} judul="Buang catatan dari HP?">
+        <p className="text-base">Catatan yang belum terkirim ini akan dihapus permanen dari HP ini.</p>
+        <div className="flex flex-wrap gap-2">
+          <Tombol
+            type="button"
+            ragam="bahaya"
+            onClick={() => {
+              // Kritik 15: baris lain nota ini yang masih di HP dilepas menjadi nota sendiri, lalu dikirim.
+              buangDraf(s.kunci)
+                .then((n) => {
+                  if (n) mintaKirim();
+                })
+                .catch(() => {});
+              setKonfirmasiBuang(false);
+              onTutup();
+            }}
+          >
+            Ya, buang
+          </Tombol>
+          <Tombol type="button" ragam="kedua" onClick={() => setKonfirmasiBuang(false)}>
+            Batal
+          </Tombol>
+        </div>
+      </Lembar>
     </div>
   );
 }

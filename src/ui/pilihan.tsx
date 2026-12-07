@@ -16,6 +16,7 @@ export function PilihanTombol({
   wajib,
   onPilih,
   bantuan,
+  tambahan,
   kosong = "Belum ada pilihan.",
 }: {
   name: string;
@@ -28,20 +29,25 @@ export function PilihanTombol({
   wajib?: boolean;
   onPilih?: (nilai: string) => void;
   bantuan?: ReactNode;
+  /** Aksi tambahan di ujung baris pilihan, misalnya tombol "+ Tambah baru". */
+  tambahan?: ReactNode;
   /** Teks bila belum ada pilihan sama sekali. */
   kosong?: ReactNode;
 }) {
   const terkendali = nilai !== undefined;
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className="flex flex-col">
       {judul && (
-        <legend className="mb-1.5 text-sm font-bold">
+        <legend className="mb-1.5 text-base font-bold">
           {judul}
           {wajib && <span className="text-merah"> *</span>}
         </legend>
       )}
       {opsi.length === 0 ? (
-        <p className="text-sm text-redup">{kosong}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-redup">{kosong}</p>
+          {tambahan}
+        </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           {opsi.map((o, i) => (
@@ -55,15 +61,16 @@ export function PilihanTombol({
                 disabled={o.nonaktif}
                 {...(terkendali ? { checked: nilai === o.nilai, onChange: () => onPilih?.(o.nilai) } : { defaultChecked: awal === o.nilai, onChange: () => onPilih?.(o.nilai) })}
               />
-              <span className="inline-flex min-h-12 flex-col justify-center rounded-xl border border-garis bg-white px-4 text-[15px] font-bold text-tinta peer-checked:border-hijau peer-checked:bg-hijau peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[#3f6fb5]">
+              <span className="inline-flex min-h-12 flex-col justify-center rounded-xl border-2 border-rangka bg-white px-3.5 py-2 text-base font-bold text-tinta transition-transform hover:bg-latar active:translate-y-[1px] peer-checked:bg-hijau peer-checked:text-white peer-checked:hover:bg-hijau-tua peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
                 <span>{o.label}</span>
-                {o.keterangan && <span className="text-xs font-semibold opacity-80">{o.keterangan}</span>}
+                {o.keterangan && <span className="text-[13px] font-medium opacity-85">{o.keterangan}</span>}
               </span>
             </label>
           ))}
+          {tambahan}
         </div>
       )}
-      {bantuan && <span className="text-xs text-redup">{bantuan}</span>}
+      {bantuan && <span className="mt-1.5 text-[13px] text-redup">{bantuan}</span>}
     </fieldset>
   );
 }

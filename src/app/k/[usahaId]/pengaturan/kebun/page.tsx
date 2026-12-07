@@ -20,7 +20,7 @@ export default async function HalamanDataKebun({ params }: { params: Promise<{ u
         <FormKebun aksi={aksiUbahKebun.bind(null, usahaId)} nama={kx.usaha.nama} lokasi={kx.usaha.lokasi ?? ""} />
       </Kartu>
       <Kartu judul="Jenis usaha" keterangan="Ditentukan saat kebun dibuat dan tidak bisa diubah.">
-        <dl className="grid gap-1 text-[15px]">
+        <dl className="grid gap-1 text-base">
           <dt className="text-sm font-bold text-redup">Modul</dt>
           <dd className="font-semibold">{modul?.nama ?? kx.usaha.modul}</dd>
         </dl>

@@ -42,8 +42,8 @@ export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: st
   }
   if (!baris.length) return null;
   return (
-    <section className="flex flex-col gap-2.5 rounded-kartu border border-[#f1d9bc] bg-[#fff8f0] px-4 py-3.5">
-      <h2 className="flex items-center gap-2 text-base font-extrabold text-oker-teks">
+    <section className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-oker-muda px-4 py-3">
+      <h2 className="flex items-center gap-2 text-base font-extrabold leading-tight text-tinta sm:text-lg">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 9v4" />
           <path d="M12 17h.01" />
@@ -51,10 +51,10 @@ export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: st
         </svg>
         Perlu perhatian
       </h2>
-      <ul className="flex flex-col gap-2.5">
+      <ul className="flex flex-col gap-1.5">
         {baris.map((b) => (
-          <li key={b.kunci} className={`flex items-start gap-2.5 text-[15px] leading-snug ${b.berat === "kritis" ? "font-bold text-[#8f1c13]" : "font-semibold text-[#6e3a06]"}`}>
-            <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          <li key={b.kunci} className={`flex items-start gap-2.5 text-sm leading-snug sm:text-[15px] ${b.berat === "kritis" ? "font-bold text-merah" : "font-semibold text-oker-teks"}`}>
+            <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
             <span>{b.teks}</span>
           </li>
         ))}

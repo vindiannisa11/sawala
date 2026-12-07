@@ -1,3 +1,4 @@
+import { GAYA_TANDA, IkonPanah, IkonTanda } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { inArray } from "drizzle-orm";
@@ -24,31 +25,41 @@ export default async function HalamanKasbon({ params }: { params: Promise<{ usah
   const dipotong = potongKasbonDipotong(hasil);
   const dasar = `/k/${usahaId}`;
   const lewat = k.jatah_per_minggu != null && k.pribadi_minggu_ini > k.jatah_per_minggu;
+  const persen = k.jatah_per_minggu && k.jatah_per_minggu > 0 ? Math.min(100, Math.max(0, Math.round((k.pribadi_minggu_ini / k.jatah_per_minggu) * 100))) : 0;
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Link href={`${dasar}/lainnya`} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold">
-          ‹ Lainnya
+      <div className="flex items-center gap-3">
+        <Link
+          href={`${dasar}/lainnya`}
+          aria-label="Kembali ke Lainnya"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline"
+        >
+          ‹
         </Link>
-        <JudulHalaman judul="Kasbon pribadi" keterangan={kx.usaha.nama} />
+        <JudulHalaman judul="Kasbon pribadi" keterangan="Lainnya" />
       </div>
 
       <Kartu>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold text-redup">Saldo piutang Pengelola</span>
-          <span className="num text-[28px] font-extrabold leading-none">{formatRupiah(k.piutang)}</span>
+          <span className="num text-[34px] font-extrabold leading-tight tracking-tight">{formatRupiah(k.piutang)}</span>
           <span className="text-[13px] leading-snug text-redup">Kasbon pribadi dipotong dari bagian Pengelola saat bagi hasil musim.</span>
         </div>
-        <div className="flex flex-col gap-1 border-t border-[#E8EBE3] pt-3">
+        <div className="flex flex-col gap-2 border-t border-garis pt-3">
           <span className="text-sm font-semibold text-redup">Belanja pribadi minggu ini (mulai {tanggalPanjang(k.senin)})</span>
-          <span className={`num text-lg font-extrabold ${lewat ? "text-oker-teks" : ""}`}>
+          <span className={`num text-lg font-extrabold ${lewat ? "text-merah" : ""}`}>
             {formatRupiah(k.pribadi_minggu_ini)}
             {k.jatah_per_minggu != null && <span className="font-semibold text-redup"> dari jatah {formatRupiah(k.jatah_per_minggu)}</span>}
           </span>
-          {lewat && <span className="text-[13px] font-semibold text-oker-teks">Melewati jatah mingguan.</span>}
+          {k.jatah_per_minggu != null && (
+            <div role="img" aria-label={`Belanja pribadi ${persen} persen dari jatah mingguan`} className="h-2.5 overflow-hidden rounded-[5px] bg-grafik-grid">
+              <div className={`h-full rounded-[5px] ${lewat ? "bg-merah" : "bg-hijau"}`} style={{ width: `${persen}%` }} />
+            </div>
+          )}
+          {lewat && <span className="self-start rounded-full border-2 border-rangka bg-kuning px-2.5 py-0.5 text-[13px] font-bold text-tinta">Melewati jatah mingguan.</span>}
         </div>
-        <TautanTombol href={`${dasar}/catatan/belanja?untuk=pribadi`} className="min-h-12">
+        <TautanTombol href={`${dasar}/catatan/belanja?untuk=pribadi`} ragam="utama">
           Catat belanja pribadi
         </TautanTombol>
       </Kartu>
@@ -69,12 +80,12 @@ export default async function HalamanKasbon({ params }: { params: Promise<{ usah
 /** Rancangan Tahap 4 D-5: potongan piutang saat tutup buku, satu baris per musim, bertanggal tanggal tutup. */
 function PotongBagiHasil({ baris }: { baris: BarisPotongBagiHasil[] }) {
   return (
-    <section aria-label="Dipotong saat bagi hasil" className="flex flex-col gap-2 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
-      <h2 className="text-[15px] font-extrabold">Dipotong saat bagi hasil</h2>
+    <section aria-label="Dipotong saat bagi hasil" className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu px-4 py-3.5">
+      <h2 className="text-lg font-extrabold leading-tight">Dipotong saat bagi hasil</h2>
       <ul className="flex flex-col">
         {baris.map((b) => (
-          <li key={b.siklus_id} className="flex min-h-12 flex-col justify-center gap-0.5 border-t border-[#E8EBE3] py-2.5 first:border-t-0">
-            <span className="text-[15px] font-bold">{b.teks}</span>
+          <li key={b.siklus_id} className="flex min-h-12 flex-col justify-center gap-0.5 border-t border-garis py-2.5 first:border-t-0">
+            <span className="text-base font-bold">{b.teks}</span>
             {b.tanggal && <span className="text-[13px] text-redup">Tutup buku {tanggalPanjang(b.tanggal)}</span>}
           </li>
         ))}
@@ -85,32 +96,35 @@ function PotongBagiHasil({ baris }: { baris: BarisPotongBagiHasil[] }) {
 
 function Kelompok({ judul, baris, total, kosong, catatan }: { judul: string; baris: BarisKasbonPribadi[]; total: number; kosong: string; catatan?: string | null }) {
   return (
-    <section aria-label={judul} className="flex flex-col gap-2 rounded-kartu border border-garis bg-kartu px-4 py-3.5">
-      <h2 className="flex items-center justify-between gap-2 text-[15px] font-extrabold">
+    <section aria-label={judul} className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu px-4 pb-1 pt-3.5">
+      <h2 className="flex items-baseline justify-between gap-2 border-b border-garis pb-2.5 text-lg font-extrabold leading-tight">
         <span>{judul}</span>
         <span className="num">{formatRupiah(total)}</span>
       </h2>
       {baris.length === 0 ? (
-        <p className="text-[15px] text-redup">{kosong}</p>
+        <p className="py-3 text-base text-redup">{kosong}</p>
       ) : (
         <ul className="flex flex-col">
           {baris.map((b) => (
-            <li key={b.id} className="border-t border-[#E8EBE3] first:border-t-0">
-              <Link href={b.href} className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline">
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#F6E7D6] text-xs font-extrabold text-oker-teks" aria-hidden>
-                  PRB
+            <li key={b.id} className="border-t border-garis first:border-t-0">
+              <Link href={b.href} className="flex min-h-14 items-start gap-3 py-3 text-tinta no-underline">
+                <span className={`mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-xl ${GAYA_TANDA.PRB}`}>
+                  <IkonTanda tanda="PRB" ukuran={20} />
                 </span>
                 <span className="flex min-w-0 grow flex-col gap-0.5">
-                  <span className="text-[15px] font-extrabold">{b.judul}</span>
-                  <span className="text-[13px] text-redup">{[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(" · ")}</span>
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 text-base font-extrabold leading-snug">{b.judul}</span>
+                    <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{b.nilai == null ? "—" : formatRupiah(b.nilai)}</span>
+                  </span>
+                  <span className="line-clamp-2 text-[13px] leading-snug text-redup">{[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className="num whitespace-nowrap text-[15px] font-extrabold">{b.nilai == null ? "—" : formatRupiah(b.nilai)}</span>
+                <IkonPanah className="mt-1 flex-none text-redup" />
               </Link>
             </li>
           ))}
         </ul>
       )}
-      {catatan && <p className="text-sm text-redup">{catatan}</p>}
+      {catatan && <p className="pb-2.5 text-sm text-redup">{catatan}</p>}
     </section>
   );
 }

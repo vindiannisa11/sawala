@@ -109,7 +109,8 @@ describe("KartuLangkahPersiapan", () => {
     expect(html).toContain("Sudah");
     const tombolAtur = [...html.matchAll(/<a [^>]*>Atur<\/a>/g)].map((m) => m[0]);
     expect(tombolAtur.length).toBe(2);
-    for (const t of tombolAtur) expect(t).toContain("min-h-11");
+    // Redesign Lapangan: daftar langkah rapat, jadi tombol "Atur" memakai ukuran padat 44 px (min-h-11).
+    for (const t of tombolAtur) expect(t).toContain(" min-h-11 ");
   });
 });
 

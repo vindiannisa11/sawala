@@ -10,7 +10,7 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { uraiAtribut } from "@/inti/catat/kegiatan/kegiatan";
 import { unitDicakupTutup } from "@/inti/catat/tutup/periksa";
 import { lahanDalamCakupan } from "@/inti/catat/bersama/kunci-kegiatan";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
 import { KartuTertutup, KeteranganBaca, NavHalaman, Saring, Ubin, satuParam, tglPendek } from "../_tampil";
@@ -109,13 +109,15 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
 
   const query: Record<string, string> = {};
   for (const [k, v] of Object.entries(q)) if (v || (k === "dari" && sp.dari !== undefined)) query[k] = v;
+  const qsAsal = new URLSearchParams(halaman > 1 ? { ...query, halaman: String(halaman) } : query).toString();
+  const qKembali = `kembali=${encodeURIComponent(qsAsal ? `${d}/buku/kegiatan?${qsAsal}` : `${d}/buku/kegiatan`)}`;
   const adaSaringan = Object.entries(q).some(([k, v]) => v && k !== "dari") || sp.dari !== undefined;
 
   return (
     <>
       {kx.peran === "pemodal" ? (
         <div className="flex flex-wrap items-center gap-3">
-          <TautanTombol href={`${d}/catatan/kegiatan`} ragam="utama" className="min-h-12 px-5">
+          <TautanTombol href={`${d}/catatan/kegiatan?${qKembali}`} ragam="utama" className="w-full sm:w-auto">
             Tambah kegiatan
           </TautanTombol>
         </div>
@@ -123,9 +125,9 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
         <KeteranganBaca>Semua kegiatan kebun. Untuk mencatat atau mengubah kegiatan Anda sendiri, buka Catatan › Kegiatan.</KeteranganBaca>
       )}
 
-      <form method="get" className="flex flex-col gap-3 rounded-kartu border border-garis bg-kartu p-3 sm:p-4">
+      <form method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-4">
         <details open={adaSaringan}>
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-hijau">Saringan</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-hijau-teks">Saringan</summary>
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
             <Saring nama="lahan" judul="Lahan" nilai={q.lahan} opsi={[{ id: "umum", label: "Tanpa lahan" }, ...lahan.map((u) => ({ id: u.id, label: u.kode }))]} />
             <Saring nama="jenis" judul="Jenis kegiatan" nilai={q.jenis} opsi={jenis.map((j) => ({ id: j.id, label: j.nama }))} />
@@ -148,21 +150,21 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
               <input type="date" name="sampai" defaultValue={q.sampai} className={GAYA_ISIAN} />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2 pt-3">
-            <button className="min-h-11 rounded-[10px] border border-hijau bg-hijau px-4 text-[15px] font-bold text-white">Terapkan</button>
-            <Link href={`${d}/buku/kegiatan`} className="inline-flex min-h-11 items-center rounded-[10px] border border-garis bg-white px-4 text-[15px] font-bold text-tinta no-underline">
+          <div className="flex flex-wrap items-center gap-2 pt-3">
+            <Tombol>Terapkan</Tombol>
+            <TautanTombol href={`${d}/buku/kegiatan`}>
               Atur ulang
-            </Link>
-            <Link href={`${d}/buku/kegiatan?dari=`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau">
+            </TautanTombol>
+            <Link href={`${d}/buku/kegiatan?dari=`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline">
               Semua tanggal
             </Link>
           </div>
         </details>
-        {sp.dari === undefined && <p className="text-xs text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
+        {sp.dari === undefined && <p className="text-[13px] text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
         {musimCakupan && (
           <>
             <input type="hidden" name="cakupan" value={musimCakupan.id} />
-            <p className="text-xs text-redup">
+            <p className="text-[13px] text-redup">
               Hanya lahan yang ikut {musimCakupan.nama} dan kegiatan tanpa lahan (sama dengan pemeriksaan Tutup buku). Atur ulang untuk melihat semua lahan.
             </p>
           </>
@@ -177,7 +179,7 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
 
       <Kartu judul={`${formatAngka(baris.length)} kegiatan`}>
         {hal.length === 0 ? (
-          <p className="text-sm text-redup">Tidak ada kegiatan yang cocok dengan saringan.</p>
+          <p className="text-base text-redup">Tidak ada kegiatan yang cocok dengan saringan.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {hal.map((k) => {
@@ -190,10 +192,10 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
               const banyakFoto = fotoPer.get(k.id) ?? 0;
               return (
                 <li key={k.id}>
-                  <Link href={`${d}/catatan/kegiatan/${k.id}`} className="flex flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
+                  <Link href={`${d}/catatan/kegiatan/${k.id}?${qKembali}`} className="flex flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
-                      <span className="text-[15px] font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? "—") : "Kegiatan"}</span>
+                      <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? "—") : "Kegiatan"}</span>
                       <Chip ragam="redup">{k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"}</Chip>
                       {k.status === "rencana" && <Chip ragam="info">Rencana</Chip>}
                       {umur && n != null && n >= 0 && (
@@ -201,10 +203,10 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
                           {n} {umur.singkat}
                         </span>
                       )}
-                      {ohok != null && <span className="num ml-auto text-[15px] font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
+                      {ohok != null && <span className="num ml-auto text-base font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
                     </div>
-                    {k.uraian && <p className="text-[15px]">{k.uraian}</p>}
-                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-redup">
+                    {k.uraian && <p className="text-base">{k.uraian}</p>}
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-redup">
                       {k.jumlah_pekerja != null && (
                         <span>
                           {k.jumlah_pekerja} orang{k.porsi_hok != null && k.porsi_hok !== 1 ? ` × ${formatAngka(k.porsi_hok, 2)} hari` : ""}

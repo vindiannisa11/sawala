@@ -81,8 +81,8 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
   const teks = teksTanpaMeter(b);
   const m = teks ? null : potongMeter(b.rasio, SKALA_METER);
   return (
-    <li className={`${SUBKISI} items-center gap-y-1.5 rounded-[10px] px-2 py-2 hover:bg-latar focus-within:bg-latar`}>
-      <span className="col-start-1 row-start-1 min-w-0 text-sm font-bold">
+    <li className={`${SUBKISI} items-center gap-y-1.5 rounded-xl px-2 py-2 hover:bg-latar focus-within:bg-latar`}>
+      <span className="col-start-1 row-start-1 min-w-0 text-base font-bold">
         {b.nama}
         {b.bertanda && (
           <>
@@ -184,7 +184,7 @@ export function GrafikAnggaranKategori({
           {bk.rencana !== 0 ? `, rencana ${rupiahRingkas(bk.rencana)}` : ""}
         </p>
       )}
-      {adaBertanda && <p className="text-xs text-redup">* Ada pos rencana yang jumlahnya belum diketahui.</p>}
+      {adaBertanda && <p className="text-[13px] text-redup">* Ada pos rencana yang jumlahnya belum diketahui.</p>}
     </>
   );
 

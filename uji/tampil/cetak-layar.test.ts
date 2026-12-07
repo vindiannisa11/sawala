@@ -296,7 +296,7 @@ describe("kerangka tidak dicetak", () => {
   it("akar pulau klien yang bukan isi laporan print:hidden (lembar, bar simpan, spanduk, antrean, pelacak, tautan wadah)", () => {
     const ui = (n: string) => readFileSync(join(import.meta.dirname, "..", "..", "src", "ui", n), "utf8");
     expect(ui("lembar.tsx")).toMatch(/<dialog[\s\S]*?className="[^"]*print:hidden"/);
-    expect(ui("bar-simpan.tsx")).toMatch(/className=\{`sticky [^`]*print:hidden/);
+    expect(ui("bar-simpan.tsx")).toMatch(/className=\{`(?:sticky|fixed) [^`]*print:hidden/);
     expect(ui("pwa/spanduk-luring.tsx")).toMatch(/className="[^"]*print:hidden"/);
     expect([...ui("draf/antrean.tsx").matchAll(/<div role="status"[^>]*className="([^"]*)"/g)].every((m) => m[1].includes("print:hidden"))).toBe(true);
     expect(ui("grafik/pelacak.tsx").match(/pointer-events-none absolute[^"]*print:hidden/g)?.length).toBe(3);
@@ -305,14 +305,13 @@ describe("kerangka tidak dicetak", () => {
 });
 
 describe("Stok", () => {
-  it("kop + tombol + petunjuk; keping status dan jalur sisa mempertahankan warna", async () => {
+  it("kop cetak tetap terpasang tanpa tombol cetak layar; keping status dan jalur sisa mempertahankan warna", async () => {
     keadaan.jalur = "/k/u1/stok";
     const html = await halaman(Stok, kx("pengelola"));
     expect(html).toContain("Sawala · Kebun Cetak");
     expect(html).toContain(`oleh ${NAMA_PERAN.pengelola}`);
     expect(html).not.toContain(NAMA_PENGGUNA);
-    expect(html).toContain(TEKS_TOMBOL);
-    expect(html).toContain("Header dan footer");
+    expect(html).not.toContain(TEKS_TOMBOL);
     // Data simulasi tanpa bahan stok: keping dan jalur diperiksa di sumber (ringkasan, keping baris, jalur, isian).
     const sumber = readFileSync(join(import.meta.dirname, "..", "..", "src", "app", "k", "[usahaId]", "stok", "page.tsx"), "utf8");
     expect(sumber.match(/data-cetak-warna=""/g)?.length).toBe(4);

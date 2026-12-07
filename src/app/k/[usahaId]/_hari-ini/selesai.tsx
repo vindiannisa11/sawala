@@ -20,7 +20,7 @@ import { Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
 import { Penghitung } from "@/ui/penghitung";
 import { PilihanTombol } from "@/ui/pilihan";
-import { GAYA_ISIAN, Label } from "@/ui/dasar";
+import { GAYA_ISIAN, Label, Tombol } from "@/ui/dasar";
 import type { AksiLembar, TawaranUpahHariIni } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -60,7 +60,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
           setBahan(r.bahan);
           l.buka();
         }}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c9cfc0] bg-white px-4 text-[15px] font-extrabold text-tinta"
+        className="flex min-h-12 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12l5 5 9-10" />
@@ -100,7 +100,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
           />
 
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1.5 text-sm font-bold">Bahan dipakai</legend>
+            <legend className="mb-1.5 text-base font-bold">Bahan dipakai</legend>
             {bahan.length === 0 && (
               <>
                 <input type="hidden" name="tanpa_bahan" value="1" />
@@ -124,7 +124,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
                   type="button"
                   onClick={() => setBahan((x) => x.filter((y) => y.bahan_id !== b.bahan_id))}
                   aria-label={`Hapus ${b.nama}`}
-                  className="mb-6 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-garis bg-white text-xl text-redup"
+                  className="mb-6 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-rangka bg-white text-xl font-bold text-tinta"
                 >
                   ×
                 </button>
@@ -133,15 +133,15 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
           </fieldset>
 
           {l.galat && (
-            <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
+            <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
               {galatSudah ? `${l.galat} Daftar rencana disegarkan.` : l.galat}
             </p>
           )}
-          {l.sedang && luring && <p className="text-sm font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
-          <button type="submit" disabled={l.sedang || galatSudah} className="min-h-14 rounded-[14px] bg-hijau px-4 text-base font-extrabold text-white disabled:opacity-60">
+          {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+          <Tombol type="submit" disabled={l.sedang || galatSudah}>
             {l.sedang ? "Menyimpan…" : "Simpan, tandai selesai"}
-          </button>
-          <Link href={r.href_ubah} className="text-center text-[15px] font-bold text-hijau-teks">
+          </Tombol>
+          <Link href={r.href_ubah} className="inline-flex min-h-11 items-center justify-center text-center text-base font-bold text-hijau-teks underline">
             Ubah lengkap
           </Link>
         </form>

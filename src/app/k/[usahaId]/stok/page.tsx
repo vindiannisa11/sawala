@@ -5,9 +5,9 @@ import { potongStok, type BarisStok } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
 import { GAYA_STATUS } from "./gaya";
 import { Kartu, JudulHalaman } from "@/ui/dasar";
+import { IkonPanah } from "@/ui/ikon";
 import { saatCetakWib } from "@/inti/waktu";
 import { KopCetak } from "../laporan/_bagian/kop-cetak";
-import { BarisCetak } from "../laporan/_bagian/kepala";
 
 export const metadata: Metadata = { title: "Stok" };
 
@@ -28,18 +28,18 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
   return (
     <>
       <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
-      <JudulHalaman judul="Stok bahan" keterangan={kx.usaha.nama} aksi={<BarisCetak />} />
+      <JudulHalaman judul="Stok bahan" keterangan={stok.bahan.length > 0 ? `${stok.bahan.length} bahan tercatat` : undefined} />
       <Kartu judul="Ringkasan stok">
         {stok.ringkas.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {stok.ringkas.map((r) => (
-              <span key={r.status} data-cetak-warna="" className={`inline-flex min-h-7 items-center rounded-full px-3 text-[13px] font-bold ${GAYA_STATUS[r.status]}`}>
+              <span key={r.status} data-cetak-warna="" className={`inline-flex min-h-7 items-center rounded-full border-2 border-rangka px-3 text-[13px] font-bold ${GAYA_STATUS[r.status]}`}>
                 {r.banyak} {r.label.toLowerCase()}
               </span>
             ))}
           </div>
         ) : (
-          <p className="text-[15px] text-redup">Belum ada bahan stok.</p>
+          <p className="text-base text-redup">Belum ada bahan stok.</p>
         )}
         <p className="text-[13px] leading-snug text-redup">
           Sisa = stok awal + dibeli − dipakai (kegiatan selesai).{" "}
@@ -58,10 +58,10 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
       </Kartu>
 
       {stok.bahan.length > 0 && (
-        <section aria-label="Daftar bahan" className="flex flex-col rounded-kartu border border-garis bg-kartu px-4 py-1">
+        <section aria-label="Daftar bahan" className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu px-4 py-1">
           <ul className="flex flex-col">
             {stok.bahan.map((b) => (
-              <li key={b.id} className="border-t border-[#E8EBE3] first:border-t-0">
+              <li key={b.id} className="border-t border-garis first:border-t-0">
                 <BarisBahan b={b} href={`/k/${usahaId}/stok/${b.id}`} />
               </li>
             ))}
@@ -74,10 +74,10 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
 
 function BarisBahan({ b, href }: { b: BarisStok; href: string }) {
   return (
-    <Link href={href} className="flex flex-col gap-2 py-3 text-tinta no-underline">
+    <Link href={href} className="flex min-h-14 flex-col gap-2 py-3 text-tinta no-underline">
       <span className="flex items-center gap-3">
         <span className="flex min-w-0 grow flex-col gap-0.5">
-          <span className="text-[15px] font-extrabold">
+          <span className="text-base font-extrabold">
             {b.nama}
             {!b.aktif && <span className="font-semibold text-redup"> (nonaktif)</span>}
           </span>
@@ -89,18 +89,19 @@ function BarisBahan({ b, href }: { b: BarisStok; href: string }) {
           <span className={`num whitespace-nowrap text-[17px] font-extrabold ${b.sisa < 0 ? "text-merah" : ""}`}>
             {formatAngka(b.sisa)} {b.satuan}
           </span>
-          <span data-cetak-warna="" className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${GAYA_STATUS[b.status]}`}>
+          <span data-cetak-warna="" className={`whitespace-nowrap rounded-full border-2 border-rangka px-2.5 py-0.5 text-[13px] font-bold ${GAYA_STATUS[b.status]}`}>
             {b.label}
           </span>
         </span>
+        <IkonPanah />
       </span>
       <span
         role="img"
         aria-label={b.persen == null ? "Belum ada pembelian tercatat" : `Sisa ${b.persen} persen dari yang dibeli`}
         data-cetak-warna=""
-        className="block h-2 overflow-hidden rounded bg-[#E8EBE3]"
+        className="block h-2.5 overflow-hidden rounded-full bg-garis"
       >
-        <span data-cetak-warna="" className={`block h-full rounded ${b.status === "menipis" ? "bg-oker" : "bg-hijau"}`} style={{ width: `${b.persen ?? 0}%` }} />
+        <span data-cetak-warna="" className={`block h-full rounded-full ${b.status === "menipis" ? "bg-oker" : "bg-hijau"}`} style={{ width: `${b.persen ?? 0}%` }} />
       </span>
     </Link>
   );

@@ -15,11 +15,11 @@ export default async function HalamanKebunBaru({ searchParams }: { searchParams:
     return (
       <HalamanSempit judul="Buat kebun">
         <Kartu judul="Akun Anda belum bisa membuat kebun">
-          <p className="text-[15px]">
+          <p className="text-base">
             Kebun baru dibuat oleh Pemodal. Akun bisa membuat kebun bila didaftarkan lewat undangan Pemodal dari admin situs, atau bila sudah
             menjadi Pemodal di kebun lain.
           </p>
-          <p className="text-[15px]">Bila Anda Pengelola, minta Pemodal kebun mengundang Anda ke kebunnya.</p>
+          <p className="text-base">Bila Anda Pengelola, minta Pemodal kebun mengundang Anda ke kebunnya.</p>
           <div>
             <TautanTombol href="/?pilih">Kembali</TautanTombol>
           </div>

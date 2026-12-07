@@ -19,7 +19,7 @@ function TautanTidakBerlaku({ info, jenis }: { info: Extract<InfoUndangan, { sah
   return (
     <HalamanSempit judul={m.judul}>
       <Kartu>
-        <p className="text-[15px]">{m.isi}</p>
+        <p className="text-base">{m.isi}</p>
         <p className="text-sm text-redup">{m.saran}</p>
         {m.tombolMasuk && (
           <div>
@@ -54,7 +54,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
   const formKeluar = (teksTombol: string) => (
     <form action={aksiKeluarKeUndangan}>
       <input type="hidden" name="token" value={token} />
-      <button className="min-h-11 rounded-[10px] px-1 text-[15px] font-bold text-redup underline">{teksTombol}</button>
+      <button className="min-h-11 rounded-xl px-1 text-base font-bold text-redup underline">{teksTombol}</button>
     </form>
   );
 
@@ -62,13 +62,13 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
     return (
       <HalamanSempit judul={`Bergabung ke ${kebun} sebagai ${peran}`}>
         <Kartu>
-          <p className="text-[15px]">
+          <p className="text-base">
             Anda sedang masuk sebagai <strong>{p.nama}</strong> ({tampilkanPengenal(p.pengenal_masuk)}).
           </p>
           <FormAksi aksi={aksiGabung} tombol={`Gabung sebagai ${peran}`}>
             <input type="hidden" name="token" value={token} />
           </FormAksi>
-          <div className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
+          <div className="flex flex-wrap items-center gap-x-2 text-base text-redup">
             <span>Bukan Anda?</span>
             {formKeluar("Keluar")}
           </div>
@@ -82,7 +82,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
     return (
       <HalamanSempit judul="Undangan membuat kebun" keterangan="Anda diundang menjadi Pemodal dan membuat kebun sendiri di Sawala.">
         <Kartu>
-          <p className="text-[15px]">
+          <p className="text-base">
             Anda sedang masuk sebagai <strong>{p.nama}</strong> ({tampilkanPengenal(p.pengenal_masuk)}).
           </p>
           <FormAksi aksi={aksiTerimaPemodalAkunAda} tombol="Pakai akun ini dan buat kebun">
@@ -91,12 +91,12 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
           <p className="text-sm text-redup">Keanggotaan Anda di kebun lain tidak berubah.</p>
         </Kartu>
         <Kartu judul="Tautan ini untuk orang lain?">
-          <p className="text-[15px]">Keluar dulu, lalu buka tautan ini lagi atau berikan kepada orangnya untuk membuat akun baru.</p>
+          <p className="text-base">Keluar dulu, lalu buka tautan ini lagi atau berikan kepada orangnya untuk membuat akun baru.</p>
           <form action={aksiKeluarKeUndangan}>
             <input type="hidden" name="token" value={token} />
             <Tombol ragam="kedua">Keluar dan buat akun baru</Tombol>
           </form>
-          <Link href="/?pilih" className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline">
+          <Link href="/?pilih" className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau underline">
             Kembali ke beranda
           </Link>
         </Kartu>
@@ -115,7 +115,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
       }
     >
       <FormDaftar token={token} namaUsulan={info.nama_usulan ?? ""} sandiMin={SANDI_MIN} tombol={pemodalBaru ? "Buat akun" : "Buat akun dan gabung"} />
-      <p className="text-sm">
+      <p className="text-base">
         <Link href={`/masuk?lanjut=${encodeURIComponent(`/undangan/${token}`)}`} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
           Sudah punya akun? Masuk dulu
         </Link>

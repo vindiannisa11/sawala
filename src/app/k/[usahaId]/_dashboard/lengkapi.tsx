@@ -17,6 +17,7 @@ import Link from "next/link";
 import { formatAngka } from "@/inti/angka";
 import type { ButirLengkapi, DtoLengkapi, KodeButirLengkapi } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
+import { IkonPanah } from "@/ui/ikon";
 
 const ID_LENGKAPI = "lengkapi" satisfies JangkarDashboard;
 
@@ -47,8 +48,8 @@ function kelompokkan(butir: ButirLengkapi[]): { judul: string; butir: ButirLengk
 function Banyak({ n, info }: { n: number; info?: boolean }) {
   return (
     <span
-      className={`num inline-flex min-h-6 min-w-7 shrink-0 items-center justify-center rounded-full px-2 text-xs font-extrabold ${
-        info ? "bg-netral-muda text-netral-teks" : "bg-oker-muda text-oker-teks"
+      className={`num inline-flex min-h-6 min-w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka px-2 text-[13px] font-extrabold ${
+        info ? "bg-netral-muda text-netral-teks" : "bg-kuning text-tinta"
       }`}
     >
       {formatAngka(n, 0)}
@@ -63,16 +64,16 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
       {b.contoh.length > 0 && (
         <ul className="flex flex-col gap-1">
           {b.contoh.map((c) => (
-            <li key={c.id} className="flex flex-col text-sm leading-snug">
+            <li key={c.id} className="flex flex-col text-base leading-snug">
               {c.href ? (
                 <Link href={c.href} className="inline-flex min-h-11 flex-col justify-center text-tinta no-underline hover:text-hijau-teks">
                   <span className="font-semibold underline decoration-garis underline-offset-2">{c.label}</span>
-                  <span className="text-xs text-redup">{c.alasan}</span>
+                  <span className="text-[13px] text-redup">{c.alasan}</span>
                 </Link>
               ) : (
                 <>
                   <span className="font-semibold">{c.label}</span>
-                  <span className="text-xs text-redup">{c.alasan}</span>
+                  <span className="text-[13px] text-redup">{c.alasan}</span>
                 </>
               )}
             </li>
@@ -80,14 +81,14 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
         </ul>
       )}
       {sisa > 0 && b.contoh.length > 0 && (
-        <span className="text-xs text-redup">
+        <span className="text-[13px] text-redup">
           dan {formatAngka(sisa, 0)} lainnya{!lengkap && !b.href_semua ? " (lihat daftar lengkap)" : ""}
         </span>
       )}
-      {b.catatan && <p className="text-xs text-redup">{b.catatan}</p>}
+      {b.catatan && <p className="text-[13px] text-redup">{b.catatan}</p>}
       {b.href_semua && (
-        <Link href={b.href_semua} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-          {b.contoh.length > 0 && b.banyak > 1 ? `Lihat semua (${formatAngka(b.banyak, 0)})` : "Buka untuk memperbaiki"}
+        <Link href={b.href_semua} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks no-underline hover:underline">
+          {b.contoh.length > 0 && b.banyak > 1 ? `Lihat semua (${formatAngka(b.banyak, 0)}) ›` : "Buka untuk memperbaiki ›"}
         </Link>
       )}
     </div>
@@ -96,14 +97,12 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
 
 function Butir({ b, lengkap, info }: { b: ButirLengkapi; lengkap: boolean; info?: boolean }) {
   return (
-    <li className="border-t border-grafik-grid first:border-t-0">
+    <li className="border-t border-garis first:border-t-0">
       <details open={lengkap} className="group">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-2">
           <Banyak n={b.banyak} info={info} />
-          <span className="min-w-0 flex-1 text-sm font-bold leading-snug">{b.judul}</span>
-          <span aria-hidden="true" className="text-redup transition-transform group-open:rotate-90">
-            ›
-          </span>
+          <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{b.judul}</span>
+          <IkonPanah className="shrink-0 text-redup transition-transform group-open:rotate-90" />
         </summary>
         <IsiButir b={b} lengkap={lengkap} />
       </details>
@@ -116,22 +115,26 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
   const info = data.butir.filter((b) => b.tingkat === "info");
   const kosong = data.butir.length === 0;
   return (
-    <section id={ID_LENGKAPI} aria-labelledby="judul-lengkapi" className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-kartu border border-garis bg-kartu p-4">
-      <div className="flex flex-col gap-0.5">
+    <section id={ID_LENGKAPI} aria-labelledby="judul-lengkapi" className="flex min-w-0 scroll-mt-4 flex-col gap-2.5 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {/* Di halaman /lengkapi judul halaman sudah "Lengkapi data"; h2 tetap ada untuk aria-labelledby tetapi tak terlihat. */}
-        <h2 id="judul-lengkapi" className={lengkap ? "sr-only" : "text-base font-extrabold"}>
+        <h2 id="judul-lengkapi" className={lengkap ? "sr-only" : "text-lg font-extrabold leading-tight"}>
           Lengkapi data
         </h2>
-        <p className={`text-sm font-semibold ${data.banyak_lengkapi > 0 ? "text-oker-teks" : "text-hijau-teks"}`}>
+        <span
+          className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2.5 text-[13px] font-extrabold ${
+            data.banyak_lengkapi > 0 ? "bg-kuning text-tinta" : "bg-hijau-muda text-hijau-teks"
+          }`}
+        >
           {data.banyak_lengkapi > 0 ? `${formatAngka(data.banyak_lengkapi, 0)} hal perlu dilengkapi` : "Tidak ada data yang perlu dilengkapi"}
-        </p>
+        </span>
       </div>
 
       {kosong && <p className="text-sm text-redup">Semua transaksi, hutang, stok, dan data kebun yang diperiksa sudah lengkap.</p>}
 
       {utama.map((k) => (
         <div key={k.judul} className="flex flex-col">
-          <h3 className="pt-1 text-xs font-bold uppercase tracking-wide text-redup">{k.judul}</h3>
+          <h3 className="pt-1.5 text-xs font-extrabold uppercase tracking-wider text-redup">{k.judul}</h3>
           <ul className="flex flex-col">
             {k.butir.map((b) => (
               <Butir key={b.kode} b={b} lengkap={lengkap} />
@@ -144,12 +147,10 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
         <details open={lengkap} className="group/info border-t border-garis pt-1">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2">
             <span className="flex flex-col">
-              <span className="text-sm font-bold">Catatan lain</span>
-              <span className="text-xs text-redup">Tidak mengubah angka sekarang; tidak dihitung di atas.</span>
+              <span className="text-[15px] font-bold">Catatan lain</span>
+              <span className="text-[13px] text-redup">Tidak mengubah angka sekarang; tidak dihitung di atas.</span>
             </span>
-            <span aria-hidden="true" className="text-redup transition-transform group-open/info:rotate-90">
-              ›
-            </span>
+            <IkonPanah className="shrink-0 text-redup transition-transform group-open/info:rotate-90" />
           </summary>
           <ul className="flex flex-col">
             {info.map((b) => (
@@ -160,9 +161,11 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
       )}
 
       {!lengkap && !kosong && (
-        <Link href={`/k/${usahaId}/lengkapi`} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
-          Buka daftar lengkap
-        </Link>
+        <div className="border-t border-garis pt-1.5">
+          <Link href={`/k/${usahaId}/lengkapi`} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+            Buka daftar lengkap ›
+          </Link>
+        </div>
       )}
     </section>
   );

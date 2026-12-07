@@ -74,7 +74,7 @@ export default async function BukuAset({ params }: { params: Promise<{ usahaId: 
 
       <Kartu judul="Daftar aset">
         {t.baris.length === 0 ? (
-          <p className="text-sm text-redup">Belum ada aset. Aset dibuat saat mencatat pembelian Alat atau Infrastruktur.</p>
+          <p className="text-base text-redup">Belum ada aset. Aset dibuat saat mencatat pembelian Alat atau Infrastruktur.</p>
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
             {t.baris.map((b) => (
@@ -113,10 +113,10 @@ function BarisRekonsiliasi({ r, adaPanel }: { r: DtoAset["ringkas"]; adaPanel: b
         ? `nilai aset ${formatRupiah(-selisih)} lebih besar (termasuk transaksi tertaut yang bukan Investasi)`
         : "semua sudah terkait aset";
   return (
-    <p className="rounded-[10px] border border-garis bg-kartu px-3 py-2.5 text-sm">
+    <p className="rounded-xl border-2 border-rangka bg-kartu px-3 py-2.5 text-sm">
       Alat dan infrastruktur di neraca <b className="num">{formatRupiah(r.neraca_alat_infra)}</b> ·{" "}
       {adaPanel && selisih !== 0 ? (
-        <a href="#belum-terkait" className="font-bold text-hijau-teks">
+        <a href="#belum-terkait" className="font-bold text-hijau-teks underline">
           {ket}
         </a>
       ) : (
@@ -142,9 +142,9 @@ function KartuAset({
       ? "Umur pakai belum diisi"
       : `Umur ${formatAngka(b.umur_tahun)} tahun (${formatAngka(b.umur_musim)} musim) · ${b.per_musim == null ? "—" : formatRupiah(b.per_musim)} per musim`;
   return (
-    <article className="flex h-full flex-col gap-2 rounded-kartu border border-garis bg-kartu p-3.5">
+    <article className="flex h-full flex-col gap-2 rounded-xl border border-garis bg-latar p-3.5">
       <div className="flex flex-wrap items-start gap-2">
-        <h3 className="min-w-0 flex-1 text-[15px] font-extrabold">{b.nama}</h3>
+        <h3 className="min-w-0 flex-1 text-base font-extrabold">{b.nama}</h3>
         {/* Label terlihat (bukan `title`, yang tidak muncul di layar sentuh). */}
         <span className="flex flex-col items-end">
           <span className="text-xs font-semibold text-redup">Nilai buku</span>
@@ -175,7 +175,7 @@ function KartuAset({
           <dd className="num font-bold">{formatRupiah(b.akumulasi)}</dd>
         </div>
       </dl>
-      {b.catatan && <p className="text-xs text-redup">{b.catatan}</p>}
+      {b.catatan && <p className="text-[13px] text-redup">{b.catatan}</p>}
 
       <details className="text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-bold">
@@ -195,7 +195,7 @@ function KartuAset({
                   ) : (
                     <span className="font-bold">{x.uraian}</span>
                   )}
-                  <span className="text-xs text-redup">
+                  <span className="text-[13px] text-redup">
                     {x.no_bukti ? `${x.no_bukti} · ` : ""}
                     {tglPendek(x.tanggal)}
                   </span>

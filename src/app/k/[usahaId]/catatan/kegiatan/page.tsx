@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { bolehKx } from "@/inti/akses";
 import { hitungKini } from "@/app/_server/hitung";
-import { JudulHalaman, Kartu, TautanTombol } from "@/ui/dasar";
+import { Kartu } from "@/ui/dasar";
 import { bolehTanamanKx, isianDariJadwal, masukanTanaman } from "@/modul/tanaman/tampil";
+import { KepalaCatatan } from "../_kepala";
 import { muatOpsiKegiatan, saringIsianJadwal } from "./opsi";
 import { FormKegiatan } from "./form";
 import { aksiKegiatan, aksiTambahDaftar } from "./aksi";
@@ -26,12 +27,23 @@ export default async function HalamanCatatKegiatan({
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
   const dasar = `/k/${usahaId}`;
 
+  const kembaliQ = typeof sp.kembali === "string" ? sp.kembali : null;
+  const kepala = (
+    <KepalaCatatan
+      usahaId={usahaId}
+      kembaliBawaan={dasar}
+      kembaliQuery={kembaliQ}
+      peranPengelola={kx.peran === "pengelola"}
+      judul="Catat kegiatan"
+    />
+  );
+
   if (!bolehKx(kx, "catat_kegiatan")) {
     return (
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <JudulHalaman judul="Catat kegiatan" keterangan={kx.usaha.nama} />
+      <div className="flex w-full flex-col gap-4">
+        {kepala}
         <Kartu>
-          <p className="text-[15px]">Akun ini tidak bisa mencatat kegiatan di kebun ini.</p>
+          <p className="text-base">Akun ini tidak bisa mencatat kegiatan di kebun ini.</p>
         </Kartu>
       </div>
     );
@@ -47,16 +59,8 @@ export default async function HalamanCatatKegiatan({
       : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <JudulHalaman
-        judul="Catat kegiatan"
-        keterangan={kx.usaha.nama}
-        aksi={
-          <TautanTombol href={`${dasar}/catatan`} className="min-h-11">
-            Catatan
-          </TautanTombol>
-        }
-      />
+    <div className="flex w-full flex-col gap-4">
+      {kepala}
       <FormKegiatan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
@@ -64,6 +68,8 @@ export default async function HalamanCatatKegiatan({
         opsi={opsi}
         isianAwal={isianAwal}
         kunciDraf={draf}
+        kembaliBawaan={dasar}
+        kembaliQuery={kembaliQ}
         aksi={aksiKegiatan.bind(null, usahaId)}
         aksiTambah={aksiTambahDaftar.bind(null, usahaId)}
       />

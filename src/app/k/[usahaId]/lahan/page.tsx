@@ -6,7 +6,7 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { formatAngka } from "@/inti/angka";
 import { frasaMusim } from "@/inti/tampil/teks-umum";
-import { Pesan } from "@/ui/dasar";
+import { JudulHalaman, Pesan } from "@/ui/dasar";
 import { LiniMasa } from "@/ui/grafik/pita-fase";
 import { MeterBiayaLahan } from "@/ui/grafik/meter-daftar";
 import { PeluruImpas } from "@/ui/grafik/peluru";
@@ -85,38 +85,38 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
   const kode = (id: string) => kodeLahan.get(id) ?? hasil.data.unit.find((u) => u.id === id)?.kode ?? "";
   const hargaAcuan = dto.kelayakan?.parameter.harga_acuan ?? null;
   const tanpaBaris = musim != null && dto.ringkas.banyak_ikut === 0;
-  const keterangan = musim ? [musim.nama, teksHariKe(musim.hari_ke)].filter(Boolean).join(" · ") : undefined;
+  const hariKe = musim ? teksHariKe(musim.hari_ke) : null;
+  const keterangan = hariKe ? `Budidaya · ${hariKe}` : "Budidaya";
   // `?tambah=` (tautan Ikutkan dari Kartu lahan) hanya dipakai bila lahan itu memang aktif dan belum ikut.
   const tambahQ = satu(cari.tambah);
   const tambahAwal = dto.belum_ikut.some((x) => x.unit_id === tambahQ) ? tambahQ : null;
 
   const isi = (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          {keterangan && <span className="text-sm font-semibold text-redup">{keterangan}</span>}
-          <h1 className="text-2xl font-extrabold tracking-tight">{unitJamak}</h1>
-        </div>
-        {bolehIkut && !tanpaBaris && <TombolIkut tombolBuka={`Atur ${unitJamak.toLowerCase()} yang ikut`} />}
-      </div>
-      <PemilihMusim pilihan={dto.pilihan} />
+      <JudulHalaman judul={unitJamak} keterangan={keterangan} />
       <TabLahan dasar={dasar} aktif="lahan" musim={musim?.id ?? null} labelUnit={unitJamak} />
+      <PemilihMusim pilihan={dto.pilihan} />
       <PesanIkut />
 
       {dto.pesan.map((p) => (
         <Pesan key={p}>{p}</Pesan>
       ))}
 
-      {musim && dto.ringkas.banyak_ikut > 0 && (
-        <p className="text-sm text-redup">
-          {`${formatAngka(dto.ringkas.banyak_ikut, 0)} ${unit.toLowerCase()} ikut ${frasaMusim(musim.nama)} · ${formatAngka(dto.ringkas.luas_ditanam_m2, 0)} dari ${formatAngka(dto.ringkas.luas_musim_m2, 0)} ${satuanUkuran} sudah ditanam`}
-        </p>
+      {((musim && dto.ringkas.banyak_ikut > 0) || (bolehIkut && !tanpaBaris)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {musim && dto.ringkas.banyak_ikut > 0 && (
+            <p className="text-sm text-redup">
+              {`${formatAngka(dto.ringkas.banyak_ikut, 0)} ${unit.toLowerCase()} ikut musim ini · ${formatAngka(dto.ringkas.luas_ditanam_m2, 0)} dari ${formatAngka(dto.ringkas.luas_musim_m2, 0)} ${satuanUkuran} sudah ditanam`}
+            </p>
+          )}
+          {bolehIkut && !tanpaBaris && <TombolIkut tombolBuka={`Atur ${unitJamak.toLowerCase()} yang ikut`} />}
+        </div>
       )}
 
       {ikut.length > 0 && musim && (
         <div className="grid gap-3 lg:grid-cols-3">
           {ikut.map((p) => (
-            <article key={p.unit_id} id={`lahan-${p.unit_id}`} className="flex min-w-0 flex-col rounded-kartu border border-garis bg-kartu p-4 sm:p-5">
+            <article key={p.unit_id} id={`lahan-${p.unit_id}`} className="flex min-w-0 flex-col rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
               <KepalaPantau
                 p={p}
                 satuanUmur={satuanUmur}
@@ -181,17 +181,17 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
       )}
 
       {musim && dto.belum_ikut.length > 0 && (
-        <section aria-labelledby="judul-belum-ikut" className="flex flex-col gap-2 rounded-kartu border border-dashed border-garis bg-latar p-4 sm:p-5">
+        <section aria-labelledby="judul-belum-ikut" className="flex flex-col gap-2 rounded-kartu border-2 border-dashed border-redup bg-latar p-4 sm:p-5">
           <h2 id="judul-belum-ikut" className="text-base font-extrabold text-redup">
             {`${unitJamak} aktif yang belum ikut ${frasaMusim(musim.nama)}`}
           </h2>
           {tanpaBaris && <p className="text-sm text-redup">{TEKS_BELUM_DIIKUTKAN}</p>}
-          <ul className="flex flex-col divide-y divide-garis/60">
+          <ul className="flex flex-col divide-y divide-garis">
             {dto.belum_ikut.map((x) => {
               const p = dto.pantau.find((y) => y.unit_id === x.unit_id);
               return (
                 // Jangkar `#lahan-{id}` juga untuk lahan yang belum ikut: tautan Lengkapi L-30 (slice D) menuju ke sini.
-                <li key={x.unit_id} id={`lahan-${x.unit_id}`} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-[15px] text-redup">
+                <li key={x.unit_id} id={`lahan-${x.unit_id}`} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1 text-base text-redup">
                   <span className="font-bold">{x.kode}</span>
                   {p && <span className="text-sm">{teksLuas(p, satuanUkuran)}</span>}
                   {bolehIkut && (

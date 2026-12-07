@@ -50,7 +50,7 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
       )}
       {m.saldo_rugi_akhir > 0 && <BarisPernyataan label={NAMA_BAYAR.saldo_rugi_akhir} nilai={m.saldo_rugi_akhir} />}
       {m.piutang_dipotong != null && m.dibayarkan != null && m.bagian_pengelola != null && (
-        <div className="mt-1 flex flex-col border-t border-[#E8EBE3] pt-1">
+        <div className="mt-1 flex flex-col border-t border-garis pt-1">
           <BarisPernyataan label={NAMA_BH["BH-4"]} nilai={m.bagian_pengelola} />
           <BarisPernyataan label={NAMA_BAYAR.piutang_dipotong} nilai={kurang(m.piutang_dipotong)} redup={m.piutang_dipotong === 0} />
           <TotalPernyataan label={NAMA_BAYAR.dibayarkan} nilai={m.dibayarkan} />

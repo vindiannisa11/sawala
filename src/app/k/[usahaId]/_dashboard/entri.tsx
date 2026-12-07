@@ -21,6 +21,7 @@ import type { EntriDash, PanelEntri } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import type { HasilAksi } from "@/ui/form-aksi";
+import { GAYA_TANDA, IkonTanda } from "@/ui/ikon";
 import { aksiTandaiDiperiksa } from "../buku/transaksi/periksa-aksi";
 
 const ID_ENTRI = "entri" satisfies JangkarDashboard;
@@ -97,12 +98,12 @@ function FormTanda({
         {isiTombol(sedang)}
       </button>
       {jawab?.galat && (
-        <p role="alert" className="max-w-56 text-right text-xs font-semibold text-merah">
+        <p role="alert" className="max-w-56 text-right text-[13px] font-semibold text-merah">
           {jawab.galat}
         </p>
       )}
       {tampilPesan && jawab?.ok && jawab.pesan && !sedang && (
-        <p role="status" className="text-right text-xs font-semibold text-hijau-teks">
+        <p role="status" className="text-right text-[13px] font-semibold text-hijau-teks">
           {jawab.pesan}
         </p>
       )}
@@ -120,7 +121,7 @@ function IkonCentang() {
 
 const LABEL_KEPING: Record<EntriDash["keping"][number], { teks: string; gaya: string }> = {
   kas_pemodal: { teks: "Kas Pemodal", gaya: "bg-info-muda text-info-teks" },
-  belum_lengkap: { teks: "Belum lengkap", gaya: "bg-oker-muda text-oker-teks" },
+  belum_lengkap: { teks: "Belum lengkap", gaya: "bg-kuning text-tinta" },
 };
 
 /** Tanda terakhir yang bisa dibatalkan dari panel (baris yang dicentang bisa langsung tergeser oleh entri lain). */
@@ -128,26 +129,26 @@ type Tertanda = { ids: string[]; label: string };
 
 function BarisEntri({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash; ditandai: (t: Tertanda) => void }) {
   const nama = e.no_bukti ?? e.judul;
+  const tanda = e.judul.toLowerCase().includes("jatah") ? ("PRB" as const) : ("BLJ" as const);
   return (
-    <li className="flex items-start gap-3 border-t border-grafik-grid py-2.5 first:border-t-0">
+    <li className="flex items-start gap-3 border-t border-garis py-2.5 first:border-t-0">
+      <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${GAYA_TANDA[tanda]} ${e.diperiksa ? "opacity-60" : ""}`}>
+        <IkonTanda tanda={tanda} ukuran={20} />
+      </span>
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${e.diperiksa ? "opacity-60" : ""}`}>
-        <Link href={e.href} className={`inline-flex min-h-11 items-center text-[15px] font-bold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
-          {e.judul}
-        </Link>
+        <div className="flex items-baseline justify-between gap-2">
+          <Link href={e.href} className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center text-[15px] font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
+            {e.judul}
+          </Link>
+          {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-[15px] font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
+        </div>
         <span className="text-xs leading-snug text-redup">
-          {e.rinci}
-          {e.nilai != null && (
-            <>
-              {" · "}
-              <b className="num text-tinta">{formatRupiah(e.nilai)}</b>
-            </>
-          )}
-          {" · "}oleh {e.oleh}
+          {e.rinci} · oleh {e.oleh}
         </span>
         {e.keping.length > 0 && (
           <span className="flex flex-wrap gap-1 pt-0.5">
             {e.keping.map((k) => (
-              <span key={k} className={`inline-flex min-h-5 items-center rounded-full px-2 text-[11px] font-extrabold ${LABEL_KEPING[k].gaya}`}>
+              <span key={k} className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2 text-xs font-extrabold ${LABEL_KEPING[k].gaya}`}>
                 {LABEL_KEPING[k].teks}
               </span>
             ))}
@@ -164,7 +165,7 @@ function BarisEntri({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash
         selesai={e.diperiksa ? undefined : (ids) => ditandai({ ids, label: nama })}
         judulAria={`Sudah diperiksa: ${nama}`}
         gaya={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 ${
-          e.diperiksa ? "border-hijau bg-hijau text-white hover:bg-hijau-tua" : "border-garis bg-white text-redup hover:border-hijau hover:text-hijau-teks"
+          e.diperiksa ? "border-rangka bg-hijau text-white hover:bg-hijau-tua" : "border-rangka bg-white text-redup hover:bg-hijau-muda hover:text-hijau-teks"
         }`}
         isiTombol={(sedang) => (sedang ? <span className="size-3 animate-pulse rounded-full bg-current" aria-hidden="true" /> : <IkonCentang />)}
       />
@@ -180,14 +181,14 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
   const [tertanda, setTertanda] = useState<Tertanda | null>(null);
   const hapusTertanda = useCallback(() => setTertanda(null), []);
   return (
-    <section id={ID_ENTRI} aria-labelledby="judul-entri" className="flex min-w-0 scroll-mt-4 flex-col gap-2 rounded-kartu border border-garis bg-kartu p-4">
+    <section id={ID_ENTRI} aria-labelledby="judul-entri" className="flex min-w-0 scroll-mt-4 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="judul-entri" className="text-base font-extrabold">
+        <h2 id="judul-entri" className="text-lg font-extrabold leading-tight">
           Entri baru dari Pengelola
         </h2>
         <span
-          className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-extrabold ${
-            entri.banyak > 0 ? "bg-oker-muda text-oker-teks" : "bg-hijau-muda text-hijau-teks"
+          className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2.5 text-[13px] font-extrabold ${
+            entri.banyak > 0 ? "bg-kuning text-tinta" : "bg-hijau-muda text-hijau-teks"
           }`}
         >
           {entri.banyak > 0 ? `${formatAngka(entri.banyak, 0)} belum diperiksa` : "Semua diperiksa"}
@@ -207,7 +208,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
       )}
 
       {tertanda && (
-        <div className="flex items-center justify-between gap-2 rounded-[10px] bg-hijau-muda pl-3 pr-1">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-rangka bg-hijau-muda pl-3 pr-1">
           <p role="status" className="min-w-0 text-sm font-semibold text-hijau-teks">
             {tertanda.label} ditandai sudah diperiksa.
           </p>
@@ -218,14 +219,14 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
             ids={tertanda.ids}
             nilai={false}
             selesai={hapusTertanda}
-            gaya="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-bold text-hijau-teks underline"
+            gaya="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-bold text-hijau-teks hover:underline"
             isiTombol={(sedang) => (sedang ? "Membatalkan…" : "Batalkan")}
           />
         </div>
       )}
 
       {semuaTampilSudah && entri.banyak === 0 && (
-        <p role="status" className="rounded-[10px] bg-hijau-muda px-3 py-2 text-sm font-semibold text-hijau-teks">
+        <p role="status" className="rounded-xl border-2 border-rangka bg-hijau-muda px-3 py-2 text-sm font-semibold text-hijau-teks">
           Semua entri sudah diperiksa. Ketuk tanda centang untuk membatalkan.
         </p>
       )}
@@ -237,16 +238,16 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
           ids={belum.map((e) => e.id)}
           nilai
           selesai={(ids) => setTertanda({ ids, label: `${ids.length} entri` })}
-          gaya="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-hijau bg-hijau-muda px-4 text-[15px] font-bold text-hijau-teks hover:bg-white"
+          gaya="inline-flex min-h-12 w-full items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-4 text-base font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none"
           isiTombol={(sedang) => (sedang ? "Menandai…" : belum.length > 1 ? `Tandai semua sudah diperiksa (${belum.length})` : "Tandai sudah diperiksa")}
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="text-xs text-redup">Entri yang diubah sesudah diperiksa muncul lagi di sini.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-garis pt-2">
+        <p className="text-[13px] text-redup">Entri yang diubah sesudah diperiksa muncul lagi di sini.</p>
         {entri.banyak > 0 && (
-          <Link href={entri.href_semua} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks">
-            Lihat semua ({formatAngka(entri.banyak, 0)})
+          <Link href={entri.href_semua} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+            Lihat semua ({formatAngka(entri.banyak, 0)}) ›
           </Link>
         )}
       </div>

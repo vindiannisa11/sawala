@@ -4,16 +4,127 @@
     {
       "name": "sawala-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "-p", "3100"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3100"
+      ],
       "port": 3100,
-      "env": { "SAWALA_DB_URL": "file:data/coba.db" }
+      "env": {
+        "SAWALA_DB_URL": "file:data/coba.db"
+      }
     },
     {
       "name": "sawala-dev-hp",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "-H", "0.0.0.0", "-p", "3100"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-H",
+        "0.0.0.0",
+        "-p",
+        "3100"
+      ],
       "port": 3100,
-      "env": { "SAWALA_DB_URL": "file:data/coba.db" }
+      "env": {
+        "SAWALA_DB_URL": "file:data/coba.db"
+      }
+    },
+    {
+      "name": "sawala-uji-hp",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/uji-hp",
+        "run",
+        "dev",
+        "--",
+        "-H",
+        "0.0.0.0",
+        "-p",
+        "3100"
+      ],
+      "port": 3100,
+      "env": {
+        "SAWALA_DB_URL": "file:data/contoh.db"
+      }
+    },
+    {
+      "name": "sawala-agronomi",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3105"
+      ],
+      "port": 3105,
+      "env": {
+        "SAWALA_DB_URL": "file:C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap5/jalan/agronomi-2026-12-05.db",
+        "SAWALA_BERKAS_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap5/jalan/berkas"
+      }
+    },
+    {
+      "name": "sawala-bersama",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:produksi",
+        "--",
+        "-p",
+        "3106"
+      ],
+      "port": 3106,
+      "env": {
+        "SAWALA_URL": "http://localhost:3106",
+        "SAWALA_KUKI_TIDAK_AMAN": "1",
+        "SAWALA_PROXY_TEPERCAYA": "0",
+        "SAWALA_DB_URL": "file:C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/bersama-2026-12-05.db",
+        "SAWALA_BERKAS_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/berkas",
+        "SAWALA_CADANGAN_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/cadangan"
+      }
+    },
+    {
+      "name": "sawala-pulih",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start:produksi",
+        "--",
+        "-p",
+        "3106"
+      ],
+      "port": 3106,
+      "env": {
+        "SAWALA_URL": "http://localhost:3106",
+        "SAWALA_KUKI_TIDAK_AMAN": "1",
+        "SAWALA_PROXY_TEPERCAYA": "0",
+        "SAWALA_DB_URL": "file:C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/latih/sawala.db",
+        "SAWALA_BERKAS_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/latih/berkas",
+        "SAWALA_CADANGAN_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/66ab34d305d549cd/fe98ffd8-d0f1-4478-84e4-131d5e62b2e6/scratchpad/tahap6/jalan/cadangan"
+      }
+    },
+    {
+      "name": "sawala-redesign",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3107"
+      ],
+      "port": 3107,
+      "env": {
+        "SAWALA_URL": "http://localhost:3107",
+        "SAWALA_KUKI_TIDAK_AMAN": "1",
+        "SAWALA_DB_URL": "file:C:/Users/hp483/AppData/Local/Temp/claude/s/741660431002/scratchpad/riil/dashboard-2026-12-05.db",
+        "SAWALA_BERKAS_DIR": "C:/Users/hp483/AppData/Local/Temp/claude/s/741660431002/scratchpad/riil/berkas"
+      }
     }
   ]
 }
