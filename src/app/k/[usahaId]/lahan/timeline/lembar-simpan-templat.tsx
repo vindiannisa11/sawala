@@ -5,7 +5,7 @@
  */
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { Lembar } from "@/ui/lembar";
-import { Isian, Label, Tombol } from "@/ui/dasar";
+import { GAYA_TEKS_PANJANG, Isian, Label, Tombol } from "@/ui/dasar";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
 import { FormTL, type AksiTL } from "./form-tl";
@@ -48,7 +48,7 @@ export function LembarSimpanTemplat({
             <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
               Batal
             </Tombol>
-            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="flex-1">
               {sedang ? "Menyimpan…" : "Simpan templat"}
             </Tombol>
           </div>
@@ -65,7 +65,7 @@ export function LembarSimpanTemplat({
           <Isian name="komoditas" maxLength={PANJANG_TIMELINE.komoditas} autoComplete="off" />
         </Label>
         <Label judul="Keterangan" bantuan="Tampil di pratinjau setiap kali templat ini dipakai.">
-          <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} className="min-h-11 w-full rounded-xl border-2 border-rangka bg-white px-3 py-2 text-base text-tinta focus:border-hijau" />
+          <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} className={GAYA_TEKS_PANJANG} />
         </Label>
       </FormTL>
     </Lembar>

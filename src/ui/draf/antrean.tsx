@@ -15,7 +15,7 @@ import { useOffline } from "next/offline";
 import { dengarMintaKirim, jalankanAntrean, type AksiPerJenis, type RingkasAntrean } from "./kirim";
 import { useSemuaDraf } from "./pakai-draf";
 import { hitungDraf } from "./rekaman";
-import { Tombol } from "../dasar";
+import { GAYA_TAUTAN_MANDIRI, Tombol } from "../dasar";
 
 const SELANG_MS = 60_000;
 
@@ -92,7 +92,7 @@ export function Antrean({ usahaId, penggunaId, aksi, alamatDaftar }: { usahaId: 
             <Tombol type="button" ragam="kedua" ukuran="padat" onClick={kirim}>
               Kirim sekarang
             </Tombol>
-            <Link href={daftar} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={daftar} className={`${GAYA_TAUTAN_MANDIRI} px-2`}>
               Lihat
             </Link>
           </span>

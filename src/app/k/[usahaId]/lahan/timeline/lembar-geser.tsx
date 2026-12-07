@@ -4,7 +4,7 @@
  * ada di daftar/tabel (milik `editor.tsx`). Berkas ini memuat bilah lengket "Geser {n} baris" dan Lembar geser:
  *
  * - Penghitung −/+ hari (−120..120, bawaan +1; 0 tidak bisa dikirim).
- * - Pratinjau 3 baris pertama "HST 15 → 18 · 16 Des → 19 Des (L1)" untuk lahan terpilih, lalu "dan {k} lainnya".
+ * - Pratinjau 3 baris pertama "HST 15 → 18, 16 Des → 19 Des (L1)" untuk lahan terpilih, lalu "dan {k} lainnya".
  * - HST keluar −90..3.650 → peringatan dan tombol nonaktif (perintah juga menolak).
  * - Baris yang kini jatuh di fase lain: peringatan (fasenya tidak berubah).
  * - Baris tanpa HST tidak digeser (perintah melewatinya dengan peringatan).
@@ -68,21 +68,12 @@ export function LembarGeser({
       >
         <div className="mb-2 text-sm font-semibold text-redup">{n === 0 ? "Pilih baris yang akan digeser." : `${formatAngka(n, 0)} baris dipilih.`}</div>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={onBatal}
-            className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
-          >
+          <Tombol type="button" ragam="kedua" onClick={onBatal}>
             Batal
-          </button>
-          <button
-            type="button"
-            disabled={n === 0}
-            onClick={() => setBuka(true)}
-            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau shadow-tombol px-4 text-lg font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          </Tombol>
+          <Tombol type="button" disabled={n === 0} onClick={() => setBuka(true)} className="flex-1">
             Geser {formatAngka(n, 0)} baris
-          </button>
+          </Tombol>
         </div>
       </div>
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={`Geser ${formatAngka(n, 0)} baris`}>
@@ -103,7 +94,7 @@ export function LembarGeser({
               <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="flex-1">
                 Batal
               </Tombol>
-              <Tombol form={f} disabled={!bisaKirim || sedang} aria-busy={sedang} className="min-h-12 flex-1">
+              <Tombol form={f} disabled={!bisaKirim || sedang} aria-busy={sedang} className="flex-1">
                 {sedang ? "Menyimpan…" : `Geser ${formatAngka(p.baris.length, 0)} baris`}
               </Tombol>
             </div>

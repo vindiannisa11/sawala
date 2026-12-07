@@ -201,9 +201,9 @@ describe("geometri pita dan keputusan label (§7.1, ux S-6)", () => {
     // Sumbu Timeline nyata −14..78: rentang tiap label dihitung dengan perataannya, jadi 0 tidak hilang.
     const nyata = [-14, 0, 30, 60, 78].map((v, i, s) => ({ pos: ((v + 14) / 92) * 100, teks: i === s.length - 1 ? `${v} HST` : angkaSumbu(v) }));
     expect(tickTakBerdesakan(nyata).map((x) => x.teks)).toEqual(["−14", "0", "30", "60", "78 HST"]);
-    expect(perataanLabel("Hari ini · 1 HST", 2)).toBe("kiri");
-    expect(perataanLabel("Hari ini · 1 HST", 50)).toBe("tengah");
-    expect(perataanLabel("Hari ini · 1 HST", 97)).toBe("kanan");
+    expect(perataanLabel("Hari ini, 1 HST", 2)).toBe("kiri");
+    expect(perataanLabel("Hari ini, 1 HST", 50)).toBe("tengah");
+    expect(perataanLabel("Hari ini, 1 HST", 97)).toBe("kanan");
     expect(angkaSumbu(-14)).toBe("−14");
     expect(angkaSumbu(1234)).toBe("1.234");
     expect(angkaSumbu(Number.NaN)).toBe("—");
@@ -317,7 +317,7 @@ describe("PitaFase (§7.1)", () => {
 
   it("hari ini: label bertanda istilah umur, garis bercincin, legenda; ringkasan menyebut fase", () => {
     const h = html(PITA_MUAT);
-    expect(h).toContain("Hari ini · 25 HST");
+    expect(h).toContain("Hari ini, 25 HST");
     expect(h).toMatch(/data-hari-ini="" class="[^"]*bg-tinta ring-2 ring-kartu"[^>]*left:41\.6666/);
     expect(h).toMatch(/<li[^>]*><span[^>]*h-3 w-0\.5[^>]*><\/span><span>Hari ini<\/span>/);
     expect(h).toMatch(/fase <span class="font-bold">Rimbun<\/span>\./);
@@ -444,7 +444,7 @@ describe("LiniMasa (§7.1)", () => {
     expect(h).toMatch(new RegExp(`data-lajur-kosong=""[^>]*>${TEKS_LAJUR_TANPA_TANGGAL}<`));
     expect(h.match(/data-ruas=""/g)).toHaveLength(5);
     expect(h).toContain("A1");
-    expect(h).toContain(" · 9 HST · Tunas");
+    expect(h).toContain("9 HST, Tunas");
     expect(h).not.toContain("NaN");
   });
 
@@ -609,7 +609,7 @@ describe("MeterKebutuhanBahan (TL-9)", () => {
 
   it("meter rasio stok ÷ butuh; teks butuh, stok, saran kemasan; stok minus diberi tanda", () => {
     expect(daftar).toContain("width:35%");
-    expect(daftar).toContain("Butuh 80 takar · stok 28 takar · ≈ 6 Jeriken");
+    expect(daftar).toContain("Butuh 80 takar, stok 28 takar, ≈ 6 Jeriken");
     expect(daftar).toContain("stok -3 takar (stok minus)");
     // Delta: butuh 0 → tanpa bilah, catatan belum diketahui.
     expect(daftar.match(/data-baris-meter=""/g)).toHaveLength(5);
@@ -620,7 +620,7 @@ describe("MeterKebutuhanBahan (TL-9)", () => {
   it("bahan di luar timeline di bawah garis, tanpa bilah", () => {
     const bawah = daftar.slice(daftar.indexOf("data-bawah-garis"));
     expect(bawah).toContain("Gamma");
-    expect(bawah).toContain("Tidak ada di timeline · stok 7 takar");
+    expect(bawah).toContain("Tidak ada di timeline, stok 7 takar");
     expect(bawah).not.toContain("data-jalur");
   });
 
@@ -643,7 +643,7 @@ describe("MeterKebutuhanBahan (TL-9)", () => {
     expect(statusKebutuhan({ ...tak, sisa: -5, kurang: 5 })).toBeNull();
     const x = renderToStaticMarkup(createElement(MeterKebutuhanBahan, { judul: "K", baris: [tak], pesanKosong: "x" }));
     const d = x.slice(0, x.indexOf("Lihat sebagai tabel"));
-    expect(d).toContain("Butuh belum diketahui · stok 0 g");
+    expect(d).toContain("Butuh belum diketahui, stok 0 g");
     expect(d).not.toContain("Butuh 0");
     expect(d).not.toContain("Cukup");
     expect(d).toContain("2 kebutuhan belum diketahui");
@@ -685,7 +685,7 @@ describe("PeluruImpas (§7.3)", () => {
 
   it("rasio < 1 → keping Di bawah impas; teks baris; legenda dua tanda; tanpa NaN", () => {
     expect(h.match(/<span>Di bawah impas<\/span>/g)).toHaveLength(1);
-    expect(h).toContain("Estimasi 1.000 kg · impas 800 kg · ");
+    expect(h).toContain("Estimasi 1.000 kg, impas 800 kg (");
     expect(h).toContain("1,25×");
     expect(h).toContain("<span>Estimasi hasil</span>");
     expect(h).toContain("<span>Titik impas</span>");

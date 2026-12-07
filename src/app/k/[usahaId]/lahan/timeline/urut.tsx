@@ -2,9 +2,10 @@
 /**
  * Naik/Turun di kolom Ubah tabel laptop (keputusan kritik ux W-2). Tampil hanya bila kelompok HST baris itu berisi
  * ≥ 2 baris; nonaktif di tepi kelompok (perintah juga menolak di tepi). Di HP tombol ini ada di dalam Lembar baris.
- * Setiap tombol membawa kunci kirimnya sendiri, diputar hanya sesudah berhasil.
+ * Setiap tombol membawa kunci kirimnya sendiri, diputar hanya sesudah berhasil. Tombol ikon persegi 44px (`TombolIkon`, §4.2).
  */
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
+import { TombolIkon } from "@/ui/dasar";
 import { FormTL, type AksiTL } from "./form-tl";
 
 function TombolUrut({
@@ -40,15 +41,9 @@ function TombolUrut({
         onPesan(p);
       }}
       kaki={(sedang) => (
-        <button
-          type="submit"
-          disabled={nonaktif || sedang}
-          aria-label={label}
-          title={label}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-2 border-rangka bg-white text-base font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
-        >
+        <TombolIkon type="submit" bentuk="persegi" disabled={nonaktif || sedang} aria-busy={sedang} aria-label={label} title={label}>
           <span aria-hidden="true">{arah === "naik" ? "↑" : "↓"}</span>
-        </button>
+        </TombolIkon>
       )}
     >
       <input type="hidden" name="id" value={id} />

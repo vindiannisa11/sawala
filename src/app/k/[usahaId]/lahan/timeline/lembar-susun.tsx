@@ -4,16 +4,16 @@
  * susun, dibuka lewat `?susun=1`; cocok S-5, S-6, S-7). Hanya Pemodal (`atur_usaha`): halaman memuat DTO lewat
  * `muatPratinjauSusun` dan merender lembar ini hanya bila DTO ada.
  *
- * Kelompok Baru / Diperbarui / Tetap / Tidak lagi di timeline / Belum bisa disusun. Per baris: bahan · Σ dosis per
- * 1.000 m² · kuantitas per lahan · sub kategori (+ "Terapkan ke semua") · harga (saran) · AG-3 sebelum → sesudah.
+ * Kelompok Baru / Diperbarui / Tetap / Tidak lagi di timeline / Belum bisa disusun. Per baris: bahan, Σ dosis per
+ * 1.000 m², kuantitas per lahan, sub kategori (+ "Terapkan ke semua"), harga (saran), AG-3 sebelum → sesudah.
  * Kaki (slot kaki tetap `Lembar`, lewat `FormTL`): selisih total dan tombol. Menutup lembar (atau berhasil) mengganti URL tanpa `susun` (`router.replace`, tanpa gulir).
- * Sidik basi ditolak perintah; tombol "Muat ulang pratinjau" memanggil `router.refresh()`.
+ * Sidik basi ditolak perintah; tombol "Muat ulang pratinjau" (di badan, di bawah pesan) memanggil `router.refresh()`.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KakiLembar, Lembar } from "@/ui/lembar";
+import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Centang, GAYA_ISIAN, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, GAYA_ISIAN, Kosong, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { Id } from "@/inti/hitung/jenis";
 import { URUTAN_KELOMPOK_SUSUN, type BarisSusun, type KelompokSusun, type LahanSusun, type PratinjauSusun } from "@/modul/tanaman/catat/susun-pratinjau";
@@ -42,7 +42,7 @@ function rp(n: number | null): string {
 }
 
 function teksLahan(xs: readonly LahanSusun[], satuan: string | null): string {
-  return xs.map((x) => `${x.kode} ${x.kuantitas == null ? "?" : formatAngka(x.kuantitas, 2)}`).join(" · ") + (satuan ? ` ${satuan}` : "");
+  return xs.map((x) => `${x.kode} ${x.kuantitas == null ? "?" : formatAngka(x.kuantitas, 2)}`).join(", ") + (satuan ? ` ${satuan}` : "");
 }
 
 type Isian = IsianSusun;
@@ -107,25 +107,15 @@ export function LembarSusun({
   const adaBaru = dto.baris.some((b) => b.kelompok === "baru");
 
   return (
-    <Lembar buka={buka} onTutup={tutup} judul={`Susun pos anggaran dari timeline · ${dto.musim}`}>
+    <Lembar buka={buka} onTutup={tutup} judul={`Susun pos anggaran dari timeline, ${dto.musim}`}>
       {dto.kosong ? (
-        <>
-          <p className="text-base">{TEKS_KOSONG[dto.kosong]}</p>
-          <KakiLembar>
-            <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
-              Tutup
-            </Tombol>
-          </KakiLembar>
-        </>
+        <Kosong padat ikon="anggaran">
+          {TEKS_KOSONG[dto.kosong]}
+        </Kosong>
       ) : dto.baris.length === 0 ? (
-        <>
-          <p className="text-base">Timeline musim ini belum memakai bahan berdosis. Tidak ada pos yang bisa disusun.</p>
-          <KakiLembar>
-            <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
-              Tutup
-            </Tombol>
-          </KakiLembar>
-        </>
+        <Kosong padat ikon="anggaran">
+          Timeline musim ini belum memakai bahan berdosis. Tidak ada pos yang bisa disusun.
+        </Kosong>
       ) : (
         <FormTL
           key={kunci}
@@ -151,11 +141,6 @@ export function LembarSusun({
                 {belum > 0 && <span className="block text-redup">{formatAngka(belum, 0)} pos jumlahnya belum diketahui.</span>}
               </p>
               {kalimatHapus && <p className="text-sm font-semibold text-merah">{kalimatHapus}</p>}
-              {galat && (
-                <Tombol type="button" ragam="kedua" onClick={() => router.refresh()} className="w-full">
-                  Muat ulang pratinjau
-                </Tombol>
-              )}
               <div className="flex gap-2">
                 <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
                   Batal
@@ -165,7 +150,7 @@ export function LembarSusun({
                   ragam={n.hapus > 0 ? "bahaya" : "utama"}
                   disabled={sedang || n.baru + n.perbarui + n.hapus === 0}
                   aria-busy={sedang}
-                  className="min-h-12 flex-1"
+                  className="flex-1"
                 >
                   {sedang ? "Menyimpan…" : label}
                 </Tombol>
@@ -219,7 +204,7 @@ export function LembarSusun({
                     // Kotak pilih dan nama bahan satu label (target sentuh selebar baris kepala, bukan kotak 24 px).
                     const Kepala = bisaPilih ? "label" : "div";
                     return (
-                      <li key={b.bahan_id} className="flex flex-col gap-2 rounded-xl bg-latar p-3">
+                      <li key={b.bahan_id} className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
                         <Kepala className={`flex items-start gap-2 ${bisaPilih ? "min-h-11 cursor-pointer" : ""}`}>
                           {bisaPilih && (
                             <input
@@ -307,7 +292,14 @@ export function LembarSusun({
               </section>
             );
           })}
-          {galat && <Pesan ragam="info">Bila pratinjau sudah berubah, muat ulang pratinjau lalu periksa lagi.</Pesan>}
+          {galat && (
+            <div className="flex flex-col gap-2">
+              <Pesan ragam="info">Bila pratinjau sudah berubah, muat ulang pratinjau lalu periksa lagi.</Pesan>
+              <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => router.refresh()} className="self-start">
+                Muat ulang pratinjau
+              </Tombol>
+            </div>
+          )}
         </FormTL>
       )}
     </Lembar>

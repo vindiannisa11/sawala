@@ -6,7 +6,7 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { formatAngka } from "@/inti/angka";
 import { frasaMusim } from "@/inti/tampil/teks-umum";
-import { JudulHalaman, Pesan } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, JudulHalaman, Pesan } from "@/ui/dasar";
 import { LiniMasa } from "@/ui/grafik/pita-fase";
 import { MeterBiayaLahan } from "@/ui/grafik/meter-daftar";
 import { PeluruImpas } from "@/ui/grafik/peluru";
@@ -81,12 +81,14 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
   const bolehIkut = musim != null && dto.boleh.ikutkan;
 
   const ikut = dto.pantau.filter((p) => p.ikut);
+  // Satu aksi utama per layar (prinsip 4): hanya kartu pertama yang menunggu tanggal tanam memakai tombol hijau.
+  const utamaTanam = ikut.find((p) => p.boleh_isi_tanam && !p.tanggal_tanam)?.unit_id ?? null;
   const kodeLahan = new Map(dto.pantau.map((p) => [p.unit_id, p.kode]));
   const kode = (id: string) => kodeLahan.get(id) ?? hasil.data.unit.find((u) => u.id === id)?.kode ?? "";
   const hargaAcuan = dto.kelayakan?.parameter.harga_acuan ?? null;
   const tanpaBaris = musim != null && dto.ringkas.banyak_ikut === 0;
   const hariKe = musim ? teksHariKe(musim.hari_ke) : null;
-  const keterangan = hariKe ? `Budidaya · ${hariKe}` : "Budidaya";
+  const keterangan = hariKe ? `Budidaya, ${hariKe}` : "Budidaya";
   // `?tambah=` (tautan Ikutkan dari Kartu lahan) hanya dipakai bila lahan itu memang aktif dan belum ikut.
   const tambahQ = satu(cari.tambah);
   const tambahAwal = dto.belum_ikut.some((x) => x.unit_id === tambahQ) ? tambahQ : null;
@@ -106,7 +108,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
         <div className="flex flex-wrap items-center justify-between gap-2">
           {musim && dto.ringkas.banyak_ikut > 0 && (
             <p className="text-sm text-redup">
-              {`${formatAngka(dto.ringkas.banyak_ikut, 0)} ${unit.toLowerCase()} ikut musim ini · ${formatAngka(dto.ringkas.luas_ditanam_m2, 0)} dari ${formatAngka(dto.ringkas.luas_musim_m2, 0)} ${satuanUkuran} sudah ditanam`}
+              {`${formatAngka(dto.ringkas.banyak_ikut, 0)} ${unit.toLowerCase()} ikut musim ini, ${formatAngka(dto.ringkas.luas_ditanam_m2, 0)} dari ${formatAngka(dto.ringkas.luas_musim_m2, 0)} ${satuanUkuran} sudah ditanam`}
             </p>
           )}
           {bolehIkut && !tanpaBaris && <TombolIkut tombolBuka={`Atur ${unitJamak.toLowerCase()} yang ikut`} />}
@@ -137,6 +139,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
                         penggunaId={penggunaId}
                         ragam="tanam"
                         tombolBuka="Isi tanggal tanam"
+                        gayaTombol={p.unit_id === utamaTanam ? "utama" : "kedua"}
                         siklus_id={musim.id}
                         unit_id={p.unit_id}
                         kode={p.kode}
@@ -157,6 +160,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
                         penggunaId={penggunaId}
                         ragam="rambut"
                         tombolBuka="Catat keluar rambut"
+                        gayaTombol="kedua"
                         siklus_id={musim.id}
                         unit_id={p.unit_id}
                         kode={p.kode}
@@ -169,7 +173,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
                         hrefJadwal={null}
                       />
                     )}
-                    <Link href={p.href_kartu} className="ml-auto inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks">
+                    <Link href={p.href_kartu} className={`${GAYA_TAUTAN_LANJUT} ml-auto`}>
                       {`Kartu ${unit.toLowerCase()} ›`}
                     </Link>
                   </>
@@ -181,7 +185,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
       )}
 
       {musim && dto.belum_ikut.length > 0 && (
-        <section aria-labelledby="judul-belum-ikut" className="flex flex-col gap-2 rounded-kartu border-2 border-dashed border-redup bg-latar p-4 sm:p-5">
+        <section aria-labelledby="judul-belum-ikut" className="flex flex-col gap-2 rounded-kartu border-2 border-dashed border-rangka bg-latar p-4 sm:p-5">
           <h2 id="judul-belum-ikut" className="text-base font-extrabold text-redup">
             {`${unitJamak} aktif yang belum ikut ${frasaMusim(musim.nama)}`}
           </h2>

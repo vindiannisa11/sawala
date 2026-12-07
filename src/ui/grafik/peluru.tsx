@@ -4,7 +4,7 @@
  * - Batang `seri-1` = estimasi hasil (PL-25); penanda tegak 3 px tinta bercincin permukaan 2 px = titik impas (volume
  *   PL-26). Satu skala bersama untuk semua lahan: 0 → maks(estimasi, impas) × 1,1 (`skalaPeluru`), satu garis dasar.
  * - Batang setebal 10 px (≤ 24 px), ujung data membulat 4 px, alas persegi. Semua tanda membawa `data-tanda`.
- * - Teks baris "Estimasi {x} · impas {y} · {rasio}×"; rasio aman < 1 → keping PERHATIAN "Di bawah impas".
+ * - Teks baris "Estimasi {x}, impas {y} ({rasio}×)" (§9); rasio aman < 1 → keping PERHATIAN "Di bawah impas".
  * - Dua tanda → legenda (kotak = estimasi, garis tegak = titik impas). Semua nilai tercetak: tanpa tooltip, tanpa
  *   island; kembaran tabel.
  * - Keterangan SELALU menyebut harga jual acuan (PL-26 dihitung pada harga acuan, bukan harga proyeksi; penyimpangan
@@ -152,7 +152,7 @@ export function PeluruImpas({
                 )}
               </div>
               <span className="num col-span-2 text-sm text-redup">
-                Estimasi {angka(b.estimasi_kg, satuan)} · impas {angka(b.impas_kg, satuan)} · <span className="font-bold text-tinta">{teksRasio(b.rasio)}</span>
+                Estimasi {angka(b.estimasi_kg, satuan)}, impas {angka(b.impas_kg, satuan)} (<span className="font-bold text-tinta">{teksRasio(b.rasio)}</span>)
               </span>
             </li>
           );

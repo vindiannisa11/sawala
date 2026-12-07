@@ -1,5 +1,5 @@
 /**
- * Tab strip Lahan (rancangan Tahap 5 §6.2; keputusan kritik ux W-4): {Lahan} · Timeline · Jadwal · Pustaka.
+ * Tab strip Lahan (rancangan Tahap 5 §6.2; keputusan kritik ux W-4): {Lahan}, Timeline, Jadwal, Pustaka.
  *
  * Komponen server tanpa data, dirender oleh halaman Lahan, Kartu lahan (LH), Timeline (TL), Jadwal, dan Pustaka (JP)
  * di bawah pemilih musim (urutan DOM layar §4), bukan dari layout: layout Next tidak menerima `searchParams`, jadi

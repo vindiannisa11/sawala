@@ -236,12 +236,12 @@ export function MeterKebutuhanBahan({
       butuhDiketahui(b) ? `Butuh ${jumlah(b.butuh, b.satuan)}` : `Butuh ${TEKS_BUTUH_BELUM_DIKETAHUI}`,
       teksStok(b.sisa, b.satuan),
       ...(b.kemasan_saran && butuhDiketahui(b) ? [b.kemasan_saran] : []),
-    ].join(" · "),
+    ].join(", "),
     meter: butuhDiketahui(b) && b.butuh > 0 ? meterRasio(Math.max(0, b.sisa), b.butuh) : null,
     chip: statusKebutuhan(b),
     catatan: b.belum_diketahui > 0 ? `${formatAngka(b.belum_diketahui, 0)} kebutuhan belum diketahui` : null,
   }));
-  const bawah: ButirTanpaMeter[] = luar.map((b) => ({ kunci: b.bahan_id, nama: b.nama, teks: `${TEKS_TIDAK_DI_TIMELINE} · ${teksStok(b.sisa, b.satuan)}` }));
+  const bawah: ButirTanpaMeter[] = luar.map((b) => ({ kunci: b.bahan_id, nama: b.nama, teks: `${TEKS_TIDAK_DI_TIMELINE}, ${teksStok(b.sisa, b.satuan)}` }));
   const tabel = (
     <TabelGrafik
       caption="Kebutuhan bahan dibanding stok"

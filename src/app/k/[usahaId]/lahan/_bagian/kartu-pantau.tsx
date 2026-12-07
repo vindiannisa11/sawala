@@ -25,7 +25,7 @@ export function teksKepemilikan(k: PantauDto["kepemilikan"]): string | null {
 export function teksLuas(p: Pick<PantauDto, "luas_m2" | "kepemilikan">, satuanUkuran: string): string {
   const luas = p.luas_m2 != null ? `${formatAngka(p.luas_m2, 0)} ${satuanUkuran}` : "Luas belum diisi";
   const milik = teksKepemilikan(p.kepemilikan);
-  return milik ? `${luas} · ${milik}` : luas;
+  return milik ? `${luas}, ${milik}` : luas;
 }
 
 export function KepalaPantau({
@@ -72,13 +72,13 @@ export function KepalaPantau({
         {p.tanggal_tanam && (
           <li>
             {`Ditanam ${tanggalPendek(p.tanggal_tanam)}`}
-            {p.tanggal_keluar_rambut ? ` · keluar rambut ${tanggalPendek(p.tanggal_keluar_rambut)}` : ""}
+            {p.tanggal_keluar_rambut ? `, keluar rambut ${tanggalPendek(p.tanggal_keluar_rambut)}` : ""}
           </li>
         )}
         <li className={p.tanggal_tanam ? "font-semibold" : "text-sm text-redup"}>{p.panen.teks}</li>
         {p.kegiatan_terakhir && (
           <li>
-            <Link href={p.kegiatan_terakhir.href} className="group inline-flex min-h-9 flex-wrap items-baseline gap-x-1 py-1 text-sm text-redup no-underline hover:text-tinta">
+            <Link href={p.kegiatan_terakhir.href} className="group inline-flex min-h-11 flex-wrap items-baseline gap-x-1 py-1 text-sm text-redup no-underline hover:text-tinta">
               <span>{`Kegiatan terakhir ${tanggalPendek(p.kegiatan_terakhir.tanggal)}${p.kegiatan_terakhir.uraian ? ":" : ""}`}</span>
               {p.kegiatan_terakhir.uraian ? (
                 <span className="font-semibold text-hijau-teks group-hover:underline">{`${p.kegiatan_terakhir.uraian} ›`}</span>
@@ -93,13 +93,13 @@ export function KepalaPantau({
           {p.rencana_belum_selesai > 0 &&
             (p.href_rencana ? (
               <>
-                {" · "}
-                <Link href={p.href_rencana} className="font-bold text-hijau-teks">
-                  {`${formatAngka(p.rencana_belum_selesai, 0)} rencana belum selesai ›`}
+                {", "}
+                <Link href={p.href_rencana} className="font-bold text-hijau-teks underline underline-offset-2">
+                  {`${formatAngka(p.rencana_belum_selesai, 0)} rencana belum selesai`}
                 </Link>
               </>
             ) : (
-              ` · ${formatAngka(p.rencana_belum_selesai, 0)} rencana belum selesai`
+              `, ${formatAngka(p.rencana_belum_selesai, 0)} rencana belum selesai`
             ))}
         </li>
         {p.varietas && <li className="text-redup">{`Varietas ${p.varietas}`}</li>}
@@ -114,7 +114,7 @@ export function KepalaPantau({
             {impas.impas_kg != null
               ? `Titik impas ${formatAngka(impas.impas_kg, 0)} kg${hargaAcuan != null ? ` pada harga acuan ${formatRupiah(hargaAcuan)}/kg` : ""}`
               : "Titik impas belum bisa dihitung"}
-            {impas.estimasi_kg != null ? ` · estimasi ${formatAngka(impas.estimasi_kg, 0)} kg` : ""}
+            {impas.estimasi_kg != null ? `, estimasi ${formatAngka(impas.estimasi_kg, 0)} kg` : ""}
           </span>
           {impas.rasio != null && impas.rasio < 1 && <ChipStatus nada="perhatian" label="Di bawah impas" />}
         </p>

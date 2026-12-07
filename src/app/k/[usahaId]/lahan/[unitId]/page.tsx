@@ -84,7 +84,7 @@ export default async function HalamanKartuLahan({
 
   return (
     <>
-      <KepalaSubHalaman kembali={hrefLahan(dasar, musim?.id ?? null)} labelKembali={`Kembali ke ${unitJamak}`} judul={u.kode} keterangan={musim ? `${unitJamak} · ${musim.nama}` : unitJamak} />
+      <KepalaSubHalaman kembali={hrefLahan(dasar, musim?.id ?? null)} labelKembali={`Kembali ke ${unitJamak}`} judul={u.kode} keterangan={musim ? `${unitJamak}, ${musim.nama}` : unitJamak} />
       <TabLahan dasar={dasar} aktif="lahan" musim={musim?.id ?? null} labelUnit={unitJamak} />
       <PemilihMusim pilihan={pilihan} />
 
@@ -96,7 +96,7 @@ export default async function HalamanKartuLahan({
           {boleIkutkan && (
             <>
               {" "}
-              <Link href={hrefLahan(dasar, musim.id, null, { atur: "ikut", tambah: u.id })} className="font-bold underline">
+              <Link href={hrefLahan(dasar, musim.id, null, { atur: "ikut", tambah: u.id })} className="font-bold underline underline-offset-2">
                 Ikutkan
               </Link>
             </>
@@ -125,6 +125,7 @@ export default async function HalamanKartuLahan({
                           penggunaId={penggunaId}
                           ragam="tanam"
                           tombolBuka={tf.nilai.tanggal_tanam ? "Ubah data tanam" : "Isi tanggal tanam"}
+                          gayaTombol={tf.nilai.tanggal_tanam ? "kedua" : "utama"}
                           siklus_id={tf.siklus_id}
                           unit_id={pantau.unit_id}
                           kode={pantau.kode}
@@ -150,6 +151,7 @@ export default async function HalamanKartuLahan({
                           penggunaId={penggunaId}
                           ragam="rambut"
                           tombolBuka="Catat keluar rambut"
+                          gayaTombol={tf.nilai.tanggal_tanam ? "utama" : "kedua"}
                           siklus_id={musim.id}
                           unit_id={pantau.unit_id}
                           kode={pantau.kode}

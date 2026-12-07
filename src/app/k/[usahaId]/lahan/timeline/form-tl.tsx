@@ -11,7 +11,7 @@
  * Galat dan kaki dirender lewat `KakiLembar`: di dalam `Lembar` pindah ke kaki tetap (di luar <form> secara DOM), di luar
  * `Lembar` tetap di tempat. Karena itu setiap tombol kirim di kaki WAJIB memakai `form={formId}` (argumen kedua `kaki`).
  */
-import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { Pesan } from "@/ui/dasar";
 import { KakiLembar } from "@/ui/lembar";
@@ -30,6 +30,7 @@ export function FormTL({
   className = "flex flex-col gap-4",
   id,
   kakiDiTempat = false,
+  saatKirim,
 }: {
   aksi: AksiTL;
   usahaId: string;
@@ -44,6 +45,11 @@ export function FormTL({
   id?: string;
   /** true = kaki tetap di dalam formulir (formulir kecil di badan lembar, mis. Naik/Turun/Hapus), bukan di kaki lembar. */
   kakiDiTempat?: boolean;
+  /**
+   * Gerbang kiriman (mis. `useKonfirmasiKirim().saatKirim` untuk konfirmasi §6.2). Dipanggil lebih dulu; bila ia memanggil
+   * `preventDefault()`, kiriman ditahan dan dikirim ulang lewat `requestSubmit` sesudah *Ya*.
+   */
+  saatKirim?: (e: FormEvent<HTMLFormElement>) => void;
 }) {
   const [hasil, kirim, sedang] = useActionState(aksi, null);
   const idBawaan = useId();
@@ -66,6 +72,8 @@ export function FormTL({
       id={formId}
       className={className}
       onSubmit={(e) => {
+        saatKirim?.(e);
+        if (e.defaultPrevented) return;
         e.preventDefault();
         if (sedang) return;
         const pengirim = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;

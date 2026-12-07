@@ -6,6 +6,7 @@
  * pernah menyusun sendiri tautan ke Pengaturan › Anggaran: rute itu khusus Pemodal, jadi layar yang memutuskan.
  */
 import Link from "next/link";
+import { GAYA_TAUTAN_MANDIRI } from "../dasar";
 
 /**
  * Kalimat anggaran kosong (Tahap 4, catatan-layar §6 no. 13; sama dengan `TEKS_KOSONG.anggaran` Laporan). Tanpa titik
@@ -21,7 +22,7 @@ export function GrafikKosong({ pesan, tautan, tinggi = 150 }: { pesan: string; t
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-latar px-4 py-6 text-center" style={{ minHeight: tinggi }}>
       <p className="text-sm font-semibold text-redup">{pesan}</p>
       {tautan && (
-        <Link href={tautan.href} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline underline-offset-2">
+        <Link href={tautan.href} className={GAYA_TAUTAN_MANDIRI}>
           {tautan.teks}
         </Link>
       )}

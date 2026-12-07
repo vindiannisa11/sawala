@@ -13,7 +13,8 @@
  * `ubah_timeline`: baca saja (tanpa tombol Ubah, Naik/Turun, centang).
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Centang, JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, Chip, ChipStatus, GAYA_TAUTAN_MANDIRI, JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
+import { BelumAda, SEL_ANGKA_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_KEPALA } from "@/ui/tabel";
 import { IkonBuka } from "@/ui/ikon";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
@@ -52,6 +53,9 @@ export type AksiTimeline = {
 };
 
 type Lembaran = "templat" | "salin" | "simpan" | null;
+
+/** Butir menu `Aksi lain` (§4.9). */
+const BUTIR_MENU = "min-h-11 w-full rounded-dalam px-3 text-left text-base font-bold hover:bg-latar";
 
 export function EditorTimeline({
   usahaId,
@@ -208,45 +212,45 @@ export function EditorTimeline({
     musim && (ubah || adaMenu) ? (
       <div ref={kotakMenu} className="relative flex flex-wrap gap-2">
         {ubah && (
-          <Tombol type="button" onClick={() => bukaBaris(null)}>
+          <Tombol type="button" ukuran="padat" onClick={() => bukaBaris(null)}>
             + Tambah baris
           </Tombol>
         )}
         {adaMenu && (
           <>
-            <Tombol ref={tombolMenu} type="button" ragam="kedua" aria-expanded={menu} aria-controls={idMenu} onClick={() => setMenu((x) => !x)}>
+            <Tombol ref={tombolMenu} type="button" ragam="kedua" ukuran="padat" aria-expanded={menu} aria-controls={idMenu} onClick={() => setMenu((x) => !x)}>
               Aksi lain <IkonBuka className={`transition-transform ${menu ? "rotate-180" : ""}`} />
             </Tombol>
             {menu && (
               <ul
                 id={idMenu}
                 aria-label="Tindakan lain"
-                className="flex w-full basis-full flex-col rounded-kartu border-2 border-rangka bg-kartu py-1 sm:absolute sm:right-0 sm:top-full sm:z-10 sm:mt-1 sm:w-60 sm:max-w-[calc(100vw-2rem)] sm:basis-auto"
+                className="flex w-full basis-full flex-col rounded-xl border-2 border-rangka bg-kartu p-1 sm:absolute sm:right-0 sm:top-full sm:z-10 sm:mt-1 sm:w-60 sm:max-w-[calc(100vw-2rem)] sm:basis-auto"
               >
                 {bisaTemplat && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("templat")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("templat")} className={BUTIR_MENU}>
                       Pakai templat
                     </button>
                   </li>
                 )}
                 {bisaSalin && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("salin")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("salin")} className={BUTIR_MENU}>
                       Salin dari musim lain
                     </button>
                   </li>
                 )}
                 {bisaSimpanTemplat && (
                   <li>
-                    <button type="button" onClick={() => bukaLembar("simpan")} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
+                    <button type="button" onClick={() => bukaLembar("simpan")} className={BUTIR_MENU}>
                       Simpan sebagai templat
                     </button>
                   </li>
                 )}
                 {bisaGeser && (
                   <li>
-                    <button type="button" onClick={mulaiGeser} className="min-h-11 w-full px-4 text-left text-base font-semibold hover:bg-latar">
+                    <button type="button" onClick={mulaiGeser} className={BUTIR_MENU}>
                       Geser {umur.singkat}
                     </button>
                   </li>
@@ -267,7 +271,7 @@ export function EditorTimeline({
         disabled={b.hst == null}
         onChange={(e) => ganti([b.id], e.target.checked)}
         aria-label={`Pilih ${b.kegiatan}`}
-        className="h-6 w-6 accent-hijau disabled:opacity-40"
+        className="h-6 w-6 accent-hijau disabled:opacity-60"
       />
     </label>
   );
@@ -298,16 +302,16 @@ export function EditorTimeline({
               ) : (
                 <h3 className="num flex-1 text-sm font-extrabold">{judul}</h3>
               )}
-              {faseKepala && <span className="rounded-full border-2 border-rangka bg-latar px-2.5 py-0.5 text-xs font-bold text-redup">{faseKepala}</span>}
+              {faseKepala && <Chip ragam="netral">{faseKepala}</Chip>}
             </div>
             <ul className="divide-y divide-garis">
               {k.baris.map((b) => (
                 <li key={b.id} className={`flex items-start gap-3 px-4 py-3 ${gayaBaris(b)}`}>
                   {geser && centang(b)}
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-bold text-tinta">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-tinta">
                       {b.kegiatan}
-                      {b.berikutnya && <span className="ml-2 text-xs font-extrabold text-hijau-teks">Berikutnya</span>}
+                      {b.berikutnya && <ChipStatus nada="netral" label="Berikutnya" />}
                     </span>
                     {teksBaris(b) && <span className="text-sm">{teksBaris(b)}</span>}
                     {b.fase && b.fase.nama !== faseKepala && <span className="text-xs text-redup">{b.fase.nama}</span>}
@@ -317,18 +321,13 @@ export function EditorTimeline({
                       </span>
                     ))}
                     {geser && b.hst != null && (
-                      <button type="button" onClick={() => sampaiAkhir(b.id)} className="min-h-11 self-start text-sm font-bold text-hijau-teks underline">
+                      <button type="button" onClick={() => sampaiAkhir(b.id)} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
                         Pilih baris ini sampai akhir
                       </button>
                     )}
                   </div>
                   {ubah && !geser && (
-                    <button
-                      type="button"
-                      onClick={() => bukaBaris(b.id)}
-                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
-                      aria-label={`Ubah ${b.kegiatan}`}
-                    >
+                    <button type="button" onClick={() => bukaBaris(b.id)} className={`${GAYA_TAUTAN_MANDIRI} shrink-0`} aria-label={`Ubah ${b.kegiatan}`}>
                       Ubah
                     </button>
                   )}
@@ -346,18 +345,18 @@ export function EditorTimeline({
       <table className="w-full min-w-[56rem] border-collapse text-sm">
         <caption className="sr-only">Baris timeline {musim?.nama ?? ""}</caption>
         <thead>
-          <tr className="border-b-2 border-rangka text-left text-[13px] font-bold text-tinta">
-            {geser && <th scope="col" className="w-12 px-3 py-2"><span className="sr-only">Pilih</span></th>}
-            <th scope="col" className="px-3 py-2 text-right">{umur.singkat}</th>
-            <th scope="col" className="px-3 py-2">Fase</th>
-            <th scope="col" className="px-3 py-2">Kegiatan</th>
-            <th scope="col" className="px-3 py-2">Bahan</th>
-            <th scope="col" className="px-3 py-2 text-right">Dosis/1.000 m²</th>
-            <th scope="col" className="px-3 py-2">Jenis kerja</th>
-            <th scope="col" className="px-3 py-2">{kodeLahanLabel}</th>
-            <th scope="col" className="px-3 py-2 text-right">Kebutuhan seluruh lahan aktif</th>
-            <th scope="col" className="px-3 py-2 text-right">HOK</th>
-            <th scope="col" className="px-3 py-2">
+          <tr className={TR_KEPALA}>
+            {geser && <th scope="col" className={`${SEL_PADAT} w-12`}><span className="sr-only">Pilih</span></th>}
+            <th scope="col" className={SEL_ANGKA_PADAT}>{umur.singkat}</th>
+            <th scope="col" className={SEL_PADAT}>Fase</th>
+            <th scope="col" className={SEL_PADAT}>Kegiatan</th>
+            <th scope="col" className={SEL_PADAT}>Bahan</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Dosis/1.000 m²</th>
+            <th scope="col" className={SEL_PADAT}>Jenis kerja</th>
+            <th scope="col" className={SEL_PADAT}>{kodeLahanLabel}</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Kebutuhan seluruh lahan aktif</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>HOK</th>
+            <th scope="col" className={SEL_PADAT}>
               <span className="sr-only">Ubah</span>
             </th>
           </tr>
@@ -367,52 +366,52 @@ export function EditorTimeline({
             const pos = posisiTampil(baris, b.id);
             const tgl = lahanTerpilih ? (b.tanggal[lahanTerpilih] ?? null) : null;
             return (
-              <tr key={b.id} className={`border-b border-garis align-top last:border-b-0 ${gayaBaris(b)}`}>
-                {geser && <td className="px-3 py-2">{centang(b)}</td>}
-                <td className="num px-3 py-2 text-right font-bold">
+              <tr key={b.id} className={`${TR_BARIS} align-top last:border-b-0 ${gayaBaris(b)}`}>
+                {geser && <td className={SEL_PADAT}>{centang(b)}</td>}
+                <td className={`${SEL_ANGKA_PADAT} font-bold`}>
                   {b.hst != null ? (
                     formatAngka(b.hst, 0)
                   ) : b.hst_dari_umur && b.hst_efektif != null ? (
                     <>
                       {formatAngka(b.hst_efektif, 0)}
-                      <span className="block text-xs font-semibold text-redup">{teksAsalHst(b.hst_dari_rambut)}</span>
+                      <span className={SUB_SEL}>{teksAsalHst(b.hst_dari_rambut)}</span>
                     </>
                   ) : (
-                    "-"
+                    <BelumAda />
                   )}
                 </td>
-                <td className="px-3 py-2">{b.fase?.nama ?? "-"}</td>
-                <td className="px-3 py-2">
+                <td className={SEL_PADAT}>{b.fase?.nama ?? <BelumAda />}</td>
+                <td className={SEL_PADAT}>
                   <span className="font-bold text-tinta">{b.kegiatan}</span>
-                  {b.berikutnya && <span className="ml-2 text-xs font-extrabold text-hijau-teks">Berikutnya</span>}
+                  {b.berikutnya && (
+                    <span className="ml-2 inline-flex align-middle">
+                      <ChipStatus nada="netral" label="Berikutnya" />
+                    </span>
+                  )}
                   {b.peringatan.map((w) => (
                     <span key={w} className="block text-xs font-semibold text-oker-teks">
                       {w}
                     </span>
                   ))}
                 </td>
-                <td className="px-3 py-2">{b.bahan?.nama ?? "-"}</td>
-                <td className="num px-3 py-2 text-right">
-                  {b.dosis != null ? `${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}` : (b.cara_aplikasi ?? (b.bahan ? teksDosis(b) : "-"))}
+                <td className={SEL_PADAT}>{b.bahan?.nama ?? <BelumAda />}</td>
+                {/* Dosis angka rata kanan tanpa patah; cara aplikasi berupa kalimat, jadi sel teks yang boleh patah. */}
+                <td className={b.dosis != null ? SEL_ANGKA_PADAT : SEL_PADAT}>
+                  {b.dosis != null ? `${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}` : (b.cara_aplikasi ?? (b.bahan ? teksDosis(b) : <BelumAda />))}
                 </td>
-                <td className="px-3 py-2">{b.jenis_kerja?.nama ?? "-"}</td>
-                <td className="num px-3 py-2">{tgl ? tanggalPendek(tgl) : "-"}</td>
-                <td className="num px-3 py-2 text-right">
-                  {b.kebutuhan_seluruh == null ? "-" : `${angka(b.kebutuhan_seluruh)}${b.satuan ? ` ${b.satuan}` : ""}`}
+                <td className={SEL_PADAT}>{b.jenis_kerja?.nama ?? <BelumAda />}</td>
+                <td className={`${SEL_PADAT} num`}>{tgl ? tanggalPendek(tgl) : <BelumAda />}</td>
+                <td className={SEL_ANGKA_PADAT}>
+                  {b.kebutuhan_seluruh == null ? <BelumAda /> : `${angka(b.kebutuhan_seluruh)}${b.satuan ? ` ${b.satuan}` : ""}`}
                 </td>
-                <td className="num px-3 py-2 text-right">{teksHok(b)}</td>
-                <td className="px-3 py-2">
+                <td className={SEL_ANGKA_PADAT}>{teksHok(b) ?? <BelumAda />}</td>
+                <td className={SEL_PADAT}>
                   {ubah && !geser && (
                     <span className="flex items-center justify-end gap-1">
                       {pos.banyak >= 2 && (
                         <UrutBaris aksi={aksi.urut} usahaId={usahaId} penggunaId={penggunaId} id={b.id} kegiatan={b.kegiatan} naik={pos.naik} turun={pos.turun} onPesan={setPesan} />
                       )}
-                      <button
-                        type="button"
-                        onClick={() => bukaBaris(b.id)}
-                        className="inline-flex min-h-11 items-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
-                        aria-label={`Ubah ${b.kegiatan}`}
-                      >
+                      <button type="button" onClick={() => bukaBaris(b.id)} className={`${GAYA_TAUTAN_MANDIRI} px-1`} aria-label={`Ubah ${b.kegiatan}`}>
                         Ubah
                       </button>
                     </span>

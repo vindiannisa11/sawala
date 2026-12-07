@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { hitungKini } from "@/app/_server/hitung";
 import { ambilModul } from "@/inti/kontrak/modul";
@@ -7,7 +8,10 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { PESAN_TERKUNCI } from "@/inti/catat/bersama/kunci-musim";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, ChipStatus, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
+import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
+import { Rincian } from "@/ui/rincian";
+import { BelumAda } from "@/ui/tabel";
 import { PitaFase } from "@/ui/grafik/pita-fase";
 import { MeterKebutuhanBahan } from "@/ui/grafik/meter-daftar";
 import { bolehTanamanKx, masukanTanaman, muatOpsiTimeline, muatSidikTimeline, potongTimeline } from "@/modul/tanaman/tampil";
@@ -81,7 +85,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   ]);
 
   const baris = urutTampil(dto.baris);
-  const remah = "Budidaya · Rencana kegiatan";
+  const remah = "Budidaya";
   const terpilih = dto.lahan.find((l) => l.unit_id === dto.lahan_terpilih) ?? null;
   const bertanggal = dto.lahan.filter((l) => l.tanggal_tanam);
   const tanpaTanggal = dto.lahan.filter((l) => !l.tanggal_tanam);
@@ -97,10 +101,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   if (!musim) {
     return (
       <>
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-redup">{remah}</span>
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">Timeline tanam</h1>
-        </div>
+        <JudulHalaman judul="Timeline tanam" keterangan={remah} />
         {kepalaNav}
         <Pesan>{kosongTimelineTanpaMusim(peran)}</Pesan>
       </>
@@ -119,8 +120,8 @@ export default async function HalamanTimeline({ params, searchParams }: { params
               href={hrefTimeline(dasar, musim.id, { lahan: l.unit_id })}
               scroll={false}
               aria-current={ini ? "true" : undefined}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 px-4 text-sm font-bold no-underline ${
-                ini ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${
+                ini ? "bg-tinta font-bold text-white" : "bg-white font-semibold text-tinta hover:bg-latar"
               }`}
             >
               {l.kode}
@@ -141,7 +142,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
             <div className="flex flex-col gap-1">
               <p className="num text-base font-bold">
                 {tanggalPendek(berikut.tanggal)}
-                {berikut.hst != null ? ` · ${formatAngka(berikut.hst, 0)} ${umur.singkat}` : ""}
+                {berikut.hst != null ? `, ${formatAngka(berikut.hst, 0)} ${umur.singkat}` : ""}
               </p>
               <ul className="flex flex-col gap-0.5 text-base">
                 {berikut.kegiatan.map((k, i) => (
@@ -160,21 +161,21 @@ export default async function HalamanTimeline({ params, searchParams }: { params
           )}
           {/* Temuan walkthrough S-2: tautan menyebut lahan yang belum bertanggal; hilang bila semua sudah bertanggal. */}
           {dto.href.isi_tanam && tanpaTanggal.length > 0 && (
-            <Link href={dto.href.isi_tanam} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
+            <Link href={dto.href.isi_tanam} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
               {`Isi tanggal tanam ${tanpaTanggal.map((l) => l.kode).join(", ")} ›`}
             </Link>
           )}
         </Kartu>
         {kartuUmur && (
           <Kartu judul={`Umur tanaman ${kartuUmur.kode}`}>
-            <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-base">
-              <dt className="text-redup">Umur</dt>
-              <dd className="font-bold">{kartuUmur.hst == null ? umur.belum : `${formatAngka(kartuUmur.hst, 0)} ${umur.singkat}`}</dd>
-              <dt className="text-redup">Tanggal tanam</dt>
-              <dd>{kartuUmur.tanam ? tanggalPendek(kartuUmur.tanam) : "-"}</dd>
-              <dt className="text-redup">Mulai panen</dt>
-              <dd>{kartuUmur.panen ? tanggalPendek(kartuUmur.panen) : "-"}</dd>
-            </dl>
+            <Rincian
+              className="num"
+              butir={[
+                { label: "Umur", nilai: kartuUmur.hst == null ? umur.belum : `${formatAngka(kartuUmur.hst, 0)} ${umur.singkat}` },
+                { label: "Tanggal tanam", nilai: kartuUmur.tanam ? tanggalPendek(kartuUmur.tanam) : <BelumAda /> },
+                { label: "Mulai panen", nilai: kartuUmur.panen ? tanggalPendek(kartuUmur.panen) : <BelumAda /> },
+              ]}
+            />
           </Kartu>
         )}
       </div>
@@ -190,7 +191,8 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   );
 
   const p = dto.parameter;
-  const rentang = (a: number | null, z: number | null) => (a == null ? "-" : z != null && z !== a ? `${formatAngka(a, 0)}-${formatAngka(z, 0)}` : formatAngka(a, 0));
+  const rentang = (a: number | null, z: number | null, satuan: string): ReactNode =>
+    a == null ? <BelumAda /> : `${z != null && z !== a ? `${formatAngka(a, 0)} sampai ${formatAngka(z, 0)}` : formatAngka(a, 0)} ${satuan}`;
   const samping = (
     <>
       <MeterKebutuhanBahan
@@ -210,27 +212,26 @@ export default async function HalamanTimeline({ params, searchParams }: { params
                 <span className="font-semibold">{f.nama}</span>
                 <span className="num text-redup">
                   {f.tanda_panen ? "panen" : f.hst_mulai == null ? "label timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
-                  {f.tanda_rambut ? " · keluar rambut" : ""}
+                  {f.tanda_rambut ? ", keluar rambut" : ""}
                 </span>
               </li>
             ))}
           </ul>
         )}
-        <dl className="num grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-garis pt-2 text-base">
-          <dt className="text-redup">Umur panen</dt>
-          <dd className="font-bold">
-            {rentang(p.umur_awal, p.umur_akhir)} {umur.singkat}
-          </dd>
-          <dt className="text-redup">Keluar rambut ke panen</dt>
-          <dd>{rentang(p.rambut_awal, p.rambut_akhir)} hari</dd>
-        </dl>
+        <Rincian
+          className="num border-t border-garis pt-2"
+          butir={[
+            { label: "Umur panen", nilai: rentang(p.umur_awal, p.umur_akhir, umur.singkat) },
+            { label: "Keluar rambut ke panen", nilai: rentang(p.rambut_awal, p.rambut_akhir, "hari") },
+          ]}
+        />
         {p.bawaan && (
           <p className="text-sm text-redup">
             <Chip ragam="netral">{TEKS_BAWAAN}</Chip> Sebagian nilai memakai bawaan karena parameter tanam musim ini belum diisi.
           </p>
         )}
         {dto.href.fase && (
-          <Link href={dto.href.fase} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
+          <Link href={dto.href.fase} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
             Atur fase ›
           </Link>
         )}
@@ -254,7 +255,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
           </ul>
         )}
         {dto.href.jenis_kerja && (
-          <Link href={dto.href.jenis_kerja} className="min-h-11 self-start content-center text-sm font-bold text-hijau-teks underline">
+          <Link href={dto.href.jenis_kerja} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
             Atur jenis kerja ›
           </Link>
         )}
@@ -263,11 +264,9 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   );
 
   const sesudah = (
-    <p>
-      <Link href={hrefPustaka(dasar)} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline">
-        Catatan templat di Pustaka ›
-      </Link>
-    </p>
+    <DaftarMenu>
+      <BarisMenu ikon="pustaka" judul="Catatan templat di Pustaka" ringkas="Panduan budidaya dan isi tiap templat timeline." href={hrefPustaka(dasar)} />
+    </DaftarMenu>
   );
 
   const templat = dto.opsi

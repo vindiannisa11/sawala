@@ -24,6 +24,7 @@ export function LembarHapus({
   labelProses = "Menghapus…",
   isianTersembunyi,
   kecil,
+  onOk,
 }: {
   aksi: AksiLembar;
   usahaId: string;
@@ -38,6 +39,11 @@ export function LembarHapus({
   isianTersembunyi: Record<string, string>;
   /** Tombol buka berupa tautan teks kecil (di baris daftar). */
   kecil?: boolean;
+  /**
+   * Hasil berhasil diurus pemanggil (mis. lembar ini dibuka dari dalam lembar lain yang ikut ditutup dan pesannya tampil
+   * di halaman). Tanpa prop ini pesan tampil sebagai `PesanLembar` di bawah tombol pemicu.
+   */
+  onOk?: (pesan: string) => void;
 }) {
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
@@ -71,7 +77,8 @@ export function LembarHapus({
           refBatal={refBatal}
           onOk={(p) => {
             setBuka(false);
-            setPesan(p);
+            if (onOk) onOk(p);
+            else setPesan(p);
           }}
         >
           {Object.entries(isianTersembunyi).map(([k, v]) => (

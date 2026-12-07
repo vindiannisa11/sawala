@@ -54,6 +54,9 @@ export function Lembar({
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
+        // React meneruskan `cancel` ke induk di pohon komponen: lembar konfirmasi di dalam lembar lain (`LembarHapus` di
+        // `LembarBaris`) tidak boleh ikut menutup lembar induknya saat Escape.
+        e.stopPropagation();
         onTutup();
       }}
       onClick={(e) => {

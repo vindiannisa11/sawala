@@ -162,6 +162,13 @@ export function TautanTombol({ ragam = "kedua", ukuran = "biasa", className, ...
 export const GAYA_TAUTAN_LANJUT = "inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline";
 
 /**
+ * Tautan mandiri (§4.9): tautan teks yang berdiri sendiri, mis. *Ubah* di baris daftar atau tautan di keadaan kosong.
+ * Bergaris bawah, tanpa `›`, `text-sm` tebal `hijau-teks`, sasaran sentuh 44px. Juga untuk `<button>` berupa tautan.
+ * Tata letak tambahan (`self-start`, `shrink-0`, `px-1`) ditambah pemanggil.
+ */
+export const GAYA_TAUTAN_MANDIRI = "inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline underline-offset-2";
+
+/**
  * Pesan galat satu isian (§5.5): 13px/600 merah, tepat di bawah isian. `id` dipasang di `aria-describedby` isiannya
  * (prop `idGalat` pada `Isian`/`Pilih`). Kalimatnya menyebut cara memperbaiki, mis. "Isi nama toko tempat membeli."
  */

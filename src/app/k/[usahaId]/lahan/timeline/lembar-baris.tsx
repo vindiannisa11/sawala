@@ -6,15 +6,19 @@
  * - Tambah: tombol kedua "Simpan dan tambah lagi" menyimpan, lalu membuka formulir kosong baru dengan HST, fase, dan
  *   jenis kerja yang sama (ux S-10). Kunci kiriman diputar setiap kali berhasil, tidak saat dibuka.
  * - Ubah: di HP, Naik/Turun ada di dalam lembar ini (hanya bila kelompok HST berisi ≥ 2 baris; nonaktif di tepi, ux
- *   W-2) dan Hapus dengan konfirmasi. Tiap formulir punya kuncinya sendiri.
+ *   W-2) dan Hapus lewat `LembarHapus` (§6.2) yang dibuka di atas lembar ini. Tiap formulir punya kuncinya sendiri.
+ * - Kaki (§6.1, §6.3): tambah = *Simpan dan tambah lagi* (kedua, kiri) dan *Simpan*; ubah = `Batal` dan *Simpan
+ *   perubahan*; sebaris dan sama lebar.
  * - Isi pilihan (fase, bahan, jenis kerja) dari DTO kebun ini; bahan dan jenis kerja nonaktif hanya tampil bila sudah
  *   dipakai baris ini (perintah menolak memilih yang nonaktif).
  */
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { GAYA_TEKS_PANJANG, Isian, Label, Pilih, Tombol } from "@/ui/dasar";
+import { GAYA_TEKS_PANJANG, Isian, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
 import { IsianDesimal } from "@/ui/angka";
+import { LembarHapus } from "@/ui/lembar-hapus";
+import { PilihanTombol } from "@/ui/pilihan";
 import type { BarisTimelineDto } from "@/modul/tanaman/tampil/jenis";
 import { HST_MAKS, HST_MIN, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
 import { FormTL, type AksiTL } from "./form-tl";
@@ -141,24 +145,15 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
         <>
           <IsianDesimal name="dosis_per_1000" judul="Dosis per 1.000 m²" awal={awal.dosis} bolehKosong satuan={awal.satuan_dosis === "kemasan" && bahan?.kemasan ? bahan.kemasan : satuanPakai} />
           {bahan?.kemasan ? (
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="mb-1.5 text-base font-bold">Satuan dosis</legend>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ["pakai", satuanPakai],
-                    ["kemasan", bahan.kemasan],
-                  ] as const
-                ).map(([nilai, label]) => (
-                  <label key={nilai} className="cursor-pointer">
-                    <input type="radio" name="satuan_dosis" value={nilai} defaultChecked={awal.satuan_dosis === nilai} className="peer sr-only" />
-                    <span className="inline-flex min-h-11 items-center rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta peer-checked:bg-hijau peer-checked:text-white peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
-                      {label}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <PilihanTombol
+              name="satuan_dosis"
+              judul="Satuan dosis"
+              awal={awal.satuan_dosis}
+              opsi={[
+                { nilai: "pakai", label: satuanPakai },
+                { nilai: "kemasan", label: bahan.kemasan },
+              ]}
+            />
           ) : (
             <input type="hidden" name="satuan_dosis" value="pakai" />
           )}
@@ -189,7 +184,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
   );
 }
 
-/** Satu tombol aksi kecil (Naik/Turun/Hapus) dengan kunci kirimnya sendiri. */
+/** Satu tombol aksi kecil (Naik/Turun) dengan kunci kirimnya sendiri. */
 function FormKecil({
   aksi,
   usahaId,
@@ -197,7 +192,6 @@ function FormKecil({
   isian,
   label,
   nonaktif,
-  ragam = "kedua",
   onOk,
 }: {
   aksi: AksiTL;
@@ -206,7 +200,6 @@ function FormKecil({
   isian: Record<string, string>;
   label: string;
   nonaktif?: boolean;
-  ragam?: "kedua" | "bahaya";
   onOk: (pesan: string) => void;
 }) {
   const [kunci, putar] = useKunciKirim();
@@ -224,7 +217,7 @@ function FormKecil({
         onOk(p);
       }}
       kaki={(sedang) => (
-        <Tombol ragam={ragam} disabled={nonaktif || sedang} className="min-h-12 w-full">
+        <Tombol ragam="kedua" ukuran="padat" disabled={nonaktif || sedang} aria-busy={sedang} className="w-full">
           {sedang ? "Menyimpan…" : label}
         </Tombol>
       )}
@@ -277,19 +270,15 @@ export function LembarBaris({
 }) {
   const [kunci, putar] = useKunciKirim();
   const [bawaan, setBawaan] = useState<{ sesi: number; nilai: Partial<NilaiBaris>; ke: number } | null>(null);
-  const [yakinHapus, setYakinHapus] = useState<number | null>(null);
   const [pesanLanjut, setPesanLanjut] = useState<{ sesi: number; pesan: string } | null>(null);
   const lanjut = bawaan && bawaan.sesi === sesi ? bawaan : null;
   const awal = nilaiDari(baris, lanjut?.nilai ?? {});
-  const hapusDibuka = yakinHapus === sesi;
   const judul = baris ? `Ubah baris: ${baris.kegiatan}` : judulTambah;
 
   return (
     <Lembar buka={buka} onTutup={onTutup} judul={judul}>
       {pesanLanjut && pesanLanjut.sesi === sesi && (
-        <p role="status" className="rounded-xl border-2 border-rangka bg-hijau-muda px-3 py-2.5 text-sm font-semibold text-hijau-teks">
-          {pesanLanjut.pesan}
-        </p>
+        <Pesan ragam="ok">{pesanLanjut.pesan}</Pesan>
       )}
       <FormTL
         key={`${kunci}:${sesi}:${lanjut?.ke ?? 0}`}
@@ -310,17 +299,18 @@ export function LembarBaris({
           onTutup();
         }}
         kaki={(sedang, f) => (
-          <div className="flex flex-col gap-2 sm:flex-row-reverse">
-            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="min-h-14 flex-1 text-lg">
-              {sedang ? "Menyimpan…" : baris ? "Simpan perubahan" : "Simpan"}
-            </Tombol>
-            {!baris && (
-              <Tombol form={f} ragam="kedua" name="lanjut" disabled={sedang} className="min-h-14 flex-1">
+          <div className="flex gap-2">
+            {baris ? (
+              <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
+                Batal
+              </Tombol>
+            ) : (
+              <Tombol form={f} ragam="kedua" name="lanjut" disabled={sedang} className="flex-1">
                 Simpan dan tambah lagi
               </Tombol>
             )}
-            <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
-              Tutup
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="flex-1">
+              {sedang ? "Menyimpan…" : baris ? "Simpan perubahan" : "Simpan"}
             </Tombol>
           </div>
         )}
@@ -365,35 +355,23 @@ export function LembarBaris({
               </div>
             </div>
           )}
-          {!hapusDibuka ? (
-            <button type="button" onClick={() => setYakinHapus(sesi)} className="min-h-11 self-start px-1 text-sm font-bold text-merah underline">
-              Hapus baris ini
-            </button>
-          ) : (
-            <div className="flex flex-col gap-2 rounded-xl bg-latar p-3">
-              <p className="text-base font-semibold">
-                Hapus baris {baris.kegiatan}? {teksHapus}
-              </p>
-              <div className="flex gap-2">
-                <Tombol type="button" ragam="kedua" onClick={() => setYakinHapus(null)} autoFocus className="flex-1">
-                  Batal
-                </Tombol>
-                <FormKecil
-                  aksi={aksiHapus}
-                  usahaId={usahaId}
-                  penggunaId={penggunaId}
-                  isian={{ id: baris.id }}
-                  label="Hapus"
-                  ragam="bahaya"
-                  onOk={(p) => {
-                    setYakinHapus(null);
-                    onPesan(p);
-                    onTutup();
-                  }}
-                />
-              </div>
-            </div>
-          )}
+          <div className="self-start">
+            <LembarHapus
+              kecil
+              aksi={aksiHapus}
+              usahaId={usahaId}
+              penggunaId={penggunaId}
+              tombolBuka="Hapus baris ini"
+              judul={`Hapus baris ${baris.kegiatan}?`}
+              keterangan={teksHapus}
+              tombol="Ya, hapus baris"
+              isianTersembunyi={{ id: baris.id }}
+              onOk={(p) => {
+                onPesan(p);
+                onTutup();
+              }}
+            />
+          </div>
         </div>
       )}
     </Lembar>

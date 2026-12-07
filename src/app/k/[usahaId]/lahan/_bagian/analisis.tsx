@@ -9,6 +9,7 @@
  * - Tiap tabel di dalam `<details>` dan `overflow-x-auto` dengan kolom pertama lengket, sehingga halaman tidak
  *   bergulir mendatar di 375 px. Kalimat kontrol (KD-3, kontrol BU) hanya bila DTO-nya ada (Pemodal).
  */
+import { IkonBuka } from "@/ui/ikon";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { frasaMusim, rupiahBertanda, teksPersen } from "@/inti/tampil/teks-umum";
@@ -70,7 +71,11 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
 export function Bagian({ judul, keterangan, children, buka = false }: { judul: string; keterangan?: ReactNode; children: ReactNode; buka?: boolean }) {
   return (
     <details open={buka} className="group rounded-kartu border-2 border-rangka bg-kartu">
-      <summary className="flex min-h-12 cursor-pointer items-center px-4 text-base font-extrabold sm:px-5">{judul}</summary>
+      {/* Kartu lipat (§4.9): `list-none`, penanda bawaan peramban disembunyikan, `IkonBuka` di kanan. */}
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-lg font-extrabold sm:px-5 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 break-words">{judul}</span>
+        <IkonBuka />
+      </summary>
       <div className="flex min-w-0 flex-col gap-2 px-4 pb-4 sm:px-5">
         {keterangan && <p className="text-sm text-redup">{keterangan}</p>}
         {children}
@@ -99,7 +104,7 @@ function TabelC({ b }: { b: BiayaLahanDto }) {
 function TabelD({ b }: { b: BiayaLahanDto }) {
   const kolom = ["Biaya usahatani", ...b.kolom.map((k) => k.kode)];
   const baris = [
-    ...b.bu_langsung_per_musim.map((m) => ({ kunci: `m-${m.siklus_id ?? "umum"}`, sel: [`Langsung · ${m.nama}`, ...m.nilai.map(rp)] })),
+    ...b.bu_langsung_per_musim.map((m) => ({ kunci: `m-${m.siklus_id ?? "umum"}`, sel: [`Langsung, ${m.nama}`, ...m.nilai.map(rp)] })),
     { kunci: "langsung", sel: ["Langsung", ...b.bu_langsung.map(rp)] },
     { kunci: "bersama", sel: ["Bagian bersama", ...b.bu_bersama.map(rp)] },
     { kunci: "total", sel: ["Total", ...b.bu_total.map(rp)], tebal: true },

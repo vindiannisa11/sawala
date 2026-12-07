@@ -133,8 +133,8 @@ export const TEKS_DARI_KELUAR_RAMBUT = "dari keluar rambut";
 export const teksAsalHst = (dariRambut: boolean): string => (dariRambut ? TEKS_DARI_KELUAR_RAMBUT : TEKS_DARI_UMUR_PANEN);
 
 /**
- * Label kepala kelompok HP: "{hst} HST · {tgl} ({kode})" (ux W-12), atau istilah "belum diketahui". `dariUmur`
- * (W-2): HST diambil dari perkiraan mulai panen, ditandai "· dari umur panen", atau "· dari keluar rambut" bila
+ * Label kepala kelompok HP: "{hst} HST, {tgl} ({kode})" (ux W-12), atau istilah "belum diketahui". `dariUmur`
+ * (W-2): HST diambil dari perkiraan mulai panen, ditandai ", dari umur panen", atau ", dari keluar rambut" bila
  * `dariRambut` (dengan atau tanpa tanggal lahan terpilih).
  */
 export function judulKelompok(
@@ -146,14 +146,14 @@ export function judulKelompok(
   dariRambut = false,
 ): string {
   if (hst == null) return umur.belum;
-  const tgl = tanggal ? ` · ${tanggalPendek(tanggal)}${kode ? ` (${kode})` : ""}` : "";
-  return `${formatAngka(hst, 0)} ${umur.singkat}${tgl}${dariUmur ? ` · ${teksAsalHst(dariRambut)}` : ""}`;
+  const tgl = tanggal ? `, ${tanggalPendek(tanggal)}${kode ? ` (${kode})` : ""}` : "";
+  return `${formatAngka(hst, 0)} ${umur.singkat}${tgl}${dariUmur ? `, ${teksAsalHst(dariRambut)}` : ""}`;
 }
 
 /** "{bahan} {dosis} {satuan}/1.000 m²", atau cara aplikasi bila dosis kosong (rancangan §6.2). */
 export function teksDosis(b: Pick<BarisTimelineDto, "bahan" | "dosis" | "satuan" | "cara_aplikasi">): string | null {
   if (b.bahan && b.dosis != null) return `${b.bahan.nama} ${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}/1.000 m²`;
-  if (b.bahan) return b.cara_aplikasi ? `${b.bahan.nama} · ${b.cara_aplikasi}` : b.bahan.nama;
+  if (b.bahan) return b.cara_aplikasi ? `${b.bahan.nama}, ${b.cara_aplikasi}` : b.bahan.nama;
   return b.cara_aplikasi;
 }
 
@@ -164,13 +164,13 @@ export function teksBaris(b: BarisTimelineDto): string {
   if (dosis) bagian.push(dosis);
   if (b.jenis_kerja) bagian.push(b.jenis_kerja.nama);
   if (b.kebutuhan_seluruh != null) bagian.push(`butuh ${formatAngka(b.kebutuhan_seluruh, 2)}${b.satuan ? ` ${b.satuan}` : ""}`);
-  return bagian.join(" · ");
+  return bagian.join(", ");
 }
 
-/** HOK tampil: "{n}" atau "?" bila patokan kosong. */
-export function teksHok(b: Pick<BarisTimelineDto, "hok_total" | "hok_belum">): string {
+/** HOK tampil: "{n}", "?" bila patokan kosong, atau null bila belum ada (sel menampilkan `BelumAda`, §9). */
+export function teksHok(b: Pick<BarisTimelineDto, "hok_total" | "hok_belum">): string | null {
   if (b.hok_belum) return "?";
-  return b.hok_total == null ? "-" : formatAngka(b.hok_total, 2);
+  return b.hok_total == null ? null : formatAngka(b.hok_total, 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,9 +218,9 @@ export function pratinjauGeser(
   return { baris, tanpa_hst, keluar, pindah_fase };
 }
 
-/** "HST 15 → 18 · 16 Des 2026 → 19 Des 2026 (L1)". */
+/** "HST 15 → 18, 16 Des 2026 → 19 Des 2026 (L1)". */
 export function teksGeser(g: BarisGeser, umur: LabelUmur, kode: string | null): string {
-  const tgl = g.tgl_lama && g.tgl_baru ? ` · ${tanggalPendek(g.tgl_lama)} → ${tanggalPendek(g.tgl_baru)}${kode ? ` (${kode})` : ""}` : "";
+  const tgl = g.tgl_lama && g.tgl_baru ? `, ${tanggalPendek(g.tgl_lama)} → ${tanggalPendek(g.tgl_baru)}${kode ? ` (${kode})` : ""}` : "";
   return `${umur.singkat} ${formatAngka(g.hst_lama, 0)} → ${formatAngka(g.hst_baru, 0)}${tgl}`;
 }
 

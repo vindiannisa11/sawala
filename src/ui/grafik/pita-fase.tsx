@@ -279,7 +279,7 @@ export function PitaFase({
   const ruas = data.ruas.map((r, i) => ({ ...r, no: i + 1, g: geo.ruas[i] }));
   const pakaiLabel = labelPitaMuat(ruas.map((r) => ({ nama: r.nama, geometri: r.g })));
   const posHariIni = posisiPada(data.hari_ini, min, maks);
-  const teksHariIni = data.hari_ini != null ? `${TEKS_HARI_INI} · ${angkaSumbu(data.hari_ini)} ${satuan}` : TEKS_HARI_INI;
+  const teksHariIni = data.hari_ini != null ? `${TEKS_HARI_INI}, ${angkaSumbu(data.hari_ini)} ${satuan}` : TEKS_HARI_INI;
 
   // Titik kegiatan: satu per HST; bila ada yang belum lewat pada HST itu, titiknya tidak diredam.
   const perHst = new Map<number, boolean>();
@@ -505,8 +505,7 @@ export function LiniMasa({
                 <PilLahan kode={l.kode} />
                 {l.tanggal_tanam && (l.hst != null || l.fase_kini) && (
                   <span className="font-semibold text-redup">
-                    {l.hst != null ? ` · ${angkaSumbu(l.hst)} ${satuan}` : ""}
-                    {l.fase_kini ? ` · ${l.fase_kini}` : ""}
+                    {[l.hst != null ? `${angkaSumbu(l.hst)} ${satuan}` : null, l.fase_kini].filter(Boolean).join(", ")}
                   </span>
                 )}
               </p>

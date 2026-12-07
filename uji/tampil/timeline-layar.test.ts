@@ -151,7 +151,7 @@ describe("halaman Timeline", () => {
   it("Pemodal: urutan bagian, kepala, tab, kartu, pita, daftar HP + tabel laptop 10 kolom, aside", async () => {
     const html = await timeline(P);
     expect(html).toContain("Timeline tanam");
-    expect(html).toContain("Budidaya · Rencana kegiatan");
+    expect(html).toContain(">Budidaya<");
     expect(html).toMatch(/<a(?=[^>]*aria-current="page")[^>]*href="\/k\/[^"]+\/lahan\/timeline\?musim=[^"]+"[^>]*>Timeline<\/a>/);
     const urutan = ["Kegiatan berikutnya", "Umur tanaman L1", "Fase tanaman", "Baris timeline", "Kebutuhan bahan musim ini", "Fase dan umur panen", "Jenis kerja dan patokan tenaga", "Catatan templat di Pustaka"];
     const pos = urutan.map((t) => html.indexOf(t));
@@ -162,11 +162,11 @@ describe("halaman Timeline", () => {
     expect(html).toContain("lg:hidden");
     expect(html).toContain("hidden overflow-x-auto");
     // Kelompok HST HP menyebut lahan terpilih (ux W-12); baris tanpa HST di kelompok terakhir.
-    expect(html).toContain("3 HST · 23 Nov 2026 (L1)");
+    expect(html).toContain("3 HST, 23 Nov 2026 (L1)");
     // Temuan walkthrough W-2: baris panen tanpa HST (mode Sawala) dikelompokkan menurut HST dari umur panen (50) dengan
     // tanggal mulai panen lahan terpilih, sesudah kelompok 25 HST; bukan "HST belum diketahui".
-    expect(html).toContain("50 HST · 9 Jan 2027 (L1) · dari umur panen");
-    expect(html.indexOf("50 HST · 9 Jan 2027 (L1)")).toBeGreaterThan(html.indexOf("25 HST"));
+    expect(html).toContain("50 HST, 9 Jan 2027 (L1), dari umur panen");
+    expect(html.indexOf("50 HST, 9 Jan 2027 (L1)")).toBeGreaterThan(html.indexOf("25 HST"));
     expect(html).not.toContain("HST belum diketahui");
     // Tulis: tambah, Aksi lain, lembar baris dengan Simpan dan tambah lagi (ux S-10), susun (Pemodal).
     expect(html).toContain("+ Tambah baris");
@@ -184,7 +184,7 @@ describe("halaman Timeline", () => {
     const html = await timeline(P, { lahan: id.L2 });
     expect(html).toContain("Tanggal untuk:");
     expect(html).toMatch(new RegExp(`href="[^"]*lahan=${id.L1}"`));
-    expect(html).toContain("3 HST · 28 Nov 2026 (L2)");
+    expect(html).toContain("3 HST, 28 Nov 2026 (L2)");
     expect(html).toContain("Tanggal L2");
     expect(html).toContain("Umur tanaman L2");
     expect(html).not.toContain("(L1)</");
@@ -237,7 +237,7 @@ describe("halaman Timeline", () => {
 
   it("?susun=1: lembar Susun pos hanya untuk Pemodal, dengan kelompok dan jumlah sebelum → sesudah", async () => {
     const html = await timeline(P, { susun: "1" });
-    expect(html).toContain("Susun pos anggaran dari timeline · Musim Satu");
+    expect(html).toContain("Susun pos anggaran dari timeline, Musim Satu");
     expect(html).toContain("Baru (2)");
     expect(html).toContain("Anggaran musim:");
     expect(html).toContain('name="pilihan.0.bahan_id"');
@@ -245,7 +245,7 @@ describe("halaman Timeline", () => {
     // Kotak pilih di dalam label baris kepala (target sentuh ≥ 44 px, temuan tinjauan).
     expect(html).toMatch(/<label class="[^"]*min-h-11[^"]*"><input type="checkbox"[^>]*name="pilihan\.0\.pilih"/);
     const g = await timeline(G, { susun: "1" });
-    expect(g).not.toContain("Susun pos anggaran dari timeline ·");
+    expect(g).not.toContain("Susun pos anggaran dari timeline,");
     expect(g).not.toContain("Anggaran musim:");
   });
 
@@ -270,9 +270,9 @@ describe("halaman Timeline", () => {
 
   it("W-2: lahan terpilih L2 → kepala kelompok panen memakai tanggal mulai panen L2; tabel laptop menandai HST dari umur panen", async () => {
     const html = await timeline(P, { lahan: id.L2 });
-    expect(html).toContain("50 HST · 14 Jan 2027 (L2) · dari umur panen");
+    expect(html).toContain("50 HST, 14 Jan 2027 (L2), dari umur panen");
     // Tabel laptop: HST 50 dengan keterangan, bukan "-".
-    expect(html).toMatch(/<td class="num px-3 py-2 text-right font-bold">50<span[^>]*>dari umur panen<\/span><\/td>/);
+    expect(html).toMatch(/<td class="[^"]*num[^"]*text-right[^"]*font-bold">50<span[^>]*>dari umur panen<\/span><\/td>/);
   });
 
   it("W-2 tinjauan: tanggal keluar rambut tercatat → HST efektif dari rambut, ditandai 'dari keluar rambut' (bukan 'dari umur panen')", async () => {
@@ -301,10 +301,10 @@ describe("halaman Timeline", () => {
         hst_dari_rambut: false,
       });
       const html = await timeline(P, { lahan: id.L2 });
-      expect(html).toContain("59 HST · 23 Jan 2027 (L2) · dari keluar rambut");
-      expect(html).not.toContain("59 HST · 23 Jan 2027 (L2) · dari umur panen");
-      expect(html).toMatch(/<td class="num px-3 py-2 text-right font-bold">59<span[^>]*>dari keluar rambut<\/span><\/td>/);
-      expect(await timeline(P, { lahan: id.L1 })).toContain("50 HST · 9 Jan 2027 (L1) · dari umur panen");
+      expect(html).toContain("59 HST, 23 Jan 2027 (L2), dari keluar rambut");
+      expect(html).not.toContain("59 HST, 23 Jan 2027 (L2), dari umur panen");
+      expect(html).toMatch(/<td class="[^"]*num[^"]*text-right[^"]*font-bold">59<span[^>]*>dari keluar rambut<\/span><\/td>/);
+      expect(await timeline(P, { lahan: id.L1 })).toContain("50 HST, 9 Jan 2027 (L1), dari umur panen");
     } finally {
       await A.ubah(P, "kelola_musim", T.tanam, id.tanamL2, { tanggal_keluar_rambut: null } as any);
     }
@@ -410,11 +410,11 @@ describe("pembantu layar (urutan D-9, kelompok HST, Naik/Turun, geser, pratinjau
     expect(posisiTampil(dua, "a")).toEqual(posisiDalamKelompok(dua, "a"));
     expect(posisiTampil(dua, "b")).toEqual(posisiDalamKelompok(dua, "b"));
     const umur = { singkat: "HST", belum: "HST belum diketahui" };
-    expect(judulKelompok(50, "2027-02-07", "L2", umur, true)).toBe("50 HST · 7 Feb 2027 (L2) · dari umur panen");
-    expect(judulKelompok(50, null, "L2", umur, true)).toBe("50 HST · dari umur panen");
+    expect(judulKelompok(50, "2027-02-07", "L2", umur, true)).toBe("50 HST, 7 Feb 2027 (L2), dari umur panen");
+    expect(judulKelompok(50, null, "L2", umur, true)).toBe("50 HST, dari umur panen");
     expect(judulKelompok(null, null, null, umur, true)).toBe("HST belum diketahui");
     // Temuan tinjauan W-2: sumber keluar rambut.
-    expect(judulKelompok(73, "2027-02-12", "L1", umur, true, true)).toBe("73 HST · 12 Feb 2027 (L1) · dari keluar rambut");
+    expect(judulKelompok(73, "2027-02-12", "L1", umur, true, true)).toBe("73 HST, 12 Feb 2027 (L1), dari keluar rambut");
     const r = kelompokTampil([bt({ id: "r", hst: null, hst_efektif: 73, hst_dari_umur: true, hst_dari_rambut: true })]);
     expect(r.map((g) => [g.hst, g.dari_umur, g.dari_rambut])).toEqual([[73, true, true]]);
   });
@@ -452,7 +452,7 @@ describe("pembantu layar (urutan D-9, kelompok HST, Naik/Turun, geser, pratinjau
     );
     expect(html).toContain("Geser 5 baris");
     expect(html).toContain('value="1"');
-    expect(html).toContain("HST 1 → 2 · 1 Des 2026 → 2 Des 2026 (L9)");
+    expect(html).toContain("HST 1 → 2, 1 Des 2026 → 2 Des 2026 (L9)");
     expect(html).toContain("dan 2 lainnya");
     expect(html.match(/name="ids"/g)?.length).toBe(5);
     expect(html).toContain("bottom-[calc(4rem+env(safe-area-inset-bottom))]");

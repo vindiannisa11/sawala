@@ -15,7 +15,7 @@
  * - `aturLahanMusim` memakai himpunan akhir: lahan yang tidak dikirim dikeluarkan. Lahan nonaktif yang masih ikut
  *   (`tetap`) tidak bisa dicentang di sini, jadi dikirim lewat isian tersembunyi agar tidak ikut terhapus diam-diam.
  * - Lahan bertanggal tanam diberi tanda "ditanam {tgl}"; bila centangnya dilepas, kotak Yakin wajib dicentang (§4.1).
- * - Kaki: "{n} lahan · {luas} m² menanggung biaya bersama musim ini".
+ * - Kaki: "{n} lahan seluas {luas} m² menanggung biaya bersama musim ini".
  * - `?atur=ikut` (langkah 2 Buka musim, tautan Musim, tautan Ikutkan Kartu lahan dengan `&tambah=`) membuka lembar saat
  *   pertama dipasang. Sesudah berhasil, `atur`/`tambah` dibuang dari URL (`history.replaceState`, tanpa muat ulang),
  *   sehingga muat ulang halaman tidak membukanya lagi.
@@ -28,7 +28,7 @@ import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka } from "@/inti/angka";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
-import { Centang } from "@/ui/dasar";
+import { Centang, GAYA_TAUTAN_MANDIRI, gayaTombol } from "@/ui/dasar";
 
 export type LahanIkut = {
   unit_id: string;
@@ -167,14 +167,14 @@ export function PenyediaIkut({
             ))}
           </fieldset>
           {keluarBertanggal.length > 0 && (
-            <div className="rounded-xl border-2 border-rangka bg-oker-muda px-3 text-oker-teks">
+            <div className="rounded-xl border border-garis bg-latar px-3">
               <Centang className="py-2" name="yakin" required judul={`Yakin, keluarkan ${keluarBertanggal.map((l) => l.kode).join(", ")} dari musim ini walau sudah punya tanggal tanam.`} />
             </div>
           )}
           <p className="text-sm font-bold" role="status">
             {banyak === 0
               ? `Tidak ada ${unitKecil} dipilih: biaya bersama musim ini dibagi ke semua ${unitKecil} aktif.`
-              : `${formatAngka(banyak, 0)} ${unitKecil} · ${formatAngka(luas, 0)} ${satuanUkuran} menanggung biaya bersama musim ini${luasKosong ? " (ada luas yang belum diisi)" : ""}.`}
+              : `${formatAngka(banyak, 0)} ${unitKecil} seluas ${formatAngka(luas, 0)} ${satuanUkuran} menanggung biaya bersama musim ini${luasKosong ? " (ada luas yang belum diisi)" : ""}.`}
           </p>
         </FormLembar>
       </Lembar>
@@ -185,7 +185,7 @@ export function PenyediaIkut({
 /** Tombol pembuka lembar; tanpa `PenyediaIkut` di atasnya tidak dirender. */
 export function TombolIkut({
   tombolBuka,
-  gayaTombol = "kedua",
+  gayaTombol: ragam = "kedua",
   tambah = null,
   semua = false,
 }: {
@@ -198,12 +198,11 @@ export function TombolIkut({
 }) {
   const ctx = useContext(Ctx);
   if (!ctx) return null;
+  // "tautan": tautan mandiri (§4.9) di baris daftar; selain itu tombol `padat` lewat `gayaTombol` (§4.2).
   const gaya =
-    gayaTombol === "tautan"
-      ? "inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline"
-      : `inline-flex min-h-11 items-center justify-center rounded-tombol border-2 px-4 text-base font-bold ${
-          gayaTombol === "utama" ? "border-rangka bg-hijau shadow-tombol text-white hover:bg-hijau-tua" : "border-rangka bg-white text-tinta hover:bg-latar"
-        }`;
+    ragam === "tautan"
+      ? GAYA_TAUTAN_MANDIRI
+      : gayaTombol({ ragam, ukuran: ragam === "utama" ? "biasa" : "padat" });
   return (
     <button type="button" onClick={() => ctx.buka({ tambah, semua })} className={gaya}>
       {tombolBuka}

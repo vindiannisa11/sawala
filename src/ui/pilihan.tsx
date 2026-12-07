@@ -51,7 +51,7 @@ export function PilihanTombol({
       ) : (
         <div className="flex flex-wrap gap-2">
           {opsi.map((o, i) => (
-            <label key={o.nilai} className={o.nonaktif ? "cursor-not-allowed opacity-50" : "cursor-pointer"}>
+            <label key={o.nilai} className={o.nonaktif ? "cursor-not-allowed opacity-60" : "cursor-pointer"}>
               <input
                 type="radio"
                 name={name}
@@ -72,5 +72,42 @@ export function PilihanTombol({
       )}
       {bantuan && <span className="mt-1.5 text-[13px] text-redup">{bantuan}</span>}
     </fieldset>
+  );
+}
+
+/**
+ * Kartu radio (§4.3 butir 6): satu opsi berketerangan panjang (2 sampai 4 opsi), radio asli `sr-only` di dalam label
+ * `min-h-14 rounded-tombol border-2 border-rangka`. Terpilih: `bg-hijau-muda` dan tanda centang, tanpa bayangan
+ * (prinsip 4). `nilai` (mis. jumlah) tampil `num font-extrabold` di kanan.
+ */
+export function KartuRadio({
+  name,
+  value,
+  checked,
+  onPilih,
+  judul,
+  keterangan,
+  nilai,
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onPilih: (nilai: string) => void;
+  judul: ReactNode;
+  keterangan?: ReactNode;
+  nilai?: ReactNode;
+}) {
+  return (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-tombol border-2 border-rangka bg-white px-4 py-3 not-has-[:checked]:hover:bg-latar has-[:checked]:bg-hijau-muda has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-fokus">
+      <input type="radio" name={name} value={value} checked={checked} onChange={() => onPilih(value)} className="sr-only" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="break-words text-base font-bold">{judul}</span>
+        {keterangan != null && <span className="text-[13px] text-redup">{keterangan}</span>}
+      </span>
+      {nilai != null && <span className="num shrink-0 font-extrabold">{nilai}</span>}
+      <span aria-hidden="true" className={`shrink-0 text-lg font-extrabold text-hijau-teks ${checked ? "" : "invisible"}`}>
+        ✓
+      </span>
+    </label>
   );
 }
