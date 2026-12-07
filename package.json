@@ -15,6 +15,7 @@
     "cadangan": "tsx scripts/cadangan.ts",
     "pulihkan": "tsx scripts/pulihkan.ts",
     "migrasi": "tsx scripts/migrasi.ts",
+    "tangkap": "tsx scripts/tangkap.ts",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit -p ."

@@ -2,10 +2,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ubahPengaturanUsaha } from "@/inti/akses";
-import { PERLAKUAN_RUGI } from "@/inti/skema";
 import { uraiDesimal, uraiRupiah } from "@/inti/angka";
+import { BATAS_PARAMETER, LABEL_PARAMETER, SkemaPerlakuanRugi, skemaBulat, skemaRupiah } from "@/inti/batas-pengaturan";
 import { konteksKini } from "../../../../_server/sesi";
 import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
+
+/*
+ * Batas angka diambil dari src/inti/batas-pengaturan.ts, sumber yang sama dengan pemeriksaan ulang di
+ * `ubahPengaturanUsaha`, sehingga halaman ini dan lapisan akses tidak bisa berbeda batas.
+ */
 
 /**
  * Rupiah bulat >= 0, diurai dengan pengurai bersama (src/inti/angka.ts): titik ribuan, spasi, dan "Rp" dibuang,
@@ -16,7 +21,7 @@ function rupiah(label: string) {
     .string()
     .pipe(z.string().trim().min(1, `${label} wajib diisi.`))
     .transform((s) => uraiRupiah(s))
-    .pipe(z.number(`${label} harus angka rupiah bulat, tanpa koma.`).int().min(0).max(1_000_000_000_000, `${label} terlalu besar.`));
+    .pipe(skemaRupiah(label));
 }
 
 /** Rupiah bulat >= 0, atau kosong (null) bila isian dikosongkan. */
@@ -31,33 +36,41 @@ function bulat(label: string, min: number, maks: number) {
     .trim()
     .pipe(z.string().min(1, `${label} wajib diisi.`).regex(/^\d+$/, `${label} harus angka bulat.`))
     .transform(Number)
-    .pipe(z.number().int().min(min, `${label} harus ${min} sampai ${maks}.`).max(maks, `${label} harus ${min} sampai ${maks}.`));
+    .pipe(skemaBulat(label, min, maks));
 }
 
-/** Persen 0–100, boleh koma desimal (dibulatkan ke 2 angka di belakang koma). Disimpan sebagai 0..1. */
+/** Persen 0 sampai 100 (batas porsi 0..1 dikali 100), boleh koma desimal (dibulatkan ke 2 angka di belakang koma). Disimpan sebagai 0..1. */
+const PERSEN_MIN = BATAS_PARAMETER.porsi_pengelola.min * 100;
+const PERSEN_MAKS = BATAS_PARAMETER.porsi_pengelola.maks * 100;
+const PESAN_RENTANG_PERSEN = `${LABEL_PARAMETER.porsi_pengelola} harus ${PERSEN_MIN} sampai ${PERSEN_MAKS} persen.`;
 const persen = z
   .string()
   .transform((s) => s.replace(/%/g, "").trim())
-  .pipe(z.string().min(1, "Porsi Pengelola wajib diisi."))
+  .pipe(z.string().min(1, `${LABEL_PARAMETER.porsi_pengelola} wajib diisi.`))
   .transform((s) => uraiDesimal(s))
   .pipe(
     z
-      .number("Porsi Pengelola harus angka persen, misalnya 50 atau 37,5.")
-      .min(0, "Porsi Pengelola harus 0 sampai 100 persen.")
-      .max(100, "Porsi Pengelola harus 0 sampai 100 persen."),
+      .number(`${LABEL_PARAMETER.porsi_pengelola} harus angka persen, misalnya 50 atau 37,5.`)
+      .min(PERSEN_MIN, PESAN_RENTANG_PERSEN)
+      .max(PERSEN_MAKS, PESAN_RENTANG_PERSEN),
   )
   .transform((p) => Math.round(p * 100) / 10000);
 
+const B = BATAS_PARAMETER;
 const SkemaParameter = z.object({
-  upah_per_hok: rupiah("Upah per HOK"),
+  upah_per_hok: rupiah(LABEL_PARAMETER.upah_per_hok),
   porsi_pengelola: persen,
   potong_biaya_umum: z.boolean(),
   potong_penyusutan: z.boolean(),
-  perlakuan_rugi: z.enum(PERLAKUAN_RUGI, "Pilih perlakuan rugi."),
+  perlakuan_rugi: SkemaPerlakuanRugi,
   // Kosong berarti jatah belum diisi (DO-10 "Jatah belum diisi", tombol jatah DO-11 tidak aktif).
-  jatah_pribadi_per_minggu: rupiahBolehKosong("Jatah pribadi per minggu"),
-  siklus_per_tahun: bulat("Musim per tahun", 1, 12),
-  masa_manfaat_persiapan_milik_tahun: bulat("Masa manfaat persiapan lahan milik", 1, 50),
+  jatah_pribadi_per_minggu: rupiahBolehKosong(LABEL_PARAMETER.jatah_pribadi_per_minggu),
+  siklus_per_tahun: bulat(LABEL_PARAMETER.siklus_per_tahun, B.siklus_per_tahun.min, B.siklus_per_tahun.maks),
+  masa_manfaat_persiapan_milik_tahun: bulat(
+    LABEL_PARAMETER.masa_manfaat_persiapan_milik_tahun,
+    B.masa_manfaat_persiapan_milik_tahun.min,
+    B.masa_manfaat_persiapan_milik_tahun.maks,
+  ),
   siklus_berjalan_id: z
     .string()
     .trim()

@@ -7,6 +7,7 @@ import { usaha, anggota, riwayat } from "../skema/akun";
 import { pengaturan_usaha, kategori, sub_kategori, satuan, bahan, jenis_kegiatan, pilihan, siklus } from "../skema/induk";
 import { ambilModul, type IsiAwalInti, type PetaIsiAwal } from "../kontrak/modul";
 import { SkemaAmbangSorotanTulis } from "../hitung/simpanan";
+import { periksaParameterTulis } from "../batas-pengaturan";
 import { AksesDitolak, GalatData } from "./galat";
 import { bolehBuatUsaha } from "./akun";
 import { buat, daftar } from "./data";
@@ -209,6 +210,9 @@ export async function ubahPengaturanUsaha(kx: Konteks, nilai: IsianPengaturan, o
     isi[k] = v;
   }
   if (opsi.parameterDiperiksa === true) isi.parameter_diperiksa_pada = new Date().toISOString();
+  // Batas yang sama dengan aksi halaman Parameter (src/inti/batas-pengaturan.ts); hanya kunci yang dikirim diperiksa.
+  const galatParameter = periksaParameterTulis(isi);
+  if (galatParameter) throw new GalatData(galatParameter);
   if ("ambang_sorotan" in isi) isi.ambang_sorotan = ambangUntukDitulis(isi.ambang_sorotan);
   return kx.db.transaction(async (tx) => {
     // Diperiksa di dalam transaksi agar musim tidak terhapus di antara pemeriksaan dan penyimpanan.

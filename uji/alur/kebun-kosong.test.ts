@@ -623,7 +623,8 @@ describe("§8.3 invarian DTO kebun kosong", () => {
    * (kunci hitung `kasbon_pengelola`, kebetulan sama dengan nama kategori isi awal); "Tahun" = istilah aplikasi
    * "Tahun usaha" di judul langkah, kebetulan sama dengan pilihan isi awal. Keduanya bukan data isi awal.
    */
-  const KATA_UMUM = new Set<string>(["Kasbon Pengelola", "Tahun"]);
+  // "HOK" adalah satuan inti aplikasi (parameter upah_per_hok, jatah kerja Hari ini), bukan nama milik isi awal.
+  const KATA_UMUM = new Set<string>(["Kasbon Pengelola", "Tahun", "HOK"]);
 
   function daunTeks(x: unknown, out: string[] = []): string[] {
     if (typeof x === "string") out.push(x);

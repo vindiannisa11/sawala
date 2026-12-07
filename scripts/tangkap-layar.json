@@ -1,0 +1,883 @@
+[
+  {
+    "name": "01-01-masuk",
+    "label": "Halaman Masuk",
+    "flow": "01-auth",
+    "role": "anon",
+    "path": "/masuk"
+  },
+  {
+    "name": "01-02-undangan",
+    "label": "Terima Undangan",
+    "flow": "01-auth",
+    "role": "anon",
+    "path": "/undangan/{undangan}"
+  },
+  {
+    "name": "01-03-atur-ulang",
+    "label": "Atur Ulang Kata Sandi",
+    "flow": "01-auth",
+    "role": "anon",
+    "path": "/atur-ulang/{aturUlang}"
+  },
+  {
+    "name": "02-01-beranda-admin",
+    "label": "Beranda Admin",
+    "flow": "02-admin",
+    "role": "admin",
+    "path": "/?pilih"
+  },
+  {
+    "name": "02-02-admin-panel",
+    "label": "Panel Admin Situs",
+    "flow": "02-admin",
+    "role": "admin",
+    "path": "/admin"
+  },
+  {
+    "name": "02-03-admin-akun",
+    "label": "Daftar Akun (Admin)",
+    "flow": "02-admin",
+    "role": "admin",
+    "path": "/admin/akun"
+  },
+  {
+    "name": "02-04-akun-saya",
+    "label": "Akun Saya",
+    "flow": "02-admin",
+    "role": "admin",
+    "path": "/akun"
+  },
+  {
+    "name": "03-01-pilih-kebun",
+    "label": "Pilih Kebun (Pemodal)",
+    "flow": "03-pemodal-utama",
+    "role": "pemodal",
+    "path": "/?pilih"
+  },
+  {
+    "name": "03-02-buat-kebun-baru",
+    "label": "Buat Kebun Baru",
+    "flow": "03-pemodal-utama",
+    "role": "pemodal",
+    "path": "/kebun/baru"
+  },
+  {
+    "name": "03-03-dashboard",
+    "label": "Dashboard Pemodal",
+    "flow": "03-pemodal-utama",
+    "role": "pemodal",
+    "path": "/k/{usaha}"
+  },
+  {
+    "name": "03-04-lengkapi-data",
+    "label": "Lengkapi Data Kebun",
+    "flow": "03-pemodal-utama",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lengkapi"
+  },
+  {
+    "name": "04-01-buku-transaksi",
+    "label": "Buku: Transaksi",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/transaksi"
+  },
+  {
+    "name": "04-02-buku-kegiatan",
+    "label": "Buku: Kegiatan",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/kegiatan"
+  },
+  {
+    "name": "04-03-buku-penjualan",
+    "label": "Buku: Penjualan",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/penjualan"
+  },
+  {
+    "name": "04-04-buku-dana",
+    "label": "Buku: Dana Operasional",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/dana"
+  },
+  {
+    "name": "04-05-buku-hutang",
+    "label": "Buku: Hutang",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/hutang"
+  },
+  {
+    "name": "04-06-buku-hutang-detail",
+    "label": "Buku: Detail Hutang",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/hutang/{hutang}"
+  },
+  {
+    "name": "04-07-buku-aset",
+    "label": "Buku: Aset",
+    "flow": "04-pemodal-buku",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/aset"
+  },
+  {
+    "name": "05-01-laporan-indeks",
+    "label": "Laporan: Indeks",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan"
+  },
+  {
+    "name": "05-02-laporan-laba",
+    "label": "Laporan: Laba Rugi",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/laba"
+  },
+  {
+    "name": "05-03-laporan-bagi-hasil",
+    "label": "Laporan: Bagi Hasil",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/bagi-hasil"
+  },
+  {
+    "name": "05-04-laporan-anggaran",
+    "label": "Laporan: Anggaran",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/anggaran"
+  },
+  {
+    "name": "05-05-laporan-kebutuhan-dana",
+    "label": "Laporan: Kebutuhan Dana",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/kebutuhan-dana"
+  },
+  {
+    "name": "05-06-laporan-neraca",
+    "label": "Laporan: Neraca",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/neraca"
+  },
+  {
+    "name": "05-07-laporan-harga-jual",
+    "label": "Laporan: Harga Jual",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/harga-jual"
+  },
+  {
+    "name": "05-08-laporan-kelayakan",
+    "label": "Laporan: Kelayakan",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/kelayakan"
+  },
+  {
+    "name": "05-09-laporan-tenaga-kerja",
+    "label": "Laporan: Tenaga Kerja",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/tenaga-kerja"
+  },
+  {
+    "name": "05-10-laporan-tutup-buku",
+    "label": "Laporan: Tutup Buku",
+    "flow": "05-pemodal-laporan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/laporan/tutup-buku"
+  },
+  {
+    "name": "06-01-lahan",
+    "label": "Lahan: Daftar Lahan",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan"
+  },
+  {
+    "name": "06-02-lahan-detail",
+    "label": "Lahan: Detail Unit",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan/{unit}"
+  },
+  {
+    "name": "06-03-lahan-timeline",
+    "label": "Lahan: Timeline Tanam",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan/timeline"
+  },
+  {
+    "name": "06-04-jadwal",
+    "label": "Jadwal Kerja (Pemodal)",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/jadwal"
+  },
+  {
+    "name": "06-05-pustaka",
+    "label": "Pustaka Agronomi",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pustaka"
+  },
+  {
+    "name": "06-06-pustaka-detail",
+    "label": "Pustaka: Detail Materi",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pustaka/{pustaka}"
+  },
+  {
+    "name": "06-07-stok",
+    "label": "Stok Saprodi (Pemodal)",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/stok"
+  },
+  {
+    "name": "06-08-stok-detail",
+    "label": "Stok: Kartu Bahan",
+    "flow": "06-pemodal-agronomi-stok",
+    "role": "pemodal",
+    "path": "/k/{usaha}/stok/{bahan}"
+  },
+  {
+    "name": "07-01-pengaturan-kebun",
+    "label": "Pengaturan: Kebun",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/kebun"
+  },
+  {
+    "name": "07-02-pengaturan-lahan",
+    "label": "Pengaturan: Lahan",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/lahan"
+  },
+  {
+    "name": "07-03-pengaturan-musim",
+    "label": "Pengaturan: Musim",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/musim"
+  },
+  {
+    "name": "07-04-pengaturan-parameter",
+    "label": "Pengaturan: Parameter Usaha",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/parameter"
+  },
+  {
+    "name": "07-05-pengaturan-ambang",
+    "label": "Pengaturan: Ambang Peringatan",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/ambang"
+  },
+  {
+    "name": "07-06-pengaturan-anggaran",
+    "label": "Pengaturan: Anggaran",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/anggaran"
+  },
+  {
+    "name": "07-07-pengaturan-anggota",
+    "label": "Pengaturan: Anggota & Akses",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/anggota"
+  },
+  {
+    "name": "07-08-pengaturan-riwayat",
+    "label": "Pengaturan: Riwayat Perubahan",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/riwayat"
+  },
+  {
+    "name": "07-09-pengaturan-daftar-kategori",
+    "label": "Pengaturan: Daftar Kategori",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/kategori"
+  },
+  {
+    "name": "07-10-pengaturan-agronomi-fase",
+    "label": "Pengaturan Agronomi: Fase",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/fase"
+  },
+  {
+    "name": "07-11-pengaturan-agronomi-jenis-kerja",
+    "label": "Pengaturan Agronomi: Jenis Kerja",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/jenis-kerja"
+  },
+  {
+    "name": "07-12-pengaturan-agronomi-parameter",
+    "label": "Pengaturan Agronomi: Parameter Tanam",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/parameter"
+  },
+  {
+    "name": "07-13-pengaturan-agronomi-pustaka",
+    "label": "Pengaturan Agronomi: Pustaka",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/pustaka"
+  },
+  {
+    "name": "07-14-pengaturan-agronomi-templat",
+    "label": "Pengaturan Agronomi: Templat",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/templat"
+  },
+  {
+    "name": "07-15-pengaturan-agronomi-templat-detail",
+    "label": "Pengaturan Agronomi: Detail Templat",
+    "flow": "07-pemodal-pengaturan",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/templat/{templat}"
+  },
+  {
+    "name": "08-01-hari-ini",
+    "label": "Hari Ini (Pengelola)",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}"
+  },
+  {
+    "name": "08-02-catatan",
+    "label": "Catatan Lapangan",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan"
+  },
+  {
+    "name": "08-03-catatan-belanja",
+    "label": "Catat Belanja",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/belanja"
+  },
+  {
+    "name": "08-04-catatan-belanja-ubah",
+    "label": "Ubah Catatan Belanja",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/belanja/{belanja}"
+  },
+  {
+    "name": "08-05-catatan-kegiatan",
+    "label": "Catat Kegiatan",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/kegiatan"
+  },
+  {
+    "name": "08-06-catatan-kegiatan-ubah",
+    "label": "Ubah Catatan Kegiatan",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/kegiatan/{kegiatan}"
+  },
+  {
+    "name": "08-07-catatan-penjualan",
+    "label": "Catat Penjualan",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/penjualan"
+  },
+  {
+    "name": "08-08-catatan-penjualan-ubah",
+    "label": "Ubah Catatan Penjualan",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/penjualan/{penjualan}"
+  },
+  {
+    "name": "08-09-stok-pengelola",
+    "label": "Stok Saprodi (Pengelola)",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/stok"
+  },
+  {
+    "name": "08-10-jadwal-pengelola",
+    "label": "Jadwal Kerja (Pengelola)",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/jadwal"
+  },
+  {
+    "name": "08-11-lainnya",
+    "label": "Lainnya (Pengelola)",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/lainnya"
+  },
+  {
+    "name": "08-12-lainnya-kasbon",
+    "label": "Kasbon Pribadi",
+    "flow": "08-pengelola",
+    "role": "pengelola",
+    "path": "/k/{usaha}/lainnya/kasbon"
+  },
+  {
+    "name": "09-01-pemodal-kebun-kosong",
+    "label": "Kebun Kosong: Pemodal",
+    "flow": "09-kebun-baru-kosong",
+    "role": "pemodal2",
+    "path": "/k/{usahaKosong}"
+  },
+  {
+    "name": "09-02-pengelola-kebun-kosong",
+    "label": "Kebun Kosong: Pengelola",
+    "flow": "09-kebun-baru-kosong",
+    "role": "pengelola2",
+    "path": "/k/{usahaKosong}"
+  },
+  {
+    "name": "10-01-daftar-sub-kategori",
+    "label": "Pengaturan: Daftar Sub Kategori",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/sub-kategori"
+  },
+  {
+    "name": "10-02-daftar-bahan",
+    "label": "Pengaturan: Daftar Bahan",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/bahan"
+  },
+  {
+    "name": "10-03-daftar-satuan",
+    "label": "Pengaturan: Daftar Satuan",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/satuan"
+  },
+  {
+    "name": "10-04-daftar-jenis-kegiatan",
+    "label": "Pengaturan: Daftar Jenis Kegiatan",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/jenis-kegiatan"
+  },
+  {
+    "name": "10-05-daftar-cuaca",
+    "label": "Pengaturan: Daftar Cuaca",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/cuaca"
+  },
+  {
+    "name": "10-06-daftar-bentuk-hasil",
+    "label": "Pengaturan: Daftar Bentuk Hasil",
+    "flow": "10-daftar",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/bentuk-hasil"
+  },
+  {
+    "name": "11-01-buku-dana-kirim",
+    "label": "CRUD: Kirim Dana Operasional",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/dana",
+    "langkah": [
+      {
+        "klik": "Kirim dana operasional",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-02-buku-hutang-tambah",
+    "label": "CRUD: Tambah Hutang",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/hutang",
+    "langkah": [
+      {
+        "klik": "Tambah hutang",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-03-buku-hutang-bayar",
+    "label": "CRUD: Bayar Hutang",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/hutang/{hutang}",
+    "langkah": [
+      {
+        "klik": "Bayar",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-04-buku-aset-ubah",
+    "label": "CRUD: Ubah Aset",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/aset",
+    "langkah": [
+      {
+        "klik": "Ubah",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-05-lahan-ikut-musim",
+    "label": "CRUD: Atur Lahan Ikut Musim",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan",
+    "langkah": [
+      {
+        "klik": "Atur lahan yang ikut",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-06-lahan-catat-tanam",
+    "label": "CRUD: Isi Tanggal Tanam",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan",
+    "langkah": [
+      {
+        "klik": "Isi tanggal tanam",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-07-timeline-tambah-baris",
+    "label": "CRUD: Tambah Baris Timeline",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan/timeline",
+    "langkah": [
+      {
+        "klik": "Tambah baris",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-08-timeline-pakai-templat",
+    "label": "CRUD: Pakai Templat Timeline",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan/timeline",
+    "langkah": [
+      {
+        "klik": "Aksi lain",
+        "harap": "ul[aria-label='Tindakan lain']"
+      },
+      {
+        "klik": "Pakai templat",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-09-timeline-susun-anggaran",
+    "label": "CRUD: Susun Pos Anggaran dari Timeline",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/lahan/timeline?susun=1",
+    "langkah": [
+      {
+        "tungguSelektor": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-10-jadwal-tidak-dikerjakan",
+    "label": "CRUD: Tandai Jadwal Tidak Dikerjakan",
+    "flow": "11-crud",
+    "role": "pengelola",
+    "path": "/k/{usaha}/jadwal",
+    "langkah": [
+      {
+        "klik": "Tidak dikerjakan",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-11-pengaturan-daftar-tambah",
+    "label": "CRUD: Tambah Kategori",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/daftar/kategori",
+    "langkah": [
+      {
+        "gulirKe": "Tambah kategori"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-12-pengaturan-anggaran-tambah",
+    "label": "CRUD: Tambah Pos Anggaran",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/anggaran",
+    "langkah": [
+      {
+        "klik": "Tambah pos",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-13-pengaturan-agronomi-fase-tambah",
+    "label": "CRUD: Tambah Fase Tanam",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/pengaturan/agronomi/fase",
+    "langkah": [
+      {
+        "klik": "Tambah fase",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-14-hari-ini-tandai-selesai",
+    "label": "CRUD: Tandai Rencana Selesai",
+    "flow": "11-crud",
+    "role": "pengelola",
+    "path": "/k/{usaha}",
+    "langkah": [
+      {
+        "klik": "Tandai selesai",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-15-hari-ini-lunas-kasbon",
+    "label": "CRUD: Tandai Kasbon Upah Lunas",
+    "flow": "11-crud",
+    "role": "pengelola",
+    "path": "/k/{usaha}",
+    "langkah": [
+      {
+        "klik": "Tandai lunas",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-16-catatan-belanja-pribadi",
+    "label": "CRUD: Catat Belanja Pribadi (Kasbon)",
+    "flow": "11-crud",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/belanja?untuk=pribadi"
+  },
+  {
+    "name": "11-17-buku-hutang-hapus-konfirmasi",
+    "label": "CRUD: Konfirmasi Hapus Hutang",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usaha}/buku/hutang/{hutang}",
+    "langkah": [
+      {
+        "klik": "Hapus hutang",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "11-18-laporan-bagi-hasil-bayar",
+    "label": "CRUD: Catat Pembayaran Bagi Hasil",
+    "flow": "11-crud",
+    "role": "pemodal",
+    "path": "/k/{usahaTutup}/laporan/bagi-hasil",
+    "langkah": [
+      {
+        "klik": "Catat pembayaran",
+        "harap": "dialog[open]"
+      }
+    ],
+    "tangkap": "viewport"
+  },
+  {
+    "name": "12-01-404-not-found",
+    "label": "Edge Case: Halaman 404 Tidak Ditemukan",
+    "flow": "12-edge-case",
+    "role": "anon",
+    "path": "/halaman-tidak-ada",
+    "harapStatus": 404
+  },
+  {
+    "name": "12-02-luring-pwa",
+    "label": "Edge Case: Halaman Offline (PWA)",
+    "flow": "12-edge-case",
+    "role": "anon",
+    "path": "/luring.html"
+  },
+  {
+    "name": "12-03-masuk-gagal",
+    "label": "Edge Case: Masuk Gagal (Sandi Salah)",
+    "flow": "12-edge-case",
+    "role": "anon",
+    "path": "/masuk",
+    "langkah": [
+      {
+        "isi": "input[name=pengenal]",
+        "teks": "tidak.terdaftar@contoh.test"
+      },
+      {
+        "isi": "input[name=sandi]",
+        "teks": "sandi-salah-uji-123"
+      },
+      {
+        "klikSelektor": "form button[type=submit]"
+      },
+      {
+        "tunggu": 2500
+      }
+    ]
+  },
+  {
+    "name": "12-04-undangan-tidak-valid",
+    "label": "Edge Case: Token Undangan Tidak Valid",
+    "flow": "12-edge-case",
+    "role": "anon",
+    "path": "/undangan/token-tidak-valid-123"
+  },
+  {
+    "name": "12-05-atur-ulang-tidak-valid",
+    "label": "Edge Case: Token Atur Ulang Tidak Valid",
+    "flow": "12-edge-case",
+    "role": "anon",
+    "path": "/atur-ulang/token-tidak-valid-123"
+  },
+  {
+    "name": "12-06-beranda-akun-baru",
+    "label": "Edge Case: Kartu Akun Siap (?akun=baru)",
+    "flow": "12-edge-case",
+    "role": "pemodal",
+    "path": "/?akun=baru"
+  },
+  {
+    "name": "12-07-beranda-tanpa-kebun",
+    "label": "Edge Case: Pengguna Tanpa Kebun",
+    "flow": "12-edge-case",
+    "role": "kosong",
+    "path": "/"
+  },
+  {
+    "name": "12-08-catatan-belanja-validasi",
+    "label": "Edge Case: Validasi Form Belanja Kosong",
+    "flow": "12-edge-case",
+    "role": "pengelola",
+    "path": "/k/{usaha}/catatan/belanja",
+    "langkah": [
+      {
+        "klikSelektor": "form button[type=submit]"
+      },
+      {
+        "tunggu": 1500
+      }
+    ]
+  },
+  {
+    "name": "12-09-kasbon-lewat-jatah",
+    "label": "Edge Case: Kasbon Melewati Jatah Mingguan",
+    "flow": "12-edge-case",
+    "role": "pengelola",
+    "path": "/k/{usaha}/lainnya/kasbon"
+  },
+  {
+    "name": "12-10-hari-ini-kasbon-terbuka",
+    "label": "Edge Case: Hari Ini (Kasbon Upah Terbuka & Lewat Jatah)",
+    "flow": "12-edge-case",
+    "role": "pengelola",
+    "path": "/k/{usaha}"
+  },
+  {
+    "name": "12-11-musim-ditutup-tutup-buku",
+    "label": "Edge Case: Tutup Buku (Musim Sudah Ditutup)",
+    "flow": "12-edge-case",
+    "role": "pemodal",
+    "path": "/k/{usahaTutup}/laporan/tutup-buku"
+  },
+  {
+    "name": "12-12-musim-ditutup-laba",
+    "label": "Edge Case: Laporan Laba (Musim Ditutup)",
+    "flow": "12-edge-case",
+    "role": "pemodal",
+    "path": "/k/{usahaTutup}/laporan/laba"
+  },
+  {
+    "name": "12-13-musim-ditutup-bagi-hasil",
+    "label": "Edge Case: Bagi Hasil (Musim Ditutup, Belum Dibayar)",
+    "flow": "12-edge-case",
+    "role": "pemodal",
+    "path": "/k/{usahaTutup}/laporan/bagi-hasil"
+  },
+  {
+    "name": "12-14-transaksi-terkunci-readonly",
+    "label": "Edge Case: Transaksi Terkunci Musim Ditutup (Read-Only)",
+    "flow": "12-edge-case",
+    "role": "pemodal",
+    "path": "/k/{usahaTutup}/catatan/belanja/{belanjaTutup}"
+  },
+  {
+    "name": "12-15-pengelola-izin-terbatas-laporan",
+    "label": "Edge Case: Pengelola Tanpa Izin Laporan",
+    "flow": "12-edge-case",
+    "role": "pengelola",
+    "path": "/k/{usahaTutup}/laporan"
+  },
+  {
+    "name": "12-16-pengelola-izin-terbatas-buku",
+    "label": "Edge Case: Pengelola Izin Terbatas (Buku Dana)",
+    "flow": "12-edge-case",
+    "role": "pengelola",
+    "path": "/k/{usahaTutup}/buku/dana"
+  }
+]
