@@ -20,7 +20,7 @@ import { Penghitung } from "@/ui/penghitung";
 import { formatAngka } from "@/inti/angka";
 import type { BarisTimelineDto, DtoTimeline } from "@/modul/tanaman/tampil/jenis";
 import { GESER_MAKS, HST_MAKS, HST_MIN } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import { pratinjauGeser, teksGeser, type LabelUmur } from "./bantu";
 
 const TAMPIL = 3;

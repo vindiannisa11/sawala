@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { Centang, Isian, Label, Pilih } from "@/ui/dasar";
+import { Centang, Isian, Pilih } from "@/ui/dasar";
 import { FormAksi, type HasilAksi } from "@/ui/form-aksi";
 import { IsianRupiah } from "@/ui/angka";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
+import { LabelIsian } from "@/ui/galat-isian";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
 
@@ -29,13 +30,14 @@ function IsianPersen({ awal }: { awal: string }) {
   const [teks, setTeks] = useState(awal);
   const p = bacaPersen(teks);
   return (
-    <Label
+    <LabelIsian
+      nama="porsi_pengelola"
       judul="Porsi bagi hasil Pengelola (%)"
       wajib
       bantuan={p === null ? "Isi angka 0 sampai 100, misalnya 50." : `Pengelola ${formatAngka(p)}%, Pemodal ${formatAngka(100 - p)}% dari laba yang dibagi.`}
     >
       <Isian name="porsi_pengelola" inputMode="decimal" autoComplete="off" required defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
-    </Label>
+    </LabelIsian>
   );
 }
 
@@ -74,22 +76,22 @@ function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: s
           <Centang key={`pbu-${kunci}`} name="potong_biaya_umum" judul="Laba dibagi setelah dikurangi biaya umum" defaultChecked={v.potong_biaya_umum === "1"} />
           <Centang key={`pp-${kunci}`} name="potong_penyusutan" judul="Laba dibagi setelah dikurangi penyusutan" defaultChecked={v.potong_penyusutan === "1"} />
         </div>
-        <Label judul="Bila musim rugi" wajib bantuan="Cara memperlakukan rugi saat tutup buku musim.">
+        <LabelIsian nama="perlakuan_rugi" judul="Bila musim rugi" wajib bantuan="Cara memperlakukan rugi saat tutup buku musim.">
           <Pilih key={`rugi-${kunci}`} name="perlakuan_rugi" required defaultValue={v.perlakuan_rugi}>
             <option value="dibawa">Dibawa ke musim berikutnya</option>
             <option value="ditanggung_pemodal">Ditanggung Pemodal</option>
             <option value="dibagi_porsi">Dibagi sesuai porsi</option>
           </Pilih>
-        </Label>
+        </LabelIsian>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 border-t border-garis pt-4">
         <legend className="float-left mb-2 w-full text-base font-extrabold">Musim dan penyusutan</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Label judul="Musim per tahun" wajib bantuan="Angka bulat 1 sampai 12. Pembagi umur aset menjadi umur per musim.">
+          <LabelIsian nama="siklus_per_tahun" judul="Musim per tahun" wajib bantuan="Angka bulat 1 sampai 12. Pembagi umur aset menjadi umur per musim.">
             <Isian key={`spt-${kunci}`} name="siklus_per_tahun" type="text" inputMode="numeric" autoComplete="off" maxLength={2} required className="num" defaultValue={v.siklus_per_tahun} />
-          </Label>
-          <Label judul="Masa manfaat persiapan lahan milik (tahun)" wajib bantuan="Angka bulat 1 sampai 50. Lama pembebanan biaya persiapan lahan milik.">
+          </LabelIsian>
+          <LabelIsian nama="masa_manfaat_persiapan_milik_tahun" judul="Masa manfaat persiapan lahan milik (tahun)" wajib bantuan="Angka bulat 1 sampai 50. Lama pembebanan biaya persiapan lahan milik.">
             <Isian
               key={`mm-${kunci}`}
               name="masa_manfaat_persiapan_milik_tahun"
@@ -101,9 +103,9 @@ function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: s
               className="num"
               defaultValue={v.masa_manfaat_persiapan_milik_tahun}
             />
-          </Label>
+          </LabelIsian>
         </div>
-        <Label judul="Musim berjalan" bantuan={musim.length ? "Dipakai untuk kelayakan dan proyeksi." : "Belum ada musim. Tambahkan dulu di Tahun usaha dan musim."}>
+        <LabelIsian nama="siklus_berjalan_id" judul="Musim berjalan" bantuan={musim.length ? "Dipakai untuk kelayakan dan proyeksi." : "Belum ada musim. Tambahkan dulu di Tahun usaha dan musim."}>
           <Pilih key={`sb-${kunci}`} name="siklus_berjalan_id" defaultValue={v.siklus_berjalan_id}>
             <option value="">Belum dipilih</option>
             {musim.map((m) => (
@@ -112,7 +114,7 @@ function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: s
               </option>
             ))}
           </Pilih>
-        </Label>
+        </LabelIsian>
       </fieldset>
 
     </>

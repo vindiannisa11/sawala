@@ -8,10 +8,10 @@
  * dalam satu baris menyisakan judul sekitar 90 px. Tombol kembali tidak dicetak; judul dan baris musim tercetak tepat
  * di bawah kop.
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PETUNJUK_CETAK } from "@/inti/tampil/teks-umum";
 import { TombolCetak } from "@/ui/cetak";
+import { TautanKembali } from "@/ui/dasar";
 
 export function KepalaLaporan({
   dasar,
@@ -29,13 +29,7 @@ export function KepalaLaporan({
 }) {
   const kepala = (
     <div className="flex items-center gap-3">
-      <Link
-        href={`${dasar}/laporan`}
-        aria-label="Kembali ke Laporan"
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline hover:bg-latar print:hidden"
-      >
-        ‹
-      </Link>
+      <TautanKembali href={`${dasar}/laporan`} label="Kembali ke Laporan" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[13px] font-semibold text-redup">{musim ? `Laporan, ${musim}` : "Laporan"}</span>
         <h1 className="break-words text-[22px] font-extrabold leading-tight tracking-tight">{judul}</h1>

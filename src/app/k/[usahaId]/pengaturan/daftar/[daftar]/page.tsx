@@ -1,3 +1,4 @@
+import type { NamaIkon } from "@/ui/ikon";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JudulHalaman } from "@/ui/dasar";
@@ -12,6 +13,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /** Penyunting daftar pilihan (RANCANGAN §5.3, §11 Tahap 0). Hanya kode berkelompok "daftar" yang diterima. */
+/** Ikon judul sama dengan butirnya di menu samping (§4.11); daftar lain memakai `daftar`. */
+const IKON_DAFTAR: Readonly<Record<string, NamaIkon>> = { bahan: "stok", "jenis-kegiatan": "kegiatan", cuaca: "musim", "bentuk-hasil": "penjualan" };
+
 export default async function HalamanDaftar({
   params,
   searchParams,
@@ -26,7 +30,7 @@ export default async function HalamanDaftar({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul={k.judul} keterangan="Pengaturan" />
+        <JudulHalaman judul={k.judul} keterangan="Pengaturan" ikon={IKON_DAFTAR[k.kode] ?? "daftar"} ikonSelalu />
         <p className="max-w-3xl text-base text-redup">{k.keterangan}</p>
       </div>
       <EditorDaftar kode={k.kode} usahaId={usahaId} tampilNonaktif={sp.nonaktif === "1"} />

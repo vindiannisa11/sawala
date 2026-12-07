@@ -26,11 +26,11 @@ export default async function TataLetakPengaturan({ children, params }: { childr
           {
             judul: "Agronomi",
             butir: [
-              { label: "Parameter tanam", href: hrefAgronomi(dasar, "parameter") },
-              { label: "Fase", href: hrefAgronomi(dasar, "fase") },
-              { label: "Jenis kerja", href: hrefAgronomi(dasar, "jenis-kerja") },
-              { label: "Templat timeline", href: hrefAgronomi(dasar, "templat") },
-              { label: "Pustaka", href: hrefAgronomi(dasar, "pustaka") },
+              { label: "Parameter tanam", href: hrefAgronomi(dasar, "parameter"), ikon: "pengaturan" as const },
+              { label: "Fase", href: hrefAgronomi(dasar, "fase"), ikon: "kegiatan" as const },
+              { label: "Jenis kerja", href: hrefAgronomi(dasar, "jenis-kerja"), ikon: "kegiatan" as const },
+              { label: "Templat timeline", href: hrefAgronomi(dasar, "templat"), ikon: "timeline" as const },
+              { label: "Pustaka", href: hrefAgronomi(dasar, "pustaka"), ikon: "pustaka" as const },
             ],
           },
         ]
@@ -39,33 +39,33 @@ export default async function TataLetakPengaturan({ children, params }: { childr
     {
       judul: "Kebun",
       butir: [
-        { label: "Data kebun", href: `${d}/kebun` },
-        { label: "Lahan", href: `${d}/lahan` },
-        { label: "Tahun usaha dan musim", href: `${d}/musim` },
+        { label: "Data kebun", href: `${d}/kebun`, ikon: "kebun" as const },
+        { label: "Lahan", href: `${d}/lahan`, ikon: "lahan" as const },
+        { label: "Tahun usaha dan musim", href: `${d}/musim`, ikon: "musim" as const },
         // Rancangan Tahap 4 §6.5 no. 16, D-18: penyusunan pos anggaran, sesudah musim.
-        { label: "Anggaran", href: `${d}/anggaran` },
-        { label: "Parameter", href: `${d}/parameter` },
-        { label: "Ambang sorotan", href: `${d}/ambang` },
+        { label: "Anggaran", href: `${d}/anggaran`, ikon: "anggaran" as const },
+        { label: "Parameter", href: `${d}/parameter`, ikon: "pengaturan" as const },
+        { label: "Ambang sorotan", href: `${d}/ambang`, ikon: "ambang" as const },
       ],
     },
     ...agronomi,
     {
       judul: "Daftar pilihan",
       butir: [
-        { label: "Kategori", href: `${d}/daftar/kategori` },
-        { label: "Sub kategori", href: `${d}/daftar/sub-kategori` },
-        { label: "Bahan dan stok awal", href: `${d}/daftar/bahan` },
-        { label: "Satuan", href: `${d}/daftar/satuan` },
-        { label: "Jenis kegiatan", href: `${d}/daftar/jenis-kegiatan` },
-        { label: "Cuaca", href: `${d}/daftar/cuaca` },
-        { label: "Bentuk hasil", href: `${d}/daftar/bentuk-hasil` },
+        { label: "Kategori", href: `${d}/daftar/kategori`, ikon: "daftar" as const },
+        { label: "Sub kategori", href: `${d}/daftar/sub-kategori`, ikon: "daftar" as const },
+        { label: "Bahan dan stok awal", href: `${d}/daftar/bahan`, ikon: "stok" as const },
+        { label: "Satuan", href: `${d}/daftar/satuan`, ikon: "daftar" as const },
+        { label: "Jenis kegiatan", href: `${d}/daftar/jenis-kegiatan`, ikon: "kegiatan" as const },
+        { label: "Cuaca", href: `${d}/daftar/cuaca`, ikon: "musim" as const },
+        { label: "Bentuk hasil", href: `${d}/daftar/bentuk-hasil`, ikon: "penjualan" as const },
       ],
     },
     {
       judul: "Orang",
       butir: [
-        { label: "Anggota dan akses", href: `${d}/anggota` },
-        { label: "Riwayat perubahan", href: `${d}/riwayat` },
+        { label: "Anggota dan akses", href: `${d}/anggota`, ikon: "anggota" as const },
+        { label: "Riwayat perubahan", href: `${d}/riwayat`, ikon: "riwayat" as const },
       ],
     },
   ];

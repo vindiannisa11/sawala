@@ -6,13 +6,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Chip, ChipStatus, PilLahan, TautanTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_KALIMAT, GAYA_TAUTAN_MANDIRI, Kosong, PilLahan, TautanTombol } from "@/ui/dasar";
 import { ChipStatusCatat } from "../_hari-ini/tampilan";
 import type { DtoJadwal, EntriJadwalDto } from "@/modul/tanaman/tampil/jenis";
 import { teksBelanjaKosong, teksKebutuhanBelumDiketahui, teksPerkiraanBelanja } from "@/modul/tanaman/tampil/teks";
+import { BelumAda, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_MINUS, SEL_PADAT, SUB_SEL, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 
 const KARTU = "flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
-const TAUTAN = "inline-flex min-h-11 items-center font-bold text-hijau-teks";
 
 /** Label satuan untuk baris jadwal. */
 export type LabelJadwal = {
@@ -61,8 +61,8 @@ export function HariJadwal({ hari, label, catatUtama = null }: { hari: DtoJadwal
                 <span className="flex flex-wrap items-center gap-2 pt-0.5">
                   <ChipStatusCatat status={e.status_catat} />
                   {e.href_kegiatan && (
-                    <Link href={e.href_kegiatan} className={`${TAUTAN} text-sm print:hidden`}>
-                      Lihat catatan ›
+                    <Link href={e.href_kegiatan} className={`${GAYA_TAUTAN_MANDIRI} print:hidden`}>
+                      Lihat catatan
                     </Link>
                   )}
                 </span>
@@ -82,16 +82,6 @@ export function HariJadwal({ hari, label, catatUtama = null }: { hari: DtoJadwal
         ))}
       </ul>
     </section>
-  );
-}
-
-/** Sel angka yang belum diketahui: "—" terlihat, "belum diketahui" untuk pembaca layar. */
-function TakDiketahui() {
-  return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">belum diketahui</span>
-    </>
   );
 }
 
@@ -126,74 +116,70 @@ export function DaftarBelanja({
         Bahan yang dibutuhkan
       </h2>
       {belanja.length === 0 ? (
-        <p className="text-base text-redup">{teksBelanjaKosong(hari)}</p>
+        <Kosong ikon="belanja">{teksBelanjaKosong(hari)}</Kosong>
       ) : (
-        <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-          <table className="w-full min-w-[300px] border-collapse text-sm">
-            <thead>
-              <tr className="border-b-2 border-rangka text-left text-[13px] font-bold text-tinta">
-                <th scope="col" className="py-2 pr-2 font-bold">
-                  Bahan
-                </th>
-                <th scope="col" className="py-2 pr-2 text-right font-bold">
-                  Butuh
-                </th>
-                <th scope="col" className="py-2 pr-2 text-right font-bold">
-                  Sisa
-                </th>
-                <th scope="col" className="py-2 text-right font-bold">
-                  Kurang
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {belanja.map((b) => {
-                // Temuan walkthrough W-3: seluruh kebutuhan belum diketahui → Butuh dan Kurang "—", tanpa status.
-                const diketahui = b.butuh_diketahui !== false;
-                return (
-                  <tr key={b.bahan_id} className="border-b border-garis align-top last:border-b-0">
-                    <td className="py-2.5 pr-2">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className="font-bold break-words">
-                          {b.nama}
-                          {b.satuan && <span className="font-normal text-redup"> ({b.satuan})</span>}
-                        </span>
-                        {!diketahui ? null : b.kurang > 0 ? <ChipStatus nada="perhatian" label="Kurang" /> : b.butuh > 0 ? <ChipStatus nada="ok" label="Cukup" /> : null}
-                        {b.belum_diketahui > 0 && <span className="text-xs text-oker-teks">{teksKebutuhanBelumDiketahui(b.belum_diketahui)}</span>}
-                        {b.href_belanja && diketahui && b.kurang > 0 && (
-                          <Link href={b.href_belanja} className={`${TAUTAN} text-sm print:hidden`}>
-                            Catat belanja
-                          </Link>
-                        )}
-                      </div>
-                    </td>
-                    <td className="num py-2.5 pr-2 text-right">{diketahui ? formatAngka(b.butuh) : <TakDiketahui />}</td>
-                    <td className={`num py-2.5 pr-2 text-right ${b.sisa < 0 ? "font-bold text-merah" : ""}`}>
-                      {formatAngka(b.sisa)}
-                      {b.sisa < 0 && <span className="block text-xs font-semibold">stok minus</span>}
-                    </td>
-                    <td className="num py-2.5 text-right">
-                      {diketahui ? (
-                        <>
-                          <span className={b.kurang > 0 ? "font-extrabold" : ""}>{formatAngka(b.kurang)}</span>
-                          {b.kemasan_saran && b.kurang > 0 && <span className="block text-xs text-redup">≈ {b.kemasan_saran}</span>}
-                        </>
-                      ) : (
-                        <TakDiketahui />
+        <Tabel judul="Bahan yang dibutuhkan">
+          <thead>
+            <tr className={TR_KEPALA}>
+              <th scope="col" className={SEL_PADAT}>
+                Bahan
+              </th>
+              <th scope="col" className={SEL_ANGKA_PADAT}>
+                Butuh
+              </th>
+              <th scope="col" className={SEL_ANGKA_PADAT}>
+                Sisa
+              </th>
+              <th scope="col" className={SEL_ANGKA_PADAT}>
+                Kurang
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {belanja.map((b) => {
+              // Temuan walkthrough W-3: seluruh kebutuhan belum diketahui → Butuh dan Kurang "—", tanpa status.
+              const diketahui = b.butuh_diketahui !== false;
+              return (
+                <tr key={b.bahan_id} className={`${TR_BARIS} align-top last:border-b-0`}>
+                  <th scope="row" className={SEL_LABEL_PADAT}>
+                    <div className="flex flex-col items-start gap-1">
+                      <span className="break-words font-bold">
+                        {b.nama}
+                        {b.satuan && <span className="font-normal text-redup"> ({b.satuan})</span>}
+                      </span>
+                      {!diketahui ? null : b.kurang > 0 ? <ChipStatus nada="perhatian" label="Kurang" /> : b.butuh > 0 ? <ChipStatus nada="ok" label="Cukup" /> : null}
+                      {b.belum_diketahui > 0 && <span className="text-xs font-normal text-oker-teks">{teksKebutuhanBelumDiketahui(b.belum_diketahui)}</span>}
+                      {b.href_belanja && diketahui && b.kurang > 0 && (
+                        <Link href={b.href_belanja} className={`${GAYA_TAUTAN_MANDIRI} print:hidden`}>
+                          Catat belanja
+                        </Link>
                       )}
-                      {/* D-31 (N): perkiraan harga di bawah jumlah, di kolom yang sama (tanpa kolom baru di HP). */}
-                      {b.rupiah && b.kurang > 0 && (
-                        <span className="block text-xs text-redup">
-                          {b.rupiah.perkiraan_kurang != null ? `≈ ${formatRupiah(b.rupiah.perkiraan_kurang)}` : "harga belum ada"}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    </div>
+                  </th>
+                  <td className={SEL_ANGKA_PADAT}>{diketahui ? formatAngka(b.butuh) : <BelumAda />}</td>
+                  <td className={`${SEL_ANGKA_PADAT}${b.sisa < 0 ? ` font-bold ${SEL_MINUS}` : ""}`}>
+                    {formatAngka(b.sisa)}
+                    {b.sisa < 0 && <span className="block text-xs font-semibold">stok minus</span>}
+                  </td>
+                  <td className={SEL_ANGKA_PADAT}>
+                    {diketahui ? (
+                      <>
+                        <span className={b.kurang > 0 ? "font-extrabold" : ""}>{formatAngka(b.kurang)}</span>
+                        {b.kemasan_saran && b.kurang > 0 && <span className={SUB_SEL}>≈ {b.kemasan_saran}</span>}
+                      </>
+                    ) : (
+                      <BelumAda />
+                    )}
+                    {/* D-31 (N): perkiraan harga di bawah jumlah, di kolom yang sama (tanpa kolom baru di HP). */}
+                    {b.rupiah && b.kurang > 0 && (
+                      <span className={SUB_SEL}>{b.rupiah.perkiraan_kurang != null ? `≈ ${formatRupiah(b.rupiah.perkiraan_kurang)}` : "harga belum ada"}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Tabel>
       )}
       {teksTotal && (
         <p className="text-base">
@@ -202,8 +188,8 @@ export function DaftarBelanja({
           {hrefAnggaran && (
             <>
               {" "}
-              <Link href={hrefAnggaran} className={`${TAUTAN} text-sm print:hidden`}>
-                Atur harga di Anggaran ›
+              <Link href={hrefAnggaran} className={`${GAYA_TAUTAN_KALIMAT} print:hidden`}>
+                Atur harga di Anggaran
               </Link>
             </>
           )}

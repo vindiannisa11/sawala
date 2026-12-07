@@ -8,7 +8,7 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { daftarLaporan } from "@/inti/tampil/laporan/gerbang";
 import { hrefIndeksLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
-import { Kartu, JudulHalaman, TautanTombol, Tombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_KALIMAT, JudulHalaman, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
 import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
 import type { NadaKotak, NamaIkon } from "@/ui/ikon";
 import { PetunjukPasang } from "./pasang";
@@ -64,7 +64,7 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
 
   return (
     <>
-      <JudulHalaman judul="Lainnya" />
+      <JudulHalaman judul="Lainnya" ikon="lainnya" />
       <DaftarMenu label="Menu lainnya">
         {butir.map((b) => (
           <BarisMenu key={b.judul} judul={b.judul} ringkas={b.rinci} href={b.href} ikon={b.ikon} nada={b.nada} />
@@ -85,7 +85,7 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
         {masukan && (
           <p className="text-sm text-redup">
             Ada saran atau kendala?{" "}
-            <a href={masukan} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline">
+            <a href={masukan} target="_blank" rel="noopener noreferrer" className={GAYA_TAUTAN_KALIMAT}>
               Kirim masukan ke admin
             </a>
           </p>

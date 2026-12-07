@@ -19,6 +19,7 @@ import { aksiCatatBayarBagiHasil, aksiHapusBayarBagiHasil, aksiUbahBayarBagiHasi
 import { LembarBayarBagiHasil, type PilihanBayar } from "./lembar-bayar";
 import { teksPerlakuanRugi } from "./kartu-musim";
 import { TampilanBagiHasil, judulBagiHasil } from "./tampil";
+import { GAYA_TAUTAN_KALIMAT } from "@/ui/dasar";
 
 export const metadata: Metadata = { title: "Bagi hasil" };
 
@@ -122,7 +123,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
         {pemodal && (
           <span className="print:hidden">
             {" "}
-            <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={`${dasar}/pengaturan/parameter`} className={GAYA_TAUTAN_KALIMAT}>
               Ubah di Pengaturan › Parameter
             </Link>
           </span>

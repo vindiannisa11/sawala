@@ -7,7 +7,8 @@ import { Chip, ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { ChipSorotan, KartuBukuTertutup, Ubin, tglPendek } from "../_tampil";
+import { ChipSorotan, KartuBukuTertutup, tglPendek } from "../_tampil";
+import { Ubin } from "@/ui/ubin";
 import { KeteranganBaca } from "@/ui/dasar";
 import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarKirimDana } from "./lembar-kirim";
@@ -30,7 +31,10 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
   // ROUND Excel lewat teksCukupHari (rancangan Tahap 3 D-10), sama dengan Hari ini dan KA-6; laju 0 → "—".
   const hariCukup = teksCukupHari(t.cukup_hari, t.laju_per_hari);
   const cukup = hariCukup == null ? "—" : `± ${hariCukup} hari`;
-  const ringkas = `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`;
+  const ringkas =
+    hariCukup == null
+      ? `Sekarang sisa ${formatRupiah(t.sisa_bersih)}. Lama cukupnya belum bisa dihitung karena belum ada belanja.`
+      : `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`;
   const saranTalangan = t.saran.find((s) => s.kode === "hari_7")?.nilai ?? t.talangan;
   const kirimProps = { aksi: aksiKirim, usahaId, penggunaId: kx.pengguna.id, saran: t.saran, pratinjau: t.pratinjau, ringkas };
 

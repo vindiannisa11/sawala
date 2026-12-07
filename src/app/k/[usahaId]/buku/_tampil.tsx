@@ -3,7 +3,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChipStatus, GAYA_ISIAN, GAYA_TAUTAN_MANDIRI, KartuTertutup, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_MANDIRI, Isian, KartuTertutup, Label, Pilih, TautanTombol, Tombol } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { tanggalSah } from "@/inti/waktu";
 import type { StatusSorotan } from "@/inti/hitung/jenis";
@@ -28,17 +28,6 @@ export function KartuBukuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: str
 }
 
 
-/** Ubin angka besar (prototipe kartu angka). Nilai mengikuti aturan nilai ubin §2.3. */
-export function Ubin({ judul, nilai, keterangan, ragam }: { judul: ReactNode; nilai: ReactNode; keterangan?: ReactNode; ragam?: "galat" | "perhatian" }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-3.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className={`num break-words text-xl font-extrabold leading-tight tracking-tight sm:text-[22px] ${ragam === "galat" ? "text-merah" : ragam === "perhatian" ? "text-oker-teks" : ""}`}>{nilai}</span>
-      {keterangan && <span className="text-[13px] text-redup">{keterangan}</span>}
-    </div>
-  );
-}
-
 /** Sorotan Buku: `StatusSorotan` sudah sebagian dari `Nada`, jadi langsung `ChipStatus` (§4.4). */
 export function ChipSorotan({ status, label }: { status: StatusSorotan; label: string }) {
   return <ChipStatus nada={status} label={label} />;
@@ -48,17 +37,16 @@ export function ChipSorotan({ status, label }: { status: StatusSorotan; label: s
 /** Saringan pilihan pada formulir GET (nilai kosong = semua). */
 export function Saring({ nama, judul, nilai, opsi, semua = "Semua" }: { nama: string; judul: string; nilai: string; opsi: { id: string; label: string }[]; semua?: string }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-bold">{judul}</span>
-      <select name={nama} defaultValue={nilai} className={`${GAYA_ISIAN} pr-8`}>
+    <Label padat judul={judul}>
+      <Pilih name={nama} defaultValue={nilai}>
         <option value="">{semua}</option>
         {opsi.map((o) => (
           <option key={o.id} value={o.id}>
             {o.label}
           </option>
         ))}
-      </select>
-    </label>
+      </Pilih>
+    </Label>
   );
 }
 
@@ -94,11 +82,11 @@ export function PanelSaring({
   children: ReactNode;
 }) {
   return (
-    <form method="get" role="search" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-4">
+    <form method="get" noValidate role="search" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-4">
       {tersembunyi}
       {cari && (
         <div className="flex gap-2">
-          <input type="search" name={cari.nama} defaultValue={cari.nilai} placeholder={cari.placeholder} aria-label={cari.label} className={`${GAYA_ISIAN} min-w-0 flex-1`} />
+          <Isian type="search" name={cari.nama} defaultValue={cari.nilai} placeholder={cari.placeholder} aria-label={cari.label} className="min-w-0 flex-1" />
           <Tombol ragam="kedua" className="shrink-0">
             Cari
           </Tombol>
@@ -133,10 +121,9 @@ export function PanelSaring({
 /** Isian tanggal berlabel padat di panel saringan. */
 export function SaringTanggal({ nama, judul, nilai }: { nama: string; judul: string; nilai: string }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-bold">{judul}</span>
-      <input type="date" name={nama} defaultValue={nilai} className={GAYA_ISIAN} />
-    </label>
+    <Label padat judul={judul}>
+      <Isian type="date" name={nama} defaultValue={nilai} />
+    </Label>
   );
 }
 

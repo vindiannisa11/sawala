@@ -50,7 +50,7 @@ export async function aksiSimpanBaris(kode: string, usahaId: string, id: string 
     const kunci = idBaris === null ? periksaKiriman(kx, u, fd).kunci : undefined;
     const pilihan = await muatPilihan(kx, k);
     const urai = uraiIsian(k, pilihan, fd);
-    if (!urai.ok) return { galat: urai.galat };
+    if (!urai.ok) return { galat: urai.galat, isian: urai.isian };
     const nilai = urai.nilai;
 
     /** Untuk Tambah, dijalankan di dalam transaksi tulis sesudah kunci diperiksa: kiriman ulang tidak tertolak oleh baris yang ia buat sendiri. */

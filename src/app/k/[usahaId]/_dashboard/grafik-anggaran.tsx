@@ -59,7 +59,7 @@ function teksTanpaMeter(b: BarisAnggaran): string | null {
   }
 }
 
-function Meter({ b }: { b: BarisAnggaran }) {
+function MeterAnggaran({ b }: { b: BarisAnggaran }) {
   const m = potongMeter(b.rasio, SKALA_METER);
   if (!m) return null;
   const melebihi = b.status === "melebihi";
@@ -94,7 +94,7 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
       <span className="col-start-2 row-start-1 justify-self-end @xl:col-start-4">
         <ChipStatus nada={b.nada} label={b.status_label} />
       </span>
-      <div className={SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <Meter b={b} />}</div>
+      <div className={SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <MeterAnggaran b={b} />}</div>
       {m && b.rasio != null && (
         <span className="num col-span-2 row-start-3 text-sm text-redup @xl:col-span-1 @xl:col-start-3 @xl:row-start-1 @xl:text-right">
           {rupiahRingkas(b.realisasi)} dari {rupiahRingkas(b.rencana)},{" "}

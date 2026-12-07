@@ -2,33 +2,12 @@ import type { Metadata } from "next";
 import { hitungKini } from "../../../_server/hitung";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { potongIndeksLaporan } from "@/inti/tampil/laporan/indeks";
-import type { KodeLaporan } from "@/inti/tampil/laporan/jenis";
 import { TEKS_INDEKS_KOSONG } from "@/inti/tampil/laporan/nama";
 import { JudulHalaman, Kartu, KepalaSubHalaman } from "@/ui/dasar";
 import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
-import type { NadaKotak, NamaIkon } from "@/ui/ikon";
+import { IKON_LAPORAN, NADA_LAPORAN } from "./_bagian/ikon";
 
 export const metadata: Metadata = { title: "Laporan" };
-
-/** Ikon dan nada tiap laporan (§4.11): satu ikon per laporan; neraca memakai `penjualan`, kebutuhan dana memakai `dana`. */
-const IKON: Readonly<Record<KodeLaporan, NamaIkon>> = {
-  tutup_buku: "tutup-buku",
-  laba: "laba",
-  bagi_hasil: "bagi-hasil",
-  neraca: "penjualan",
-  anggaran: "anggaran",
-  kebutuhan_dana: "dana",
-  tenaga_kerja: "tenaga-kerja",
-  stok: "stok",
-  harga_jual: "harga-jual",
-  kelayakan: "kelayakan",
-};
-
-/**
- * Nada kotak ikon (§4.11): laporan bertopik pembukuan memakai `hijau` (bawaan), termasuk neraca walau ikonnya
- * `penjualan`; Kelayakan dan proyeksi memakai `info` (proyeksi).
- */
-const NADA: Readonly<Partial<Record<KodeLaporan, NadaKotak>>> = { kelayakan: "info" };
 
 /**
  * Indeks Laporan (rancangan Tahap 4 §6.2, D-1, D-3; catatan-layar §4.1; kritik ux W-4, S-10).
@@ -52,7 +31,7 @@ export default async function IndeksLaporan({ params }: { params: Promise<{ usah
       {kx.peran === "pengelola" ? (
         <KepalaSubHalaman kembali={`/k/${usahaId}/lainnya`} labelKembali="Kembali ke Lainnya" judul="Laporan" keterangan="Lainnya" />
       ) : (
-        <JudulHalaman judul="Laporan" />
+        <JudulHalaman judul="Laporan" ikon="laporan" />
       )}
       {dto.kelompok.length === 0 ? (
         <Kartu>
@@ -71,8 +50,8 @@ export default async function IndeksLaporan({ params }: { params: Promise<{ usah
                     key={b.kode}
                     judul={b.judul}
                     ringkas={b.ringkas}
-                    ikon={IKON[b.kode]}
-                    nada={NADA[b.kode]}
+                    ikon={IKON_LAPORAN[b.kode]}
+                    nada={NADA_LAPORAN[b.kode]}
                     href={b.href}
                     alasan={b.tanda ?? undefined}
                     title={b.href ? undefined : "Dikerjakan di tahap berikutnya"}

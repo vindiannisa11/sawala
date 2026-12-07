@@ -96,7 +96,7 @@ export function BatalTutupBuku({
         sedang={mengirim}
         onYa={() => refForm.current?.requestSubmit()}
       >
-        <form ref={refForm} className="flex flex-col gap-4" onSubmit={kirim}>
+        <form noValidate ref={refForm} className="flex flex-col gap-4" onSubmit={kirim}>
           <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
           <input type="hidden" name="tutup_buku_id" value={tutupBukuId} />
           <p className="text-base">{TEKS_BATAL_TUTUP.isi}</p>

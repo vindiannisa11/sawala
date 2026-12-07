@@ -1,3 +1,4 @@
+import { BarisKepingSaring, KepingSaring } from "@/ui/saringan";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,7 +9,7 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { PESAN_TERKUNCI } from "@/inti/catat/bersama/kunci-musim";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
 import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
 import { Rincian } from "@/ui/rincian";
 import { BelumAda } from "@/ui/tabel";
@@ -101,7 +102,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
   if (!musim) {
     return (
       <>
-        <JudulHalaman judul="Timeline tanam" keterangan={remah} />
+        <JudulHalaman judul="Timeline tanam" keterangan={remah} ikon="timeline" />
         {kepalaNav}
         <Pesan>{kosongTimelineTanpaMusim(peran)}</Pesan>
       </>
@@ -110,25 +111,13 @@ export default async function HalamanTimeline({ params, searchParams }: { params
 
   const pemilihLahan =
     bertanggal.length > 1 ? (
-      <nav aria-label={`Tanggal untuk ${unitJamak.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold">Tanggal untuk:</span>
-        {bertanggal.map((l) => {
-          const ini = l.unit_id === dto.lahan_terpilih;
-          return (
-            <Link
-              key={l.unit_id}
-              href={hrefTimeline(dasar, musim.id, { lahan: l.unit_id })}
-              scroll={false}
-              aria-current={ini ? "true" : undefined}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${
-                ini ? "bg-tinta font-bold text-white" : "bg-white font-semibold text-tinta hover:bg-latar"
-              }`}
-            >
-              {l.kode}
-            </Link>
-          );
-        })}
-      </nav>
+      <BarisKepingSaring label={`Tanggal untuk ${unitJamak.toLowerCase()}`} kunci={dto.lahan_terpilih ?? null} judul="Tanggal untuk:">
+        {bertanggal.map((l) => (
+          <KepingSaring key={l.unit_id} href={hrefTimeline(dasar, musim.id, { lahan: l.unit_id })} scroll={false} aktif={l.unit_id === dto.lahan_terpilih}>
+            {l.kode}
+          </KepingSaring>
+        ))}
+      </BarisKepingSaring>
     ) : null;
 
   const berikut = dto.kartu.berikutnya;
@@ -204,7 +193,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
       />
       <Kartu judul="Fase dan umur panen">
         {dto.fase.length === 0 ? (
-          <p className="text-base text-redup">{kosongFase(peran)}</p>
+          <Kosong ikon="kegiatan">{kosongFase(peran)}</Kosong>
         ) : (
           <ul className="flex flex-col gap-1 text-base">
             {dto.fase.map((f) => (
@@ -238,7 +227,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
       </Kartu>
       <Kartu judul="Jenis kerja dan patokan tenaga">
         {dto.jenis_kerja.filter((j) => j.aktif).length === 0 ? (
-          <p className="text-base text-redup">Belum ada jenis kerja.</p>
+          <Kosong ikon="kegiatan">Belum ada jenis kerja.</Kosong>
         ) : (
           <ul className="flex flex-col gap-1 text-base">
             {dto.jenis_kerja

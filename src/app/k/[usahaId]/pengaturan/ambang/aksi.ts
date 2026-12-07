@@ -32,7 +32,7 @@ export async function aksiUbahAmbang(usahaId: string, _: HasilAksi, fd: FormData
       for (const b of kel.bidang) {
         const t = nilai[b.kunci];
         const n = /^\d+$/.test(t) ? Number(t) : NaN;
-        if (!(n >= 0 && n <= AMBANG_MAKS)) return { galat: `${kel.judul}: isi "${b.label}" dengan angka bulat 0 sampai ${AMBANG_MAKS}.` };
+        if (!(n >= 0 && n <= AMBANG_MAKS)) return { galat: `${kel.judul}: isi "${b.label}" dengan angka bulat 0 sampai ${AMBANG_MAKS}.`, isian: b.kunci };
         isi[b.kunci] = n;
       }
     }
@@ -41,7 +41,8 @@ export async function aksiUbahAmbang(usahaId: string, _: HasilAksi, fd: FormData
     if (!cek.success) {
       const m = cek.error.issues[0];
       const kel = m ? kelompokDari(String(m.path[0] ?? "")) : undefined;
-      return { galat: `${kel ? `${kel.judul}: ` : ""}${m?.message ?? "Isian tidak sah."}` };
+      const isian = m?.path[0] != null ? String(m.path[0]) : undefined;
+      return { galat: `${kel ? `${kel.judul}: ` : ""}${m?.message ?? "Isian tidak sah."}`, ...(isian ? { isian } : {}) };
     }
     await ubahPengaturanUsaha(kx, { ambang_sorotan: JSON.stringify(cek.data) });
     revalidatePath(`/k/${kx.usaha_id}`, "layout");

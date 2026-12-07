@@ -17,7 +17,7 @@ import { LembarHapus } from "@/ui/lembar-hapus";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
 import { PesanLembar } from "@/ui/pesan-lembar";
-import { FormTL, type AksiTL } from "../../../lahan/timeline/form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import type { TemplatRingkas } from "./muat";
 
 export type IsiAwalDto = {

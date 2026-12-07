@@ -1,5 +1,5 @@
 /**
- * Navigasi halaman daftar panjang (Buku › Transaksi, Buku › Kegiatan): ‹ Sebelumnya, "Halaman n dari m", Berikutnya ›.
+ * Navigasi halaman daftar panjang (Buku › Transaksi, Buku › Kegiatan, Pengaturan › Riwayat perubahan): ‹ Sebelumnya, "Halaman n dari m", Berikutnya ›.
  */
 import { TautanTombol } from "./dasar";
 

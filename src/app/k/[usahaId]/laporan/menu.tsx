@@ -19,9 +19,10 @@
  */
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import type { NamaIkon } from "@/ui/ikon";
 import { ButirMenuSamping, GAYA_WADAH_MENU_SAMPING, KelompokMenuSamping } from "@/ui/menu-samping";
 
-export type ButirMenuLaporan = { kunci: string; label: string; href: string | null; tanda: string | null };
+export type ButirMenuLaporan = { kunci: string; label: string; href: string | null; tanda: string | null; ikon?: NamaIkon };
 export type KelompokMenuLaporan = { judul: string; butir: ButirMenuLaporan[] };
 
 const diBawah = (jalur: string, href: string) => jalur === href || jalur.startsWith(href + "/");
@@ -44,7 +45,7 @@ function MenuLaporan({ kelompok, jalur }: { kelompok: KelompokMenuLaporan[]; jal
       {kelompok.map((k) => (
         <KelompokMenuSamping key={k.judul} judul={k.judul}>
           {k.butir.map((b) => (
-            <ButirMenuSamping key={b.kunci} label={b.label} href={b.href} aktif={!!b.href && diBawah(jalur, b.href)} tanda={b.tanda} />
+            <ButirMenuSamping key={b.kunci} label={b.label} href={b.href} aktif={!!b.href && diBawah(jalur, b.href)} tanda={b.tanda} ikon={b.ikon} />
           ))}
         </KelompokMenuSamping>
       ))}

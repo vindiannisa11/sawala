@@ -165,11 +165,11 @@ describe("kalimat kartu KA (§3.5)", () => {
   });
 
   it("KA-2 (D-12): seimbang, selisih, aset 0", () => {
-    expect(t({ kode: "KA-2", persen_ekuitas: 1, status_neraca: "seimbang", selisih: 0 })).toBe("ekuitas 100% · neraca seimbang");
+    expect(t({ kode: "KA-2", persen_ekuitas: 1, status_neraca: "seimbang", selisih: 0 })).toBe("ekuitas 100%, neraca seimbang");
     expect(t({ kode: "KA-2", persen_ekuitas: 0.285, status_neraca: "selisih", selisih: 12_500 })).toBe(
-      "ekuitas 29% · neraca selisih Rp 12.500",
+      "ekuitas 29%, neraca selisih Rp 12.500",
     );
-    expect(t({ kode: "KA-2", persen_ekuitas: 0.9, status_neraca: "selisih", selisih: -3 })).toBe("ekuitas 90% · neraca selisih −Rp 3");
+    expect(t({ kode: "KA-2", persen_ekuitas: 0.9, status_neraca: "selisih", selisih: -3 })).toBe("ekuitas 90%, neraca selisih −Rp 3");
     expect(t({ kode: "KA-2", persen_ekuitas: null, status_neraca: "seimbang", selisih: 0 })).toBe("belum ada aset");
   });
 
@@ -179,7 +179,7 @@ describe("kalimat kartu KA (§3.5)", () => {
     expect(t({ ...m, persen_ekuitas: 0.4, status_neraca: "selisih", selisih: -12_500 })).toBe("neraca selisih −Rp 12.500");
     expect(t({ ...m, persen_ekuitas: null })).toBe("belum ada aset");
     expect(t({ ...m, persen_ekuitas: 0.4 })).not.toMatch(/ekuitas|%/);
-    expect(t({ ...m, persen_ekuitas: 0.4, ekuitas_terlihat: true })).toBe("ekuitas 40% · neraca seimbang");
+    expect(t({ ...m, persen_ekuitas: 0.4, ekuitas_terlihat: true })).toBe("ekuitas 40%, neraca seimbang");
   });
 
   it("KA-3: persen, rencana belum ada, persen tergerbang", () => {
@@ -190,9 +190,9 @@ describe("kalimat kartu KA (§3.5)", () => {
 
   it("KA-5 (cocok S-1): tanggal dan pihak, +k lainnya, tanpa jatuh tempo, nihil", () => {
     const dasar = { kode: "KA-5" as const, nilai: 5_000_000, banyak_tanpa_jatuh_tempo: 0 };
-    expect(t({ ...dasar, jatuh_tempo_terdekat: "2026-12-09", pihak: ["Toko Tani"] })).toBe("jatuh tempo terdekat 9 Des 2026 · Toko Tani");
+    expect(t({ ...dasar, jatuh_tempo_terdekat: "2026-12-09", pihak: ["Toko Tani"] })).toBe("jatuh tempo terdekat 9 Des 2026, Toko Tani");
     expect(t({ ...dasar, jatuh_tempo_terdekat: "2026-12-09", pihak: ["Toko Tani", "Pak Budi", "CV Maju"] })).toBe(
-      "jatuh tempo terdekat 9 Des 2026 · Toko Tani +2 lainnya",
+      "jatuh tempo terdekat 9 Des 2026, Toko Tani +2 lainnya",
     );
     expect(t({ ...dasar, jatuh_tempo_terdekat: "2026-12-09", pihak: [] })).toBe("jatuh tempo terdekat 9 Des 2026");
     expect(t({ ...dasar, jatuh_tempo_terdekat: null, banyak_tanpa_jatuh_tempo: 2, pihak: [] })).toBe("hutang tanpa tanggal jatuh tempo");
@@ -218,21 +218,21 @@ describe("kalimat sorotan SR (§3.5)", () => {
   it("SR-1: tanpa hutang, n hari lagi, hari ini, lewat, +k hutang lain", () => {
     expect(t({ kode: "SR-1", jatuh_tempo: null, hari: null, pihak: [] })).toBe("Tidak ada hutang berjatuh tempo");
     expect(t({ kode: "SR-1", jatuh_tempo: "2026-12-12", hari: 10, pihak: ["Toko Tani"] })).toBe(
-      "Toko Tani · jatuh tempo 12 Des 2026 · 10 hari lagi",
+      "Toko Tani, jatuh tempo 12 Des 2026, 10 hari lagi",
     );
-    expect(t({ kode: "SR-1", jatuh_tempo: HARI, hari: 0, pihak: ["Toko Tani"] })).toBe("Toko Tani · jatuh tempo 2 Des 2026 · hari ini");
+    expect(t({ kode: "SR-1", jatuh_tempo: HARI, hari: 0, pihak: ["Toko Tani"] })).toBe("Toko Tani, jatuh tempo 2 Des 2026, hari ini");
     expect(t({ kode: "SR-1", jatuh_tempo: "2026-11-27", hari: -5, pihak: ["Toko Tani", "Pak Budi"] })).toBe(
-      "Toko Tani +1 hutang lain · jatuh tempo 27 Nov 2026 · lewat 5 hari",
+      "Toko Tani +1 hutang lain, jatuh tempo 27 Nov 2026, lewat 5 hari",
     );
-    expect(t({ kode: "SR-1", jatuh_tempo: "2026-12-12", hari: 10, pihak: [] })).toBe("Jatuh tempo 12 Des 2026 · 10 hari lagi");
+    expect(t({ kode: "SR-1", jatuh_tempo: "2026-12-12", hari: 10, pihak: [] })).toBe("Jatuh tempo 12 Des 2026, 10 hari lagi");
   });
 
   it("SR-2: laju, persen terpakai (DO-9), talangan, laju 0", () => {
     expect(t({ kode: "SR-2", talangan: 0, laju_per_hari: 133_777.69, cukup_hari: 4.43, persen_terpakai: 0.8 })).toBe(
-      "rata-rata belanja Rp 133.778/hari · cukup ±4 hari · 80% kiriman terpakai",
+      "rata-rata belanja Rp 133.778/hari, cukup ±4 hari, 80% kiriman terpakai",
     );
     expect(t({ kode: "SR-2", talangan: 0, laju_per_hari: 20_000, cukup_hari: 40, persen_terpakai: null })).toBe(
-      "rata-rata belanja Rp 20.000/hari · cukup ±40 hari",
+      "rata-rata belanja Rp 20.000/hari, cukup ±40 hari",
     );
     expect(t({ kode: "SR-2", talangan: 75_000, laju_per_hari: 1, cukup_hari: 0, persen_terpakai: 1.1 })).toBe(
       "Pengelola menalangi Rp 75.000; segera kirim dana operasional",
@@ -257,17 +257,17 @@ describe("kalimat sorotan SR (§3.5)", () => {
   it("SR-5: hitungan 18.10, KRITIS, semua dalam rencana, rencana belum diisi (ux W-7)", () => {
     const dasar = { kode: "SR-5" as const, total_rencana: 54_746_500, total_realisasi: 50_925_000.5 };
     expect(t({ ...dasar, status: "perhatian", melebihi: 2, tidak_dianggarkan: 5, pos_belum_diketahui: 1 })).toBe(
-      "2 sub kategori melebihi rencana · 5 tidak dianggarkan · 1 pos rencana belum lengkap",
+      "2 sub kategori melebihi rencana, 5 tidak dianggarkan, 1 pos rencana belum lengkap",
     );
     expect(t({ ...dasar, status: "perhatian", melebihi: 0, tidak_dianggarkan: 1, pos_belum_diketahui: 0 })).toBe("1 tidak dianggarkan");
     expect(t({ ...dasar, status: "kritis", melebihi: 1, tidak_dianggarkan: 0, pos_belum_diketahui: 0 })).toBe(
-      "Total realisasi melebihi rencana · 1 sub kategori melebihi rencana",
+      "Total realisasi melebihi rencana, 1 sub kategori melebihi rencana",
     );
     expect(t({ ...dasar, status: "kritis", melebihi: 0, tidak_dianggarkan: 0, pos_belum_diketahui: 0 })).toBe("Total realisasi melebihi rencana");
     expect(t({ ...dasar, status: "ok", melebihi: 0, tidak_dianggarkan: 0, pos_belum_diketahui: 0 })).toBe("Semua dalam rencana");
     const kosong = { kode: "SR-5" as const, melebihi: 0, tidak_dianggarkan: 0, pos_belum_diketahui: 0, total_rencana: 0 };
     expect(t({ ...kosong, status: "ok", total_realisasi: 0 })).toBe("Rencana anggaran belum diisi");
-    expect(t({ ...kosong, status: "kritis", total_realisasi: 1_500_000 })).toBe("Rencana anggaran belum diisi · realisasi Rp 1.500.000");
+    expect(t({ ...kosong, status: "kritis", total_realisasi: 1_500_000 })).toBe("Rencana anggaran belum diisi, realisasi Rp 1.500.000");
     // Pos rencana ada tetapi jumlahnya belum diketahui: kalimat biasa, bukan "belum diisi".
     expect(t({ ...kosong, status: "perhatian", pos_belum_diketahui: 1, total_realisasi: 0 })).toBe("1 pos rencana belum lengkap");
   });
@@ -281,14 +281,14 @@ describe("kalimat sorotan SR (§3.5)", () => {
           { nama: "Marshal 25DS", status: "isi_kemasan_kosong", sisa: 2, satuan: "kemasan" },
         ],
       }),
-    ).toBe("Roundup menipis (sisa 0,5 L) · Marshal 25DS isi kemasan belum diketahui (sisa 2 kemasan)");
+    ).toBe("Roundup menipis (sisa 0,5 L), Marshal 25DS isi kemasan belum diketahui (sisa 2 kemasan)");
     expect(t({ kode: "SR-6", bahan: [{ nama: "Urea", status: "isi_kemasan_kosong", sisa: -3, satuan: "kg" }] })).toBe(
       "Urea isi kemasan belum diketahui (sisa sementara −3 kg)",
     );
     expect(t({ kode: "SR-6", bahan: [{ nama: "NPK", status: "minus", sisa: -1.25, satuan: null }] })).toBe("NPK minus (sisa −1,25)");
     expect(t({ kode: "SR-6", bahan: [{ nama: "ZA", status: "menipis", sisa: null, satuan: "kg" }] })).toBe("ZA menipis");
     const lima = ["A", "B", "C", "D", "E"].map((nama) => ({ nama, status: "menipis" as const, sisa: 1, satuan: "kg" }));
-    expect(t({ kode: "SR-6", bahan: lima })).toBe("A menipis (sisa 1 kg) · B menipis (sisa 1 kg) · C menipis (sisa 1 kg) · +2 lainnya");
+    expect(t({ kode: "SR-6", bahan: lima })).toBe("A menipis (sisa 1 kg), B menipis (sisa 1 kg), C menipis (sisa 1 kg), +2 lainnya");
     expect(t({ kode: "SR-6", bahan: [] })).toBe("Semua stok yang sudah dibeli masih aman");
   });
 
@@ -301,10 +301,10 @@ describe("kalimat sorotan SR (§3.5)", () => {
 
   it("SR-8: terakhir n hari lalu, hari ini, tanpa catatan", () => {
     expect(t({ kode: "SR-8", terakhir: "2026-11-30", hari_ini: HARI, orang_hok: 12.5, hari_kerja: 9 })).toBe(
-      "Terakhir 30 Nov 2026 (2 hari lalu) · 12,5 orang-HOK dalam 9 hari kerja",
+      "Terakhir 30 Nov 2026 (2 hari lalu), 12,5 orang-HOK dalam 9 hari kerja",
     );
     expect(t({ kode: "SR-8", terakhir: HARI, hari_ini: HARI, orang_hok: 1, hari_kerja: 1 })).toBe(
-      "Terakhir 2 Des 2026 (hari ini) · 1 orang-HOK dalam 1 hari kerja",
+      "Terakhir 2 Des 2026 (hari ini), 1 orang-HOK dalam 1 hari kerja",
     );
     expect(t({ kode: "SR-8", terakhir: null, hari_ini: HARI, orang_hok: 0, hari_kerja: 0 })).toBe("Belum ada catatan kegiatan");
   });
@@ -322,10 +322,10 @@ describe("kalimat sorotan SR (§3.5)", () => {
   it("SR-10: KRITIS (kontrol, neraca), PERHATIAN, OK", () => {
     const dasar = { kode: "SR-10" as const, belum_lengkap: 0 };
     expect(t({ ...dasar, status: "kritis", kontrol_cek: 2, neraca_seimbang: true })).toBe("2 kontrol data perlu dicek");
-    expect(t({ ...dasar, status: "kritis", kontrol_cek: 1, neraca_seimbang: false })).toBe("1 kontrol data perlu dicek · neraca tidak seimbang");
+    expect(t({ ...dasar, status: "kritis", kontrol_cek: 1, neraca_seimbang: false })).toBe("1 kontrol data perlu dicek, neraca tidak seimbang");
     expect(t({ ...dasar, status: "kritis", kontrol_cek: 0, neraca_seimbang: false })).toBe("Neraca tidak seimbang");
     expect(t({ ...dasar, status: "perhatian", kontrol_cek: 0, neraca_seimbang: true, belum_lengkap: 4 })).toBe("4 transaksi belum lengkap");
-    expect(t({ ...dasar, status: "ok", kontrol_cek: 0, neraca_seimbang: true })).toBe("Kesepuluh kontrol OK · neraca seimbang");
+    expect(t({ ...dasar, status: "ok", kontrol_cek: 0, neraca_seimbang: true })).toBe("Kesepuluh kontrol OK, neraca seimbang");
   });
 });
 
@@ -337,7 +337,7 @@ describe("kalimat kontrol KD (§3.5, cocok S-3)", () => {
     expect(teksKontrol({ kode: "KD-6", status: "cek", selisih: null, banyak_rincian: 3 })).toBe("3 baris");
     expect(teksKontrol({ kode: "KD-4", status: "cek", selisih: 0, banyak_rincian: 2 })).toBe("2 hal belum terbebankan ke musim");
     expect(teksKontrol({ kode: "KD-4", status: "cek", selisih: 150_000, banyak_rincian: 1 })).toBe(
-      "1 hal belum terbebankan ke musim · sisa Rp 150.000",
+      "1 hal belum terbebankan ke musim, sisa Rp 150.000",
     );
     expect(teksKontrol({ kode: "KD-4", status: "cek", selisih: 0, banyak_rincian: 2 })).not.toMatch(/Rp 0/);
     expect(teksKontrol({ kode: "KD-8", status: "cek", selisih: null, banyak_rincian: 0 })).toBe("perlu dicek");

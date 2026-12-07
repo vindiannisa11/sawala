@@ -24,12 +24,13 @@ import { PilihFoto } from "@/ui/foto/pilih-foto";
 import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { SISI_KEGIATAN } from "@/ui/foto/kecilkan";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
+import { fokusIsian, LabelIsian, PenyediaGalatIsian, type GalatIsian } from "@/ui/galat-isian";
 import { Penghitung } from "@/ui/penghitung";
 import { IsianDesimal } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { KartuSeksi } from "@/ui/kartu-seksi";
 import { KakiLembar, Lembar } from "@/ui/lembar";
-import { Centang, GAYA_TEKS_PANJANG, Isian, Label, Pesan, TautanTombol, Tombol, TombolHapusBaris, TombolTambahBaru } from "@/ui/dasar";
+import { Centang, GAYA_TEKS_PANJANG, Isian, Kosong, Label, Pesan, TautanTombol, Tombol, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
@@ -41,6 +42,7 @@ import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
 import type { HasilKirimUmum } from "@/inti/catat/bersama/hasil";
 import type { AwalKegiatan, ButirBahan, ButirOpsi, GrupAtribut, IsianAwalKegiatan, OpsiKegiatan } from "./opsi";
+import { BarisBahan } from "./baris-bahan";
 
 type AksiTambah = (fd: FormData) => Promise<HasilKirimUmum<HasilDaftar>>;
 type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
@@ -191,7 +193,13 @@ export function FormKegiatan({
         fotoMaks={fotoMaks}
         sisiFoto={SISI_KEGIATAN}
         judulHasil="Kegiatan"
-        periksa={(fd) => (teks(fd.get("jenis_kegiatan_id")) === "" ? "Pilih jenis kegiatan dulu." : null)}
+        periksa={(fd) =>
+          teks(fd.get("tanggal")) === ""
+            ? { pesan: "Isi tanggal kegiatan.", isian: "tanggal" }
+            : teks(fd.get("jenis_kegiatan_id")) === ""
+              ? { pesan: "Pilih jenis kegiatan dulu.", isian: "jenis_kegiatan_id" }
+              : null
+        }
         ringkas={(fd) => {
           const j = opsi.jenis.find((x) => x.id === fd.get("jenis_kegiatan_id"))?.nama ?? "Kegiatan";
           const l = opsi.lahan.find((x) => x.id === fd.get("unit_id"))?.kode ?? "Umum";
@@ -418,6 +426,7 @@ function IsiKegiatan({
               nilai={jenisId}
               onPilih={setJenisId}
               kosong="Belum ada jenis kegiatan."
+              ikonKosong="kegiatan"
               tambahan={
                 opsi.bolehTambah ? (
                   <TombolTambahBaru disabled={luring} onClick={() => onTambah({ jenis: "jenis_kegiatan" })}>
@@ -521,16 +530,19 @@ function IsiKegiatan({
 
         <div className="flex min-w-0 flex-col gap-4">
           <KartuSeksi judul="Bahan dipakai">
-            {bahan.length === 0 && <p className="text-sm text-redup">Tidak ada bahan. Tambahkan bila kegiatan ini memakai bahan dari stok.</p>}
+            {bahan.length === 0 && <Kosong ikon="stok" padat>Tidak ada bahan. Tambahkan bila kegiatan ini memakai bahan dari stok.</Kosong>}
             {bahan.map((b, i) => {
               const info = opsi.bahan.find((x) => x.id === b.bahan_id);
               return (
                 <BarisBahan
                   key={b.k}
                   indeks={i}
-                  baris={b}
-                  info={info ?? null}
-                  tambahSisa={awal?.pakaiLama[b.bahan_id] ?? 0}
+                  bahanId={b.bahan_id}
+                  nama={info ? labelButir(info) : "Bahan tidak dikenal"}
+                  satuan={info?.satuan ?? ""}
+                  sisa={info?.sisa == null ? null : info.sisa + (awal?.pakaiLama[b.bahan_id] ?? 0)}
+                  status={info?.status}
+                  awal={b.jumlah}
                   selesai={selesai}
                   onHapus={() => setBahan((xs) => xs.filter((x) => x.k !== b.k))}
                 />
@@ -617,7 +629,8 @@ function IsiKegiatan({
               />
               {/* Tanpa `max`: tanggal depan untuk Selesai hanya peringatan (RANCANGAN §8.2, K-7), jadi tidak boleh ditahan
                   validasi bawaan peramban. Petunjuknya memakai teks W-TGL server agar sama dengan kartu "Periksa lagi". */}
-              <Label
+              <LabelIsian
+                nama="tanggal"
                 judul="Tanggal"
                 wajib
                 bantuan={
@@ -628,8 +641,8 @@ function IsiKegiatan({
                   ) : undefined
                 }
               >
-                <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-              </Label>
+                {(g) => <Isian name="tanggal" type="date" required idGalat={g} value={tanggal} onChange={(e) => setTanggal(e.target.value)} />}
+              </LabelIsian>
             </div>
             {awal && awal.foto.length > 0 && (
               <div className="flex flex-col gap-2">
@@ -666,58 +679,6 @@ function IsiKegiatan({
 
       <BarSimpan>{labelSimpan}</BarSimpan>
     </>
-  );
-}
-
-/**
- * Baris berulang bahan dipakai (§5.7 butir 5): kotak sisipan berisi nama, tombol hapus bulat, lalu `IsianDesimal`
- * bersatuan yang gemanya diikuti keterangan sisa stok (merah bila melebihi). Isian tak terkendali (kunci baris stabil);
- * nilainya diteruskan lewat `onJumlah` hanya untuk keterangan sisa.
- */
-function BarisBahan({
-  indeks,
-  baris,
-  info,
-  tambahSisa,
-  selesai,
-  onHapus,
-}: {
-  indeks: number;
-  baris: BarisBahanForm;
-  info: ButirBahan | null;
-  /** Pemakaian lama catatan ini (catatan selesai yang diubah), ditambahkan kembali ke sisa. */
-  tambahSisa: number;
-  selesai: boolean;
-  onHapus: () => void;
-}) {
-  const [jumlah, setJumlah] = useState<number | null>(() => uraiDesimal(baris.jumlah));
-  const nama = info ? labelButir(info) : "Bahan tidak dikenal";
-  const satuan = info?.satuan ?? "";
-  const sisa = info?.sisa == null ? null : info.sisa + tambahSisa;
-  const lewat = selesai && sisa !== null && jumlah !== null && jumlah > sisa;
-  let ket: string;
-  if (sisa === null) ket = "Sisa stok belum diketahui.";
-  else if (lewat) ket = `Melebihi sisa stok ${formatAngka(sisa, 3)} ${satuan}. Tetap bisa disimpan.`;
-  else if (selesai && jumlah !== null) ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan} → sesudah dipakai ${formatAngka(sisa - jumlah, 3)} ${satuan}.`;
-  else ket = `Sisa stok ${formatAngka(sisa, 3)} ${satuan}${info?.status ? ` (${info.status})` : ""}.`;
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
-      <input type="hidden" name={`bahan.${indeks}.bahan_id`} value={baris.bahan_id} />
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 break-words text-base font-extrabold">{nama}</span>
-        <TombolHapusBaris onClick={onHapus} label={`Hapus ${nama}`} />
-      </div>
-      <IsianDesimal
-        name={`bahan.${indeks}.jumlah`}
-        judul="Jumlah dipakai"
-        awal={baris.jumlah}
-        satuan={satuan || undefined}
-        bolehKosong
-        onNilai={setJumlah}
-      />
-      {/* Di luar bantuan IsianDesimal: galat isian menggantikan bantuan, sisa stok tetap harus terlihat. */}
-      <p className={`-mt-1 text-[13px] ${lewat ? "font-semibold text-merah" : "text-redup"}`}>{ket}</p>
-    </div>
   );
 }
 
@@ -820,6 +781,7 @@ function IsiLembarTambah({
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
+  const [galatIsian, setGalatIsian] = useState<GalatIsian>(null);
   const idForm = useId();
   const [mengirim, setMengirim] = useState(false);
   const [satuanId, setSatuanId] = useState("");
@@ -838,6 +800,18 @@ function IsiLembarTambah({
       setGalat("Tidak ada sinyal. Menambah daftar baru butuh sinyal.");
       return;
     }
+    const isiNama = String(new FormData(e.currentTarget).get("nama") ?? "").trim();
+    if (!isiNama) {
+      setGalatIsian({ isian: "nama", pesan: "Isi nama dulu." });
+      fokusIsian(e.currentTarget, "nama");
+      return;
+    }
+    if (sasaran.jenis === "bahan" && !new FormData(e.currentTarget).get("satuan_pakai_id")) {
+      setGalatIsian({ isian: "satuan_pakai_id", pesan: "Pilih satuan pakai bahan." });
+      fokusIsian(e.currentTarget, "satuan_pakai_id");
+      return;
+    }
+    setGalatIsian(null);
     const data = new FormData(e.currentTarget);
     setMengirim(true);
     setGalat(null);
@@ -863,13 +837,14 @@ function IsiLembarTambah({
   }
 
   return (
-    <form id={idForm} onSubmit={kirim} className="flex flex-col gap-4">
+    <form id={idForm} onSubmit={kirim} noValidate className="flex flex-col gap-4">
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <input type="hidden" name="jenis" value={sasaran.jenis} />
       {sasaran.jenis === "pilihan" && <input type="hidden" name="daftar" value={sasaran.daftar} />}
-      <Label judul="Nama" wajib>
-        <Isian ref={namaRef} name="nama" type="text" required maxLength={100} autoCapitalize="sentences" enterKeyHint="done" />
-      </Label>
+      <PenyediaGalatIsian galat={galatIsian}>
+        <LabelIsian nama="nama" judul="Nama" wajib>
+          {(g) => <Isian ref={namaRef} name="nama" type="text" required idGalat={g} maxLength={100} autoCapitalize="sentences" enterKeyHint="done" />}
+        </LabelIsian>
       {sasaran.jenis === "bahan" && (
         <PilihanTombol
           name="satuan_pakai_id"
@@ -882,6 +857,7 @@ function IsiLembarTambah({
           kosong="Belum ada satuan. Pemodal perlu menambah satuan di Pengaturan."
         />
       )}
+      </PenyediaGalatIsian>
       <KakiLembar>
         <div className="flex flex-col gap-2">
           {galat && <Pesan ragam="galat">{galat}</Pesan>}

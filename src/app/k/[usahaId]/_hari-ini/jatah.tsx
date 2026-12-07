@@ -128,7 +128,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
             const t = String(fd.get("jumlah") ?? "").trim();
             if (!t) return null; // kosong = sisa jatah saat ini (server)
             const n = uraiRupiah(t);
-            return n === null || n <= 0 ? "Isi jumlah jatah dengan angka rupiah, misalnya 150.000." : null;
+            return n === null || n <= 0 ? { pesan: "Isi jumlah jatah dengan angka rupiah, misalnya 150.000.", isian: "jumlah" } : null;
           }}
           ringkas={(fd) => {
             const n = uraiRupiah(String(fd.get("jumlah") ?? ""));

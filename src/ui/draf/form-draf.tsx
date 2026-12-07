@@ -26,8 +26,9 @@ import { kirimDraf, mintaKirim, type AksiKirim } from "./kirim";
 import { drafDariFormData, FOTO_MAKS, KOLOM_FOTO, nilaiAwalDraf, type Draf, type JenisDraf } from "./rekaman";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "../foto/kecilkan";
 import { LembarKonfirmasi } from "../konfirmasi";
-import { GAYA_BUTIR_PESAN, Pesan, TautanTombol, Tombol, TombolIkon } from "../dasar";
+import { GAYA_BUTIR_PESAN, GAYA_TAUTAN_BAHAYA, Pesan, TautanTombol, Tombol, TombolIkon } from "../dasar";
 import { useSemuaDraf } from "./pakai-draf";
+import { fokusIsian, PenyediaGalatIsian, type GalatIsian } from "../galat-isian";
 
 export type InfoSimpan = { kunci: string; draf: Draf; diGudang: boolean };
 
@@ -75,8 +76,11 @@ export type PropsFormDraf = {
   fotoMaks?: number;
   /** Sisi terpanjang foto: SISI_NOTA (1600) atau SISI_KEGIATAN (1280). */
   sisiFoto?: number;
-  /** Pemeriksaan ringan sebelum simpan; kembalikan pesan untuk menolak. Server tetap penentu. */
-  periksa?: (fd: FormData) => string | null | undefined;
+  /**
+   * Pemeriksaan ringan sebelum simpan; kembalikan pesan untuk menolak. Server tetap penentu. Kembalikan `{ pesan, isian }`
+   * bila galat menyangkut satu isian (§5.5): pesan juga tampil di bawah isian itu (`useGalatIsian`) dan fokus pindah ke sana.
+   */
+  periksa?: (fd: FormData) => string | { pesan: string; isian: string } | null | undefined;
   /** Ringkasan satu baris untuk daftar draf. */
   ringkas?: (fd: FormData) => string | undefined;
   /** Sesudah draf tersimpan di HP, sebelum jawaban server (mis. simpan kunci untuk "nota yang sama"). */
@@ -107,6 +111,7 @@ export function FormDraf(p: PropsFormDraf) {
   const [drafAwal, setDrafAwal] = useState<Draf | null>(null);
   const [memuat, setMemuat] = useState(!!kunciDraf);
   const [galat, setGalat] = useState<string | null>(null);
+  const [galatIsian, setGalatIsian] = useState<GalatIsian>(null);
   const [status, setStatus] = useState<StatusKiriman | null>(null);
   const menyimpan = useRef(false);
   const kunciTerakhir = useRef<string | null>(null);
@@ -150,10 +155,16 @@ export function FormDraf(p: PropsFormDraf) {
     menyimpan.current = true;
     try {
       setGalat(null);
+      setGalatIsian(null);
       const fd = new FormData(e.currentTarget);
-      const pesan = p.periksa?.(fd);
-      if (pesan) {
-        setGalat(pesan);
+      const hasilPeriksa = p.periksa?.(fd);
+      if (hasilPeriksa) {
+        if (typeof hasilPeriksa === "string") setGalat(hasilPeriksa);
+        else {
+          setGalat(hasilPeriksa.pesan);
+          setGalatIsian(hasilPeriksa);
+          fokusIsian(e.currentTarget, hasilPeriksa.isian);
+        }
         return;
       }
       // Berkas mentah bernama "foto" (formulir tanpa PilihFoto) juga dikecilkan; berkas mentah tidak pernah dikirim.
@@ -233,7 +244,7 @@ export function FormDraf(p: PropsFormDraf) {
 
   return (
     <KonteksFormDraf.Provider value={nilai}>
-      <form id={p.id} onSubmit={simpan} className={p.className ?? "flex flex-col gap-4"}>
+      <form id={p.id} onSubmit={simpan} noValidate className={p.className ?? "flex flex-col gap-4"}>
         {status && (
           <KartuKiriman
             status={status}
@@ -252,7 +263,7 @@ export function FormDraf(p: PropsFormDraf) {
           <p className="text-sm text-redup">Memuat draf…</p>
         ) : (
           <div key={putaran} className="contents">
-            {p.children}
+            <PenyediaGalatIsian galat={galatIsian}>{p.children}</PenyediaGalatIsian>
           </div>
         )}
       </form>
@@ -331,7 +342,7 @@ function KartuKiriman({
           <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => onPerbaiki(s.draf)}>
             Perbaiki
           </Tombol>
-          <button type="button" onClick={() => setKonfirmasiBuang(true)} className="inline-flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-2">
+          <button type="button" onClick={() => setKonfirmasiBuang(true)} className={`${GAYA_TAUTAN_BAHAYA} px-2`}>
             Buang
           </button>
         </div>
@@ -351,7 +362,7 @@ function KartuKiriman({
             ))}
           </ul>
           {ubah && (
-            <Link href={ubah} className="mt-1 inline-flex min-h-11 items-center font-bold underline">
+            <Link href={ubah} className="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-2">
               Ubah
             </Link>
           )}
@@ -363,6 +374,7 @@ function KartuKiriman({
         onTutup={() => setKonfirmasiBuang(false)}
         judul={judul ? `Buang catatan ${judul.toLowerCase()} dari HP?` : "Buang catatan dari HP?"}
         tombol="Ya, buang"
+        labelProses="Membuang…"
         onYa={() => {
           // Kritik 15: baris lain nota ini yang masih di HP dilepas menjadi nota sendiri, lalu dikirim.
           buangDraf(s.kunci)

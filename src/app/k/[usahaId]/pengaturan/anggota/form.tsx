@@ -1,7 +1,8 @@
 "use client";
-import { Isian, Label, Pesan, Pilih } from "@/ui/dasar";
+import { Isian, Pesan, Pilih } from "@/ui/dasar";
 import { FormAksi, type HasilAksi } from "@/ui/form-aksi";
 import { KotakTautan } from "@/ui/salin";
+import { LabelIsian } from "@/ui/galat-isian";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
 /** Kebun dan akun pengirim untuk kolom kiriman (kunci_kirim, usaha_draf, pengguna_draf). */
@@ -30,15 +31,15 @@ export function FormUndang({ aksi, pengirim }: { aksi: Aksi; pengirim: Pengirim 
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Label judul="Peran" wajib bantuan="Pengelola mencatat kegiatan dan belanja. Pemodal punya akses penuh.">
+        <LabelIsian nama="peran" judul="Peran" wajib bantuan="Pengelola mencatat kegiatan dan belanja. Pemodal punya akses penuh.">
           <Pilih name="peran" required defaultValue="pengelola">
             <option value="pengelola">Pengelola</option>
             <option value="pemodal">Pemodal</option>
           </Pilih>
-        </Label>
-        <Label judul="Nama (opsional)" bantuan="Mengisi awal formulir pendaftaran orang yang diundang.">
+        </LabelIsian>
+        <LabelIsian nama="nama" judul="Nama (opsional)" bantuan="Mengisi awal formulir pendaftaran orang yang diundang.">
           <Isian name="nama" maxLength={80} autoComplete="off" />
-        </Label>
+        </LabelIsian>
       </div>
     </FormAksi>
   );

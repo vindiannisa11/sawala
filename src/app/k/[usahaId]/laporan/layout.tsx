@@ -5,6 +5,7 @@ import { KELOMPOK_LAPORAN, NAMA_LAPORAN, URUTAN_KELOMPOK } from "@/inti/tampil/l
 import { hrefIndeksLaporan, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { saatCetakWib } from "@/inti/waktu";
 import { KopCetak } from "./_bagian/kop-cetak";
+import { IKON_LAPORAN } from "./_bagian/ikon";
 import { KerangkaLaporan, type KelompokMenuLaporan } from "./menu";
 
 /**
@@ -29,7 +30,7 @@ export default async function TataLetakLaporan({ children, params }: { children:
     judul,
     butir: kode
       .filter((k) => KELOMPOK_LAPORAN[k] === judul)
-      .map((k) => ({ kunci: k, label: NAMA_LAPORAN[k], href: hrefLaporan(dasar, k), tanda: null })),
+      .map((k) => ({ kunci: k, label: NAMA_LAPORAN[k], href: hrefLaporan(dasar, k), tanda: null, ikon: IKON_LAPORAN[k] })),
   })).filter((g) => g.butir.length > 0);
 
   return (

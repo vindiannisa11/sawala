@@ -13,7 +13,8 @@
  */
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Centang, GAYA_ISIAN, GAYA_TAUTAN_MANDIRI, Isian, Kosong, Label, Pilih } from "@/ui/dasar";
+import { Centang, GAYA_TAUTAN_MANDIRI, Isian, Kosong, Label, Pilih } from "@/ui/dasar";
+import { useGalatIsian } from "@/ui/galat-isian";
 import { FormAksi } from "@/ui/form-aksi";
 import { FormLembar } from "@/ui/form-lembar";
 import { Lembar } from "@/ui/lembar";
@@ -39,7 +40,9 @@ const BATAS_CARI = 6;
 function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boolean; padat: boolean }) {
   // `key` mengikuti nilai awal agar isian dipasang ulang saat nilai awalnya berubah (setelah simpan atau galat).
   const kunci = `${k.kunci}:${String(nilai)}`;
-  const kelas = padat ? `flex min-w-0 flex-col gap-1.5 ${k.lebar ? "flex-[3_1_16rem]" : LEBAR[k.jenis]}` : undefined;
+  const kelas = padat ? `min-w-0 ${k.lebar ? "flex-[3_1_16rem]" : LEBAR[k.jenis]}` : undefined;
+  // Galat server untuk kolom ini (§5.5): kalimat merah di bawah isian, `aria-invalid` pada isian.
+  const { galat, idGalat, idIsian } = useGalatIsian(k.kunci);
 
   if (k.jenis === "centang") {
     const centang = <Centang key={kunci} name={k.kunci} defaultChecked={nilai === true} judul={k.label} />;
@@ -56,7 +59,7 @@ function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boole
   let kontrol: ReactNode;
   if (k.jenis === "pilih") {
     kontrol = (
-      <Pilih key={kunci} name={k.kunci} defaultValue={teks}>
+      <Pilih key={kunci} name={k.kunci} idGalat={idIsian} defaultValue={teks}>
         {(!k.wajib || teks === "") && <option value="">{k.wajib ? "Pilih…" : (k.labelKosong ?? "Tidak ada")}</option>}
         {(k.pilihan ?? []).map((o) => (
           <option key={o.nilai} value={o.nilai}>
@@ -66,11 +69,11 @@ function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boole
       </Pilih>
     );
   } else if (k.jenis === "angka") {
-    kontrol = <Isian key={kunci} name={k.kunci} type="text" inputMode={k.bulat ? "numeric" : "decimal"} autoComplete="off" defaultValue={teks} className="num" />;
+    kontrol = <Isian key={kunci} name={k.kunci} idGalat={idIsian} type="text" inputMode={k.bulat ? "numeric" : "decimal"} autoComplete="off" defaultValue={teks} className="num" />;
   } else if (k.jenis === "tanggal") {
-    kontrol = <Isian key={kunci} name={k.kunci} type="date" defaultValue={teks} />;
+    kontrol = <Isian key={kunci} name={k.kunci} idGalat={idIsian} type="date" defaultValue={teks} />;
   } else {
-    kontrol = <Isian key={kunci} name={k.kunci} type="text" autoComplete="off" defaultValue={teks} maxLength={k.maks} />;
+    kontrol = <Isian key={kunci} name={k.kunci} idGalat={idIsian} type="text" autoComplete="off" defaultValue={teks} maxLength={k.maks} />;
   }
 
   const kosongWajib = k.jenis === "pilih" && k.wajib && !(k.pilihan ?? []).length;
@@ -78,7 +81,7 @@ function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boole
     <span className="text-[13px] font-semibold text-merah">
       Belum ada pilihan.{" "}
       {k.rujukan && (
-        <Link href={k.rujukan.href} className="font-bold underline">
+        <Link href={k.rujukan.href} className="font-bold underline underline-offset-2">
           {k.rujukan.label}
         </Link>
       )}
@@ -87,19 +90,15 @@ function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boole
 
   if (padat) {
     return (
-      <label className={kelas}>
-        <span className="text-sm font-bold">
-          {k.label}
-          {k.wajib && <span className="text-merah"> *</span>}
-        </span>
+      <Label padat judul={k.label} wajib={k.wajib} galat={galat} idGalat={idGalat} className={kelas}>
         {kontrol}
         {peringatan}
-      </label>
+      </Label>
     );
   }
   return (
     <div className="flex flex-col gap-1">
-      <Label judul={k.label} wajib={k.wajib} bantuan={k.bantuan}>
+      <Label judul={k.label} wajib={k.wajib} bantuan={k.bantuan} galat={galat} idGalat={idGalat}>
         {kontrol}
       </Label>
       {peringatan}
@@ -202,10 +201,9 @@ export function DaftarSunting({
       <FormTambah sebutan={sebutan} kolom={kolom} awal={tambah.awal} aksi={tambah.aksi} usahaId={usahaId} penggunaId={penggunaId} onOk={setPesan} />
       <div className="flex flex-col gap-2 border-t border-garis pt-3">
         {baris.length > BATAS_CARI && (
-          <label className="flex flex-col gap-1.5 sm:max-w-sm">
-            <span className="text-sm font-bold">Cari {sebutan}</span>
-            <input type="search" value={cari} onChange={(e) => setCari(e.target.value)} autoComplete="off" className={GAYA_ISIAN} />
-          </label>
+          <Label padat judul={`Cari ${sebutan}`} className="sm:max-w-sm">
+            <Isian type="search" value={cari} onChange={(e) => setCari(e.target.value)} autoComplete="off" />
+          </Label>
         )}
         {baris.length === 0 ? (
           <Kosong ikon="daftar">{kosong}</Kosong>

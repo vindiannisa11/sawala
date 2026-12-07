@@ -10,9 +10,11 @@ import { potongTenagaKerja } from "@/inti/tampil/laporan/tenaga-kerja";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { GAYA_TAUTAN_MANDIRI, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
-import { SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { BelumAda, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { GrafikPeringkat, type ButirPeringkat } from "@/ui/grafik/peringkat";
 import { KepalaLaporan } from "../_bagian/kepala";
+import { Ubin } from "@/ui/ubin";
+import { BarisNilai } from "@/ui/rincian";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 
 export const metadata: Metadata = { title: "Tenaga kerja" };
@@ -106,29 +108,20 @@ function butirPerJenis(per_jenis: DtoTenagaKerja["kegiatan"]["per_jenis"]): Buti
   }));
 }
 
-function Ubin({ judul, nilai, keterangan }: { judul: ReactNode; nilai: ReactNode; keterangan?: ReactNode }) {
+/** Baris nilai Upah (§4.8) dengan tautan lanjut opsional di bawah labelnya. */
+function BarisUpah({ label, nilai, href, teksTautan }: { label: ReactNode; nilai: ReactNode; href?: string; teksTautan?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className="num break-words text-xl font-extrabold leading-tight tracking-tight sm:text-[22px]">{nilai}</span>
-      {keterangan && <span className="text-xs text-redup">{keterangan}</span>}
-    </div>
-  );
-}
-
-function BarisAngka({ label, nilai, href, teksTautan }: { label: ReactNode; nilai: ReactNode; href?: string; teksTautan?: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 py-2 first:pt-0">
-      <div className="flex items-baseline justify-between gap-3 text-base">
-        <span className="min-w-0 break-words">{label}</span>
-        <span className="num shrink-0 text-right font-bold">{nilai}</span>
-      </div>
-      {href && teksTautan && (
-        <Link href={href} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
-          {teksTautan}
-        </Link>
-      )}
-    </div>
+    <BarisNilai
+      label={label}
+      nilai={nilai}
+      keterangan={
+        href && teksTautan ? (
+          <Link href={href} className={GAYA_TAUTAN_MANDIRI}>
+            {teksTautan}
+          </Link>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -136,18 +129,18 @@ function KartuUpah({ upah, kasbon }: { upah: NonNullable<DtoTenagaKerja["upah"]>
   return (
     <Kartu judul="Upah" keterangan="Dari transaksi kategori Tenaga Kerja dan kegiatan pekerja harian.">
       <div className="flex flex-col divide-y divide-garis">
-        <BarisAngka label="Upah per Orang-HOK" nilai={upah.per_orang_hok == null ? "—" : formatRupiah(upah.per_orang_hok)} />
-        <BarisAngka label="HOK dibayar dalam periode" nilai={`${formatAngka(upah.hok_dalam)} Orang-HOK`} />
-        <BarisAngka label="HOK dibayar sebelum periode" nilai={`${formatAngka(upah.hok_sebelum)} Orang-HOK`} />
-        <BarisAngka label="Kerja tercatat belum dibayar" nilai={`${formatAngka(upah.belum_dibayar)} Orang-HOK`} />
-        <BarisAngka
+        <BarisUpah label="Upah per Orang-HOK" nilai={upah.per_orang_hok == null ? <BelumAda /> : formatRupiah(upah.per_orang_hok)} />
+        <BarisUpah label="HOK dibayar dalam periode" nilai={`${formatAngka(upah.hok_dalam)} Orang-HOK`} />
+        <BarisUpah label="HOK dibayar sebelum periode" nilai={`${formatAngka(upah.hok_sebelum)} Orang-HOK`} />
+        <BarisUpah label="Kerja tercatat belum dibayar" nilai={`${formatAngka(upah.belum_dibayar)} Orang-HOK`} />
+        <BarisUpah
           label="Perkiraan upah belum dicatat"
           nilai={formatRupiah(upah.perkiraan)}
           href={upah.href}
           teksTautan="Lihat kegiatan pekerja harian"
         />
         {kasbon && (
-          <BarisAngka
+          <BarisUpah
             label="Kasbon upah terbuka"
             nilai={kasbon.banyak > 0 ? formatRupiah(kasbon.total) : "Tidak ada"}
             href={kasbon.banyak > 0 ? kasbon.href : undefined}

@@ -1,10 +1,11 @@
+import { Rincian } from "@/ui/rincian";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PESAN_TERKUNCI } from "@/inti/catat/bersama/kunci-musim";
 import { masukanTanaman } from "@/modul/tanaman/tampil";
 import { TEKS_BAWAAN } from "@/modul/tanaman/tampil/teks";
-import { Chip, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, GAYA_TAUTAN_KALIMAT, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
 import { hitungKini } from "@/app/_server/hitung";
 import { PemilihMusim } from "../../../laporan/_bagian/pemilih-musim";
 import { aksiSalinParameter, aksiSimpanParameter } from "./aksi";
@@ -35,25 +36,24 @@ const LABEL: Record<KolomParameter, string> = {
 /** Tampilan hanya baca (musim terkunci, D-7). */
 function RingkasParameter({ dto }: { dto: DtoParameter }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {KOLOM_PARAMETER.map((k) => (
-        <div key={k} className="flex min-w-0 flex-col gap-0.5">
-          <dt className="text-sm font-bold text-redup">{LABEL[k]}</dt>
-          <dd className="break-words text-base">
-            {dto.nilai[k] !== "" ? (
-              dto.nilai[k]
-            ) : dto.petunjuk[k] ? (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                <Chip ragam="netral">{TEKS_BAWAAN}</Chip>
-                <span className="text-redup">{dto.petunjuk[k]}</span>
-              </span>
-            ) : (
-              <span className="text-redup">Belum diisi</span>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <Rincian
+      bentuk="bertumpuk"
+      butir={KOLOM_PARAMETER.map((k) => ({
+        kunci: k,
+        label: LABEL[k],
+        nilai:
+          dto.nilai[k] !== "" ? (
+            dto.nilai[k]
+          ) : dto.petunjuk[k] ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <Chip ragam="netral">{TEKS_BAWAAN}</Chip>
+              <span className="font-normal text-redup">{dto.petunjuk[k]}</span>
+            </span>
+          ) : (
+            <span className="font-normal text-redup">Belum diisi</span>
+          ),
+      }))}
+    />
   );
 }
 
@@ -78,11 +78,11 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
   const pm = pilihMusimAgronomi(m, hariIni, satu(q.musim), "parameter", dasar);
   if (pm.asing) notFound();
 
-  const judul = <JudulHalaman judul="Parameter tanam" keterangan="Pengaturan" />;
+  const judul = <JudulHalaman judul="Parameter tanam" keterangan="Pengaturan" ikon="pengaturan" ikonSelalu />;
   const pengantar = (
     <p className="max-w-3xl text-base text-redup">
       Umur panen, hasil, harga jual, dan daftar tabel sensitivitas per musim. Kolom yang dikosongkan memakai nilai bawaan. Musim berjalan dipilih di{" "}
-      <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau-teks underline underline-offset-2">
+      <Link href={`${dasar}/pengaturan/parameter`} className={GAYA_TAUTAN_KALIMAT}>
         Pengaturan › Parameter
       </Link>
       .
@@ -98,7 +98,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
         <Kartu judul="Belum ada musim produksi">
           <p className="text-base">
             Parameter tanam diisi per musim produksi.{" "}
-            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={`${dasar}/pengaturan/musim`} className={GAYA_TAUTAN_KALIMAT}>
               Buka musim di Pengaturan › Tahun usaha dan musim
             </Link>
             .

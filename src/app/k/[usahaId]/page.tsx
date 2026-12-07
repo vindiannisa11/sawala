@@ -24,7 +24,7 @@ import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
 import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
-import { Chip, GAYA_TAUTAN_LANJUT, Pesan, PilLahan } from "@/ui/dasar";
+import { Chip, GAYA_TAUTAN_LANJUT, GAYA_TAUTAN_MANDIRI, Pesan, PilLahan } from "@/ui/dasar";
 import {
   BagianJatah,
   DaftarEntri,
@@ -173,48 +173,50 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                     <span className="num">{dto.rencana.length + dto.rencana_lain}</span>
                   </Chip>
                 </div>
-                {dto.rencana.map((r) => (
-                  <div
-                    key={r.id}
-                    className="flex flex-col gap-2.5 border-t border-garis pt-3.5"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <PilLahan kode={r.lahan ?? "Umum"} />
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <span className="text-base font-extrabold">
-                          {r.judul}
-                        </span>
-                        {r.rinci && (
-                          <span className="text-sm text-redup">{r.rinci}</span>
-                        )}
+                <ul className="flex flex-col divide-y divide-garis border-t border-garis">
+                  {dto.rencana.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex flex-col gap-2.5 py-3.5 last:pb-0"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <PilLahan kode={r.lahan ?? "Umum"} />
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-base font-extrabold">
+                            {r.judul}
+                          </span>
+                          {r.rinci && (
+                            <span className="text-sm text-redup">{r.rinci}</span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    {r.kurang_stok && (
-                      <Pesan ragam="perhatian" judul="Stok kurang" tingkatJudul={3}>
-                        {r.kurang_stok}
-                      </Pesan>
-                    )}
-                    {r.boleh_tandai ? (
-                      <TombolSelesai
-                        usahaId={usahaId}
-                        penggunaId={penggunaId}
-                        hariIni={hariIni}
-                        aksi={selesaiAksi}
-                        rencana={r}
-                      />
-                    ) : (
-                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
-                        <span>{r.alasan}</span>
-                        <Link
-                          href={r.href_ubah}
-                          className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2"
-                        >
-                          Lihat
-                        </Link>
-                      </p>
-                    )}
-                  </div>
-                ))}
+                      {r.kurang_stok && (
+                        <Pesan ragam="perhatian" judul="Stok kurang" tingkatJudul={3}>
+                          {r.kurang_stok}
+                        </Pesan>
+                      )}
+                      {r.boleh_tandai ? (
+                        <TombolSelesai
+                          usahaId={usahaId}
+                          penggunaId={penggunaId}
+                          hariIni={hariIni}
+                          aksi={selesaiAksi}
+                          rencana={r}
+                        />
+                      ) : (
+                        <p className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
+                          <span>{r.alasan}</span>
+                          <Link
+                            href={r.href_ubah}
+                            className={GAYA_TAUTAN_MANDIRI}
+                          >
+                            Lihat
+                          </Link>
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
                 {dto.rencana_lain > 0 && (
                   <div className="border-t border-garis pt-1">
                     <Link
@@ -240,31 +242,33 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                     </span>
                   )}
                 </div>
-                {dto.kasbon.baris.map((k) => (
-                  <div
-                    key={k.id}
-                    className="flex flex-col gap-2.5 border-t border-garis pt-3 first-of-type:border-t-0 first-of-type:pt-0"
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-base font-extrabold">
-                        <span>{k.judul}</span>
-                        <span className="num">{formatRupiah(k.nilai)}</span>
-                      </span>
-                      <span className="text-sm text-redup">{k.rinci}</span>
-                    </div>
-                    {k.boleh_lunas ? (
-                      <TombolLunas
-                        usahaId={usahaId}
-                        penggunaId={penggunaId}
-                        aksi={lunasAksi}
-                        kasbon={k}
-                        satuanHok={satuanHok}
-                      />
-                    ) : (
-                      <p className="text-sm text-redup">{k.alasan}</p>
-                    )}
-                  </div>
-                ))}
+                <ul className="flex flex-col divide-y divide-garis border-t border-garis">
+                  {dto.kasbon.baris.map((k) => (
+                    <li
+                      key={k.id}
+                      className="flex flex-col gap-2.5 py-3 last:pb-0"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-base font-extrabold">
+                          <span>{k.judul}</span>
+                          <span className="num">{formatRupiah(k.nilai)}</span>
+                        </span>
+                        <span className="text-sm text-redup">{k.rinci}</span>
+                      </div>
+                      {k.boleh_lunas ? (
+                        <TombolLunas
+                          usahaId={usahaId}
+                          penggunaId={penggunaId}
+                          aksi={lunasAksi}
+                          kasbon={k}
+                          satuanHok={satuanHok}
+                        />
+                      ) : (
+                        <p className="text-sm text-redup">{k.alasan}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </div>

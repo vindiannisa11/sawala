@@ -14,7 +14,7 @@ import {
 } from "@/inti/akses";
 import { db, wajibMasuk, setelKukiSesi, keluarPerangkatIni } from "../../_server/sesi";
 import { klienKini } from "../../_server/ip";
-import { jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
 import { tokenDari } from "../token";
 
 const TAUTAN_TIDAK_SAH = "Tautan undangan tidak dikenal. Periksa kembali tautan yang Anda terima.";
@@ -59,7 +59,7 @@ export async function aksiDaftar(_: HasilAksi, fd: FormData): Promise<HasilAksi>
   // Kata sandi tidak pernah dikembalikan ke formulir; isian raksasa dipotong.
   const nilai = { nama: teks(fd, "nama").slice(0, 80), pengenal: teks(fd, "pengenal").slice(0, PANJANG_PENGENAL_MAKS) };
   const isian = IsianDaftar.safeParse({ nama: teks(fd, "nama"), pengenal: teks(fd, "pengenal"), sandi: teks(fd, "sandi"), ulangi: teks(fd, "ulangi") });
-  if (!isian.success) return { galat: isian.error.issues[0]?.message ?? "Isian belum benar.", nilai };
+  if (!isian.success) return { ...galatSkema(isian.error, "Isian belum benar."), nilai };
 
   let tujuan = "/";
   const hasil = await jalankanAksi(async () => {

@@ -19,7 +19,7 @@ import { Kosong, Tombol } from "@/ui/dasar";
 import { KartuRadio } from "@/ui/pilihan";
 import { formatAngka } from "@/inti/angka";
 import type { BarisTimelineDto, PratinjauSalinDto } from "@/modul/tanaman/tampil/jenis";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import { judulGanti, kalimatPratinjau, teksTambahGanda, type LabelUmur } from "./bantu";
 
 const TAMPIL_HAPUS = 5;

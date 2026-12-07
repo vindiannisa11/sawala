@@ -113,3 +113,11 @@ export function Tabel({
     </>
   );
 }
+
+/**
+ * Nilai sel atau rincian (§9 butir 9): teks `—` (mis. `formatRupiah(null)`) dirender sebagai `BelumAda`, sehingga tanda
+ * pisah selalu disertai *belum ada data* untuk pembaca layar. Nilai lain apa adanya.
+ */
+export function nilaiAtauBelumAda(nilai: ReactNode): ReactNode {
+  return nilai === "—" ? <BelumAda /> : nilai;
+}

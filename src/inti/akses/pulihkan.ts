@@ -498,7 +498,7 @@ export async function pulihkanCadangan(opsi: OpsiPulihkan): Promise<HasilPulihka
     const sisaSementara = (await buangSementara(sementara)) ? null : sementara;
 
     const baris = [
-      `${hasilOk ? "Pulih OK" : "Pulih SELESAI dengan galat integritas"} (${mode}) dari cadangan ${manifest.dibuat_wib} WIB · skema ${migrasi_tag ?? "?"}`,
+      `${hasilOk ? "Pulih OK" : "Pulih SELESAI dengan galat integritas"} (${mode}) dari cadangan ${manifest.dibuat_wib} WIB, skema ${migrasi_tag ?? "?"}`,
       `${foto_disalin} foto disalin${foto_hilang.length ? `, ${foto_hilang.length} foto dirujuk tetapi tidak ada` : ""}`,
     ];
     if (akun_diketatkan.length) baris.push(`${akun_diketatkan.length} akun diketatkan ulang dari basis data hidup`);

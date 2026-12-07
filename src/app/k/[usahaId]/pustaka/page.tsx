@@ -42,6 +42,7 @@ export default async function HalamanPustaka({ params }: { params: Promise<{ usa
     <>
       <JudulHalaman
         judul="Pustaka budidaya"
+        ikon="pustaka"
         keterangan="Budidaya"
         aksi={
           dto.href_ubah ? (
@@ -55,7 +56,7 @@ export default async function HalamanPustaka({ params }: { params: Promise<{ usa
 
       {kosong ? (
         <Kartu judul="Belum ada pustaka budidaya">
-          <p className="text-base text-redup">{kosongPustaka(peran)}</p>
+          <Kosong ikon="pustaka">{kosongPustaka(peran)}</Kosong>
         </Kartu>
       ) : (
         <div className="grid min-w-0 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">

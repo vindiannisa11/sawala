@@ -150,7 +150,7 @@ describe("halaman Jadwal", () => {
     pasang(kx("pemodal"), tak);
     const html = await jadwal();
     const tabel = html.slice(html.indexOf("Bahan yang dibutuhkan"));
-    expect(tabel).toMatch(/<td class="num py-2\.5 pr-2 text-right"><span aria-hidden="true">—<\/span><span class="sr-only">belum diketahui<\/span><\/td>/);
+    expect(tabel).toMatch(/<td class="[^"]*\bnum text-right[^"]*"><span aria-hidden="true">—<\/span><span class="sr-only">belum ada data<\/span><\/td>/);
     expect(tabel).not.toContain(">Cukup<");
     expect(tabel).not.toContain("Catat belanja");
     // Kontrol: kebun asal (kebutuhan diketahui) tetap angka dan status.
@@ -331,7 +331,7 @@ describe("halaman Jadwal Tahap 6 (TJ)", () => {
     expect(html).toContain("Perkiraan belanja kurang");
     expect(html).toContain("Atur harga di Anggaran");
     // HP: harga di bawah jumlah Kurang, di sel yang sama (tanpa kolom baru).
-    expect(html).toMatch(new RegExp(`<td class="num py-2\.5 text-right">(?:(?!</td>).)*${angkaRp.replace(".", "\.")}(?:(?!</td>).)*</td>`));
+    expect(html).toMatch(new RegExp(`<td class="[^"]*num text-right[^"]*">(?:(?!</td>).)*${angkaRp.replace(".", "\.")}(?:(?!</td>).)*</td>`));
     expect((html.match(/<th scope="col"/g) ?? []).length).toBe(4);
 
     pasang(kx("pengelola", { N: true }), kebun6());

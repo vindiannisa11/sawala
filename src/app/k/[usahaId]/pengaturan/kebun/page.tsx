@@ -16,7 +16,7 @@ export default async function HalamanDataKebun({ params }: { params: Promise<{ u
   const modul = ambilModul(kx.usaha.modul);
   return (
     <>
-      <JudulHalaman judul="Data kebun" keterangan="Pengaturan" />
+      <JudulHalaman judul="Data kebun" keterangan="Pengaturan" ikon="kebun" ikonSelalu />
       <Kartu judul="Nama dan lokasi">
         <FormKebun aksi={aksiUbahKebun.bind(null, usahaId)} nama={kx.usaha.nama} lokasi={kx.usaha.lokasi ?? ""} />
       </Kartu>

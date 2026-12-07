@@ -18,7 +18,7 @@ import type { BarisPembayaran, DtoBagiHasil, MusimBagiHasil } from "@/inti/tampi
 import { NAMA_BAYAR, NAMA_BH } from "@/inti/tampil/laporan/nama";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
 import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
-import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { BelumAda, KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { KartuMusimBagiHasil, keteranganMusimBagiHasil } from "./kartu-musim";
 
@@ -120,8 +120,8 @@ function KartuJumlahDitutup({ dto }: { dto: DtoBagiHasil }) {
   );
 }
 
-function sel(n: number | null): string {
-  return n == null ? "—" : rupiahBertanda(n);
+function sel(n: number | null): ReactNode {
+  return n == null ? <BelumAda /> : rupiahBertanda(n);
 }
 
 /** Laptop: satu tabel musim (musim sebagai baris) + baris jumlah musim ditutup. */

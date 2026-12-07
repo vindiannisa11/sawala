@@ -242,8 +242,8 @@ describe("halaman Timeline", () => {
     expect(html).toContain("Anggaran musim:");
     expect(html).toContain('name="pilihan.0.bahan_id"');
     expect(html).toContain('name="sidik"');
-    // Kotak pilih di dalam label baris kepala (target sentuh ≥ 44 px, temuan tinjauan).
-    expect(html).toMatch(/<label class="[^"]*min-h-11[^"]*"><input type="checkbox"[^>]*name="pilihan\.0\.pilih"/);
+    // Kotak pilih di dalam label baris kepala (target sentuh ≥ 44 px, temuan tinjauan): `Centang ragam="baris"` (§4.3).
+    expect(html).toMatch(/<label class="[^"]*min-h-(?:11|12|14)\b[^"]*"><input type="checkbox"[^>]*name="pilihan\.0\.pilih"/);
     const g = await timeline(G, { susun: "1" });
     expect(g).not.toContain("Susun pos anggaran dari timeline,");
     expect(g).not.toContain("Anggaran musim:");

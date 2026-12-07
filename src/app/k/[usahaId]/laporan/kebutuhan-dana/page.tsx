@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { bolehKx } from "@/inti/akses";
 import { hitungKini } from "../../../../_server/hitung";
@@ -113,21 +112,22 @@ function RincianKebutuhan({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutu
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {dto.hutang_30.map((h, i) => (
-              <li key={`${i}-${h.href}`} className="flex items-baseline justify-between gap-3 py-1.5 text-base">
-                <span className="min-w-0 break-words">
-                  <Link href={h.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
-                    {h.pihak || "Hutang"}
-                  </Link>
-                  <span className="num block text-xs text-redup">
-                    Jatuh tempo {tanggalPendek(h.jatuh_tempo)}
-                    {h.jatuh_tempo < hariIni && (
-                      <span className="ml-1.5 align-middle">
-                        <ChipStatus nada="perhatian" label="Lewat" />
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <span className="num shrink-0">{formatRupiah(h.sisa)}</span>
+              <li key={`${i}-${h.href}`}>
+                <BarisNilai
+                  href={h.href}
+                  label={h.pihak || "Hutang"}
+                  keterangan={
+                    <span className="num">
+                      Jatuh tempo {tanggalPendek(h.jatuh_tempo)}
+                      {h.jatuh_tempo < hariIni && (
+                        <span className="ml-1.5 align-middle">
+                          <ChipStatus nada="perhatian" label="Lewat" />
+                        </span>
+                      )}
+                    </span>
+                  }
+                  nilai={formatRupiah(h.sisa)}
+                />
               </li>
             ))}
           </ul>

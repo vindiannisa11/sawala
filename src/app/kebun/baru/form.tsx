@@ -1,10 +1,11 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { aksiBuatKebun } from "./aksi";
-import { GAYA_BUTIR_PESAN, Isian, Kartu, Label, Pesan, TautanTombol } from "@/ui/dasar";
+import { GAYA_BUTIR_PESAN, Isian, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { KartuRadio } from "@/ui/pilihan";
 import { TombolKirim } from "@/ui/form-aksi";
 import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
+import { fokusIsian, LabelIsian, PenyediaGalatIsian } from "@/ui/galat-isian";
 
 type PilihanIsi = { kode: string; nama: string; keterangan: string };
 
@@ -12,6 +13,10 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
   const [hasil, kirim] = useActionState(aksiBuatKebun, null);
   // Satu kebun per kunci: kiriman ulang (useOffline, ketukan ganda) membuka kebun yang sama, bukan kebun kedua.
   const kunci = useKunciSesudahOk(hasil);
+  const refForm = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (hasil?.galat && hasil.isian) fokusIsian(refForm.current, hasil.isian);
+  }, [hasil]);
   const semua: PilihanIsi[] = [
     ...pilihan,
     { kode: "kosong", nama: "Mulai kosong", keterangan: "Tanpa kategori, bahan, dan daftar pilihan. Semua diisi sendiri." },
@@ -36,14 +41,15 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
   if (hasil?.ok && hasil.nilai?.id) return <PeringatanKebunBaru usahaId={hasil.nilai.id} peringatan={(hasil.nilai.peringatan ?? "").split("\n").filter(Boolean)} />;
   return (
     <Kartu>
-    <form action={kirim} noValidate className="flex flex-col gap-4">
+    <form ref={refForm} action={kirim} noValidate className="flex flex-col gap-4">
       <IsianKunci kunci={kunci} />
-      <Label judul="Nama kebun" wajib>
+      <PenyediaGalatIsian galat={hasil?.galat && hasil.isian ? { isian: hasil.isian, pesan: hasil.galat } : null}>
+      <LabelIsian nama="nama" judul="Nama kebun" wajib>
         <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama} placeholder="Kebun Sawah Utara" />
-      </Label>
-      <Label judul="Lokasi" bantuan="Boleh dikosongkan.">
+      </LabelIsian>
+      <LabelIsian nama="lokasi" judul="Lokasi" bantuan="Boleh dikosongkan.">
         <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi} placeholder="Desa, kecamatan" />
-      </Label>
+      </LabelIsian>
       <fieldset key={putaran} className="flex flex-col gap-2">
         <legend className="mb-1.5 text-base font-bold">Isi awal</legend>
         <p className="text-sm text-redup">Daftar pilihan yang langsung tersedia. Sesudah kebun dibuat, semuanya bisa diubah, ditambah, atau dinonaktifkan.</p>
@@ -51,7 +57,8 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
           <KartuRadio key={s.kode} name="isi_awal" value={s.kode} checked={s.kode === terpilih} onPilih={setTerpilih} judul={s.nama} keterangan={s.keterangan} />
         ))}
       </fieldset>
-      {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
+      </PenyediaGalatIsian>
+      {hasil?.galat && (!hasil.isian || hasil.isian === "isi_awal") && <Pesan ragam="galat">{hasil.galat}</Pesan>}
       <TombolKirim labelProses="Membuat kebun…">Buat kebun</TombolKirim>
     </form>
     </Kartu>

@@ -4,6 +4,9 @@
  * asli, sehingga FormData dan papan ketik tetap bekerja. Isi pilihan selalu dari data kebun, tidak pernah tertanam.
  */
 import type { ReactNode } from "react";
+import { Kosong, TeksGalat } from "./dasar";
+import type { NamaIkon } from "./ikon";
+import { useGalatIsian } from "./galat-isian";
 
 export type OpsiTombol = { nilai: string; label: ReactNode; keterangan?: ReactNode; nonaktif?: boolean };
 
@@ -18,6 +21,8 @@ export function PilihanTombol({
   bantuan,
   tambahan,
   kosong = "Belum ada pilihan.",
+  ikonKosong = "daftar",
+  galat: galatLuar,
 }: {
   name: string;
   judul?: ReactNode;
@@ -31,10 +36,20 @@ export function PilihanTombol({
   bantuan?: ReactNode;
   /** Aksi tambahan di ujung baris pilihan, misalnya tombol "+ Tambah baru". */
   tambahan?: ReactNode;
-  /** Teks bila belum ada pilihan sama sekali. */
+  /** Teks bila belum ada pilihan sama sekali, dirender `Kosong padat` (§4.10) berikon `ikonKosong`. */
   kosong?: ReactNode;
+  ikonKosong?: NamaIkon;
+  /**
+   * Galat pilihan ini (§5.5): menggantikan bantuan dengan kalimat merah yang terhubung ke tiap radio lewat
+   * `aria-describedby` (radio tidak mendukung `aria-invalid`). Tanpa
+   * prop ini, galat formulir yang menyangkut isian `name` (`useGalatIsian`) dipakai.
+   */
+  galat?: ReactNode;
 }) {
   const terkendali = nilai !== undefined;
+  const dariForm = useGalatIsian(name);
+  const galat = galatLuar ?? dariForm.galat;
+  const idGalat = dariForm.idGalat;
   return (
     <fieldset className="flex flex-col">
       {judul && (
@@ -45,7 +60,9 @@ export function PilihanTombol({
       )}
       {opsi.length === 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-redup">{kosong}</p>
+          <Kosong ikon={ikonKosong} padat>
+            {kosong}
+          </Kosong>
           {tambahan}
         </div>
       ) : (
@@ -58,6 +75,7 @@ export function PilihanTombol({
                 value={o.nilai}
                 className="peer sr-only"
                 required={wajib && i === 0}
+                aria-describedby={galat ? idGalat : undefined}
                 disabled={o.nonaktif}
                 {...(terkendali ? { checked: nilai === o.nilai, onChange: () => onPilih?.(o.nilai) } : { defaultChecked: awal === o.nilai, onChange: () => onPilih?.(o.nilai) })}
               />
@@ -70,7 +88,13 @@ export function PilihanTombol({
           {tambahan}
         </div>
       )}
-      {bantuan && <span className="mt-1.5 text-[13px] text-redup">{bantuan}</span>}
+      {galat ? (
+        <span className="mt-1.5">
+          <TeksGalat id={idGalat}>{galat}</TeksGalat>
+        </span>
+      ) : (
+        bantuan && <span className="mt-1.5 text-[13px] text-redup">{bantuan}</span>
+      )}
     </fieldset>
   );
 }

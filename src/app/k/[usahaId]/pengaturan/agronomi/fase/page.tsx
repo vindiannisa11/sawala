@@ -8,7 +8,7 @@ import { bolehTanamanKx, masukanTanaman, potongTimeline } from "@/modul/tanaman/
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import { TEKS_BAWAAN, kosongFase } from "@/modul/tanaman/tampil/teks";
 import { PitaFase } from "@/ui/grafik/pita-fase";
-import { Chip, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
+import { Chip, GAYA_TAUTAN_KALIMAT, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
 import { hitungKini } from "@/app/_server/hitung";
 import { PemilihMusim } from "../../../laporan/_bagian/pemilih-musim";
 import { dtoFase, pilihMusimAgronomi } from "../parameter/_bagian/dto";
@@ -87,10 +87,10 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
 
   const kepala = (
     <div className="flex flex-col gap-2">
-      <JudulHalaman judul="Fase" keterangan="Pengaturan" />
+      <JudulHalaman judul="Fase" keterangan="Pengaturan" ikon="kegiatan" ikonSelalu />
       <p className="max-w-3xl text-base text-redup">
         Tahap pertumbuhan per musim, menurut HST mulai. Fase panen mulai pada umur panen di{" "}
-        <Link href={hrefAgronomi(dasar, "parameter", pm.musim ? { musim: pm.musim.id } : undefined)} className="font-bold text-hijau-teks underline underline-offset-2">
+        <Link href={hrefAgronomi(dasar, "parameter", pm.musim ? { musim: pm.musim.id } : undefined)} className={GAYA_TAUTAN_KALIMAT}>
           Parameter tanam
         </Link>
         .
@@ -104,7 +104,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
         <Kartu judul="Belum ada musim produksi">
           <p className="text-base">
             Fase diatur per musim produksi.{" "}
-            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={`${dasar}/pengaturan/musim`} className={GAYA_TAUTAN_KALIMAT}>
               Buka musim di Pengaturan › Tahun usaha dan musim
             </Link>
             .

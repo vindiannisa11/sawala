@@ -11,13 +11,14 @@ import { NAMA_LAPORAN, TEKS_KOSONG } from "@/inti/tampil/laporan/nama";
 import { teksMelebihiBelumLengkap, teksPalingMelebihiKosong } from "@/inti/tampil/laporan/teks";
 import { rupiahBertanda, teksPersen } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
-import { ChipStatus, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
-import { SEL_ANAK, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, SUB_SEL, TR_BARIS, TR_GOLONGAN, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { ChipStatus, GAYA_TAUTAN_KALIMAT, GAYA_TAUTAN_LABEL, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
+import { BelumAda, SEL_ANAK, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, SUB_SEL, TR_BARIS, TR_GOLONGAN, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { IkonBuka } from "@/ui/ikon";
 import { TEKS_SUSUN_ANGGARAN } from "@/ui/grafik/kosong";
 import { potongMeter } from "@/ui/grafik/skala";
 import { GrafikAnggaranKategori } from "../../_dashboard/grafik-anggaran";
 import { KepalaLaporan } from "../_bagian/kepala";
+import { ButirAngka } from "@/ui/rincian";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { PemilihMusimSub } from "./pemilih-sub";
 
@@ -99,7 +100,7 @@ export default async function LaporanAnggaran({ params, searchParams }: { params
         <GrafikAnggaranKategori data={g} id={null} tautanSusun={dto.href_ubah} />
         <PalingMelebihi baris={dto.paling_melebihi} belumLengkap={dto.melebihi_belum_lengkap} />
       </div>
-      <PerMusim dto={dto} />
+      <PerMusimAnggaran dto={dto} />
       <PerSub dto={dto} />
       {dto.href_ubah && (
         <TautanTombol href={dto.href_ubah} className="self-start print:hidden">
@@ -110,23 +111,12 @@ export default async function LaporanAnggaran({ params, searchParams }: { params
   );
 }
 
-/** Angka ringkas (§4.8 ringkasan angka): label kecil dan Rupiah 17 px `.num` yang boleh pindah baris (375 px, ux S-6). */
-function Angka({ judul, nilai, keterangan }: { judul: ReactNode; nilai: ReactNode; keterangan?: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className="num break-words text-[17px] font-extrabold">{nilai}</span>
-      {keterangan && <span className="text-xs text-redup">{keterangan}</span>}
-    </div>
-  );
-}
-
 function ChipAnggaran({ status }: { status: Status }) {
   return status.kode === "nihil" ? null : <ChipStatus nada={status.nada} label={status.label} />;
 }
 
-function persen(r: number | null): string {
-  return r == null ? "—" : teksPersen(r);
+function persen(r: number | null): ReactNode {
+  return r == null ? <BelumAda /> : teksPersen(r);
 }
 
 /** " (93%)" untuk teks ringkas lipatan; kosong bila rasio belum ada (rencana 0), agar tidak menulis "(—)". */
@@ -141,10 +131,10 @@ function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
   return (
     <Kartu judul="Ringkasan" aksi={<ChipAnggaran status={r.status} />}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
-        <Angka judul="Rencana" nilai={formatRupiah(r.rencana)} />
-        <Angka judul="Realisasi" nilai={formatRupiah(r.realisasi)} />
-        <Angka judul="Selisih" nilai={rupiahBertanda(r.selisih)} keterangan="Rencana dikurangi realisasi" />
-        <Angka judul="Terpakai" nilai={persen(r.rasio)} />
+        <ButirAngka label="Rencana" nilai={formatRupiah(r.rencana)} />
+        <ButirAngka label="Realisasi" nilai={formatRupiah(r.realisasi)} />
+        <ButirAngka label="Selisih" nilai={rupiahBertanda(r.selisih)} keterangan="Rencana dikurangi realisasi" />
+        <ButirAngka label="Terpakai" nilai={persen(r.rasio)} />
       </div>
       {m && (
         <div className="flex flex-col gap-1">
@@ -165,7 +155,7 @@ function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
       {r.pos_belum_diketahui > 0 && (
         <p className="text-sm">
           {dto.href_ubah ? (
-            <Link href={dto.href_ubah} className="font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={dto.href_ubah} className={GAYA_TAUTAN_KALIMAT}>
               {r.pos_belum_diketahui} pos rencana belum diketahui
             </Link>
           ) : (
@@ -197,7 +187,7 @@ function PalingMelebihi({ baris, belumLengkap }: { baris: DtoLaporanAnggaran["pa
                 <span className="flex min-w-0 items-baseline break-words text-base font-bold">
                   <span className="num mr-1.5 shrink-0 text-redup">{i + 1}.</span>
                   {b.href ? (
-                    <Link href={b.href} className="inline-flex min-h-11 min-w-0 items-center text-hijau-teks underline underline-offset-2">
+                    <Link href={b.href} className={`${GAYA_TAUTAN_LABEL} min-w-0`}>
                       {b.nama}
                     </Link>
                   ) : (
@@ -231,7 +221,7 @@ function TeksPos({ a, banyak }: { a: AngkaAnggaran; banyak: number }) {
   );
 }
 
-function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
+function PerMusimAnggaran({ dto }: { dto: DtoLaporanAnggaran }) {
   const t = dto.per_musim_total;
   return (
     <Kartu judul="Per musim" keterangan="Pos tanpa musim masuk Umum.">
@@ -342,7 +332,7 @@ function NamaBertanda({ nama, bertanda }: { nama: string; bertanda: boolean }) {
 
 function NamaSub({ nama, href }: { nama: string; href: string | null }) {
   return href ? (
-    <Link href={href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
+    <Link href={href} className={GAYA_TAUTAN_LABEL}>
       {nama}
     </Link>
   ) : (
@@ -472,7 +462,9 @@ function PerSub({ dto }: { dto: DtoLaporanAnggaran }) {
                 <td className={SEL_ANGKA}>{formatRupiah(bk.rencana)}</td>
                 <td className={SEL_ANGKA}>{formatRupiah(bk.realisasi)}</td>
                 <td className={SEL_ANGKA}>{rupiahBertanda(bk.selisih)}</td>
-                <td className={SEL_ANGKA}>—</td>
+                <td className={SEL_ANGKA}>
+                  <BelumAda />
+                </td>
                 <td className={SEL}>
                   <ChipAnggaran status={bk.status} />
                 </td>
@@ -583,7 +575,9 @@ function SubSatuMusim({ m }: { m: AnggaranMusimSub }) {
                 <td className={SEL_ANGKA}>{formatRupiah(bk.rencana)}</td>
                 <td className={SEL_ANGKA}>{formatRupiah(bk.realisasi)}</td>
                 <td className={SEL_ANGKA}>{rupiahBertanda(bk.selisih)}</td>
-                <td className={SEL_ANGKA}>—</td>
+                <td className={SEL_ANGKA}>
+                  <BelumAda />
+                </td>
                 <td className={SEL} />
               </tr>
             )}

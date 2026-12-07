@@ -1,9 +1,10 @@
 "use client";
-import { Chip, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { Chip, Isian, Pesan, Tombol } from "@/ui/dasar";
 import { FormAksi, type HasilAksi } from "@/ui/form-aksi";
 import { useFormStatus } from "react-dom";
 import type { AmbangSorotan } from "@/inti/hitung/jenis";
 import { KELOMPOK_AMBANG, type NilaiAmbang } from "./bidang";
+import { LabelIsian } from "@/ui/galat-isian";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
 
@@ -44,7 +45,7 @@ export function FormAmbang({
                 <p className="text-sm text-redup">{kel.keterangan}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {kel.bidang.map((b) => (
-                    <Label key={b.kunci} judul={b.label} wajib bantuan={`${b.bantuan} Bawaan ${bawaan[b.kunci]}, paling besar ${maks}.`}>
+                    <LabelIsian key={b.kunci} nama={b.kunci} judul={b.label} wajib bantuan={`${b.bantuan} Bawaan ${bawaan[b.kunci]}, paling besar ${maks}.`}>
                       <Isian
                         key={`${b.kunci}-${kunci}`}
                         name={b.kunci}
@@ -55,7 +56,7 @@ export function FormAmbang({
                         className="num"
                         defaultValue={v[b.kunci]}
                       />
-                    </Label>
+                    </LabelIsian>
                   ))}
                 </div>
                 {kel.kode === "SR-2" && <Pesan ragam="info">Mengubah batas dana juga menggeser bilah di layar Hari ini Pengelola.</Pesan>}

@@ -20,7 +20,7 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Centang, GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
+import { Centang, GAYA_TAUTAN_MANDIRI, Isian, Kosong, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
 import { Rincian } from "@/ui/rincian";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatAngka } from "@/inti/angka";
@@ -37,6 +37,7 @@ import {
 } from "@/inti/tampil/laporan/anggaran-pos-jenis";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
+import { BelumAda } from "@/ui/tabel";
 
 const URUT_CARA: readonly CaraKuantitas[] = ["per_ukuran", "per_unit", "total", "lumpsum"];
 const URUT_PEMBULATAN: readonly CaraPembulatan[] = ["atas_per_unit", "bulat_total"];
@@ -194,7 +195,7 @@ export function LembarPos({
                   </legend>
                   <p className="text-[13px] text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
                   {lahanPerUnit.length === 0 ? (
-                    <p className="text-sm text-redup">Belum ada lahan aktif.</p>
+                    <Kosong ikon="lahan" padat>Belum ada lahan aktif.</Kosong>
                   ) : (
                     <ul className="flex flex-col gap-2">
                       {lahanPerUnit.map((u, i) => (
@@ -283,7 +284,7 @@ export function BagianSusun({ awal, namaMusim }: { awal: BarisPos; namaMusim: st
           { label: "Musim", nilai: namaMusim },
           { label: "Cara", nilai: awal.cara_label },
           { label: "Satuan", nilai: awal.satuan ?? "Tanpa satuan" },
-          ...(awal.cara === "per_unit" ? [{ label: "Kuantitas", nilai: <span className="num">{kuantitas || "—"}</span> }] : []),
+          ...(awal.cara === "per_unit" ? [{ label: "Kuantitas", nilai: <span className="num">{kuantitas || <BelumAda />}</span> }] : []),
         ]}
       />
     </div>

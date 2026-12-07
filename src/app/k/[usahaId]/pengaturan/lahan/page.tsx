@@ -19,7 +19,7 @@ export default async function HalamanLahanPengaturan({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul={k.judul} keterangan="Pengaturan" />
+        <JudulHalaman judul={k.judul} keterangan="Pengaturan" ikon="lahan" ikonSelalu />
         <p className="max-w-3xl text-base text-redup">{k.keterangan}</p>
       </div>
       <EditorDaftar kode="lahan" usahaId={usahaId} tampilNonaktif={sp.nonaktif === "1"} />

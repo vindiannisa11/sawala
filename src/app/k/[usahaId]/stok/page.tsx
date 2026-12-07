@@ -4,7 +4,7 @@ import { hitungKini } from "../../../_server/hitung";
 import { potongStok, type BarisStok } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
 import { NADA_STATUS_STOK } from "./gaya";
-import { ChipStatus, Kartu, JudulHalaman } from "@/ui/dasar";
+import { ChipStatus, JudulHalaman, Kartu, Kosong } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import { TombolCetak } from "@/ui/cetak";
 import { saatCetakWib } from "@/inti/waktu";
@@ -32,6 +32,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
       <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
       <JudulHalaman
         judul="Stok bahan"
+        ikon="stok"
         keterangan={stok.bahan.length > 0 ? `${stok.bahan.length} bahan tercatat` : undefined}
         aksi={<TombolCetak />}
       />
@@ -43,7 +44,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
             ))}
           </div>
         ) : (
-          <p className="text-base text-redup">Belum ada bahan stok.</p>
+          <Kosong ikon="stok">Belum ada bahan stok.</Kosong>
         )}
         <p className="text-[13px] leading-snug text-redup">
           Sisa = stok awal + dibeli − dipakai (kegiatan selesai).{" "}

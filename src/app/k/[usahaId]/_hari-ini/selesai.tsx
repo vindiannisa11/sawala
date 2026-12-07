@@ -20,7 +20,8 @@ import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
 import { Penghitung } from "@/ui/penghitung";
 import { PilihanTombol } from "@/ui/pilihan";
-import { GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Tombol, TombolHapusBaris } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { BarisBahan } from "../catatan/kegiatan/baris-bahan";
 import type { AksiLembar, TawaranUpahHariIni } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -67,7 +68,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
       </Tombol>
 
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Tandai selesai: ${r.judul}${r.lahan ? ` (${r.lahan})` : ""}`}>
-        <form
+        <form noValidate
           id={idForm}
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -94,7 +95,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
             name="porsi_hok"
             judul="Porsi HOK"
             awal={r.porsi_hok != null ? formatAngka(r.porsi_hok, 3) : ""}
-            bantuan={r.porsi_hok != null ? `kosong = ikut rencana (${formatAngka(r.porsi_hok, 3)})` : "kosong = 1 HOK per orang"}
+            bantuan={r.porsi_hok != null ? `Bila kosong, ikut rencana (${formatAngka(r.porsi_hok, 3)}).` : "Bila kosong, 1 HOK per orang."}
             bolehKosong
           />
 
@@ -107,24 +108,17 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
               </>
             )}
             {bahan.map((b, i) => (
-              <div key={b.bahan_id} className="flex items-end gap-2">
-                <input type="hidden" name={`bahan.${i}.bahan_id`} value={b.bahan_id} />
-                <div className="flex-1">
-                  <IsianDesimal
-                    name={`bahan.${i}.jumlah`}
-                    judul={b.nama}
-                    awal={b.jumlah != null ? formatAngka(b.jumlah, 3) : ""}
-                    satuan={b.satuan}
-                    bantuan={b.sisa != null ? `sisa stok ${formatAngka(b.sisa)} ${b.satuan}`.trim() : undefined}
-                    bolehKosong
-                  />
-                </div>
-                <TombolHapusBaris
-                  onClick={() => setBahan((x) => x.filter((y) => y.bahan_id !== b.bahan_id))}
-                  label={`Hapus ${b.nama}`}
-                  className="mb-6"
-                />
-              </div>
+              <BarisBahan
+                key={b.bahan_id}
+                indeks={i}
+                bahanId={b.bahan_id}
+                nama={b.nama}
+                satuan={b.satuan}
+                sisa={b.sisa}
+                awal={b.jumlah != null ? formatAngka(b.jumlah, 3) : ""}
+                selesai
+                onHapus={() => setBahan((x) => x.filter((y) => y.bahan_id !== b.bahan_id))}
+              />
             ))}
           </fieldset>
 

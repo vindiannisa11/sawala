@@ -13,14 +13,14 @@
  * `ubah_timeline`: baca saja (tanpa tombol Ubah, Naik/Turun, centang).
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Centang, Chip, ChipStatus, GAYA_TAUTAN_MANDIRI, JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, Chip, ChipStatus, GAYA_TAUTAN_MANDIRI, JudulHalaman, Kartu, Kosong, Pesan, Tombol } from "@/ui/dasar";
 import { BelumAda, SEL_ANGKA_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_KEPALA } from "@/ui/tabel";
 import { IkonBuka } from "@/ui/ikon";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { BarisTimelineDto, DtoTimeline } from "@/modul/tanaman/tampil/jenis";
 import { PesanLembar } from "@/ui/pesan-lembar";
-import type { AksiTL } from "./form-tl";
+import type { AksiTL } from "@/ui/form-tl";
 import {
   angka,
   judulKelompok,
@@ -262,16 +262,7 @@ export function EditorTimeline({
 
   // Kotak 24 px di dalam label 44 × 44 px: seluruh label menjadi target sentuh (temuan tinjauan, alur Geser di HP).
   const centang = (b: BarisTimelineDto) => (
-    <label className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center">
-      <input
-        type="checkbox"
-        checked={pilih.has(b.id)}
-        disabled={b.hst == null}
-        onChange={(e) => ganti([b.id], e.target.checked)}
-        aria-label={`Pilih ${b.kegiatan}`}
-        className="h-6 w-6 accent-hijau disabled:opacity-60"
-      />
-    </label>
+    <Centang ragam="ikon" judul={`Pilih ${b.kegiatan}`} checked={pilih.has(b.id)} disabled={b.hst == null} onChange={(e) => ganti([b.id], e.target.checked)} />
   );
 
   const daftarHp = (
@@ -443,13 +434,13 @@ export function EditorTimeline({
           </Tombol>
         </div>
       )}
-      {bisaTemplat && templat.length === 0 && <p className="text-sm text-redup">{teksKosongTemplat}</p>}
+      {bisaTemplat && templat.length === 0 && <Kosong ikon="timeline" padat>{teksKosongTemplat}</Kosong>}
     </Kartu>
   );
 
   return (
     <>
-      <JudulHalaman judul="Timeline tanam" keterangan={remah} />
+      <JudulHalaman judul="Timeline tanam" keterangan={remah} ikon="timeline" />
       {nav}
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       {baris.length === 0 ? (
@@ -465,7 +456,7 @@ export function EditorTimeline({
           {/* Tabel 10 kolom di baris lebar penuh (§3.4); kartu samping di bawahnya, tiga kolom dari lg. */}
           <div className="flex flex-col gap-4">
             <div className="flex min-w-0 flex-col gap-3">
-              <h2 className="text-base font-extrabold">Baris timeline</h2>
+              <h2 className="text-lg font-extrabold leading-tight">Baris timeline</h2>
               {geser && (
                 <div ref={statusGeser} tabIndex={-1} data-status-geser="" className="scroll-mt-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-tinta">
                   <Pesan ragam="info">Centang baris yang akan digeser, lalu ketuk Geser di bawah.</Pesan>

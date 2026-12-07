@@ -10,6 +10,7 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { TombolIkon } from "./dasar";
 
 /** `undefined` = tidak di dalam Lembar (KakiLembar dirender di tempat); `null` = slot kaki belum terpasang. */
 const KonteksKaki = createContext<HTMLElement | null | undefined>(undefined);
@@ -68,9 +69,9 @@ export function Lembar({
       <div className="flex max-h-[85dvh] flex-col rounded-t-kartu border-2 border-rangka bg-kartu pb-[env(safe-area-inset-bottom)] sm:rounded-kartu">
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <h2 className="text-xl font-extrabold leading-tight">{judul}</h2>
-          <button type="button" onClick={onTutup} aria-label="Tutup" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-latar">
+          <TombolIkon onClick={onTutup} aria-label="Tutup">
             ×
-          </button>
+          </TombolIkon>
         </div>
         <KonteksKaki.Provider value={slotKaki}>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1 pb-5">{children}</div>

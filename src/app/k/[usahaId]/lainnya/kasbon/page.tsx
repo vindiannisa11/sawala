@@ -1,3 +1,5 @@
+import { BelumAda } from "@/ui/tabel";
+import { KartuDaftar } from "@/ui/kartu-daftar";
 import { GAYA_TANDA, IkonPanah, IkonTanda } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -93,40 +95,30 @@ function PotongBagiHasil({ baris }: { baris: BarisPotongBagiHasil[] }) {
 /** Kartu daftar berkepala (§4.6): judul kiri, total di slot aksi, kepala dipisah garis, baris dipisah divide-garis. */
 function Kelompok({ judul, baris, total, kosong, catatan }: { judul: string; baris: BarisKasbonPribadi[]; total: number; kosong: string; catatan?: string | null }) {
   return (
-    <Kartu judul={judul} aksi={<span className="num text-sm font-bold text-redup">{formatRupiah(total)}</span>}>
-      {baris.length === 0 ? (
-        <Kosong ikon="kasbon">{kosong}</Kosong>
-      ) : (
-        <ul className="-mb-2 flex flex-col divide-y divide-garis border-t border-garis">
-          {baris.map((b) => (
-            <li key={b.id}>
-              <Link href={b.href} className="flex min-h-14 items-start gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2">
-                <span className={`mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-xl ${GAYA_TANDA.PRB}`}>
-                  <IkonTanda tanda="PRB" ukuran={20} />
+    <KartuDaftar judul={judul} ringkasan={formatRupiah(total)} kosong={baris.length === 0 ? <Kosong ikon="kasbon">{kosong}</Kosong> : undefined} catatan={catatan}>
+      {baris.map((b) => (
+        <li key={b.id}>
+          <Link href={b.href} className="flex min-h-14 items-start gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2">
+            <span className={`mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-xl ${GAYA_TANDA.PRB}`}>
+              <IkonTanda tanda="PRB" ukuran={20} />
+            </span>
+            <span className="flex min-w-0 grow flex-col gap-0.5">
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 text-base font-extrabold leading-snug">{b.judul}</span>
+                <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">
+                  {b.nilai == null ? (
+                    <BelumAda />
+                  ) : (
+                    formatRupiah(b.nilai)
+                  )}
                 </span>
-                <span className="flex min-w-0 grow flex-col gap-0.5">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 text-base font-extrabold leading-snug">{b.judul}</span>
-                    <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">
-                      {b.nilai == null ? (
-                        <>
-                          <span aria-hidden="true">—</span>
-                          <span className="sr-only">belum ada data</span>
-                        </>
-                      ) : (
-                        formatRupiah(b.nilai)
-                      )}
-                    </span>
-                  </span>
-                  <span className="line-clamp-2 text-[13px] leading-snug text-redup">{[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(", ")}</span>
-                </span>
-                <IkonPanah className="mt-1 flex-none text-redup" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {catatan && <p className="text-[13px] text-redup">{catatan}</p>}
-    </Kartu>
+              </span>
+              <span className="line-clamp-2 text-[13px] leading-snug text-redup">{[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(", ")}</span>
+            </span>
+            <IkonPanah className="mt-1 flex-none text-redup" />
+          </Link>
+        </li>
+      ))}
+    </KartuDaftar>
   );
 }

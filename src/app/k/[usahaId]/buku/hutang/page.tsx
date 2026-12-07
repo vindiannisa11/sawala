@@ -3,11 +3,12 @@ import Link from "next/link";
 import { bolehKx, saranTeks } from "@/inti/akses";
 import { formatRupiah } from "@/inti/angka";
 import { potongHutang, type HutangTampil } from "@/inti/tampil/hutang";
-import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_KALIMAT, Kartu, Kosong } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuBukuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, tglPendek } from "../_tampil";
+import { Ubin } from "@/ui/ubin";
 import { KeteranganBaca } from "@/ui/dasar";
 import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
 import { LembarHutang } from "./lembar-hutang";
@@ -68,7 +69,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
           {kx.peran === "pemodal" && (
             <>
               {" "}
-              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks underline underline-offset-2">
+              <Link href={`/k/${usahaId}/lengkapi`} className={GAYA_TAUTAN_KALIMAT}>
                 Betulkan lewat Lengkapi data
               </Link>
             </>

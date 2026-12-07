@@ -301,7 +301,7 @@ describe("kerangka tidak dicetak", () => {
     expect(ui("pwa/spanduk-luring.tsx")).toMatch(/className="[^"]*print:hidden"/);
     expect([...ui("draf/antrean.tsx").matchAll(/<div role="status"[^>]*className="([^"]*)"/g)].every((m) => m[1].includes("print:hidden"))).toBe(true);
     expect(ui("grafik/pelacak.tsx").match(/pointer-events-none absolute[^"]*print:hidden/g)?.length).toBe(3);
-    expect(ui("grafik/wadah.tsx")).toMatch(/<Link href=\{tautan\.href\} className="[^"]*print:hidden"/);
+    expect(ui("grafik/wadah.tsx")).toMatch(/<Link href=\{tautan\.href\} className=\{?[`"][^`"]*print:hidden[`"]/);
   });
 });
 

@@ -13,8 +13,8 @@ import { IkonBuka } from "@/ui/ikon";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { frasaMusim, rupiahBertanda, teksPersen } from "@/inti/tampil/teks-umum";
-import { ChipStatus } from "@/ui/dasar";
-import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { ChipStatus, Kosong } from "@/ui/dasar";
+import { nilaiAtauBelumAda, KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 import type { BiayaLahanDto, KelayakanLahanDto, RencanaLahanDto } from "@/modul/tanaman/tampil/jenis";
 import { teksTidakIkut } from "@/modul/tanaman/tampil/teks";
 
@@ -62,7 +62,7 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
                   </th>
                 ) : (
                   <td key={i} className={SEL_ANGKA_PADAT}>
-                    {s}
+                    {nilaiAtauBelumAda(s)}
                   </td>
                 ),
               )}
@@ -190,7 +190,7 @@ function TabelF({ f, kode, namaMusim }: { f: KelayakanLahanDto; kode: (id: strin
       {ikut.length > 0 ? (
         <TabelLahan caption={`Kelayakan per lahan, ${namaMusim}`} kolom={kolom} baris={baris} />
       ) : (
-        <p className="text-sm text-redup">Belum ada lahan yang ikut musim ini.</p>
+        <Kosong ikon="lahan" padat>Belum ada lahan yang ikut musim ini.</Kosong>
       )}
       {tidak.length > 0 && (
         <ul className="text-sm text-redup">

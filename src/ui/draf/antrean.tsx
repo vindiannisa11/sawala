@@ -101,7 +101,7 @@ export function Antrean({ usahaId, penggunaId, aksi, alamatDaftar }: { usahaId: 
       {jumlah.ditolak > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 text-merah">
           <span className="font-bold">{jumlah.ditolak} catatan ditolak server dan perlu diperbaiki.</span>
-          <Link href={daftar} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-2">
+          <Link href={daftar} className={GAYA_TAUTAN_MANDIRI}>
             Perbaiki di Catatan
           </Link>
         </div>

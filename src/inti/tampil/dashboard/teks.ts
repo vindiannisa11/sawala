@@ -128,7 +128,7 @@ export function teksKartu(m: MasukanTeksKartu): string {
       if (m.persen_ekuitas == null) return "belum ada aset";
       const neraca = m.status_neraca === "seimbang" ? "neraca seimbang" : `neraca selisih ${rupiahBertanda(aman(m.selisih))}`;
       if (m.ekuitas_terlihat === false) return neraca;
-      return `ekuitas ${teksPersen(m.persen_ekuitas)} · ${neraca}`;
+      return `ekuitas ${teksPersen(m.persen_ekuitas)}, ${neraca}`;
     }
     case "KA-3":
       if (!m.persen_terlihat) return "biaya langsung usahatani";
@@ -140,7 +140,7 @@ export function teksKartu(m: MasukanTeksKartu): string {
     case "KA-5": {
       if (m.jatuh_tempo_terdekat) {
         const pihak = namaDanSisa(m.pihak, "lainnya");
-        return `jatuh tempo terdekat ${tanggalPendek(m.jatuh_tempo_terdekat)}${pihak ? ` · ${pihak}` : ""}`;
+        return `jatuh tempo terdekat ${tanggalPendek(m.jatuh_tempo_terdekat)}${pihak ? `, ${pihak}` : ""}`;
       }
       if (aman(m.nilai) <= 0) return "tidak ada hutang tersisa";
       return "hutang tanpa tanggal jatuh tempo";
@@ -218,7 +218,7 @@ export function teksSorotan(m: MasukanTeksSorotan): string {
       const kapan = hari == null ? null : hari > 0 ? `${hari} hari lagi` : hari === 0 ? "hari ini" : `lewat ${-hari} hari`;
       const pihak = namaDanSisa(m.pihak, "hutang lain");
       const bagian = [pihak, `${pihak ? "jatuh" : "Jatuh"} tempo ${tanggalPendek(m.jatuh_tempo)}`, kapan].filter(Boolean);
-      return bagian.join(" · ");
+      return bagian.join(", ");
     }
     case "SR-2": {
       if (aman(m.talangan) > 0) return `Pengelola menalangi ${formatRupiah(m.talangan)}; segera kirim dana operasional`;
@@ -226,7 +226,7 @@ export function teksSorotan(m: MasukanTeksSorotan): string {
       if (n == null) return "Belum ada kiriman dan belanja untuk menghitung laju";
       const bagian = [`rata-rata belanja ${formatRupiah(m.laju_per_hari)}/hari`, `cukup ±${n} hari`];
       if (m.persen_terpakai != null && Number.isFinite(m.persen_terpakai)) bagian.push(`${teksPersen(m.persen_terpakai)} kiriman terpakai`);
-      return bagian.join(" · ");
+      return bagian.join(", ");
     }
     case "SR-3":
       if (m.awal_periode == null) return "Belum ada catatan kegiatan";
@@ -244,21 +244,21 @@ export function teksSorotan(m: MasukanTeksSorotan): string {
       if (aman(m.total_rencana) <= 0 && aman(m.pos_belum_diketahui) <= 0) {
         // ux W-7; kalimat dari keputusan kritik. Realisasi tanpa rencana disebut angkanya.
         return aman(m.total_realisasi) > 0
-          ? `Rencana anggaran belum diisi · realisasi ${formatRupiah(m.total_realisasi)}`
+          ? `Rencana anggaran belum diisi, realisasi ${formatRupiah(m.total_realisasi)}`
           : "Rencana anggaran belum diisi";
       }
       const bagian: string[] = [];
       if (aman(m.melebihi) > 0) bagian.push(`${m.melebihi} sub kategori melebihi rencana`);
       if (aman(m.tidak_dianggarkan) > 0) bagian.push(`${m.tidak_dianggarkan} tidak dianggarkan`);
       if (aman(m.pos_belum_diketahui) > 0) bagian.push(`${m.pos_belum_diketahui} pos rencana belum lengkap`);
-      if (m.status === "kritis") return ["Total realisasi melebihi rencana", ...bagian].join(" · ");
-      return bagian.length ? bagian.join(" · ") : "Semua dalam rencana";
+      if (m.status === "kritis") return ["Total realisasi melebihi rencana", ...bagian].join(", ");
+      return bagian.length ? bagian.join(", ") : "Semua dalam rencana";
     }
     case "SR-6": {
       if (!m.bahan.length) return "Semua stok yang sudah dibeli masih aman";
       const tampil = m.bahan.slice(0, 3).map(teksBahan);
       if (m.bahan.length > 3) tampil.push(`+${m.bahan.length - 3} lainnya`);
-      return tampil.join(" · ");
+      return tampil.join(", ");
     }
     case "SR-7": {
       if (!m.musim_berjalan_ada) return "Musim berjalan belum dipilih";
@@ -271,7 +271,7 @@ export function teksSorotan(m: MasukanTeksSorotan): string {
       if (!m.terakhir) return "Belum ada catatan kegiatan";
       const h = hariLalu(m.terakhir, m.hari_ini);
       const kapan = h <= 0 ? "hari ini" : `${h} hari lalu`;
-      return `Terakhir ${tanggalPendek(m.terakhir)} (${kapan}) · ${formatAngka(aman(m.orang_hok))} orang-HOK dalam ${formatAngka(aman(m.hari_kerja), 0)} hari kerja`;
+      return `Terakhir ${tanggalPendek(m.terakhir)} (${kapan}), ${formatAngka(aman(m.orang_hok))} orang-HOK dalam ${formatAngka(aman(m.hari_kerja), 0)} hari kerja`;
     }
     case "SR-9":
       if (aman(m.perlu_disiapkan) > 0) return `Perlu ${formatRupiah(m.perlu_disiapkan)} untuk 30 hari ke depan`;
@@ -281,10 +281,10 @@ export function teksSorotan(m: MasukanTeksSorotan): string {
       if (m.status === "kritis") {
         const cek = Math.max(0, Math.round(aman(m.kontrol_cek)));
         if (cek === 0) return "Neraca tidak seimbang";
-        return `${cek} kontrol data perlu dicek${m.neraca_seimbang ? "" : " · neraca tidak seimbang"}`;
+        return `${cek} kontrol data perlu dicek${m.neraca_seimbang ? "" : ", neraca tidak seimbang"}`;
       }
       if (m.status === "perhatian") return `${Math.round(aman(m.belum_lengkap))} transaksi belum lengkap`;
-      return "Kesepuluh kontrol OK · neraca seimbang";
+      return "Kesepuluh kontrol OK, neraca seimbang";
     }
   }
 }
@@ -303,7 +303,7 @@ export function teksKontrol(m: MasukanTeksKontrol): string | null {
   const selisih = m.selisih != null && Number.isFinite(m.selisih) ? m.selisih : null;
   if (m.kode === "KD-4" && n > 0) {
     // cocok S-3: KD-4 Sawala CEK karena butir tak terbebankan; selisihnya bisa 0, jadi jangan "selisih Rp 0".
-    return `${n} hal belum terbebankan ke musim${selisih != null && selisih > 0 ? ` · sisa ${formatRupiah(selisih)}` : ""}`;
+    return `${n} hal belum terbebankan ke musim${selisih != null && selisih > 0 ? `, sisa ${formatRupiah(selisih)}` : ""}`;
   }
   if (selisih != null && selisih !== 0) return `selisih ${rupiahBertanda(selisih)}`;
   if (n > 0) return `${n} baris`;

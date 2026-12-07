@@ -18,6 +18,7 @@ import type { AksiKirim } from "@/ui/draf/kirim";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { useKonfirmasi } from "@/ui/konfirmasi";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
+import { fokusIsian, LabelIsian, PenyediaGalatIsian, type GalatIsian } from "@/ui/galat-isian";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { KartuSeksi } from "@/ui/kartu-seksi";
@@ -96,7 +97,15 @@ export function FormPenjualan({
         penggunaId={penggunaId}
         kunciDraf={kunciDraf}
         judulHasil="Penjualan"
-        periksa={(fd) => (teks(fd.get("unit_id")) === "" ? "Pilih lahan dulu." : teks(fd.get("siklus_id")) === "" ? "Pilih musim dulu." : null)}
+        periksa={(fd) =>
+          teks(fd.get("tanggal")) === ""
+            ? { pesan: "Isi tanggal penjualan.", isian: "tanggal" }
+            : teks(fd.get("unit_id")) === ""
+              ? { pesan: "Pilih lahan dulu.", isian: "unit_id" }
+              : teks(fd.get("siklus_id")) === ""
+                ? { pesan: "Pilih musim dulu.", isian: "siklus_id" }
+                : null
+        }
         ringkas={(fd) => {
           const l = opsi.lahan.find((x) => x.id === fd.get("unit_id"))?.nama ?? "Lahan";
           const berat = teks(fd.get("berat_kg"));
@@ -209,10 +218,10 @@ function IsiPenjualan({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <KartuSeksi judul="Hasil yang dijual">
-            <Label judul="Tanggal" wajib>
-              <Isian name="tanggal" type="date" required value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-            </Label>
-            <PilihanTombol name="unit_id" judul="Lahan" wajib opsi={opsiLahan} nilai={unitId} onPilih={setUnitId} kosong="Belum ada lahan aktif." />
+            <LabelIsian nama="tanggal" judul="Tanggal" wajib>
+              {(g) => <Isian name="tanggal" type="date" required idGalat={g} value={tanggal} onChange={(e) => setTanggal(e.target.value)} />}
+            </LabelIsian>
+            <PilihanTombol name="unit_id" judul="Lahan" wajib opsi={opsiLahan} nilai={unitId} onPilih={setUnitId} kosong="Belum ada lahan aktif." ikonKosong="lahan" />
             <PilihanTombol
               name="siklus_id"
               judul="Musim"
@@ -221,6 +230,7 @@ function IsiPenjualan({
               nilai={siklusId}
               onPilih={setSiklusId}
               kosong="Belum ada musim yang terbuka. Pemodal membuka musim di Pengaturan."
+              ikonKosong="musim"
             />
             {opsi.bentuk && (
               <PilihanTombol
@@ -301,6 +311,7 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
+  const [galatIsian, setGalatIsian] = useState<GalatIsian>(null);
   const idForm = useId();
   const [mengirim, setMengirim] = useState(false);
   const namaRef = useRef<HTMLInputElement>(null);
@@ -317,6 +328,13 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
       setGalat("Tidak ada sinyal. Menambah daftar baru butuh sinyal.");
       return;
     }
+    const isiNama = String(new FormData(e.currentTarget).get("nama") ?? "").trim();
+    if (!isiNama) {
+      setGalatIsian({ isian: "nama", pesan: "Isi nama bentuk hasil dulu." });
+      fokusIsian(e.currentTarget, "nama");
+      return;
+    }
+    setGalatIsian(null);
     const data = new FormData(e.currentTarget);
     setMengirim(true);
     setGalat(null);
@@ -335,11 +353,13 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
   }
 
   return (
-    <form id={idForm} onSubmit={kirim} className="flex flex-col gap-4">
+    <form id={idForm} onSubmit={kirim} noValidate className="flex flex-col gap-4">
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
-      <Label judul="Nama bentuk hasil" wajib>
-        <Isian ref={namaRef} name="nama" type="text" required maxLength={60} autoCapitalize="sentences" placeholder="Nama bentuk hasil yang dijual" />
-      </Label>
+      <PenyediaGalatIsian galat={galatIsian}>
+        <LabelIsian nama="nama" judul="Nama bentuk hasil" wajib>
+          {(g) => <Isian ref={namaRef} name="nama" type="text" required idGalat={g} maxLength={60} autoCapitalize="sentences" placeholder="Nama bentuk hasil yang dijual" />}
+        </LabelIsian>
+      </PenyediaGalatIsian>
       <KakiLembar>
         <div className="flex flex-col gap-2">
           {galat && <Pesan ragam="galat">{galat}</Pesan>}

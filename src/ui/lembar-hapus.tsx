@@ -11,7 +11,7 @@ import { Lembar } from "./lembar";
 import { useKunciKirim } from "./draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "./form-lembar";
 import { PesanLembar } from "./pesan-lembar";
-import { gayaTombol } from "./dasar";
+import { GAYA_TAUTAN_BAHAYA, gayaTombol } from "./dasar";
 
 export function LembarHapus({
   aksi,
@@ -58,7 +58,7 @@ export function LembarHapus({
           setPesan(null);
           setBuka(true);
         }}
-        className={kecil ? "min-h-11 px-2 text-sm font-bold text-merah underline" : gayaTombol({ ragam: "bahaya" })}
+        className={kecil ? `${GAYA_TAUTAN_BAHAYA} px-2` : gayaTombol({ ragam: "bahaya" })}
       >
         {tombolBuka}
       </button>

@@ -10,6 +10,8 @@ import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
 import { ChipStatus, Kartu, KepalaSubHalaman, Kosong, Pesan } from "@/ui/dasar";
 import { NADA_STATUS_STOK } from "../gaya";
+import { BelumAda } from "@/ui/tabel";
+import { Rincian } from "@/ui/rincian";
 
 export const metadata: Metadata = { title: "Riwayat bahan" };
 
@@ -44,19 +46,21 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
             <ChipStatus nada={NADA_STATUS_STOK[b.status]} label={b.label} />
           </span>
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <Angka judul="Dibeli (termasuk stok awal)" nilai={`${formatAngka(b.dibeli)} ${b.satuan}`} />
-          <Angka judul="Dipakai" nilai={`${formatAngka(b.dipakai)} ${b.satuan}`} />
-          {b.kemasan && <Angka judul="Kemasan beli" nilai={b.kemasan} />}
-          {b.batas_menipis != null && <Angka judul="Batas menipis" nilai={`${formatAngka(b.batas_menipis)} ${b.satuan}`} />}
-        </dl>
+        <Rincian
+          butir={[
+            { kunci: "dibeli", label: "Dibeli (termasuk stok awal)", nilai: <span className="num">{`${formatAngka(b.dibeli)} ${b.satuan}`}</span> },
+            { kunci: "dipakai", label: "Dipakai", nilai: <span className="num">{`${formatAngka(b.dipakai)} ${b.satuan}`}</span> },
+            ...(b.kemasan ? [{ kunci: "kemasan", label: "Kemasan beli", nilai: b.kemasan }] : []),
+            ...(b.batas_menipis != null ? [{ kunci: "batas", label: "Batas menipis", nilai: <span className="num">{`${formatAngka(b.batas_menipis)} ${b.satuan}`}</span> }] : []),
+          ]}
+        />
         {b.status === "isi_kemasan_kosong" && (
           <Pesan ragam="perhatian">
             Isi kemasan belum diketahui, jadi pembelian per kemasan belum masuk hitungan.
             {kx.peran === "pemodal" ? (
               <>
                 {" "}
-                <Link href={`/k/${usahaId}/pengaturan/daftar/bahan`} className="underline">
+                <Link href={`/k/${usahaId}/pengaturan/daftar/bahan`} className="font-bold underline underline-offset-2">
                   Lengkapi di Pengaturan
                 </Link>
                 .
@@ -85,15 +89,6 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
   );
 }
 
-function Angka({ judul, nilai }: { judul: string; nilai: string }) {
-  return (
-    <div className="flex flex-col">
-      <dt className="text-redup">{judul}</dt>
-      <dd className="num text-base font-bold">{nilai}</dd>
-    </div>
-  );
-}
-
 function BarisRiwayat({ x, satuan }: { x: BarisRiwayatBahan; satuan: string }) {
   const redup = x.jenis === "rencana";
   const angka =
@@ -102,7 +97,9 @@ function BarisRiwayat({ x, satuan }: { x: BarisRiwayatBahan; satuan: string }) {
     ) : x.keluar != null ? (
       <span className={`num font-extrabold ${redup ? "text-redup line-through" : "text-merah"}`}>−{formatAngka(x.keluar)}</span>
     ) : (
-      <span className="text-redup">—</span>
+      <span className="text-redup">
+        <BelumAda />
+      </span>
     );
   const isi = (
     <>

@@ -37,7 +37,7 @@ export function FormTombol({
     }
   }, [hasil, putar]);
   return (
-    <form
+    <form noValidate
       className="inline-flex flex-col items-end"
       onSubmit={(e) => {
         e.preventDefault();

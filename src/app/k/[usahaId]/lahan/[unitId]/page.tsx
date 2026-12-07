@@ -1,3 +1,4 @@
+import { BarisNilai } from "@/ui/rincian";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +7,7 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { frasaMusim, rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_LABEL, Kartu, KepalaSubHalaman, Kosong, Pesan } from "@/ui/dasar";
 import { TabelGrafik } from "@/ui/grafik/tabel";
 import { bolehTanamanKx, masukanTanaman, potongKartuLahan } from "@/modul/tanaman/tampil";
 import { konteksTanaman, musimTerkunciData, peranTeks, pilihanMusimTanaman, pilihMusimTanaman } from "@/modul/tanaman/tampil/lahan";
@@ -184,7 +185,7 @@ export default async function HalamanKartuLahan({
                 baris={bahan.map((x) => ({ kunci: x.bahan_id, sel: [x.nama, `${formatAngka(x.jumlah, 2)}${x.satuan ? ` ${x.satuan}` : ""}`] }))}
               />
             ) : (
-              <p className="text-sm text-redup">Belum ada bahan yang dicatat keluar untuk lahan ini.</p>
+              <Kosong ikon="stok" padat>Belum ada bahan yang dicatat keluar untuk lahan ini.</Kosong>
             )}
           </Kartu>
         </div>
@@ -193,7 +194,7 @@ export default async function HalamanKartuLahan({
           <div className="flex min-w-0 flex-col gap-4">
             {dto.kelayakan && musim && <PernyataanKelayakan f={dto.kelayakan} namaMusim={musim.nama} />}
             {dto.perkiraan && musim && <TabelPerkiraan r={dto.perkiraan} namaMusim={musim.nama} />}
-            {dto.per_musim && dto.per_musim.length > 0 && <PerMusim daftar={dto.per_musim} />}
+            {dto.per_musim && dto.per_musim.length > 0 && <PerMusimLahan daftar={dto.per_musim} />}
             {dto.kartu && <GrafikKartuLahan g={dto.kartu} kode={u.kode} />}
           </div>
         )}
@@ -228,14 +229,11 @@ function PernyataanKelayakan({ f, namaMusim }: { f: NonNullable<DtoKartuLahan["k
       judul="Kelayakan musim ini"
       keterangan={`${frasaMusim(namaMusim, true)}; biaya Umum dibagi ke lahan yang ikut musim. Titik impas memakai harga jual acuan; estimasi penerimaan dan laba memakai harga jual proyeksi.`}
     >
-      <dl className="flex flex-col divide-y divide-garis text-base">
+      <div className="flex flex-col divide-y divide-garis">
         {butir.map(([a, v]) => (
-          <div key={a} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5">
-            <dt className="text-redup">{a}</dt>
-            <dd className="num ml-auto text-right font-bold">{v}</dd>
-          </div>
+          <BarisNilai key={a} label={a} nilai={v} />
         ))}
-      </dl>
+      </div>
       {f.pos_dilewati > 0 && <p className="text-xs text-redup">{teksPosBelumDiketahui(f.pos_dilewati)}</p>}
     </Kartu>
   );
@@ -260,10 +258,10 @@ function TabelPerkiraan({ r, namaMusim }: { r: NonNullable<DtoKartuLahan["perkir
 }
 
 /** PL-33 rencana dibanding realisasi per musim (N). */
-function PerMusim({ daftar }: { daftar: NonNullable<DtoKartuLahan["per_musim"]> }) {
+function PerMusimLahan({ daftar }: { daftar: NonNullable<DtoKartuLahan["per_musim"]> }) {
   return (
     <section aria-labelledby="judul-per-musim" className="flex min-w-0 flex-col gap-2">
-      <h2 id="judul-per-musim" className="text-base font-extrabold">
+      <h2 id="judul-per-musim" className="text-lg font-extrabold leading-tight">
         Per musim
       </h2>
       {daftar.map((s) => (
@@ -277,7 +275,7 @@ function PerMusim({ daftar }: { daftar: NonNullable<DtoKartuLahan["per_musim"]> 
                   kunci: x.sub_kategori_id,
                   sel: [
                     x.href ? (
-                      <Link key="n" href={x.href} className="inline-flex min-h-11 items-center text-tinta underline">
+                      <Link key="n" href={x.href} className={GAYA_TAUTAN_LABEL}>
                         {x.nama}
                       </Link>
                     ) : (
@@ -326,7 +324,7 @@ function GrafikKartuLahan({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>;
           kunci: x.sub_kategori_id,
           sel: [
             x.href ? (
-              <Link key="n" href={x.href} className="inline-flex min-h-11 items-center text-tinta underline">
+              <Link key="n" href={x.href} className={GAYA_TAUTAN_LABEL}>
                 {x.nama}
               </Link>
             ) : (

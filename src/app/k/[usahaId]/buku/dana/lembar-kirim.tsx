@@ -16,6 +16,7 @@ import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { pratinjauKirim, type DasarPratinjau, type SaranKirim } from "@/inti/tampil/dana";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
+import { KartuRadio } from "@/ui/pilihan";
 
 export function LembarKirimDana({
   aksi,
@@ -89,28 +90,19 @@ export function LembarKirimDana({
           {saran.length > 0 && (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-base font-bold">Pilih jumlah</legend>
-              {saran.map((s) => {
-                const dipilih = jumlah === s.nilai;
-                return (
-                  // Kartu radio (§4.3 butir 6): terpilih `bg-hijau-muda` dan tanda centang, tanpa bayangan.
-                  <button
-                    key={s.kode}
-                    type="button"
-                    aria-pressed={dipilih}
-                    onClick={() => pilih(s.nilai)}
-                    className={`flex min-h-14 items-center justify-between gap-3 rounded-tombol border-2 border-rangka px-4 py-3 text-left ${dipilih ? "bg-hijau-muda" : "bg-white hover:bg-latar"}`}
-                  >
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-base font-bold">
-                        {dipilih && <span aria-hidden="true">✓ </span>}
-                        {s.label}
-                      </span>
-                      <span className="text-[13px] text-redup">{s.keterangan}</span>
-                    </span>
-                    <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{formatRupiah(s.nilai)}</span>
-                  </button>
-                );
-              })}
+              {saran.map((s) => (
+                // Kartu radio (§4.3 butir 6): terpilih `bg-hijau-muda` dan tanda centang, tanpa bayangan.
+                <KartuRadio
+                  key={s.kode}
+                  name="saran_jumlah"
+                  value={s.kode}
+                  checked={jumlah === s.nilai}
+                  onPilih={() => pilih(s.nilai)}
+                  judul={s.label}
+                  keterangan={s.keterangan}
+                  nilai={formatRupiah(s.nilai)}
+                />
+              ))}
             </fieldset>
           )}
           <IsianRupiah

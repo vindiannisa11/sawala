@@ -4,7 +4,7 @@ import { cuplikan } from "@/modul/tanaman/tampil/pustaka";
 import { hrefPustaka } from "@/modul/tanaman/tampil/tujuan";
 import { kosongPustaka } from "@/modul/tanaman/tampil/teks";
 import { PANJANG } from "@/modul/tanaman/catat/skema";
-import { GAYA_TEKS_PANJANG, Isian, JudulHalaman, Kartu, Kosong, Label } from "@/ui/dasar";
+import { GAYA_TAUTAN_KALIMAT, GAYA_TEKS_PANJANG, Isian, JudulHalaman, Kartu, Kosong, Label } from "@/ui/dasar";
 import { dtoPustakaAtur } from "../parameter/_bagian/dto";
 import { gerbangAgronomi, muatPustakaAtur, satu } from "../parameter/_bagian/muat";
 import { LembarAksi, LembarHapusHalaman } from "../parameter/_bagian/lembar-aksi";
@@ -62,10 +62,10 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
   return (
     <PenyediaPesanHalaman>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul="Pustaka" keterangan="Pengaturan" />
+        <JudulHalaman judul="Pustaka" keterangan="Pengaturan" ikon="pustaka" ikonSelalu />
         <p className="max-w-3xl text-base text-redup">
           Catatan budidaya kebun: cara tanam, pemupukan, hama. Semua anggota membacanya di{" "}
-          <Link href={hrefPustaka(dasar)} className="font-bold text-hijau-teks underline underline-offset-2">
+          <Link href={hrefPustaka(dasar)} className={GAYA_TAUTAN_KALIMAT}>
             Pustaka
           </Link>
           .
@@ -87,7 +87,7 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
             {dto.halaman.map((h) => (
               <li key={h.id} id={`pustaka-${h.id}`} className="flex scroll-mt-24 flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <Link href={hrefPustaka(dasar, h.id)} className="break-words text-base font-bold text-hijau-teks underline underline-offset-2">
+                  <Link href={hrefPustaka(dasar, h.id)} className={`break-words text-base ${GAYA_TAUTAN_KALIMAT}`}>
                     {h.judul}
                   </Link>
                   <p className="whitespace-pre-line break-words text-sm text-redup">{h.cuplikan}</p>

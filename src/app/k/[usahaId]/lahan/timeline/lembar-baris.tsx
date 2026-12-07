@@ -21,7 +21,7 @@ import { LembarHapus } from "@/ui/lembar-hapus";
 import { PilihanTombol } from "@/ui/pilihan";
 import type { BarisTimelineDto } from "@/modul/tanaman/tampil/jenis";
 import { HST_MAKS, HST_MIN, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import type { LabelUmur } from "./bantu";
 
 /** Pilihan isian baris (bagian DTO). */

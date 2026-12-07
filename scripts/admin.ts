@@ -141,10 +141,10 @@ async function utama(): Promise<number> {
       case "ringkasan": {
         const r = await ringkasanSitus(db, null);
         console.log(
-          `Akun aktif ${r.akun_aktif} (admin ${r.akun_admin}) · kebun aktif ${r.kebun_aktif}, diarsipkan ${r.kebun_diarsipkan} · undangan Pemodal terbuka ${r.undangan_pemodal_terbuka} · sesi hidup ${r.sesi_hidup}`,
+          `Akun aktif ${r.akun_aktif} (admin ${r.akun_admin}); kebun aktif ${r.kebun_aktif}, diarsipkan ${r.kebun_diarsipkan}; undangan Pemodal terbuka ${r.undangan_pemodal_terbuka}; sesi hidup ${r.sesi_hidup}`,
         );
         for (const k of r.kebun) {
-          console.log(`- ${k.nama}${k.diarsipkan ? " (diarsipkan)" : ""}: Pemodal ${k.pemodal.join(", ") || "-"} · ${k.jumlah_pemodal} Pemodal, ${k.jumlah_pengelola} Pengelola · dibuat ${k.dibuat_pada}`);
+          console.log(`- ${k.nama}${k.diarsipkan ? " (diarsipkan)" : ""}: Pemodal ${k.pemodal.join(", ") || "-"} (${k.jumlah_pemodal} Pemodal, ${k.jumlah_pengelola} Pengelola), dibuat ${k.dibuat_pada}`);
         }
         break;
       }

@@ -19,7 +19,7 @@ export default async function TataLetakBuku({ children, params }: { children: Re
       {pengelola ? (
         <KepalaSubHalaman kembali={`/k/${usahaId}/lainnya`} labelKembali="Kembali ke Lainnya" judul="Buku" keterangan="Lainnya" />
       ) : (
-        <JudulHalaman judul="Buku" />
+        <JudulHalaman judul="Buku" ikon="buku" />
       )}
       <TabBuku tab={tab} />
       {children}

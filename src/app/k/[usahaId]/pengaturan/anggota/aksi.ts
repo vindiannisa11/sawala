@@ -15,7 +15,7 @@ import { PERAN } from "@/inti/skema";
 import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
 import { periksaKiriman } from "@/inti/catat/bersama/kirim";
 import { konteksKini, alamatAsal } from "../../../../_server/sesi";
-import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
 const LABEL_PERAN = NAMA_PERAN;
 
@@ -36,7 +36,7 @@ export async function aksiUndang(usahaId: string, _: HasilAksi, fd: FormData): P
     const kx = await konteksKini(String(usahaId));
     const { kunci } = periksaKiriman(kx, String(usahaId), fd);
     const cek = SkemaUndang.safeParse({ peran: teks(fd, "peran"), nama: teks(fd, "nama") });
-    if (!cek.success) return { galat: cek.error.issues[0]?.message ?? "Isian tidak sah." };
+    if (!cek.success) return galatSkema(cek.error);
     // Kiriman ulang dengan kunci yang sama tidak membuat undangan kedua; tautannya diganti (lihat akun.ts).
     const { token } = await buatUndanganAnggota(kx, { peran: cek.data.peran, nama_usulan: cek.data.nama || null }, { kunci });
     const tautan = `${await alamatAsal()}/undangan/${token}`;

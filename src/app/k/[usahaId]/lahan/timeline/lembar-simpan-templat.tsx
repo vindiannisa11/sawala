@@ -8,7 +8,7 @@ import { Lembar } from "@/ui/lembar";
 import { GAYA_TEKS_PANJANG, Isian, Label, Tombol } from "@/ui/dasar";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 
 export function LembarSimpanTemplat({
   buka,

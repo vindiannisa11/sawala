@@ -17,10 +17,10 @@ export const TEKS_BUKA_BERKAS = "Buka berkas";
 export function KotakFotoGagal({ href, className = "" }: { href: string; className?: string }) {
   return (
     <span data-foto-gagal="" className={`inline-flex flex-col items-center justify-center gap-0.5 bg-latar p-1 text-center ${className}`}>
-      <span className="text-[11px] leading-tight text-redup">
+      <span className="text-xs leading-tight text-redup">
         {TEKS_FOTO_GAGAL}
       </span>
-      <a href={href} target="_blank" rel="noreferrer" className="text-[11px] font-bold leading-tight text-hijau-teks underline">
+      <a href={href} target="_blank" rel="noreferrer" className="text-xs font-bold leading-tight text-hijau-teks underline underline-offset-2">
         {TEKS_BUKA_BERKAS}
       </a>
     </span>

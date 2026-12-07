@@ -97,11 +97,11 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
 
 function Butir({ b, lengkap, info }: { b: ButirLengkapi; lengkap: boolean; info?: boolean }) {
   return (
-    <li className="border-t border-garis first:border-t-0">
+    <li>
       <details open={lengkap} className="group">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
           <Banyak n={b.banyak} info={info} />
-          <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{b.judul}</span>
+          <span className="min-w-0 flex-1 text-base font-bold leading-snug">{b.judul}</span>
           <IkonBuka />
         </summary>
         <IsiButir b={b} lengkap={lengkap} />
@@ -132,7 +132,7 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
       {utama.map((k) => (
         <div key={k.judul} className="flex flex-col">
           <h3 className="pt-1.5 text-xs font-bold uppercase tracking-wide text-redup">{k.judul}</h3>
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y divide-garis">
             {k.butir.map((b) => (
               <Butir key={b.kode} b={b} lengkap={lengkap} />
             ))}
@@ -144,12 +144,12 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
         <details open={lengkap} className="group/info border-t border-garis pt-1">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span className="flex flex-col">
-              <span className="text-[15px] font-bold">Catatan lain</span>
+              <span className="text-base font-bold">Catatan lain</span>
               <span className="text-[13px] text-redup">Tidak mengubah angka sekarang; tidak dihitung di atas.</span>
             </span>
             <IkonBuka className="flex-none text-tinta transition-transform group-open/info:rotate-180" />
           </summary>
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y divide-garis">
             {info.map((b) => (
               <Butir key={b.kode} b={b} lengkap={lengkap} info />
             ))}

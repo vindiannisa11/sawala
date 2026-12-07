@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#17692A" />
-    <title>Tidak ada sinyal · Sawala</title>
+    <title>Tidak ada sinyal, Sawala</title>
     <style>
       html { -webkit-text-size-adjust: 100%; }
       body {
@@ -26,6 +26,8 @@
         border: 2px solid #11150f;
         border-radius: 16px;
       }
+      /* Merek: rupa sama dengan GAYA_MEREK (src/ui/dasar.tsx, §3.1): 22px/800, rapat, hijau. */
+      .merek { display: block; margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.25; letter-spacing: -0.025em; color: #17692a; }
       h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.25; color: #11150f; }
       p { margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: #454b40; }
       #draf { font-weight: 700; color: #5c3a00; }
@@ -47,6 +49,7 @@
   </head>
   <body>
     <main>
+      <span class="merek">Sawala</span>
       <h1>Tidak ada sinyal</h1>
       <p>Sawala perlu sinyal untuk membuka halaman ini.</p>
       <p>Catatan yang sudah disimpan aman di HP ini dan akan terkirim otomatis saat Sawala dibuka lagi dengan sinyal.</p>

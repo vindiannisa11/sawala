@@ -121,7 +121,7 @@ export function posisiTampil(urut: readonly BarisTimelineDto[], id: Id): { banya
 }
 
 export function angka(n: number | null | undefined, desimal = 2): string {
-  return n == null ? "-" : formatAngka(n, desimal);
+  return n == null ? "—" : formatAngka(n, desimal);
 }
 
 /** Keterangan HST yang diambil dari umur panen (temuan walkthrough W-2). */

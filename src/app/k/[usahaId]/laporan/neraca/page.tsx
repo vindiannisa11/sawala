@@ -1,3 +1,4 @@
+import { BarisNilai } from "@/ui/rincian";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,7 +9,7 @@ import type { DtoNeraca, KelompokAsetNeraca } from "@/inti/tampil/laporan/jenis"
 import { NAMA_LAPORAN, TEKS_KOSONG, TEKS_TOTAL_ASET, TEKS_TOTAL_PASIVA } from "@/inti/tampil/laporan/nama";
 import { potongNeraca } from "@/inti/tampil/laporan/neraca";
 import { persenBertanda, rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_MANDIRI, Kartu, Kosong } from "@/ui/dasar";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
@@ -93,7 +94,7 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
                 {k.baris.map((b) => (
                   <BarisPernyataan key={b.kode} label={b.label} nilai={b.nilai} href={b.href} redup={b.redup} />
                 ))}
-                <SubtotalBaris label={`Jumlah ${k.judul.toLowerCase()}`} nilai={k.subtotal} />
+                <BarisNilai tingkat="subtotal" label={`Jumlah ${k.judul.toLowerCase()}`} nilai={rupiahBertanda(k.subtotal)} />
               </div>
             ))}
             <div className="mt-auto">
@@ -105,7 +106,7 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
         <Kartu judul="Kewajiban dan ekuitas" className="min-w-0">
           <p className="text-base text-redup">{dto.catatan}</p>
           <p className="text-base print:hidden">
-            <Link href={`${dasar}/laporan`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
+            <Link href={`${dasar}/laporan`} className={GAYA_TAUTAN_MANDIRI}>
               Laporan lain yang terbuka
             </Link>
           </p>
@@ -131,7 +132,7 @@ function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
     const b = k.baris[0];
     return (
       <div className="flex flex-col pb-3">
-        <SubtotalBaris label={k.judul} ekor={porsiEkor(k.porsi_subtotal)} nilai={k.subtotal} href={b?.href ?? null} redup={k.subtotal === 0} />
+        <BarisNilai tingkat="subtotal" label={k.judul} ekor={porsiEkor(k.porsi_subtotal)} nilai={rupiahBertanda(k.subtotal)} href={b?.href ?? null} redup={k.subtotal === 0} />
       </div>
     );
   }
@@ -141,31 +142,8 @@ function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
       {k.baris.map((b) => (
         <BarisPernyataan key={b.kode} label={b.label} ekor={porsiEkor(b.porsi)} nilai={b.nilai} href={b.href} redup={b.redup} />
       ))}
-      <SubtotalBaris label={`Jumlah ${k.judul.toLowerCase()}`} ekor={porsiEkor(k.porsi_subtotal)} nilai={k.subtotal} />
+      <BarisNilai tingkat="subtotal" label={`Jumlah ${k.judul.toLowerCase()}`} ekor={porsiEkor(k.porsi_subtotal)} nilai={rupiahBertanda(k.subtotal)} />
     </div>
   );
 }
 
-/** Subtotal kelompok (rupa `BarisNilai` subtotal, §4.8): tebal dengan garis tipis di atas. `ekor` di luar tautan. */
-function SubtotalBaris({ label, nilai, href, redup, ekor }: { label: ReactNode; nilai: number; href?: string | null; redup?: boolean; ekor?: ReactNode }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-3 border-t border-garis text-base font-bold ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
-      <span className="min-w-0 break-words">
-        {href ? (
-          <Link href={href} className="inline-flex min-h-11 items-center text-hijau-teks underline underline-offset-2">
-            {label}
-          </Link>
-        ) : (
-          label
-        )}
-        {ekor != null && (
-          <>
-            {" "}
-            {ekor}
-          </>
-        )}
-      </span>
-      <span className="shrink-0 num">{rupiahBertanda(nilai)}</span>
-    </div>
-  );
-}

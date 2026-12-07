@@ -238,7 +238,7 @@ describe("matriks gerbang §3.4 (status ikut tersembunyi; turunan W-2 mewarisi g
     // KA-2: "ekuitas %" hanya N∧L (Tahap 4 D-4, B-2); N saja → status neraca saja.
     const ka2 = dto.kartu.find((x) => x.kode === "KA-2");
     if (ka2) {
-      if (L) expect(ka2.keterangan).toMatch(/^(ekuitas \d+% · neraca |belum ada aset$)/);
+      if (L) expect(ka2.keterangan).toMatch(/^(ekuitas \d+%, neraca |belum ada aset$)/);
       else expect(ka2.keterangan).toMatch(/^(neraca seimbang$|neraca selisih |belum ada aset$)/);
     }
     const ka3 = dto.kartu.find((x) => x.kode === "KA-3");
@@ -342,8 +342,8 @@ describe("matriks gerbang §3.4 (status ikut tersembunyi; turunan W-2 mewarisi g
     };
     const ket = (p: Penonton) => potongDashboard(p, beraset, HARI, {}).kartu.find((x) => x.kode === "KA-2")?.keterangan;
     expect(ket(pengelola(false, false, true))).toBe("neraca seimbang");
-    expect(ket(pengelola(false, true, true))).toBe("ekuitas 60% · neraca seimbang");
-    expect(ket(pemodal())).toBe("ekuitas 60% · neraca seimbang");
+    expect(ket(pengelola(false, true, true))).toBe("ekuitas 60%, neraca seimbang");
+    expect(ket(pemodal())).toBe("ekuitas 60%, neraca seimbang");
     expect(ket(pengelola(false, true, false))).toBeUndefined();
   });
 });

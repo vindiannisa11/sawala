@@ -62,7 +62,7 @@ function skemaKolom(k: KolomDaftar, opsi: Opsi[]): z.ZodType {
   }
 }
 
-export type HasilUrai = { ok: true; nilai: Record<string, unknown> } | { ok: false; galat: string };
+export type HasilUrai = { ok: true; nilai: Record<string, unknown> } | { ok: false; galat: string; isian?: string };
 
 /** Mengurai isian sesuai kolom konfigurasi. Kunci lain di FormData diabaikan. */
 export function uraiIsian(k: KonfigDaftar, pilihan: Record<string, Opsi[]>, fd: FormData): HasilUrai {
@@ -73,7 +73,11 @@ export function uraiIsian(k: KonfigDaftar, pilihan: Record<string, Opsi[]>, fd: 
     masukan[kol.kunci] = kol.jenis === "centang" ? fd.get(kol.kunci) !== null : mentah(fd, kol.kunci);
   }
   const hasil = z.object(bentuk).safeParse(masukan);
-  if (!hasil.success) return { ok: false, galat: hasil.error.issues[0]?.message ?? "Isian tidak sah." };
+  if (!hasil.success) {
+    const isu = hasil.error.issues[0];
+    const isian = isu?.path.map(String).join(".");
+    return { ok: false, galat: isu?.message ?? "Isian tidak sah.", ...(isian ? { isian } : {}) };
+  }
   const salah = k.periksa?.(hasil.data);
   if (salah) return { ok: false, galat: salah };
   return { ok: true, nilai: hasil.data };

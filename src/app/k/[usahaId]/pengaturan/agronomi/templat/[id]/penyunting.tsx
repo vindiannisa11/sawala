@@ -15,7 +15,7 @@ import { IsianDesimal } from "@/ui/angka";
 import { formatAngka } from "@/inti/angka";
 import { HST_MULAI_MAKS, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
 import { PesanLembar } from "@/ui/pesan-lembar";
-import { FormTL, type AksiTL } from "../../../../lahan/timeline/form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import { LembarBaris, teksDesimal, type BarisIsian } from "../../../../lahan/timeline/lembar-baris";
 import { judulKelompok, kelompokHst, teksDosis, type LabelUmur } from "../../../../lahan/timeline/bantu";
 import type { BarisTemplatDto, DtoTemplat, FaseTemplatDto } from "../muat";

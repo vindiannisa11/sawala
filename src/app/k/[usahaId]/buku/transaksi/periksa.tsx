@@ -41,7 +41,7 @@ function FormTandaPeriksa({
     }
   }, [hasil, putar]);
   return (
-    <form
+    <form noValidate
       className={`flex flex-col gap-1.5 ${pesanOk ? "items-stretch" : "items-end"}`}
       onSubmit={(e) => {
         e.preventDefault();

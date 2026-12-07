@@ -648,7 +648,9 @@ describe("MeterKebutuhanBahan (TL-9)", () => {
     expect(d).not.toContain("Cukup");
     expect(d).toContain("2 kebutuhan belum diketahui");
     const tabel = x.slice(x.indexOf("<table"));
-    expect(tabel).toMatch(/>Omega<\/th><td[^>]*>—<\/td><td[^>]*>0<\/td><td[^>]*>—<\/td>/);
+    // §9 butir 9: tanda pisah selalu bersama "belum ada data" untuk pembaca layar.
+    const belumAda = String.raw`<span aria-hidden="true">—<\/span><span class="sr-only">belum ada data<\/span>`;
+    expect(tabel).toMatch(new RegExp(String.raw`>Omega<\/th><td[^>]*>${belumAda}<\/td><td[^>]*>0<\/td><td[^>]*>${belumAda}<\/td>`));
   });
 
   it("kosong → kalimat pemanggil", () => {

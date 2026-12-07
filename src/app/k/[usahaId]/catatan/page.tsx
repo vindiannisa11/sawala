@@ -1,7 +1,8 @@
+import { KartuDaftar } from "@/ui/kartu-daftar";
 import { GAYA_TANDA, IkonKunci, IkonPanah, IkonTanda } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NavGulir } from "@/ui/gulir-aktif";
+import { BarisKepingSaring, ButirSegmen, KepingSaring, SakelarTautan, SegmenTautan } from "@/ui/saringan";
 import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tambahHari } from "@/inti/hitung";
@@ -50,63 +51,55 @@ export default async function HalamanCatatan({
 
   return (
     <>
-      <JudulHalaman judul="Catatan" aksi={<TombolCatatCepat usahaId={usahaId} bolehPenjualan={bolehKx(kx, "catat_penjualan")} />} />
+      <JudulHalaman judul="Catatan" ikon="catatan" aksi={<TombolCatatCepat usahaId={usahaId} bolehPenjualan={bolehKx(kx, "catat_penjualan")} />} />
 
       <DaftarDraf usahaId={kx.usaha_id} penggunaId={kx.pengguna.id} judul="Belum terkirim / Ditolak" />
 
       <div className="flex flex-col gap-2.5">
-        <nav aria-label="Saring tanggal" className="flex gap-1 rounded-tombol border-2 border-rangka bg-kartu p-1">
+        <SegmenTautan label="Saring tanggal">
           {(["hari", "7", "30", "semua"] as const).map((t) => (
-            <Segmen key={t} href={alamatCatatan(dasar, saring, { tgl: t })} aktif={saring.tgl === t}>
+            <ButirSegmen key={t} href={alamatCatatan(dasar, saring, { tgl: t })} aktif={saring.tgl === t}>
               {LABEL_TANGGAL[t]}
-            </Segmen>
+            </ButirSegmen>
           ))}
-          <Segmen
+          <ButirSegmen
             href={alamatCatatan(dasar, saring, { tgl: "rentang", dari: saring.dari ?? tambahHari(hariIni, -29), sampai: saring.sampai ?? hariIni })}
             aktif={saring.tgl === "rentang"}
           >
             {LABEL_TANGGAL.rentang}
-          </Segmen>
-        </nav>
+          </ButirSegmen>
+        </SegmenTautan>
 
         {saring.tgl === "rentang" && <Rentang dasar={dasar} saring={saring} />}
 
-        <BarisKeping label="Saring jenis" kunci={saring.jenis}>
+        <BarisKepingSaring label="Saring jenis" kunci={saring.jenis}>
           {JENIS_CATATAN.map((j) => (
-            <Keping key={j} href={alamatCatatan(dasar, saring, { jenis: j })} aktif={saring.jenis === j}>
+            <KepingSaring key={j} href={alamatCatatan(dasar, saring, { jenis: j })} aktif={saring.jenis === j}>
               {LABEL_JENIS_CATATAN[j]}
-            </Keping>
+            </KepingSaring>
           ))}
-        </BarisKeping>
+        </BarisKepingSaring>
 
         {daftar.lahan.length > 0 && (
-          <BarisKeping label="Saring lahan" kunci={saring.lahan ?? "semua"}>
-            <Keping href={alamatCatatan(dasar, saring, { lahan: null })} aktif={saring.lahan === null}>
+          <BarisKepingSaring label="Saring lahan" kunci={saring.lahan ?? "semua"}>
+            <KepingSaring href={alamatCatatan(dasar, saring, { lahan: null })} aktif={saring.lahan === null}>
               Semua lahan
-            </Keping>
+            </KepingSaring>
             {daftar.lahan.map((l) => (
-              <Keping key={l.id} href={alamatCatatan(dasar, saring, { lahan: l.id })} aktif={saring.lahan === l.id}>
+              <KepingSaring key={l.id} href={alamatCatatan(dasar, saring, { lahan: l.id })} aktif={saring.lahan === l.id}>
                 {l.kode}
-              </Keping>
+              </KepingSaring>
             ))}
-            <Keping href={alamatCatatan(dasar, saring, { lahan: "umum" })} aktif={saring.lahan === "umum"}>
+            <KepingSaring href={alamatCatatan(dasar, saring, { lahan: "umum" })} aktif={saring.lahan === "umum"}>
               Umum
-            </Keping>
-          </BarisKeping>
+            </KepingSaring>
+          </BarisKepingSaring>
         )}
 
         {["semua", "kegiatan", "rencana"].includes(saring.jenis) && (
-          <Link
-            href={alamatCatatan(dasar, saring, { semua_orang: !saring.semua_orang })}
-            role="switch"
-            aria-checked={saring.semua_orang}
-            className="flex min-h-11 items-center gap-3 self-start rounded-xl px-1 text-base font-semibold text-tinta no-underline"
-          >
-            <span className={`relative h-7 w-12 shrink-0 rounded-full border-2 border-rangka transition-colors ${saring.semua_orang ? "bg-hijau" : "bg-netral-muda"}`} aria-hidden>
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full border-2 border-rangka bg-white transition-all ${saring.semua_orang ? "left-[22px]" : "left-0.5"}`} />
-            </span>
+          <SakelarTautan href={alamatCatatan(dasar, saring, { semua_orang: !saring.semua_orang })} nyala={saring.semua_orang}>
             Tampilkan kegiatan semua orang
-          </Link>
+          </SakelarTautan>
         )}
       </div>
 
@@ -122,26 +115,22 @@ export default async function HalamanCatatan({
         </Kartu>
       ) : (
         kelompok.map((g) => (
-          <Kartu
+          <KartuDaftar
             key={g.tanggal}
-            className="pb-1 sm:pb-2"
             judul={
               <>
                 {tanggalPanjang(g.tanggal)}
                 {g.tanggal === hariIni && <span className="font-semibold text-redup"> (hari ini)</span>}
               </>
             }
-            aksi={<span className="num text-sm font-bold text-redup">{ringkasHari(g.entri)}</span>}
+            ringkasan={ringkasHari(g.entri)}
           >
-            {/* Kartu daftar berkepala (§4.6): kepala dipisah garis, baris dipisah divide-garis. */}
-            <ul className="flex flex-col divide-y divide-garis border-t border-garis">
-              {g.entri.map((e) => (
-                <li key={e.kunci}>
-                  <BarisEntri e={e} />
-                </li>
-              ))}
-            </ul>
-          </Kartu>
+            {g.entri.map((e) => (
+              <li key={e.kunci}>
+                <BarisEntriCatatan e={e} />
+              </li>
+            ))}
+          </KartuDaftar>
         ))
       )}
 
@@ -203,7 +192,7 @@ function ringkasHari(entri: EntriCatatan[]): string {
     .join(", ");
 }
 
-function BarisEntri({ e }: { e: EntriCatatan }) {
+function BarisEntriCatatan({ e }: { e: EntriCatatan }) {
   const satuBaris = !e.rinci && !e.nilaiSub && !e.terkunci && !e.diperiksa && !e.oleh;
   const isi = (
     <>
@@ -253,52 +242,19 @@ function BarisEntri({ e }: { e: EntriCatatan }) {
   );
 }
 
-function Segmen({ href, aktif, children }: { href: string; aktif: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={aktif ? "true" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-dalam px-1 text-center text-base leading-tight no-underline ${aktif ? "bg-tinta font-extrabold text-white" : "font-bold text-tinta hover:bg-latar"}`}
-    >
-      {children}
-    </Link>
-  );
-}
-
-/** Baris keping bergulir (§3.3 butir 5): keping aktif digulir ke dalam layar (`NavGulir`), tepi memudar lewat `.gulir-keping`. */
-function BarisKeping({ label, kunci, children }: { label: string; kunci: string; children: React.ReactNode }) {
-  return (
-    <NavGulir label={label} kunci={kunci} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-      {children}
-    </NavGulir>
-  );
-}
-
-function Keping({ href, aktif, children }: { href: string; aktif: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={aktif ? "true" : undefined}
-      className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${aktif ? "bg-tinta font-bold text-white" : "bg-kartu font-semibold text-tinta hover:bg-latar"}`}
-    >
-      {children}
-    </Link>
-  );
-}
-
 /** Rentang tanggal: formulir GET biasa; saringan lain ikut sebagai isian tersembunyi. */
 function Rentang({ dasar, saring }: { dasar: string; saring: SaringCatatan }) {
   return (
-    <form action={dasar} method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3.5 sm:flex-row sm:items-end">
+    <form action={dasar} method="get" noValidate className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3.5 sm:flex-row sm:items-end">
       <input type="hidden" name="tgl" value="rentang" />
       {saring.lahan && <input type="hidden" name="lahan" value={saring.lahan} />}
       {saring.jenis !== "semua" && <input type="hidden" name="jenis" value={saring.jenis} />}
       {saring.semua_orang && <input type="hidden" name="orang" value="semua" />}
       <div className="grid flex-1 grid-cols-2 gap-3">
-        <Label judul="Dari">
+        <Label padat judul="Dari">
           <Isian type="date" name="dari" defaultValue={saring.dari ?? ""} />
         </Label>
-        <Label judul="Sampai">
+        <Label padat judul="Sampai">
           <Isian type="date" name="sampai" defaultValue={saring.sampai ?? ""} />
         </Label>
       </div>

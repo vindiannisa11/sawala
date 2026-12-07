@@ -1,8 +1,9 @@
 "use client";
 import { aksiDaftar } from "./aksi";
-import { Isian, Kartu, Label } from "@/ui/dasar";
+import { Isian, Kartu } from "@/ui/dasar";
 import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
+import { LabelIsian } from "@/ui/galat-isian";
 
 /** Formulir daftar lewat undangan. Isian diperiksa aksi dengan pesan berbahasa Indonesia (§5.5). */
 export function FormDaftar({ token, namaUsulan, sandiMin, tombol }: { token: string; namaUsulan: string; sandiMin: number; tombol: string }) {
@@ -12,10 +13,10 @@ export function FormDaftar({ token, namaUsulan, sandiMin, tombol }: { token: str
         {(hasil) => (
           <>
             <input type="hidden" name="token" value={token} />
-            <Label judul="Nama" wajib>
+            <LabelIsian nama="nama" judul="Nama" wajib>
               <Isian name="nama" autoComplete="name" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama ?? namaUsulan} />
-            </Label>
-            <Label judul="Email atau nomor HP" wajib bantuan="Dipakai untuk masuk ke Sawala.">
+            </LabelIsian>
+            <LabelIsian nama="pengenal" judul="Email atau nomor HP" wajib bantuan="Dipakai untuk masuk ke Sawala.">
               <Isian
                 name="pengenal"
                 autoComplete="username"
@@ -25,13 +26,13 @@ export function FormDaftar({ token, namaUsulan, sandiMin, tombol }: { token: str
                 defaultValue={hasil?.nilai?.pengenal}
                 placeholder="0812xxxxxxxx"
               />
-            </Label>
-            <Label judul="Kata sandi" wajib bantuan={`Minimal ${sandiMin} karakter.`}>
+            </LabelIsian>
+            <LabelIsian nama="sandi" judul="Kata sandi" wajib bantuan={`Minimal ${sandiMin} karakter.`}>
               <IsianSandi name="sandi" autoComplete="new-password" required minLength={sandiMin} maxLength={200} />
-            </Label>
-            <Label judul="Ulangi kata sandi" wajib>
+            </LabelIsian>
+            <LabelIsian nama="ulangi" judul="Ulangi kata sandi" wajib>
               <IsianSandi name="ulangi" autoComplete="new-password" required minLength={sandiMin} maxLength={200} />
-            </Label>
+            </LabelIsian>
           </>
         )}
       </FormAksi>

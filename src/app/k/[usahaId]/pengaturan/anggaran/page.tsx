@@ -18,11 +18,11 @@ import {
   type PilihanSaring,
 } from "@/inti/tampil/laporan/anggaran-pos-jenis";
 import { hrefTimeline } from "@/modul/tanaman/tampil/tujuan";
-import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_KALIMAT, GAYA_TAUTAN_MANDIRI, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { hitungKini } from "../../../../_server/hitung";
 import { LembarHapus } from "@/ui/lembar-hapus";
-import { NavGulir } from "@/ui/gulir-aktif";
+import { BarisKepingSaring, KepingSaring } from "@/ui/saringan";
 import { aksiHapusPos, aksiLepasPos, aksiSimpanPos } from "./aksi";
 import { LembarPos } from "./form-pos";
 
@@ -79,6 +79,8 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
         <JudulHalaman
           judul="Anggaran"
           keterangan="Pengaturan"
+          ikon="anggaran"
+          ikonSelalu
           aksi={
             <LembarPos
               aksi={aksiSimpanPos.bind(null, usahaId)}
@@ -102,7 +104,7 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
       {!adaSub && (
         <Pesan ragam="perhatian">
           {TEKS_TANPA_SUB_KATEGORI}{" "}
-          <Link href={`/k/${usahaId}/pengaturan/daftar/sub-kategori`} className="font-bold underline">
+          <Link href={`/k/${usahaId}/pengaturan/daftar/sub-kategori`} className="font-bold underline underline-offset-2">
             Buka Sub kategori
           </Link>
         </Pesan>
@@ -128,7 +130,7 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
       )}
 
       <Kartu judul="Total rencana" keterangan="Semua pos di kebun ini, tanpa saringan.">
-        <p className="num text-2xl font-extrabold">{formatRupiah(t.total_rencana)}</p>
+        <p className="num text-[28px] font-extrabold leading-none">{formatRupiah(t.total_rencana)}</p>
         <p className="text-sm text-redup">
           {t.pos_belum_diketahui === 0 ? "Semua pos sudah diketahui jumlahnya." : `${t.pos_belum_diketahui} pos belum diketahui (tidak ikut dijumlah).`}
         </p>
@@ -139,27 +141,13 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
 
 function BarisSaring({ judul, pilihan }: { judul: string; pilihan: PilihanSaring[] }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0 text-sm font-bold text-redup">{judul}</span>
-      <NavGulir
-        label={`Saring ${judul.toLowerCase()}`}
-        kunci={pilihan.find((p) => p.terpilih)?.nilai ?? null}
-        pudar
-        className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {pilihan.map((p) => (
-          <span key={p.nilai || "semua"} className="shrink-0">
-            <Link
-              href={p.href}
-              aria-current={p.terpilih ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold ${p.terpilih ? "border-rangka bg-tinta text-white" : "border-rangka bg-white text-tinta hover:bg-latar"}`}
-            >
-              {p.label}
-            </Link>
-          </span>
-        ))}
-      </NavGulir>
-    </div>
+    <BarisKepingSaring label={`Saring ${judul.toLowerCase()}`} kunci={pilihan.find((p) => p.terpilih)?.nilai ?? null} judul={judul}>
+      {pilihan.map((p) => (
+        <KepingSaring key={p.nilai || "semua"} href={p.href} aktif={p.terpilih}>
+          {p.label}
+        </KepingSaring>
+      ))}
+    </BarisKepingSaring>
   );
 }
 
@@ -184,8 +172,8 @@ function KartuKelompok({
       {hrefSusun && (
         <p className="text-sm text-redup">
           Pos bahan musim ini bisa disusun dari dosis di timeline.{" "}
-          <Link href={hrefSusun} className={GAYA_TAUTAN_LANJUT}>
-            Susun dari timeline ›
+          <Link href={hrefSusun} className={GAYA_TAUTAN_KALIMAT}>
+            Susun dari timeline
           </Link>
         </p>
       )}
@@ -206,8 +194,8 @@ function KartuKelompok({
 
 function teksKuantitas(b: BarisPos): string {
   if (b.cara === "lumpsum") return "Lumpsum";
-  const q = b.kuantitas_total == null ? "kuantitas ?" : `${formatAngka(b.kuantitas_total, 3)}${b.satuan ? ` ${b.satuan}` : ""}`;
-  const h = b.harga_satuan == null ? "harga ?" : formatRupiah(b.harga_satuan);
+  const q = b.kuantitas_total == null ? "kuantitas belum diisi" : `${formatAngka(b.kuantitas_total, 3)}${b.satuan ? ` ${b.satuan}` : ""}`;
+  const h = b.harga_satuan == null ? "harga belum diisi" : formatRupiah(b.harga_satuan);
   return `${q} × ${h}`;
 }
 
@@ -239,7 +227,7 @@ function BarisPosTampil({
         </p>
         {lahan.length > 0 && (
           <p className="num text-[13px] text-redup">
-            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(", ")}
+            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "belum diisi" : formatAngka(u.kuantitas, 3)}`).join(", ")}
           </p>
         )}
       </div>
@@ -295,8 +283,8 @@ function BarisPosTampil({
               />
             )}
             {b.dari_timeline && hrefSusun && (
-              <Link href={hrefSusun} className={`${GAYA_TAUTAN_LANJUT} px-2`}>
-                Susun ulang ›
+              <Link href={hrefSusun} className={`${GAYA_TAUTAN_MANDIRI} px-2`}>
+                Susun ulang
               </Link>
             )}
           </div>

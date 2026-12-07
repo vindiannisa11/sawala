@@ -6,6 +6,7 @@
  * HP: urutan DOM = urutan baca. Laptop (`lg`): dua kolom, Ringkasan + Cadangan di kiri, Undang + Undangan di kanan.
  */
 import Link from "next/link";
+import { ButirAngka } from "@/ui/rincian";
 import type { ReactNode } from "react";
 import type { AkunSitus, JejakSitus, RingkasanSitus, UndanganPemodalTerbuka } from "@/inti/akses";
 import { saatCetakWib, tanggalWib } from "@/inti/waktu";
@@ -67,28 +68,18 @@ export function HalamanAdmin({
   );
 }
 
-/** Butir hitungan situs: kotak sisipan (prinsip 2) di dalam kartu Ringkasan. */
-function Ubin({ label, nilai }: { label: string; nilai: number }) {
-  return (
-    <div className="flex flex-col rounded-xl border border-garis bg-latar p-3">
-      <span className="num text-2xl font-extrabold">{nilai}</span>
-      <span className="text-[13px] text-redup">{label}</span>
-    </div>
-  );
-}
-
 const tanggalDariIso = (iso: string) => tanggalPendek(tanggalWib(new Date(iso)));
 
 export function KartuRingkasanSitus({ r }: { r: RingkasanSitus }) {
   return (
     <Kartu judul="Ringkasan situs" keterangan="Hitungan akun, kebun, dan tautan. Isi kebun tidak ditampilkan.">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Ubin label="Akun aktif" nilai={r.akun_aktif} />
-        <Ubin label="Admin situs" nilai={r.akun_admin} />
-        <Ubin label="Kebun aktif" nilai={r.kebun_aktif} />
-        <Ubin label="Kebun diarsipkan" nilai={r.kebun_diarsipkan} />
-        <Ubin label="Undangan Pemodal terbuka" nilai={r.undangan_pemodal_terbuka} />
-        <Ubin label="Sesi masuk hidup" nilai={r.sesi_hidup} />
+        <ButirAngka sisipan label="Akun aktif" nilai={r.akun_aktif} />
+        <ButirAngka sisipan label="Admin situs" nilai={r.akun_admin} />
+        <ButirAngka sisipan label="Kebun aktif" nilai={r.kebun_aktif} />
+        <ButirAngka sisipan label="Kebun diarsipkan" nilai={r.kebun_diarsipkan} />
+        <ButirAngka sisipan label="Undangan Pemodal terbuka" nilai={r.undangan_pemodal_terbuka} />
+        <ButirAngka sisipan label="Sesi masuk hidup" nilai={r.sesi_hidup} />
       </div>
       {r.kebun.length > 0 && (
         <ul className="flex flex-col divide-y divide-garis">

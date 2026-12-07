@@ -14,6 +14,7 @@ import type { AmbangSorotan, StatusKiriman, StatusSorotan, Tanggal } from "@/int
 import { nilaiTransaksi } from "@/inti/hitung/indeks";
 import { bandingTanggal, selisihHari, tanggalTerkecil, urutkan } from "@/inti/hitung/bantu";
 import { label } from "@/inti/hitung/label";
+import { tanggalPanjang } from "@/inti/waktu";
 
 /** Kolom DTO tingkat atas (allowlist; uji memastikan tidak ada kolom lain). */
 export const KOLOM_TAMPIL_DANA = [
@@ -248,7 +249,7 @@ export function potongDana(hasil: HasilDanaMasuk, hariIni: Tanggal, akses: { bol
   }
   const terbaruTanggal = urutkan(data.dana_operasional, (a, b) => bandingTanggal(a.tanggal, b.tanggal)).at(-1);
   if (terbaruTanggal && terbaruTanggal.jumlah > 0) {
-    saran.push({ kode: "terakhir", label: "Sama dengan kiriman terakhir", keterangan: `Kiriman ${terbaruTanggal.tanggal}`, nilai: terbaruTanggal.jumlah });
+    saran.push({ kode: "terakhir", label: "Sama dengan kiriman terakhir", keterangan: `Kiriman ${tanggalPanjang(terbaruTanggal.tanggal)}`, nilai: terbaruTanggal.jumlah });
   }
 
   const dicatatTerakhir = data.dana_operasional.at(-1);

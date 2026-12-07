@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { tampilkanPengenal, bacaJejakSaya, usahaSaya, bolehBuatUsaha, SANDI_MIN } from "@/inti/akses";
 import { db, jalurLokal, wajibMasuk } from "../_server/sesi";
 import { tautanMasukan } from "../_server/masukan";
-import { HalamanSempit, Kartu, Label, TautanTombol } from "@/ui/dasar";
+import { HalamanSempit, Kartu, TautanTombol } from "@/ui/dasar";
 import { Rincian } from "@/ui/rincian";
 import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiGantiSandi } from "./aksi";
 import { KartuJejak, KartuKeluarSemua, TautanMasukan } from "./bagian";
+import { LabelIsian } from "@/ui/galat-isian";
 
 export const metadata: Metadata = { title: "Akun saya" };
 
@@ -44,15 +45,15 @@ export default async function HalamanAkun({ searchParams }: { searchParams: Prom
       </Kartu>
       <Kartu judul="Ganti kata sandi" keterangan="Perangkat lain yang masih masuk dengan akun ini akan dikeluarkan.">
         <FormAksi aksi={aksiGantiSandi} noValidate tombol="Simpan kata sandi baru">
-          <Label judul="Kata sandi lama" wajib>
+          <LabelIsian nama="lama" judul="Kata sandi lama" wajib>
             <IsianSandi name="lama" autoComplete="current-password" required maxLength={200} />
-          </Label>
-          <Label judul="Kata sandi baru" wajib bantuan={`Minimal ${SANDI_MIN} karakter.`}>
+          </LabelIsian>
+          <LabelIsian nama="baru" judul="Kata sandi baru" wajib bantuan={`Minimal ${SANDI_MIN} karakter.`}>
             <IsianSandi name="baru" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
-          </Label>
-          <Label judul="Ulangi kata sandi baru" wajib>
+          </LabelIsian>
+          <LabelIsian nama="ulangi" judul="Ulangi kata sandi baru" wajib>
             <IsianSandi name="ulangi" autoComplete="new-password" required minLength={SANDI_MIN} maxLength={200} />
-          </Label>
+          </LabelIsian>
         </FormAksi>
       </Kartu>
       <KartuJejak baris={jejak} />

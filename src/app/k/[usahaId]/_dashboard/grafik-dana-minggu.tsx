@@ -18,7 +18,7 @@ import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { nadaJatah } from "@/inti/tampil/dashboard/teks";
 import { tanggalPendek, teksPersen } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
-import { ChipStatus } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_MANDIRI } from "@/ui/dasar";
 import { KolomMinggu } from "@/ui/grafik/batang";
 import { IkonStatus } from "@/ui/grafik/ikon-status";
 import { GrafikKosong } from "@/ui/grafik/kosong";
@@ -126,7 +126,7 @@ export function GrafikDanaMingguan({
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-redup">
         <span>Jatah mingguan belum diisi.</span>
         {hrefParameter && (
-          <Link href={hrefParameter} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
+          <Link href={hrefParameter} className={GAYA_TAUTAN_MANDIRI}>
             Isi di Pengaturan › Parameter
           </Link>
         )}

@@ -10,6 +10,7 @@
 import type { ReactNode } from "react";
 import { IkonBuka } from "../ikon";
 import { WadahGulirTabel } from "../tabel-gulir";
+import { nilaiAtauBelumAda } from "../tabel";
 
 export type KolomTabel = { judul: string; angka?: boolean };
 export type BarisTabel = { kunci: string; sel: ReactNode[] };
@@ -63,7 +64,7 @@ export function TabelGrafik({
                     </th>
                   ) : (
                     <td key={i} className={`whitespace-nowrap px-2 py-1.5 ${rata(i)}`}>
-                      {s}
+                      {nilaiAtauBelumAda(s)}
                     </td>
                   ),
                 )}
@@ -80,7 +81,7 @@ export function TabelGrafik({
                     </th>
                   ) : (
                     <td key={i} className={`whitespace-nowrap px-2 py-1.5 ${rata(i)}`}>
-                      {s}
+                      {nilaiAtauBelumAda(s)}
                     </td>
                   ),
                 )}

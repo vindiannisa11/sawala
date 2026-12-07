@@ -285,7 +285,7 @@ describe.skipIf(!status.ada)("(b) aturan Sawala: potongDashboard sesuai ATURAN-H
     };
     expect(dto.kartu.map((k) => k.kode)).toEqual(Object.keys(nilai));
     for (const [k, v] of Object.entries(nilai)) dekat(kartu(k).nilai, v);
-    expect(kartu("KA-2").keterangan).toBe("ekuitas 100% · neraca seimbang");
+    expect(kartu("KA-2").keterangan).toBe("ekuitas 100%, neraca seimbang");
     expect(kartu("KA-3").keterangan).toBe("73% dari rencana biaya usahatani");
     expect(kartu("KA-6").keterangan).toBe("cukup ±4 hari");
     expect(kartu("KA-5").keterangan).toBe("tidak ada hutang tersisa");
@@ -377,7 +377,7 @@ describe.skipIf(!status.ada)("(b) aturan Sawala: potongDashboard sesuai ATURAN-H
     harap.forEach((st, i) => expect(sorotan(`SR-${i + 1}`).status, `SR-${i + 1}`).toBe(st));
     expect(dto.sorotan.length).toBe(10);
     expect(dto.ringkasan).toEqual({ kritis: 0, perhatian: 6, teks: "6 hal perlu perhatian" });
-    expect(sorotan("SR-5").keterangan).toBe("2 sub kategori melebihi rencana · 5 tidak dianggarkan · 1 pos rencana belum lengkap");
+    expect(sorotan("SR-5").keterangan).toBe("2 sub kategori melebihi rencana, 5 tidak dianggarkan, 1 pos rencana belum lengkap");
     expect(sorotan("SR-6").keterangan).toContain("Roundup");
     expect(sorotan("SR-6").keterangan).toContain("Marshal 25DS");
     expect(sorotan("SR-7").keterangan.startsWith("L1, L3")).toBe(true);

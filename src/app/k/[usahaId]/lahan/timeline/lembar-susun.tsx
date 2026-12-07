@@ -13,11 +13,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Centang, GAYA_ISIAN, Kosong, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, Isian, Kosong, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { Id } from "@/inti/hitung/jenis";
 import { URUTAN_KELOMPOK_SUSUN, type BarisSusun, type KelompokSusun, type LahanSusun, type PratinjauSusun } from "@/modul/tanaman/catat/susun-pratinjau";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 import { hitungSusun, labelSusun, sebelumSusun, sesudahSusun, teksHapusSusun, type IsianSusun } from "./bantu";
 
 /** Bentuk `DtoSusunPos` (`M/catat/susun-muat.ts`, hanya server); diulang di sini agar klien tidak menyentuh berkas itu. */
@@ -201,33 +201,28 @@ export function LembarSusun({
                     const kandidat = dto.pos_isian.filter((p) => b.kandidat_tautkan.includes(p.id) && (!x.sub || p.sub_kategori_id === x.sub));
                     const t = taut(b, x);
                     const bisaPilih = k === "baru" || k === "diperbarui";
-                    // Kotak pilih dan nama bahan satu label (target sentuh selebar baris kepala, bukan kotak 24 px).
-                    const Kepala = bisaPilih ? "label" : "div";
+                    // Kotak pilih dan nama bahan satu `Centang` baris (target sentuh selebar baris kepala, bukan kotak 24 px).
+                    const kepala = (
+                      <>
+                        <span className="font-bold">{b.bahan}</span>
+                        {b.per_1000 != null && (
+                          <span className="num text-sm text-redup">
+                            {formatAngka(b.per_1000, 3)}
+                            {b.satuan ? ` ${b.satuan}` : ""}/1.000 m²
+                          </span>
+                        )}
+                        {b.per_lahan.length > 0 && <span className="num text-sm">{teksLahan(b.per_lahan, b.satuan)}</span>}
+                        {k === "diperbarui" && b.pos && <span className="num text-sm text-redup">Sebelumnya: {teksLahan(b.pos.per_lahan, b.pos.satuan)}</span>}
+                        {b.alasan && <span className="text-sm text-redup">{b.alasan}</span>}
+                      </>
+                    );
                     return (
                       <li key={b.bahan_id} className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
-                        <Kepala className={`flex items-start gap-2 ${bisaPilih ? "min-h-11 cursor-pointer" : ""}`}>
-                          {bisaPilih && (
-                            <input
-                              type="checkbox"
-                              name={`${pre}.pilih`}
-                              checked={x.pilih}
-                              onChange={(e) => ubah(i, { pilih: e.target.checked })}
-                              className="mt-0.5 h-6 w-6 shrink-0 accent-hijau"
-                            />
-                          )}
-                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            <span className="font-bold">{b.bahan}</span>
-                            {b.per_1000 != null && (
-                              <span className="num text-sm text-redup">
-                                {formatAngka(b.per_1000, 3)}
-                                {b.satuan ? ` ${b.satuan}` : ""}/1.000 m²
-                              </span>
-                            )}
-                            {b.per_lahan.length > 0 && <span className="num text-sm">{teksLahan(b.per_lahan, b.satuan)}</span>}
-                            {k === "diperbarui" && b.pos && <span className="num text-sm text-redup">Sebelumnya: {teksLahan(b.pos.per_lahan, b.pos.satuan)}</span>}
-                            {b.alasan && <span className="text-sm text-redup">{b.alasan}</span>}
-                          </span>
-                        </Kepala>
+                        {bisaPilih ? (
+                          <Centang ragam="baris" judul={kepala} name={`${pre}.pilih`} checked={x.pilih} onChange={(e) => ubah(i, { pilih: e.target.checked })} />
+                        ) : (
+                          <div className="flex min-w-0 flex-col gap-0.5">{kepala}</div>
+                        )}
                         {(k === "baru" || k === "diperbarui" || k === "tidak_lagi") && <input type="hidden" name={`${pre}.bahan_id`} value={b.bahan_id} />}
                         {k === "baru" && x.pilih && (
                           <div className="grid gap-2 sm:grid-cols-2">
@@ -252,14 +247,14 @@ export function LembarSusun({
                                 judul={`Harga per ${b.satuan ?? "satuan"}`}
                                 bantuan={t ? "Pos yang ditautkan belum punya harga." : b.saran.harga_satuan != null ? "Saran dari pembelian terakhir." : undefined}
                               >
-                                <input
+                                <Isian
                                   name={`${pre}.harga_satuan`}
                                   type="text"
                                   inputMode="numeric"
                                   autoComplete="off"
                                   value={x.harga}
                                   onChange={(e) => ubah(i, { harga: e.target.value })}
-                                  className={`${GAYA_ISIAN} num`}
+                                  className="num"
                                 />
                               </Label>
                             )}

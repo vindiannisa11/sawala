@@ -9,6 +9,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { GAYA_TAUTAN_LANJUT } from "../dasar";
 import { IkonBuka } from "../ikon";
 import { BukaSaatJangkar } from "../buka-jangkar";
 
@@ -53,7 +54,7 @@ export function GrafikKartu({
   children?: ReactNode;
 }) {
   const kakiTautan = tautan && (
-    <Link href={tautan.href} className="-mb-1.5 -mt-1 inline-flex min-h-11 items-center self-start border-t border-garis pt-1 text-sm font-bold text-hijau-teks no-underline hover:underline print:hidden">
+    <Link href={tautan.href} className={`${GAYA_TAUTAN_LANJUT} -mb-1.5 -mt-1 self-start print:hidden`}>
       {tautan.teks}
     </Link>
   );

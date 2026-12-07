@@ -11,7 +11,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, ChipStatus, PilLahan } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_KALIMAT, PilLahan } from "@/ui/dasar";
 import type { PantauDto } from "@/modul/tanaman/tampil/jenis";
 import { TEKS_BAWAAN, TEKS_BELUM_TANGGAL_TANAM, teksFase } from "@/modul/tanaman/tampil/teks";
 
@@ -94,7 +94,7 @@ export function KepalaPantau({
             (p.href_rencana ? (
               <>
                 {", "}
-                <Link href={p.href_rencana} className="font-bold text-hijau-teks underline underline-offset-2">
+                <Link href={p.href_rencana} className={GAYA_TAUTAN_KALIMAT}>
                   {`${formatAngka(p.rencana_belum_selesai, 0)} rencana belum selesai`}
                 </Link>
               </>

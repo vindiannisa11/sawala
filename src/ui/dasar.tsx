@@ -4,16 +4,22 @@
 import Link from "next/link";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import type { Nada } from "@/inti/tampil/dashboard/jenis";
-import { KotakIkon, type NamaIkon } from "./ikon";
+import { KotakIkon, type NadaKotak, type NamaIkon } from "./ikon";
 
 function gabung(...k: (string | false | null | undefined)[]) {
   return k.filter(Boolean).join(" ");
 }
 
+/**
+ * Kartu (§4.1). `ikon` (§4.11 aturan 4): `KotakIkon` 40px di kiri judul, hanya untuk kartu yang membuka sebuah topik
+ * (daftar, ringkasan, atau keadaan); kartu keadaan (belum ada, belum terbuka) memakai `nadaIkon="redup"`. Tidak dicetak.
+ */
 export function Kartu({
   judul,
   keterangan,
   aksi,
+  ikon,
+  nadaIkon,
   children,
   className,
   id,
@@ -21,19 +27,31 @@ export function Kartu({
   judul?: ReactNode;
   keterangan?: ReactNode;
   aksi?: ReactNode;
+  ikon?: NamaIkon;
+  nadaIkon?: NadaKotak;
   children?: ReactNode;
   className?: string;
   /** Sasaran tautan lompat (`#akun-…`). */
   id?: string;
 }) {
+  const kepala = (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      {judul && <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>}
+      {keterangan && <p className="text-sm text-redup">{keterangan}</p>}
+    </div>
+  );
   return (
     <section id={id} className={gabung("rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5 flex flex-col gap-3", className)}>
       {(judul || aksi) && (
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            {judul && <h2 className="text-lg font-extrabold leading-tight">{judul}</h2>}
-            {keterangan && <p className="text-sm text-redup">{keterangan}</p>}
-          </div>
+          {ikon ? (
+            <div className="flex min-w-0 items-start gap-3">
+              <KotakIkon nama={ikon} nada={nadaIkon} className="print:hidden" />
+              {kepala}
+            </div>
+          ) : (
+            kepala
+          )}
           {aksi}
         </div>
       )}
@@ -166,6 +184,19 @@ export function TombolTambahBaru({ className, ...p }: ComponentProps<"button">) 
   );
 }
 
+/** Rupa tombol ikon bulat (§4.2) untuk tautan: kembali `‹` di `KepalaSubHalaman` dan `KepalaLaporan`. */
+export const GAYA_TAUTAN_IKON =
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline hover:bg-latar print:hidden";
+
+/** Tautan kembali bulat 44px (§4.2 tombol ikon, bentuk bulat): `‹` dengan `aria-label` wajib. */
+export function TautanKembali({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} aria-label={label} className={GAYA_TAUTAN_IKON}>
+      ‹
+    </Link>
+  );
+}
+
 export function TautanTombol({ ragam = "kedua", ukuran = "biasa", className, ...p }: ComponentProps<typeof Link> & { ragam?: RagamTombol; ukuran?: UkuranTombol }) {
   return <Link {...p} className={gayaTombol({ ragam, ukuran, className })} />;
 }
@@ -184,6 +215,24 @@ export const GAYA_TAUTAN_LANJUT = "inline-flex min-h-11 items-center text-sm fon
 export const GAYA_TAUTAN_MANDIRI = "inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks underline underline-offset-2";
 
 /**
+ * Tautan aksi bahaya (§4.9): rupa tautan mandiri berwarna `text-merah`, mis. *Hapus* dan *Buang* di baris atau bar draf.
+ * Selalu membuka konfirmasi.
+ */
+export const GAYA_TAUTAN_BAHAYA = "inline-flex min-h-11 items-center text-sm font-bold text-merah underline underline-offset-2";
+
+/**
+ * Tautan label (§4.9): label baris nilai, sel tabel, atau butir daftar yang membuka rinciannya. Mewarisi ukuran baris
+ * (tanpa `text-sm`), tebal `hijau-teks` bergaris bawah, sasaran sentuh 44px.
+ */
+export const GAYA_TAUTAN_LABEL = "inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2";
+
+/**
+ * Tautan di dalam kalimat (§4.9): mewarisi ukuran kalimatnya, tanpa tinggi minimum, tebal `hijau-teks` bergaris bawah.
+ * Di dalam `Pesan` warnanya diwarisi dari pesan, jadi pemanggil memakai `font-bold underline underline-offset-2` saja.
+ */
+export const GAYA_TAUTAN_KALIMAT = "font-bold text-hijau-teks underline underline-offset-2";
+
+/**
  * Pesan galat satu isian (§5.5): 13px/600 merah, tepat di bawah isian. `id` dipasang di `aria-describedby` isiannya
  * (prop `idGalat` pada `Isian`/`Pilih`). Kalimatnya menyebut cara memperbaiki, mis. "Isi nama toko tempat membeli."
  */
@@ -197,7 +246,8 @@ export function TeksGalat({ id, children }: { id?: string; children: ReactNode }
 
 /**
  * Label di atas isian (§4.3). `galat` (§5.5) menggantikan teks bantuan dengan pesan galat merah; pasang `idGalat` yang
- * sama di sini dan di isiannya agar pesan itu terhubung lewat `aria-describedby`.
+ * sama di sini dan di isiannya agar pesan itu terhubung lewat `aria-describedby`. `padat` (label `text-sm font-bold`)
+ * hanya untuk isian di panel saringan, `Rentang`, dan baris penyunting daftar; di formulir biasa label `text-base`.
  */
 export function Label({
   judul,
@@ -206,6 +256,8 @@ export function Label({
   wajib,
   galat,
   idGalat,
+  padat = false,
+  className,
 }: {
   judul: ReactNode;
   bantuan?: ReactNode;
@@ -213,10 +265,13 @@ export function Label({
   wajib?: boolean;
   galat?: ReactNode;
   idGalat?: string;
+  padat?: boolean;
+  /** Tata letak tambahan saja (mis. lebar kolom grid). */
+  className?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-base font-bold">
+    <label className={gabung("flex flex-col gap-1.5", className)}>
+      <span className={padat ? "text-sm font-bold" : "text-base font-bold"}>
         {judul}
         {wajib && <span className="text-merah"> *</span>}
       </span>
@@ -255,25 +310,28 @@ export function Pilih({ className, idGalat, ...p }: ComponentProps<"select"> & {
  * Satu-satunya kotak centang (§4.3): kotak 24px `accent-hijau` di dalam label yang seluruhnya menjadi target sentuh,
  * label 16px/600. `ragam="baris"` untuk baris pilih banyak di daftar (§4.3 butir 7, §4.6): `min-h-14`, kotak rata atas,
  * `hover:bg-latar`, `judul` boleh berisi beberapa baris. `className` hanya untuk tata letak tambahan (mis. `flex-1`),
- * bukan tinggi atau huruf. Persetujuan berbingkai: bungkus `Centang` dengan kotak sisipan.
+ * bukan tinggi atau huruf. Persetujuan berbingkai: bungkus `Centang` dengan kotak sisipan. `ragam="ikon"` untuk kotak
+ * tanpa label tampak di sel tabel atau baris rapat: sasaran sentuh 44px persegi, `judul` hanya untuk pembaca layar.
  */
 export function Centang({
   judul,
   ragam = "biasa",
   className,
   ...p
-}: Omit<ComponentProps<"input">, "type"> & { judul: ReactNode; ragam?: "biasa" | "baris" }) {
+}: Omit<ComponentProps<"input">, "type"> & { judul: ReactNode; ragam?: "biasa" | "baris" | "ikon" }) {
   const baris = ragam === "baris";
+  const ikon = ragam === "ikon";
   return (
     <label
       className={gabung(
-        "flex cursor-pointer gap-3 text-base font-semibold has-[:disabled]:cursor-not-allowed",
-        baris ? "min-h-14 items-start py-2.5 hover:bg-latar sm:-mx-2 sm:px-2" : "min-h-12 items-center",
+        "flex cursor-pointer text-base font-semibold has-[:disabled]:cursor-not-allowed",
+        ikon ? "min-h-11 min-w-11 shrink-0 items-center justify-center" : "gap-3",
+        baris ? "min-h-14 items-start py-2.5 hover:bg-latar sm:-mx-2 sm:px-2" : !ikon && "min-h-12 items-center",
         className,
       )}
     >
       <input type="checkbox" {...p} className={gabung("h-6 w-6 shrink-0 accent-hijau disabled:opacity-60", baris && "mt-0.5")} />
-      <span className={gabung("min-w-0", baris && "flex flex-1 flex-col gap-0.5")}>{judul}</span>
+      <span className={gabung("min-w-0", baris && "flex flex-1 flex-col gap-0.5", ikon && "sr-only")}>{judul}</span>
     </label>
   );
 }
@@ -318,29 +376,48 @@ export function Pesan({
 }) {
   const idJudul = useId();
   const role = ragam === "galat" ? "alert" : "status";
-  const gaya = gabung(GAYA_PESAN, GAYA_RAGAM_PESAN[ragam], className);
+  const gaya = gabung(GAYA_PESAN, GAYA_RAGAM_PESAN[ragam], "flex items-start gap-2.5", className);
+  const lencana = <LencanaPesan ragam={ragam} />;
   if (judul == null)
     return (
       <p id={id} role={role} className={gaya}>
-        {children}
+        {lencana}
+        <span className="min-w-0 flex-1">{children}</span>
       </p>
     );
   if (tingkatJudul) {
     const Judul = tingkatJudul === 2 ? "h2" : "h3";
     return (
       <section id={id} aria-labelledby={idJudul} className={gaya}>
-        <Judul id={idJudul} className={GAYA_JUDUL_PESAN}>
-          {judul}
-        </Judul>
-        {children}
+        {lencana}
+        <div className="min-w-0 flex-1">
+          <Judul id={idJudul} className={GAYA_JUDUL_PESAN}>
+            {judul}
+          </Judul>
+          {children}
+        </div>
       </section>
     );
   }
   return (
     <div id={id} role={role} className={gaya}>
-      <strong className={GAYA_JUDUL_PESAN}>{judul}</strong>
-      {children}
+      {lencana}
+      <div className="min-w-0 flex-1">
+        <strong className={GAYA_JUDUL_PESAN}>{judul}</strong>
+        {children}
+      </div>
     </div>
+  );
+}
+
+const NADA_PESAN: Record<RagamPesan, Nada> = { ok: "ok", perhatian: "perhatian", galat: "kritis", info: "info" };
+
+/** Lencana ragam pesan (§4.11): bulat 24px bergaris `border-current` berisi `IkonNada` 12px. Hiasan saja. */
+export function LencanaPesan({ ragam }: { ragam: RagamPesan }) {
+  return (
+    <span aria-hidden="true" className="mt-px inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-current">
+      <IkonNada nada={NADA_PESAN[ragam]} />
+    </span>
   );
 }
 
@@ -453,12 +530,36 @@ export function HalamanSempit({ judul, keterangan, children }: { judul: ReactNod
   );
 }
 
-export function JudulHalaman({ judul, keterangan, aksi }: { judul: ReactNode; keterangan?: ReactNode; aksi?: ReactNode }) {
+/**
+ * Judul halaman (§3.3 butir 6). `ikon` (§4.11): `KotakIkon` 40px di kiri judul. Halaman tingkat atas menampilkannya dari
+ * `lg` saja (di HP ikon yang sama sudah menyala di menu bawah); `ikonSelalu` untuk sub-halaman Pengaturan yang menunya
+ * terlipat di HP. Tidak dicetak.
+ */
+export function JudulHalaman({
+  judul,
+  keterangan,
+  aksi,
+  ikon,
+  ikonSelalu = false,
+}: {
+  judul: ReactNode;
+  keterangan?: ReactNode;
+  aksi?: ReactNode;
+  ikon?: NamaIkon;
+  ikonSelalu?: boolean;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex flex-col gap-1">
-        {keterangan && <span className="text-sm font-semibold text-redup">{keterangan}</span>}
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
+      <div className="flex min-w-0 items-end gap-3">
+        {ikon && (
+          <span className={gabung(ikonSelalu ? "flex" : "hidden lg:flex", "mb-0.5 print:hidden")}>
+            <KotakIkon nama={ikon} />
+          </span>
+        )}
+        <div className="flex min-w-0 flex-col gap-1">
+          {keterangan && <span className="text-sm font-semibold text-redup">{keterangan}</span>}
+          <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
+        </div>
       </div>
       {aksi}
     </div>
@@ -481,13 +582,7 @@ export function KepalaSubHalaman({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <Link
-        href={kembali}
-        aria-label={labelKembali}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline hover:bg-latar print:hidden"
-      >
-        ‹
-      </Link>
+      <TautanKembali href={kembali} label={labelKembali} />
       <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           {keterangan && <span className="text-sm font-semibold text-redup">{keterangan}</span>}

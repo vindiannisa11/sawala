@@ -198,7 +198,7 @@ function PesanBayar({ pesan, hrefNeraca, onTutup }: { pesan: string; hrefNeraca:
       tambahan={
         hrefNeraca && (
           // Temuan walkthrough S-6: "›" tidak boleh terpisah sendirian di baris baru.
-          <Link href={hrefNeraca} className="whitespace-nowrap underline">
+          <Link href={hrefNeraca} className="whitespace-nowrap font-bold underline underline-offset-2">
             {TEKS_LEMBAR_BAYAR.lihat_neraca}
           </Link>
         )

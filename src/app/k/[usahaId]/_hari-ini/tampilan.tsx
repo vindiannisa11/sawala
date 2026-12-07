@@ -246,7 +246,7 @@ export function KartuPanelModul({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-garis pt-2.5 text-sm text-redup">
           <span>{`Belum ada tanggal tanam: ${panel.tanpa_tanggal.lahan.join(", ")}`}</span>
           {panel.tanpa_tanggal.href && (
-            <Link href={panel.tanpa_tanggal.href} className="-my-2 inline-flex min-h-11 items-center font-bold text-hijau-teks no-underline hover:underline">
+            <Link href={panel.tanpa_tanggal.href} className={`${GAYA_TAUTAN_LANJUT} -my-2`}>
               Isi ›
             </Link>
           )}

@@ -252,3 +252,12 @@ export function IkonBuka({ className = "flex-none text-tinta transition-transfor
     </svg>
   );
 }
+
+/** Centang `20×20` (`strokeWidth="2.4"`) di dalam tombol ikon bulat centang periksa (`TombolIkon ditekan`, §4.2). */
+export function IkonCentang() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+    </svg>
+  );
+}

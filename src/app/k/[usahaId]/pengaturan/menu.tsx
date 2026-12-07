@@ -1,10 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IkonBuka } from "@/ui/ikon";
+import { IkonBuka, type NamaIkon } from "@/ui/ikon";
 import { ButirMenuSamping, GAYA_WADAH_MENU_SAMPING, KelompokMenuSamping } from "@/ui/menu-samping";
 
-type Kelompok = { judul: string; butir: { label: string; href: string }[] };
+type Kelompok = { judul: string; butir: { label: string; href: string; ikon?: NamaIkon }[] };
 
 const sedangAktif = (jalur: string, href: string) => jalur === href || jalur.startsWith(href + "/");
 
@@ -14,7 +14,7 @@ function DaftarKelompok({ kelompok, jalur, onPilih }: { kelompok: Kelompok[]; ja
       {kelompok.map((k) => (
         <KelompokMenuSamping key={k.judul} judul={k.judul}>
           {k.butir.map((b) => (
-            <ButirMenuSamping key={b.href} label={b.label} href={b.href} aktif={sedangAktif(jalur, b.href)} onClick={onPilih} />
+            <ButirMenuSamping key={b.href} label={b.label} href={b.href} ikon={b.ikon} aktif={sedangAktif(jalur, b.href)} onClick={onPilih} />
           ))}
         </KelompokMenuSamping>
       ))}

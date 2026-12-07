@@ -18,7 +18,7 @@ import type { TampilDana } from "@/inti/tampil/dana";
 import type { DtoDashboard } from "@/inti/tampil/dashboard/jenis";
 import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
-import { GAYA_TAUTAN_LANJUT, TautanTombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, GAYA_TAUTAN_MANDIRI, TautanTombol } from "@/ui/dasar";
 import { Ikon } from "@/ui/ikon";
 import type { AksiLembar } from "@/ui/form-lembar";
 
@@ -44,14 +44,17 @@ export function propsKirimDashboard(
 ): PropsKirimDashboard | null {
   if (!t.boleh_kirim) return null;
   const hari = teksCukupHari(t.cukup_hari, t.laju_per_hari);
-  const cukup = hari == null ? "—" : `${hari} hari`;
   return {
     aksi: o.aksi,
     usahaId: o.usahaId,
     penggunaId: o.penggunaId,
     saran: t.saran,
     pratinjau: t.pratinjau,
-    ringkas: `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${cukup} pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`,
+    // Laju 0 (belum ada belanja): lama cukup belum bisa dihitung; tanda pisah tidak dipakai di dalam kalimat (§9).
+    ringkas:
+      hari == null
+        ? `Sekarang sisa ${formatRupiah(t.sisa_bersih)}. Lama cukupnya belum bisa dihitung karena belum ada belanja.`
+        : `Sekarang sisa ${formatRupiah(t.sisa_bersih)}, cukup ${hari} hari pada laju belanja ${formatRupiah(t.laju_per_hari)} per hari.`,
   };
 }
 
@@ -75,7 +78,7 @@ export function JudulDashboard({
           {musim.terbuka.length === 0 && (
             <span className="text-sm text-redup">
               Belum ada musim terbuka.{" "}
-              <Link href={`/k/${usahaId}/pengaturan/musim`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
+              <Link href={`/k/${usahaId}/pengaturan/musim`} className={GAYA_TAUTAN_MANDIRI}>
                 Buka musim di Pengaturan › Musim
               </Link>
             </span>

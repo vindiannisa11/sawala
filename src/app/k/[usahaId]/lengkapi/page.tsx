@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { muatDashboard, penontonDari, potongLengkapi } from "@/inti/tampil/dashboard";
-import { Kartu, KepalaSubHalaman } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Kartu, KepalaSubHalaman } from "@/ui/dasar";
 import { hitungKini } from "../../../_server/hitung";
 import { DaftarLengkapi } from "../_dashboard/lengkapi";
 
@@ -24,7 +24,7 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
     return (
       <Kartu judul="Lengkapi data hanya untuk Pemodal">
         <p className="text-base">Daftar data yang perlu dilengkapi diperiksa oleh Pemodal. Catatan Anda tetap bisa diubah dari Catatan.</p>
-        <Link href={dasar} className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau-teks underline underline-offset-2">
+        <Link href={dasar} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
           Kembali ke Hari ini
         </Link>
       </Kartu>
@@ -40,8 +40,11 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
         kembali={dasar}
         labelKembali="Kembali ke Dashboard"
         judul="Lengkapi data"
-        keterangan="Data yang belum lengkap membuat angka dashboard dihitung 0 atau tidak terbagi. Ketuk baris untuk memperbaikinya."
+        keterangan="Dashboard"
       />
+      <p className="text-base text-redup">
+        Data yang belum lengkap membuat angka dashboard dihitung 0 atau tidak terbagi. Ketuk baris untuk memperbaikinya.
+      </p>
       {data ? (
         <DaftarLengkapi data={data} usahaId={usahaId} lengkap />
       ) : (

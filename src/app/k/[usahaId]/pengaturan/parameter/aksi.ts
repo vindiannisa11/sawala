@@ -5,7 +5,7 @@ import { ubahPengaturanUsaha } from "@/inti/akses";
 import { uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { BATAS_PARAMETER, LABEL_PARAMETER, SkemaPerlakuanRugi, skemaBulat, skemaRupiah } from "@/inti/batas-pengaturan";
 import { konteksKini } from "../../../../_server/sesi";
-import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
 /*
  * Batas angka diambil dari src/inti/batas-pengaturan.ts, sumber yang sama dengan pemeriksaan ulang di
@@ -103,7 +103,7 @@ export async function aksiUbahParameter(usahaId: string, _: HasilAksi, fd: FormD
   const hasil = await jalankanAksi(async () => {
     const kx = await konteksKini(String(usahaId));
     const cek = SkemaParameter.safeParse({ ...nilai, potong_biaya_umum, potong_penyusutan });
-    if (!cek.success) return { galat: cek.error.issues[0]?.message ?? "Isian tidak sah." };
+    if (!cek.success) return galatSkema(cek.error);
     const d = cek.data;
     await ubahPengaturanUsaha(kx, {
       upah_per_hok: d.upah_per_hok,

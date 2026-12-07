@@ -6,7 +6,7 @@
  */
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { TombolIkon } from "@/ui/dasar";
-import { FormTL, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "@/ui/form-tl";
 
 function TombolUrut({
   aksi,

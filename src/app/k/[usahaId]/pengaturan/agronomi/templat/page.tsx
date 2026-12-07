@@ -49,7 +49,7 @@ export default async function HalamanTemplat({ params }: { params: Promise<{ usa
 
   return (
     <>
-      <JudulHalaman judul="Templat timeline" keterangan="Pengaturan" />
+      <JudulHalaman judul="Templat timeline" keterangan="Pengaturan" ikon="timeline" ikonSelalu />
       <p className="max-w-3xl text-base text-redup">Templat dipakai di Timeline lewat Pakai templat. Mengubah templat tidak mengubah timeline musim yang sudah memakainya.</p>
       <DaftarTemplat
         templat={templat}

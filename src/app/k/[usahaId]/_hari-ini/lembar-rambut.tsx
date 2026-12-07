@@ -45,7 +45,7 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
         Catat keluar rambut
       </Tombol>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Keluar rambut lahan ${kode}`}>
-        <form
+        <form noValidate
           id={idForm}
           className="flex flex-col gap-4"
           onSubmit={(e) => {

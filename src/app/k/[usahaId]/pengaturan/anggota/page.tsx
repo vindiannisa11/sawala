@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { daftarAnggota, daftarUndanganTerbuka, tampilkanPengenal, SETELAN_CEPAT } from "@/inti/akses";
 import { konteksKini } from "../../../../_server/sesi";
@@ -6,15 +7,16 @@ import { FormAksi } from "@/ui/form-aksi";
 import { aksiCabutUndangan, aksiKeluarkan, aksiSetelanCepat, aksiTautanAturUlang, aksiUbahAkses, aksiUndang } from "./aksi";
 import { FormAturUlang, FormUndang } from "./form";
 import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
+import { BelumAda } from "@/ui/tabel";
 
 export const metadata: Metadata = { title: "Anggota dan akses" };
 
 const FORMAT_TANGGAL = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
 const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 
-function tanggal(iso: string, f: Intl.DateTimeFormat) {
+function tanggal(iso: string, f: Intl.DateTimeFormat): ReactNode {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : f.format(d);
+  return Number.isNaN(d.getTime()) ? <BelumAda /> : f.format(d);
 }
 
 const LABEL_PERAN = NAMA_PERAN;
@@ -59,7 +61,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
 
   return (
     <>
-      <JudulHalaman judul="Anggota dan akses" keterangan="Pengaturan" />
+      <JudulHalaman judul="Anggota dan akses" keterangan="Pengaturan" ikon="anggota" ikonSelalu />
 
       <Kartu judul="Anggota kebun" keterangan={`${anggota.length} orang`}>
         <ul className="flex flex-col divide-y divide-garis">

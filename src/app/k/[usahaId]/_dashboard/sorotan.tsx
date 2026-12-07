@@ -13,7 +13,7 @@ import Link from "next/link";
 import type { DtoDashboard, Nada, SorotanDash } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { nadaSorotan } from "@/inti/tampil/dashboard/teks";
-import { ChipStatus } from "@/ui/dasar";
+import { ChipStatus, Kosong } from "@/ui/dasar";
 import { IkonStatus } from "@/ui/grafik/ikon-status";
 import { IkonBuka, IkonPanah } from "@/ui/ikon";
 
@@ -26,7 +26,7 @@ export function BarisSorotan({ s }: { s: SorotanDash }) {
         <IkonStatus nada={nadaSorotan(s.status)} label={s.status_label} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-extrabold leading-snug">{s.judul}</span>
+        <span className="text-base font-extrabold leading-snug">{s.judul}</span>
         <span className="text-[13px] leading-snug text-redup">{s.keterangan}</span>
       </span>
       {s.href && <IkonPanah className="mt-1 shrink-0 text-redup" />}
@@ -69,7 +69,7 @@ export function KartuSorotan({ sorotan, ringkasan }: { sorotan: SorotanDash[]; r
         </summary>
         <div className="mt-3 flex flex-col gap-2 border-t border-garis pt-1">
           {sorotan.length === 0 ? (
-            <p className="py-1 text-sm text-redup">Belum ada indikator yang bisa ditampilkan.</p>
+            <Kosong ikon="ambang" padat>Belum ada indikator yang bisa ditampilkan.</Kosong>
           ) : (
             <>
               {terbuka.length > 0 && (

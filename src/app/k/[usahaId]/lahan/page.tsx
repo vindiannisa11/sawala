@@ -95,7 +95,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
 
   const isi = (
     <>
-      <JudulHalaman judul={unitJamak} keterangan={keterangan} />
+      <JudulHalaman judul={unitJamak} keterangan={keterangan} ikon="lahan" />
       <TabLahan dasar={dasar} aktif="lahan" musim={musim?.id ?? null} labelUnit={unitJamak} />
       <PemilihMusim pilihan={dto.pilihan} />
       <PesanIkut />

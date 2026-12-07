@@ -1,8 +1,9 @@
 "use client";
 import { aksiMasuk } from "./aksi";
-import { Isian, Kartu, Label } from "@/ui/dasar";
+import { Isian, Kartu } from "@/ui/dasar";
 import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
+import { LabelIsian } from "@/ui/galat-isian";
 
 /** Batas panjang sama dengan aksi (W2): 254 untuk email/nomor HP, 200 untuk kata sandi. Isian diperiksa aksi (§5.5). */
 export function FormMasuk({ lanjut }: { lanjut: string }) {
@@ -18,7 +19,7 @@ export function FormMasuk({ lanjut }: { lanjut: string }) {
         {(hasil) => (
           <>
             <input type="hidden" name="lanjut" value={lanjut} />
-            <Label judul="Email atau nomor HP">
+            <LabelIsian nama="pengenal" judul="Email atau nomor HP">
               <Isian
                 name="pengenal"
                 autoComplete="username"
@@ -28,10 +29,10 @@ export function FormMasuk({ lanjut }: { lanjut: string }) {
                 defaultValue={hasil?.nilai?.pengenal}
                 placeholder="0812xxxxxxxx"
               />
-            </Label>
-            <Label judul="Kata sandi">
+            </LabelIsian>
+            <LabelIsian nama="sandi" judul="Kata sandi">
               <IsianSandi name="sandi" autoComplete="current-password" required maxLength={200} />
-            </Label>
+            </LabelIsian>
           </>
         )}
       </FormAksi>

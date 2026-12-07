@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormDraf } from "../draf/form-draf";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "./kecilkan";
-import { TombolHapusBaris } from "../dasar";
+import { gayaTombol, TombolHapusBaris } from "../dasar";
 
 export function PilihFoto({
   judul = "Foto",
@@ -62,8 +62,8 @@ export function PilihFoto({
   }
 
   const penuh = foto.length >= maks;
-  const gayaTombol =
-    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta disabled:opacity-60";
+  // Tombol `kedua` padat (§4.2), lebar dibagi dua lewat `className`.
+  const gaya = gayaTombol({ ragam: "kedua", ukuran: "padat", className: "flex-1 gap-2" });
 
   return (
     <div className="flex flex-col gap-2" role="group" aria-labelledby={idJudul}>
@@ -91,10 +91,10 @@ export function PilihFoto({
         </ul>
       )}
       <div className="flex gap-2">
-        <button type="button" className={gayaTombol} disabled={penuh || memproses} onClick={() => kamera.current?.click()}>
+        <button type="button" className={gaya} disabled={penuh || memproses} onClick={() => kamera.current?.click()}>
           Ambil foto
         </button>
-        <button type="button" className={gayaTombol} disabled={penuh || memproses} onClick={() => galeri.current?.click()}>
+        <button type="button" className={gaya} disabled={penuh || memproses} onClick={() => galeri.current?.click()}>
           Pilih dari galeri
         </button>
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NavGulir } from "@/ui/gulir-aktif";
+import { BarisKepingSaring, KepingSaring } from "@/ui/saringan";
 import { notFound } from "next/navigation";
 import { hitungKini } from "@/app/_server/hitung";
 import { ambilModul } from "@/inti/kontrak/modul";
@@ -23,9 +23,6 @@ import { aksiAbaikanJadwal, aksiBatalAbaikanJadwal } from "./aksi";
 
 export const metadata: Metadata = { title: "Jadwal" };
 
-/** Keping saringan lahan (§3.3 butir 5): aktif `bg-tinta` tanpa bayangan (prinsip 4, tampilan bukan nilai formulir). */
-const KEPING_AKTIF = "border-rangka bg-tinta font-bold text-white";
-const KEPING = "border-rangka bg-white font-semibold text-tinta hover:bg-latar";
 /** Tautan lanjut (§4.9): `text-sm`, `min-h-11`, tanpa garis bawah, diakhiri `›`. */
 
 const satu = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
@@ -106,7 +103,7 @@ export default async function HalamanJadwal({
   return (
     <>
       <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
-      <JudulHalaman judul="Jadwal" keterangan={`Budidaya, ${HARI_JADWAL} hari ke depan`} aksi={<TombolCetak />} />
+      <JudulHalaman judul="Jadwal" ikon="jadwal" keterangan={`Budidaya, ${HARI_JADWAL} hari ke depan`} aksi={<TombolCetak />} />
       <TabLahan dasar={dasar} aktif="jadwal" musim={dto.musim?.id ?? null} labelUnit={unitJamak} />
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm text-redup">
@@ -115,29 +112,16 @@ export default async function HalamanJadwal({
       </div>
 
       {opsiLahan.length > 1 && (
-        <NavGulir label={`Saring ${unitTunggal.toLowerCase()}`} kunci={lahanAktif ?? "semua"} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
-          <Link
-            href={`${dasar}/jadwal`}
-            aria-current={lahanAktif === null ? "true" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm no-underline ${
-              lahanAktif === null ? KEPING_AKTIF : KEPING
-            }`}
-          >
+        <BarisKepingSaring label={`Saring ${unitTunggal.toLowerCase()}`} kunci={lahanAktif ?? "semua"}>
+          <KepingSaring href={`${dasar}/jadwal`} aktif={lahanAktif === null}>
             {`Semua ${unitTunggal.toLowerCase()}`}
-          </Link>
+          </KepingSaring>
           {opsiLahan.map(([id, kode]) => (
-            <Link
-              key={id}
-              href={`${dasar}/jadwal?lahan=${encodeURIComponent(id)}`}
-              aria-current={lahanAktif === id ? "true" : undefined}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm no-underline ${
-                lahanAktif === id ? KEPING_AKTIF : KEPING
-              }`}
-            >
+            <KepingSaring key={id} href={`${dasar}/jadwal?lahan=${encodeURIComponent(id)}`} aktif={lahanAktif === id}>
               {kode}
-            </Link>
+            </KepingSaring>
           ))}
-        </NavGulir>
+        </BarisKepingSaring>
       )}
 
       {dto.kosong !== "tanpa_tanggal" && dto.lahan_tanpa_tanggal.length > 0 && (
@@ -147,7 +131,7 @@ export default async function HalamanJadwal({
             <span key={`${l.kode}-${i}`}>
               {i > 0 && ", "}
               {l.href ? (
-                <Link href={l.href} className="underline">
+                <Link href={l.href} className="font-bold underline underline-offset-2">
                   {l.kode}
                 </Link>
               ) : (

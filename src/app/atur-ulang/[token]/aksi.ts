@@ -5,7 +5,7 @@ import { z } from "zod";
 import { aturUlangSandi, SANDI_MIN, PANJANG_SANDI_MAKS } from "@/inti/akses";
 import { db, setelKukiSesi } from "../../_server/sesi";
 import { klienKini } from "../../_server/ip";
-import { jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
 import { tokenDari } from "../../undangan/token";
 
 const IsianSandi = z
@@ -24,7 +24,7 @@ export async function aksiAturUlang(_: HasilAksi, fd: FormData): Promise<HasilAk
   const token = tokenDari(fd);
   if (!token) return { galat: "Tautan tidak dikenal. Minta tautan baru." };
   const isian = IsianSandi.safeParse({ sandi: teks(fd, "sandi"), ulangi: teks(fd, "ulangi") });
-  if (!isian.success) return { galat: isian.error.issues[0]?.message ?? "Isian belum benar." };
+  if (!isian.success) return galatSkema(isian.error, "Isian belum benar.");
   const hasil = await jalankanAksi(async () => {
     const sesi = await aturUlangSandi(await db(), token, isian.data.sandi, await klienKini());
     await setelKukiSesi(sesi);

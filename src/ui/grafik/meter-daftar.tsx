@@ -43,7 +43,7 @@ export type BarisMeter = {
 
 export type ButirTanpaMeter = { kunci: string; nama: string; teks: string };
 
-function Meter({ m }: { m: IsiMeter }) {
+function ButirMeterDaftar({ m }: { m: IsiMeter }) {
   return (
     <div aria-hidden="true" className="h-2.5">
       <div data-jalur="" className="relative h-full rounded-full bg-hijau-muda" style={{ width: `${m.jalur}%` }}>
@@ -98,7 +98,7 @@ export function MeterDaftar({
               <span className="justify-self-end">{b.chip ? <ChipStatus nada={b.chip.nada} label={b.chip.label} /> : null}</span>
               {b.meter && (
                 <div className="col-span-2">
-                  <Meter m={b.meter} />
+                  <ButirMeterDaftar m={b.meter} />
                 </div>
               )}
               <span className="num col-span-2 text-sm text-redup">{b.teks}</span>

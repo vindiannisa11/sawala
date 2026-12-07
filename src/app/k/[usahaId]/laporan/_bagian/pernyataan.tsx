@@ -5,14 +5,15 @@
  * - Rupiah dibulatkan dan negatif memakai minus tipografis (`rupiahBertanda`).
  * - Nilai panjang tidak terpotong di 375 px: kolom nilai `shrink-0` dan label `min-w-0 break-words`.
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Kartu } from "@/ui/dasar";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
-import type { BarisNilai } from "@/inti/tampil/laporan/jenis";
+import type { BarisNilai as DtoBarisNilai } from "@/inti/tampil/laporan/jenis";
+import { BarisNilai } from "@/ui/rincian";
+import { BelumAda } from "@/ui/tabel";
 
-function nilaiTeks(nilai: number | null): string {
-  return nilai == null ? "—" : rupiahBertanda(nilai);
+function nilaiTeks(nilai: number | null): ReactNode {
+  return nilai == null ? <BelumAda /> : rupiahBertanda(nilai);
 }
 
 /**
@@ -34,46 +35,12 @@ export function BarisPernyataan({
   keterangan?: ReactNode;
   ekor?: ReactNode;
 }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-3 text-base ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
-      <span className="min-w-0 break-words">
-        {href ? (
-          // Target sentuh ≥ 44 px di HP (baris bertumpuk; ketukan tidak boleh mengenai baris tetangga).
-          <Link href={href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
-            {label}
-          </Link>
-        ) : (
-          label
-        )}
-        {ekor != null && (
-          <>
-            {" "}
-            {ekor}
-          </>
-        )}
-        {keterangan && <span className="block text-xs text-redup">{keterangan}</span>}
-      </span>
-      <span className="shrink-0 num">{nilaiTeks(nilai)}</span>
-    </div>
-  );
+  return <BarisNilai label={label} nilai={nilaiTeks(nilai)} href={href} redup={redup} keterangan={keterangan} ekor={ekor} />;
 }
 
 /** Baris jumlah (15/800) dengan garis atas. `ekor` seperti BarisPernyataan. */
 export function TotalPernyataan({ label, nilai, ekor }: { label: ReactNode; nilai: number | null; ekor?: ReactNode }) {
-  return (
-    <div className="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-rangka pt-2 text-base font-extrabold">
-      <span className="min-w-0 break-words">
-        {label}
-        {ekor != null && (
-          <>
-            {" "}
-            {ekor}
-          </>
-        )}
-      </span>
-      <span className="shrink-0 num">{nilaiTeks(nilai)}</span>
-    </div>
-  );
+  return <BarisNilai label={label} nilai={nilaiTeks(nilai)} ekor={ekor} tingkat="total" />;
 }
 
 /** Kartu pernyataan dari `BarisNilai` DTO; `total` dicetak sebagai TotalPernyataan. */
@@ -88,8 +55,8 @@ export function KartuPernyataan({
   judul: ReactNode;
   keterangan?: ReactNode;
   aksi?: ReactNode;
-  baris: readonly BarisNilai[];
-  total?: BarisNilai | null;
+  baris: readonly DtoBarisNilai[];
+  total?: DtoBarisNilai | null;
   catatan?: ReactNode;
 }) {
   return (

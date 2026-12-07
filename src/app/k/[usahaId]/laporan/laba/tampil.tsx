@@ -21,8 +21,8 @@ import type { DtoLaba, MusimLaba } from "@/inti/tampil/laporan/jenis";
 import { TEKS_KOSONG, TEKS_LABA_PER_SUB_TAUTAN } from "@/inti/tampil/laporan/nama";
 import { hrefMusimPengaturan, hrefPenjualan } from "@/inti/tampil/laporan/tujuan";
 import { frasaMusim, rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, GAYA_TAUTAN_LANJUT, Kartu, Kosong, Pesan } from "@/ui/dasar";
-import { KOLOM_LENGKET, SEL, SEL_ANGKA, SEL_LABEL, SEL_NIHIL, SEL_TERPILIH, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { ChipStatus, GAYA_TAUTAN_KALIMAT, GAYA_TAUTAN_LABEL, GAYA_TAUTAN_LANJUT, Kartu, Kosong, Pesan } from "@/ui/dasar";
+import { BelumAda, KOLOM_LENGKET, SEL, SEL_ANGKA, SEL_LABEL, SEL_NIHIL, SEL_TERPILIH, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { TEKS_ANGKA_BERUBAH } from "../bagi-hasil/kartu-musim";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { PemilihMusim } from "../_bagian/pemilih-musim";
@@ -54,8 +54,6 @@ export function teksPenjualanBelumLengkap(n: number): string {
   return `${n} penjualan belum ada berat atau harganya; dihitung 0.`;
 }
 
-const KELAS_TAUTAN_MUSIM = "font-bold text-hijau-teks underline underline-offset-2";
-
 /** Tautan lanjut Bagi hasil dan Tutup buku (§4.9): di kaki kartu pernyataan (HP) dan kartu tabel (laptop). */
 function TautanLanjutLaba({ dto }: { dto: DtoLaba }) {
   return (
@@ -86,7 +84,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
         {pemodal && (
           <>
             {" "}
-            <Link href={hrefMusimPengaturan(dasar)} className="underline print:hidden">
+            <Link href={hrefMusimPengaturan(dasar)} className="font-bold underline underline-offset-2 print:hidden">
               {TEKS_LABA.buka_musim}
             </Link>
           </>
@@ -109,7 +107,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
           {pemodal && (
             <>
               {" "}
-              <Link href={hrefMusimPengaturan(dasar, m.siklus_id)} className="underline print:hidden">
+              <Link href={hrefMusimPengaturan(dasar, m.siklus_id)} className="font-bold underline underline-offset-2 print:hidden">
                 {TEKS_LABA.buka_musim}
               </Link>
             </>
@@ -120,7 +118,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
       {m && belum > 0 && (
         <Pesan ragam="perhatian">
           {teksPenjualanBelumLengkap(belum)}{" "}
-          <Link href={hrefPenjualan(dasar, m.siklus_id)} className="underline print:hidden">
+          <Link href={hrefPenjualan(dasar, m.siklus_id)} className="font-bold underline underline-offset-2 print:hidden">
             Lihat penjualan ›
           </Link>
         </Pesan>
@@ -188,7 +186,7 @@ function DaftarSemuaMusim({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
             <li key={m.siklus_id} className="flex min-h-12 items-center justify-between gap-3 py-2">
               <span className="flex min-w-0 flex-col">
                 {p ? (
-                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={`inline-flex min-h-11 items-center break-words text-base ${KELAS_TAUTAN_MUSIM}`}>
+                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={`${GAYA_TAUTAN_LABEL} break-words text-base`}>
                     {m.nama}
                   </Link>
                 ) : (
@@ -196,7 +194,7 @@ function DaftarSemuaMusim({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
                 )}
                 {bh3 != null && <span className="num text-xs text-redup">Laba musim {rupiahBertanda(bh3)}</span>}
               </span>
-              <span className="num shrink-0 text-base font-extrabold">{lb5 == null ? "—" : rupiahBertanda(lb5)}</span>
+              <span className="num shrink-0 text-base font-extrabold">{lb5 == null ? <BelumAda /> : rupiahBertanda(lb5)}</span>
             </li>
           );
         })}
@@ -249,7 +247,7 @@ function TabelLaba({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
               return (
                 <th key={m.siklus_id} scope="col" className={`${SEL_ANGKA} align-bottom ${sorot(m.siklus_id)}`}>
                   {p ? (
-                    <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={KELAS_TAUTAN_MUSIM}>
+                    <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={GAYA_TAUTAN_KALIMAT}>
                       {m.nama}
                     </Link>
                   ) : (
@@ -276,7 +274,7 @@ function TabelLaba({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
                   const v = nilaiBaris(m, b.kode);
                   return (
                     <td key={m.siklus_id} className={`${SEL_ANGKA} ${sorot(m.siklus_id)} ${v === 0 && !total ? SEL_NIHIL : ""}`}>
-                      {v == null ? "—" : rupiahBertanda(v)}
+                      {v == null ? <BelumAda /> : rupiahBertanda(v)}
                     </td>
                   );
                 })}

@@ -12,7 +12,7 @@ import type { KasbonHariIni } from "@/inti/tampil/hari-ini";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
-import { Pesan, Tombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_KALIMAT, Pesan, Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -44,7 +44,7 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
         Tandai lunas
       </Tombol>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Tandai lunas: kasbon ${formatRupiah(k.nilai)}`}>
-        <form
+        <form noValidate
           id={idForm}
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -68,7 +68,7 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
           />
           <p className="text-sm text-redup">
             Tidak ada uang baru yang keluar. Ada kekurangan upah?{" "}
-            <Link href={`/k/${usahaId}/catatan/belanja`} className="font-bold text-hijau-teks underline">
+            <Link href={`/k/${usahaId}/catatan/belanja`} className={GAYA_TAUTAN_KALIMAT}>
               Catat belanja tambahan
             </Link>
             .

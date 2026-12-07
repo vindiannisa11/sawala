@@ -566,10 +566,10 @@ async function lanjutCadangan(c: KonteksCadangan): Promise<HasilCadangan> {
     opsi.rotasi === false || !ok ? "tanpa rotasi" : `simpan ${aturan.harian}/${aturan.mingguan}/${aturan.bulanan}${dihapus.length ? `, ${dihapus.length} dihapus` : ""}`,
   ];
   if (integritas === "gagal") bagian.push(`integritas gagal (${pelanggaran.length} pelanggaran, lihat manifest.json)`);
-  if (curiga) bagian.push(`jumlah baris turun tajam: ${catatan.join("; ")} (bila memang disengaja, mis. sesudah pulih dari snapshot lama: ulangi dengan --terima-turun)`);
-  if (diterima) bagian.push(`penurunan diterima sebagai patokan baru: ${catatan.join("; ")}`);
+  if (curiga) bagian.push(`jumlah baris turun tajam: ${catatan.join(", ")} (bila memang disengaja, mis. sesudah pulih dari snapshot lama: ulangi dengan --terima-turun)`);
+  if (diterima) bagian.push(`penurunan diterima sebagai patokan baru: ${catatan.join(", ")}`);
   if (foto_hilang.length) bagian.push(`${foto_hilang.length} foto dirujuk tetapi tidak ada`);
-  return { ok, folder, manifest, dihapus, ringkasan: bagian.join(" · "), peringatan: peringatanLetakCadangan(c.sumber, tujuan) };
+  return { ok, folder, manifest, dihapus, ringkasan: bagian.join("; "), peringatan: peringatanLetakCadangan(c.sumber, tujuan) };
 }
 
 // ---------------------------------------------------------------------------

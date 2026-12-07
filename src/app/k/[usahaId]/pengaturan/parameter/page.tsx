@@ -37,7 +37,7 @@ export default async function HalamanParameter({ params }: { params: Promise<{ u
 
   return (
     <>
-      <JudulHalaman judul="Parameter" keterangan="Pengaturan" />
+      <JudulHalaman judul="Parameter" keterangan="Pengaturan" ikon="pengaturan" ikonSelalu />
       {/* Rancangan Tahap 6 D-9: nilai awal kolom tidak boleh terpakai tanpa diperiksa (langkah persiapan). */}
       {p.parameter_diperiksa_pada == null && <Pesan ragam="perhatian">{TEKS_PARAMETER_BELUM_DIPERIKSA}</Pesan>}
       <Kartu judul="Parameter hitung" keterangan="Dipakai untuk menghitung upah, laba per musim, bagi hasil, dan penyusutan.">
@@ -49,7 +49,7 @@ export default async function HalamanParameter({ params }: { params: Promise<{ u
       </Kartu>
       <Pesan ragam="info">
         Batas KRITIS dan PERHATIAN sorotan dashboard diatur di{" "}
-        <Link href={`/k/${usahaId}/pengaturan/ambang`} className="font-bold underline">
+        <Link href={`/k/${usahaId}/pengaturan/ambang`} className="font-bold underline underline-offset-2">
           Ambang sorotan
         </Link>
         .

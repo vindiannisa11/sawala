@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NavGulir } from "@/ui/gulir-aktif";
+import { BarisKepingSaring, KepingSaring } from "@/ui/saringan";
 import { asc } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { hutang, kategori, siklus, sub_kategori, unit, JENIS_AKUNTANSI, STATUS_TRANSAKSI, SUMBER_DANA } from "@/inti/skema";
@@ -165,7 +165,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
       status_label: label("status_transaksi", t.status),
       sumber_label: label("sumber_dana", t.sumber_dana),
       kas_pemodal: t.sumber_dana === "kas_pemodal",
-      pembuat: t.dibuat_oleh ? (namaOrang.get(t.dibuat_oleh) ?? "—") : "—",
+      pembuat: t.dibuat_oleh ? (namaOrang.get(t.dibuat_oleh) ?? null) : null,
       diperiksa: !!t.diperiksa_pada,
       terkunci: !!alasanTerkunci("transaksi", t, ctxKunci),
       hutang_id: t.hutang_id,
@@ -202,18 +202,13 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
         <KeteranganBaca>Anda melihat seluruh transaksi atas izin Pemodal. Mengubah hanya bisa untuk entri sendiri lewat Catatan.</KeteranganBaca>
       )}
 
-      <NavGulir label="Saring cepat" kunci={saringCepat.find((c) => c.aktif)?.label ?? null} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <BarisKepingSaring label="Saring cepat" kunci={saringCepat.find((c) => c.aktif)?.label ?? null}>
         {saringCepat.map((c) => (
-          <Link
-            key={c.label}
-            href={c.href}
-            aria-current={c.aktif ? "true" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-rangka px-4 text-sm no-underline ${c.aktif ? "bg-tinta font-bold text-white" : "bg-white font-semibold text-tinta hover:bg-latar"}`}
-          >
+          <KepingSaring key={c.label} href={c.href} aktif={c.aktif}>
             {c.label}
-          </Link>
+          </KepingSaring>
         ))}
-      </NavGulir>
+      </BarisKepingSaring>
 
       <PanelSaring
         cari={{ nama: "cari", nilai: q.cari, placeholder: "Cari no bukti, uraian, dibayar ke, catatan", label: "Cari transaksi" }}
@@ -313,7 +308,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
                       <span>{t.lahan}</span>
                       <span>{t.musim}</span>
                       {t.dibayar_ke && <span>ke {t.dibayar_ke}</span>}
-                      <span>oleh {t.pembuat}</span>
+                      {t.pembuat && <span>oleh {t.pembuat}</span>}
                       {!t.jumlah_diketahui && t.nilai != null && <span>(banyaknya × harga)</span>}
                     </div>
                   </div>

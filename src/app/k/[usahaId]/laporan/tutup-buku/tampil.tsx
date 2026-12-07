@@ -92,7 +92,7 @@ export function TampilanTutupBuku({
         <PemilihMusim pilihan={dto.pilihan} />
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline print:hidden">
+          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -109,7 +109,7 @@ export function TampilanTutupBuku({
         <PemilihMusim pilihan={dto.pilihan} />
         <Pesan ragam="info">
           {teksBelumDibuka(dto.musim.nama)}{" "}
-          <Link href={hrefMusimPengaturan(dasar, dto.musim.id)} className="whitespace-nowrap font-bold underline print:hidden">
+          <Link href={hrefMusimPengaturan(dasar, dto.musim.id)} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -266,7 +266,7 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
       {tanpaTerbuka && (
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline print:hidden">
+          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
             {TEKS_TUTUP_BUKU.buka_musim}
           </Link>
         </Pesan>
@@ -281,7 +281,7 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
       {d?.peringatan_berjalan && (
         <Pesan ragam="perhatian">
           {d.peringatan_berjalan}{" "}
-          <Link href={`${dasar}/pengaturan/parameter`} className="whitespace-nowrap font-bold underline print:hidden">
+          <Link href={`${dasar}/pengaturan/parameter`} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
             {TEKS_TUTUP_BUKU.ubah_parameter}
           </Link>
         </Pesan>

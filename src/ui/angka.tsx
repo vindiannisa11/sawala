@@ -4,9 +4,10 @@
  * ("Rp 1.250.000", "Terisi: 1,5 kg") agar salah tafsir langsung terlihat. Penguraian memakai src/inti/angka.ts, sama
  * dengan server.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { Isian, Label } from "./dasar";
+import { useGalatIsian } from "./galat-isian";
 
 type DasarIsianAngka = {
   name: string;
@@ -50,12 +51,12 @@ function gabungBantuan(gema: string, bantuan?: ReactNode) {
 /** Isian rupiah bulat. Gema: "Rp 1.250.000". */
 export function IsianRupiah({ name, judul, awal = "", bantuan, wajib, bolehKosong, placeholder, besar, onNilai, id, disabled, galat }: DasarIsianAngka) {
   const [teks, setTeks] = useState(awal);
-  const idGalat = useId();
+  const { galat: galatForm, idGalat } = useGalatIsian(name);
   const n = uraiRupiah(teks);
   const kosong = teks.trim() === "";
   const gema = kosong ? (bolehKosong ? "Kosong: belum diisi." : "Isi angka rupiah bulat, misalnya 25.000.") : n === null ? "Isi angka rupiah bulat, misalnya 25.000." : formatRupiah(n);
   // Teks yang tak terbaca sebagai angka adalah galat isian (§5.5): gemanya sudah menyebut cara memperbaikinya.
-  const galatTampil = galat ?? (n === null && !kosong ? gema : undefined);
+  const galatTampil = galat ?? (n === null && !kosong ? gema : galatForm);
   return (
     <Label judul={judul} wajib={wajib ?? !bolehKosong} bantuan={gabungBantuan(gema, bantuan)} galat={galatTampil} idGalat={idGalat}>
       <Isian
@@ -91,7 +92,7 @@ export function teksGemaDesimal(n: number, satuan?: string | null): string {
 /** Isian bilangan desimal (koma = desimal). Gema: "Terisi: 1,5 kg". */
 export function IsianDesimal({ name, judul, awal = "", bantuan, wajib, bolehKosong, placeholder, besar, onNilai, id, disabled, satuan, galat }: DasarIsianAngka & { satuan?: string }) {
   const [teks, setTeks] = useState(awal);
-  const idGalat = useId();
+  const { galat: galatForm, idGalat } = useGalatIsian(name);
   const n = uraiDesimal(teks);
   const kosong = teks.trim() === "";
   const gema = kosong
@@ -101,7 +102,7 @@ export function IsianDesimal({ name, judul, awal = "", bantuan, wajib, bolehKoso
     : n === null
       ? "Isi angka, misalnya 1,5."
       : teksGemaDesimal(n, satuan);
-  const galatTampil = galat ?? (n === null && !kosong ? gema : undefined);
+  const galatTampil = galat ?? (n === null && !kosong ? gema : galatForm);
   return (
     <Label judul={judul} wajib={wajib ?? !bolehKosong} bantuan={gabungBantuan(gema, bantuan)} galat={galatTampil} idGalat={idGalat}>
       <Isian

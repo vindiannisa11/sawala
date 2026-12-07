@@ -8,7 +8,7 @@
  *   (Server Action). Data kebun basi, privasi di HP bersama, dan id Server Action berganti tiap rilis.
  * Draf luring disimpan formulir di IndexedDB, bukan oleh SW.
  */
-const VERSI = "sawala-v2";
+const VERSI = "sawala-v3";
 const CACHE_AWAL = `${VERSI}-awal`;
 const CACHE_STATIS = `${VERSI}-statis`;
 const AWAL = ["/luring.html", "/ikon/192", "/ikon/512"];

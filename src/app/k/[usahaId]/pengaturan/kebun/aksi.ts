@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ubahDataUsaha } from "@/inti/akses";
 import { konteksKini } from "../../../../_server/sesi";
-import { jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../../../_server/aksi";
 
 const SkemaKebun = z.object({
   nama: z.string().trim().min(2, "Nama kebun harus 2 sampai 80 huruf.").max(80, "Nama kebun harus 2 sampai 80 huruf."),
@@ -16,7 +16,7 @@ export async function aksiUbahKebun(usahaId: string, _: HasilAksi, fd: FormData)
   const hasil = await jalankanAksi(async () => {
     const kx = await konteksKini(String(usahaId));
     const cek = SkemaKebun.safeParse(nilai);
-    if (!cek.success) return { galat: cek.error.issues[0]?.message ?? "Isian tidak sah." };
+    if (!cek.success) return galatSkema(cek.error);
     await ubahDataUsaha(kx, { nama: cek.data.nama, lokasi: cek.data.lokasi || null });
     revalidatePath(`/k/${kx.usaha_id}`, "layout");
     return { ok: true, pesan: "Data kebun tersimpan." };

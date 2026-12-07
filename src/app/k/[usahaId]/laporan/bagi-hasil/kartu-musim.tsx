@@ -8,6 +8,7 @@
  * Ruas yang null (musim belum ditutup, atau pratinjau yang belum boleh) tidak dirender.
  */
 import type { ReactNode } from "react";
+import { ButirAngka } from "@/ui/rincian";
 import { LABEL_PARAMETER } from "@/inti/batas-pengaturan";
 import type { MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
 import { NAMA_BAYAR, NAMA_BH, TEKS_PARAMETER_TIDAK_TERSIMPAN } from "@/inti/tampil/laporan/nama";
@@ -51,8 +52,8 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
       <TotalPernyataan label={NAMA_BAYAR.dasar_bagi} nilai={m.dasar_bagi} />
       {m.bagian_pengelola != null && m.bagian_pemodal != null ? (
         <div className="grid grid-cols-2 gap-2.5 py-3">
-          <UbinBagian judul="Pengelola" nilai={m.bagian_pengelola} />
-          <UbinBagian judul="Pemodal" nilai={m.bagian_pemodal} />
+          <ButirAngka sisipan label="Pengelola" nilai={rupiahBertanda(m.bagian_pengelola)} />
+          <ButirAngka sisipan label="Pemodal" nilai={rupiahBertanda(m.bagian_pemodal)} />
         </div>
       ) : (
         <p className="py-2 text-sm text-redup">{TEKS_BAGI_SAAT_TUTUP}</p>
@@ -101,12 +102,3 @@ export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: Musi
   );
 }
 
-/** Ubin bagian: ringkasan angka berkotak sisipan (§4.8, prinsip 2); Rupiah 13 karakter tidak terpotong di 375 px. */
-function UbinBagian({ judul, nilai }: { judul: string; nilai: number }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-garis bg-latar p-3">
-      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className="num break-words text-[17px] font-extrabold leading-tight">{rupiahBertanda(nilai)}</span>
-    </div>
-  );
-}

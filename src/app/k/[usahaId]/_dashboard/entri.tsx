@@ -22,7 +22,7 @@ import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { Chip, ChipStatus, GAYA_RAGAM_PESAN, GAYA_TAUTAN_LANJUT, Pesan, TeksGalat, TombolIkon, gayaTombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import type { HasilAksi } from "@/ui/form-aksi";
-import { GAYA_TANDA, IkonTanda } from "@/ui/ikon";
+import { GAYA_TANDA, IkonCentang, IkonTanda } from "@/ui/ikon";
 import { aksiTandaiDiperiksa } from "../buku/transaksi/periksa-aksi";
 
 const ID_ENTRI = "entri" satisfies JangkarDashboard;
@@ -73,7 +73,7 @@ function FormTanda({
     }
   }, [jawab, putar]);
   return (
-    <form
+    <form noValidate
       className="flex flex-col items-end gap-1"
       onSubmit={(e) => {
         e.preventDefault();
@@ -106,43 +106,35 @@ function FormTanda({
   );
 }
 
-function IkonCentang() {
-  return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4.5 10.5l3.5 3.5 7.5-8" />
-    </svg>
-  );
-}
-
 /** Keping baris: sumber dana sebagai `Chip`, kelengkapan sebagai status (`ChipStatus`, §4.4). */
-function Keping({ k }: { k: EntriDash["keping"][number] }) {
+function KepingEntri({ k }: { k: EntriDash["keping"][number] }) {
   return k === "kas_pemodal" ? <Chip ragam="info">Kas Pemodal</Chip> : <ChipStatus nada="perhatian" label="Belum lengkap" />;
 }
 
 /** Tanda terakhir yang bisa dibatalkan dari panel (baris yang dicentang bisa langsung tergeser oleh entri lain). */
 type Tertanda = { ids: string[]; label: string };
 
-function BarisEntri({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash; ditandai: (t: Tertanda) => void }) {
+function BarisEntriDashboard({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash; ditandai: (t: Tertanda) => void }) {
   const nama = e.no_bukti ?? e.judul;
   const tanda = e.judul.toLowerCase().includes("jatah") ? ("PRB" as const) : ("BLJ" as const);
   return (
-    <li className="flex items-start gap-3 border-t border-garis py-2.5 first:border-t-0">
+    <li className="flex items-start gap-3 py-2.5">
       <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${GAYA_TANDA[tanda]} ${e.diperiksa ? "opacity-60" : ""}`}>
         <IkonTanda tanda={tanda} ukuran={20} />
       </span>
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${e.diperiksa ? "opacity-60" : ""}`}>
         <div className="flex items-baseline justify-between gap-2">
-          <Link href={e.href} className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center text-[15px] font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
+          <Link href={e.href} className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center text-base font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
             {e.judul}
           </Link>
-          {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-[15px] font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
+          {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-base font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
         </div>
         <span className="text-xs leading-snug text-redup">{e.rinci}</span>
         <span className="text-xs font-semibold leading-snug text-redup">oleh {e.oleh}</span>
         {e.keping.length > 0 && (
           <span className="flex flex-wrap gap-1 pt-0.5">
             {e.keping.map((k) => (
-              <Keping key={k} k={k} />
+              <KepingEntri key={k} k={k} />
             ))}
           </span>
         )}
@@ -182,9 +174,9 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
           {entri.banyak > 0 ? "Entri yang belum diperiksa ada di Buku › Transaksi." : "Belum ada entri baru dari Pengelola."}
         </p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-garis">
           {entri.baris.map((e) => (
-            <BarisEntri key={e.id} e={e} usahaId={usahaId} penggunaId={penggunaId} ditandai={setTertanda} />
+            <BarisEntriDashboard key={e.id} e={e} usahaId={usahaId} penggunaId={penggunaId} ditandai={setTertanda} />
           ))}
         </ul>
       )}

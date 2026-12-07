@@ -93,7 +93,7 @@ export function LembarBukaMusim({
         onTutup={() => setPesan(null)}
         tambahan={
           lanjut ? (
-            <Link href={lanjut} className="font-bold underline">
+            <Link href={lanjut} className="font-bold underline underline-offset-2">
               Lanjut: atur lahan yang ikut ›
             </Link>
           ) : undefined

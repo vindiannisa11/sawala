@@ -13,12 +13,15 @@
  * Dengan `batal`, kaki menjadi satu baris `Batal` (kiri) dan tombol kirim (kanan) sama lebar (§6.1, §6.2). Tombol tidak
  * pernah ditumpuk: tidak ada slot tombol tambahan di bawah aksi.
  *
- * `noValidate` (§5.5): isian diperiksa server dengan pesan berbahasa Indonesia, bukan gelembung bawaan peramban.
+ * `noValidate` (§5.5): isian diperiksa aplikasi dengan pesan berbahasa Indonesia, bukan gelembung bawaan peramban.
+ * Galat isian (`HasilAksi.isian`, §5.5) tampil di bawah isiannya lewat `useGalatIsian`, bukan di kaki, dan fokus pindah
+ * ke isian itu.
  * `saatKirim`: gerbang kiriman (mis. `useKonfirmasiKirim().saatKirim`, §6.2); bila ia memanggil `preventDefault()`,
  * kiriman ditahan dan dikirim ulang lewat `requestSubmit` sesudah *Ya*.
  */
 import { startTransition, useActionState, useEffect, useId, useRef, type FormEvent, type ReactNode, type Ref } from "react";
 import { IsianKirim } from "./draf/isian-kirim";
+import { fokusIsian, PenyediaGalatIsian } from "./galat-isian";
 import { Pesan, Tombol } from "./dasar";
 import { KakiLembar } from "./lembar";
 import type { HasilAksi } from "./form-aksi";
@@ -59,6 +62,7 @@ export function FormLembar({
 }) {
   const [hasil, kirim, sedang] = useActionState(aksi, null);
   const id = useId();
+  const refForm = useRef<HTMLFormElement>(null);
   const terakhir = useRef<HasilAksi>(null);
   const onOkRef = useRef(onOk);
   useEffect(() => {
@@ -70,8 +74,13 @@ export function FormLembar({
       onOkRef.current(hasil.pesan ?? "Tersimpan.");
     }
   }, [hasil]);
+  useEffect(() => {
+    if (hasil?.galat && hasil.isian) fokusIsian(refForm.current, hasil.isian);
+  }, [hasil]);
+  const galatIsian = hasil?.galat && hasil.isian ? { isian: hasil.isian, pesan: hasil.galat } : null;
   return (
     <form
+      ref={refForm}
       id={id}
       className="flex flex-col gap-4"
       noValidate
@@ -85,11 +94,11 @@ export function FormLembar({
       }}
     >
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
-      {children}
+      <PenyediaGalatIsian galat={galatIsian}>{children}</PenyediaGalatIsian>
       <KakiLembar>
         {/* Satu pembungkus tetap: galat yang muncul belakangan tetap di atas tombol, tidak di ujung slot kaki. */}
         <div className="flex flex-col gap-2">
-          {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
+          {hasil?.galat && !galatIsian && <Pesan ragam="galat">{hasil.galat}</Pesan>}
           {batal ? (
             <div className="flex gap-2">
               <Tombol ref={refBatal} type="button" ragam="kedua" onClick={batal} className="flex-1">

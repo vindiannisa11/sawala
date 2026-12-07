@@ -11,7 +11,7 @@ import { mintaKirim } from "./kirim";
 import { useSemuaDraf } from "./pakai-draf";
 import { alamatPerbaiki, hitungDraf, LABEL_JENIS_DRAF, type Draf } from "./rekaman";
 import { useKonfirmasi } from "../konfirmasi";
-import { ChipStatus, TautanTombol, Tombol } from "../dasar";
+import { ChipStatus, GAYA_TAUTAN_BAHAYA, TautanTombol, Tombol } from "../dasar";
 
 const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 
@@ -89,7 +89,7 @@ function BarisDraf({ d, turunan }: { d: Draf; turunan: number }) {
         >
           {ditolak ? "Coba lagi" : "Kirim sekarang"}
         </Tombol>
-        <button type="button" onClick={buang} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-merah underline underline-offset-2">
+        <button type="button" onClick={buang} className={`${GAYA_TAUTAN_BAHAYA} px-2`}>
           Buang
         </button>
       </div>

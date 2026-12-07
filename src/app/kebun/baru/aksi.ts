@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { buatUsahaLengkap, POLA_KUNCI_KIRIM } from "@/inti/akses";
 import { db, wajibMasuk } from "../../_server/sesi";
-import { jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
+import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../../_server/aksi";
 
 const IsianKebun = z
   .object({
@@ -29,7 +29,7 @@ export async function aksiBuatKebun(_: HasilAksi, fd: FormData): Promise<HasilAk
     const kunci = teks(fd, "kunci_kirim");
     if (!POLA_KUNCI_KIRIM.test(kunci)) return { galat: "Kunci kiriman tidak sah. Muat ulang halaman lalu coba lagi.", nilai };
     const isian = IsianKebun.safeParse(nilai);
-    if (!isian.success) return { galat: isian.error.issues[0]?.message ?? "Isian belum benar.", nilai };
+    if (!isian.success) return { ...galatSkema(isian.error, "Isian belum benar."), nilai };
     // Kiriman ulang dengan kunci yang sama mengembalikan kebun yang sudah dibuat, bukan kebun kedua.
     const r = await buatUsahaLengkap(
       await db(),

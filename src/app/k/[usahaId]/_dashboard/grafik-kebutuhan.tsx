@@ -81,7 +81,7 @@ export function GrafikKebutuhanDana({
 
   const keterangan = (
     <span className="flex flex-col gap-1">
-      <span className="text-2xl font-extrabold tracking-tight text-tinta">{formatRupiah(data.perlu)}</span>
+      <span className="num text-[28px] font-extrabold leading-none text-tinta">{formatRupiah(data.perlu)}</span>
       <span>Hutang jatuh tempo dan sisa rencana, dikurangi sisa dana operasional di tangan Pengelola.</span>
     </span>
   );

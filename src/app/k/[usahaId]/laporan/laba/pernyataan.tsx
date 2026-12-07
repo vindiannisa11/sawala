@@ -12,6 +12,8 @@ import { rupiahBertanda } from "@/inti/tampil/teks-umum";
 import type { BarisNilai, MusimLaba } from "@/inti/tampil/laporan/jenis";
 import { Kartu } from "@/ui/dasar";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
+import { Ubin } from "@/ui/ubin";
+import { BelumAda } from "@/ui/tabel";
 
 /** Baris biaya: besaran positif di DTO, tampil sebagai pengurang. */
 export const KODE_BIAYA_LABA: ReadonlySet<string> = new Set(["LB-2", "LB-3", "LB-4", "BH-1", "BH-2"]);
@@ -83,9 +85,9 @@ export function teksKg(kg: number): string {
   return `${formatAngka(kg)} kg`;
 }
 
-/** "Rp 3.120/kg"; "–" bila panen 0 (biaya pokok null). */
-export function teksBiayaPokok(biaya: number | null): string {
-  return biaya == null ? "–" : `${rupiahBertanda(biaya)}/kg`;
+/** "Rp 3.120/kg"; tanda belum ada data (§9) bila panen 0 (biaya pokok null). */
+export function teksBiayaPokok(biaya: number | null): ReactNode {
+  return biaya == null ? <BelumAda /> : `${rupiahBertanda(biaya)}/kg`;
 }
 
 /** Dua ubin LB-6: panen dan biaya pokok per kg. Nilai panjang membungkus, tidak terpotong di 375 px (ux S-6). */
@@ -98,11 +100,3 @@ export function UbinPanen({ musim }: { musim: Pick<MusimLaba, "panen_kg" | "biay
   );
 }
 
-function Ubin({ judul, nilai }: { judul: string; nilai: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className="num break-words text-xl font-extrabold leading-tight tracking-tight sm:text-[22px]">{nilai}</span>
-    </div>
-  );
-}

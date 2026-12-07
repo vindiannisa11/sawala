@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ButirAngka } from "@/ui/rincian";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import * as A from "@/inti/akses";
@@ -13,6 +14,7 @@ import { aksesBuku } from "../akses";
 import { KartuBukuTertutup, PanelSaring, Saring, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { IkonKunci } from "@/ui/ikon";
+import { BelumAda } from "@/ui/tabel";
 
 export const metadata: Metadata = { title: "Buku penjualan" };
 
@@ -112,16 +114,16 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-garis bg-latar p-3 lg:grid-cols-4">
                 {h && (
                   <>
-                    <AngkaRingkas label="Harga rata-rata" nilai={h.rata_rata != null ? `${formatRupiah(h.rata_rata)}/kg` : null} />
-                    <AngkaRingkas label="Tertinggi" nilai={formatRupiah(h.tertinggi)} />
-                    <AngkaRingkas label="Terendah" nilai={formatRupiah(h.terendah)} />
-                    <AngkaRingkas label="Bersih per kg" nilai={h.bersih_per_kg != null ? formatRupiah(h.bersih_per_kg) : null} />
+                    <ButirAngka dalamDl label="Harga rata-rata" nilai={h.rata_rata != null ? `${formatRupiah(h.rata_rata)}/kg` : null} />
+                    <ButirAngka dalamDl label="Tertinggi" nilai={formatRupiah(h.tertinggi)} />
+                    <ButirAngka dalamDl label="Terendah" nilai={formatRupiah(h.terendah)} />
+                    <ButirAngka dalamDl label="Bersih per kg" nilai={h.bersih_per_kg != null ? formatRupiah(h.bersih_per_kg) : null} />
                   </>
                 )}
                 {lihatLaba && lb && (
                   <>
-                    <AngkaRingkas label="Laba usahatani" nilai={formatRupiah(lb.laba_usahatani)} />
-                    <AngkaRingkas label="Biaya pokok per kg" nilai={lb.biaya_pokok_per_kg != null ? formatRupiah(lb.biaya_pokok_per_kg) : null} />
+                    <ButirAngka dalamDl label="Laba usahatani" nilai={formatRupiah(lb.laba_usahatani)} />
+                    <ButirAngka dalamDl label="Biaya pokok per kg" nilai={lb.biaya_pokok_per_kg != null ? formatRupiah(lb.biaya_pokok_per_kg) : null} />
                   </>
                 )}
               </dl>
@@ -145,9 +147,9 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                         <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                           <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(p.tanggal)}</span>
                           <span className="order-last min-w-0 flex-1 basis-full text-base sm:order-none sm:basis-0">
-                            {p.bentuk_id ? (namaBentuk.get(p.bentuk_id) ?? "—") : "Hasil panen"}
+                            {p.bentuk_id ? (namaBentuk.get(p.bentuk_id) ?? <BelumAda />) : "Hasil panen"}
                             <span className="block text-[13px] text-redup">
-                              {p.berat_kg != null ? `${formatAngka(p.berat_kg, 3)} kg` : "berat ?"} × {p.harga_per_kg != null ? formatRupiah(p.harga_per_kg) : "harga ?"}
+                              {p.berat_kg != null ? `${formatAngka(p.berat_kg, 3)} kg` : "berat belum diisi"} × {p.harga_per_kg != null ? formatRupiah(p.harga_per_kg) : "harga belum diisi"}
                               {p.potongan_per_kg ? ` − potongan ${formatRupiah(p.potongan_per_kg)}/kg` : ""}
                               {p.pembeli ? `, ${p.pembeli}` : ""}
                             </span>
@@ -172,19 +174,3 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
   );
 }
 
-/** Satu butir ringkasan angka (§4.8): label kecil kapital di atas nilai 17px. `null` → "—" dengan teks pembaca layar. */
-function AngkaRingkas({ label, nilai }: { label: string; nilai: string | null }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-bold uppercase tracking-wide text-redup">{label}</dt>
-      <dd className="num text-[17px] font-extrabold">
-        {nilai ?? (
-          <>
-            <span aria-hidden="true">—</span>
-            <span className="sr-only">belum ada data</span>
-          </>
-        )}
-      </dd>
-    </div>
-  );
-}

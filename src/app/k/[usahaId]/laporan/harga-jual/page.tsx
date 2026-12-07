@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { hitungKini } from "../../../../_server/hitung";
@@ -11,7 +12,7 @@ import { GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
 import { BarisNilai } from "@/ui/rincian";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
-import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
+import { BelumAda, KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 
 export const metadata: Metadata = { title: "Riwayat harga jual" };
 
@@ -77,8 +78,13 @@ export default async function LaporanHargaJual({ params }: { params: Promise<{ u
   );
 }
 
-function rpKg(n: number | null): string {
-  return n == null ? "—" : `${formatRupiah(n)}/kg`;
+function rpKg(n: number | null): ReactNode {
+  return n == null ? <BelumAda /> : `${formatRupiah(n)}/kg`;
+}
+
+/** Sel rupiah: nilai null tampil sebagai BelumAda (§9 butir 9), bukan "—" polos. */
+function rp(n: number | null): ReactNode {
+  return n == null ? <BelumAda /> : formatRupiah(n);
 }
 
 function TautanPenjualan({ href }: { href: string | null }) {
@@ -97,7 +103,7 @@ function KartuMusim({ m }: { m: MusimHarga }) {
         <span className="num break-words text-[28px] font-extrabold leading-none">{rpKg(m.rata_rata)}</span>
       </div>
       <div className="flex flex-col divide-y divide-garis border-t border-garis">
-        <BarisNilai label="Terendah sampai tertinggi" nilai={`${formatRupiah(m.terendah)} – ${formatRupiah(m.tertinggi)}`} />
+        <BarisNilai label="Terendah sampai tertinggi" nilai={m.terendah == null || m.tertinggi == null ? <BelumAda /> : `${formatRupiah(m.terendah)} – ${formatRupiah(m.tertinggi)}`} />
         <BarisNilai label="Bersih per kg" nilai={rpKg(m.bersih_per_kg)} />
         <BarisNilai label="Berat terjual" nilai={`${formatAngka(m.berat_kg)} kg`} />
       </div>
@@ -132,10 +138,10 @@ function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
                 {m.nama}
               </th>
               <td className={SEL_ANGKA_PADAT}>{formatAngka(m.berat_kg)}</td>
-              <td className={`${SEL_ANGKA_PADAT} font-bold`}>{formatRupiah(m.rata_rata)}</td>
-              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.terendah)}</td>
-              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.tertinggi)}</td>
-              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.bersih_per_kg)}</td>
+              <td className={`${SEL_ANGKA_PADAT} font-bold`}>{rp(m.rata_rata)}</td>
+              <td className={SEL_ANGKA_PADAT}>{rp(m.terendah)}</td>
+              <td className={SEL_ANGKA_PADAT}>{rp(m.tertinggi)}</td>
+              <td className={SEL_ANGKA_PADAT}>{rp(m.bersih_per_kg)}</td>
               <td className={`${SEL_PADAT} whitespace-nowrap print:hidden`}>
                 {m.href && (
                   <Link href={m.href} className={GAYA_TAUTAN_LANJUT}>

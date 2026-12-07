@@ -5,7 +5,18 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { AksesDitolak, GalatData, TidakDitemukan } from "@/inti/akses";
 
-export type HasilAksi = { ok?: boolean; galat?: string; pesan?: string; nilai?: Record<string, string> } | null;
+/** `isian`: nama isian yang menjadi pokok `galat` (§5.5); formulir menampilkannya di bawah isian itu. */
+export type HasilAksi = { ok?: boolean; galat?: string; isian?: string; pesan?: string; nilai?: Record<string, string> } | null;
+
+/**
+ * Galat pertama hasil `safeParse` zod sebagai galat isian (§5.5): `isian` diambil dari jalur galat (nama isian di
+ * formulir), `cadangan` bila zod tidak memberi pesan.
+ */
+export function galatSkema(error: { issues: { message: string; path: PropertyKey[] }[] }, cadangan = "Isian tidak sah."): { galat: string; isian?: string } {
+  const isu = error.issues[0];
+  const jalur = isu?.path.map(String).join(".");
+  return jalur ? { galat: isu?.message ?? cadangan, isian: jalur } : { galat: isu?.message ?? cadangan };
+}
 
 /** Menjalankan isi aksi; galat yang dikenal menjadi pesan, galat lain dicatat dan disamarkan. */
 export async function jalankanAksi(fn: () => Promise<HasilAksi | void>): Promise<HasilAksi> {

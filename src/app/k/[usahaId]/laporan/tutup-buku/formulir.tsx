@@ -157,7 +157,7 @@ export function FormulirTutup({
   return (
     <div className="flex flex-col gap-3 print:hidden">
       {formulir && (
-        <form
+        <form noValidate
           action={alamat}
           method="get"
           className="flex flex-col gap-2"
@@ -220,7 +220,7 @@ export function FormulirTutup({
           sedang={mengirim}
           onYa={() => refForm.current?.requestSubmit()}
         >
-          <form ref={refForm} className="flex flex-col gap-4" onSubmit={kirim}>
+          <form noValidate ref={refForm} className="flex flex-col gap-4" onSubmit={kirim}>
             <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
             <input type="hidden" name="siklus_id" value={musim.id} />
             <input type="hidden" name="tanggal_tutup" value={formulir.tanggal} />
