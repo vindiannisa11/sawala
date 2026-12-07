@@ -1,6 +1,7 @@
 /**
- * Penyunting daftar umum (komponen server). Memuat baris dan pilihan sekali, lalu menyusun formulir
- * Tambah dan satu formulir per baris. Semua penulisan lewat aksi.ts.
+ * Penyunting daftar umum (komponen server; §5.6). Memuat baris dan pilihan sekali, lalu menyusun satu `Kartu` per daftar:
+ * kepala (nama daftar dan `Chip` jumlah), formulir Tambah sebaris, dan daftar baris ringkas yang diubah lewat satu
+ * `Lembar` (`DaftarSunting`). Semua penulisan lewat aksi.ts; ke pulau klien hanya data polos dan aksi terikat.
  */
 import { notFound } from "next/navigation";
 import { bolehKx } from "@/inti/akses";
@@ -9,8 +10,8 @@ import { konteksKini } from "../../../../_server/sesi";
 import { Kartu, Chip, TautanTombol } from "@/ui/dasar";
 import { konfigDaftar, jalurHalaman, muatBaris, muatPilihan, punyaAktif, type Baris, type KolomDaftar } from "./konfigurasi";
 import { aksiSimpanBaris, aksiHapusBaris } from "./aksi";
-import { FormTambah, BarisDaftar } from "./formulir";
-import type { KolomTampil, NilaiAwal, Opsi } from "./jenis";
+import { DaftarSunting } from "./formulir";
+import type { BarisSunting, KolomTampil, NilaiAwal, Opsi } from "./jenis";
 
 function kolomTampil(kol: KolomDaftar, pilihan: Opsi[] | undefined, usahaId: string): KolomTampil {
   return {
@@ -52,15 +53,21 @@ function nilaiBaru(kolom: KolomDaftar[], rows: Baris[]): NilaiAwal {
   return n;
 }
 
-/** Nilai baris sebagai teks, untuk baris yang hanya boleh dilihat. */
-function teksNilai(k: KolomDaftar, v: unknown, pilihan: Opsi[] | undefined): string {
-  if (v === null || v === undefined || v === "") return "—";
+/** Nilai baris sebagai teks untuk ringkasan baris; null bila kosong (tidak ditulis di ringkasan). */
+function teksNilai(k: KolomDaftar, v: unknown, pilihan: Opsi[] | undefined): string | null {
+  if (v === null || v === undefined || v === "") return null;
   if (k.jenis === "centang") return v ? "Ya" : "Tidak";
   if (k.jenis === "tanggal") return tanggalPanjang(String(v));
   if (k.jenis === "pilih") return pilihan?.find((o) => o.nilai === v)?.label ?? String(v);
   if (k.jenis === "angka") return Number(v).toLocaleString("id-ID");
   return String(v);
 }
+
+/**
+ * Kolom yang tidak ditulis di ringkasan baris: nama (sudah jadi judul baris), urutan (sudah tampak dari urutan baris),
+ * dan aktif (baris nonaktif ditandai tersendiri).
+ */
+const BUKAN_RINGKASAN = new Set(["nama", "kode", "urutan", "aktif"]);
 
 export async function EditorDaftar({
   kode,
@@ -71,7 +78,7 @@ export async function EditorDaftar({
   kode: string;
   usahaId: string;
   tampilNonaktif?: boolean;
-  /** Tampilkan judul dan keterangan daftar (bila satu halaman memuat beberapa penyunting). */
+  /** Tampilkan keterangan daftar di awal badan kartu (bila satu halaman memuat beberapa penyunting). */
   tampilJudul?: boolean;
 }) {
   const k = konfigDaftar(kode);
@@ -86,88 +93,53 @@ export async function EditorDaftar({
   const jumlahNonaktif = adaAktif ? rows.filter((b) => b.aktif === false).length : 0;
   const tampil = adaAktif && !tampilNonaktif ? rows.filter((b) => b.aktif !== false) : rows;
   const kolom = k.kolom.map((kol) => kolomTampil(kol, pilihan[kol.kunci], usahaId));
-  const Judul = tampilJudul ? "h2" : null;
+  const jumlah = adaAktif ? `${rows.length - jumlahNonaktif} aktif${jumlahNonaktif ? `, ${jumlahNonaktif} nonaktif` : ""}` : `${rows.length} ${k.sebutan}`;
+
+  const baris: BarisSunting[] = tampil.map((b) => {
+    const alasan = k.terkunci?.(b) ?? null;
+    return {
+      id: String(b.id),
+      nama: k.namaBaris(b),
+      ringkas: k.kolom
+        .filter((kol) => !BUKAN_RINGKASAN.has(kol.kunci))
+        .flatMap((kol) => {
+          const teks = teksNilai(kol, b[kol.kunci], pilihan[kol.kunci]);
+          return teks == null ? [] : [{ label: kol.label, teks }];
+        }),
+      awal: nilaiBaris(k.kolom, b),
+      nonaktif: adaAktif && b.aktif === false,
+      alasan,
+      aksiSimpan: alasan ? null : aksiSimpanBaris.bind(null, k.kode, usahaId, b.id),
+      aksiHapus: alasan ? null : aksiHapusBaris.bind(null, k.kode, usahaId, b.id),
+    };
+  });
 
   return (
-    <section className="flex flex-col gap-4" aria-label={k.judul}>
-      {Judul && (
-        <div className="flex flex-col gap-1">
-          <Judul className="text-xl font-extrabold tracking-tight">{k.judul}</Judul>
-          <p className="text-base text-redup">{k.keterangan}</p>
-        </div>
-      )}
-
-      <Kartu judul={`Tambah ${k.sebutan}`}>
-        <FormTambah
-          kolom={kolom}
-          awal={nilaiBaru(k.kolom, rows)}
-          aksi={aksiSimpanBaris.bind(null, k.kode, usahaId, null)}
-          tombol="Tambah"
-          usahaId={kx.usaha_id}
-          penggunaId={kx.pengguna.id}
-        />
-      </Kartu>
-
-      <Kartu
-        judul={`Daftar ${k.sebutan}`}
-        keterangan={
-          adaAktif
-            ? `${rows.length - jumlahNonaktif} aktif${jumlahNonaktif ? `, ${jumlahNonaktif} nonaktif` : ""}`
-            : `${rows.length} ${k.sebutan}`
-        }
-        aksi={
-          adaAktif && jumlahNonaktif > 0 ? (
-            <TautanTombol href={tampilNonaktif ? jalur : `${jalur}?nonaktif=1`} scroll={false}>
+    <Kartu
+      judul={`Daftar ${k.sebutan}`}
+      aksi={
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip ragam="netral">{jumlah}</Chip>
+          {adaAktif && jumlahNonaktif > 0 && (
+            <TautanTombol href={tampilNonaktif ? jalur : `${jalur}?nonaktif=1`} scroll={false} ukuran="padat">
               {tampilNonaktif ? "Sembunyikan yang nonaktif" : `Tampilkan yang nonaktif (${jumlahNonaktif})`}
             </TautanTombol>
-          ) : undefined
-        }
-      >
-        {tampil.length === 0 ? (
-          <p className="text-base text-redup">
-            {rows.length ? "Semua baris nonaktif." : `Belum ada ${k.sebutan}. Tambahkan lewat formulir di atas.`}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {tampil.map((b) => {
-              const nama = k.namaBaris(b);
-              const kunci = b.id;
-              const alasan = k.terkunci?.(b);
-              if (alasan) {
-                return (
-                  <li key={kunci} id={`baris-${b.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold">{nama}</span>
-                      <Chip ragam="netral">Hanya dilihat</Chip>
-                    </div>
-                    <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                      {k.kolom.map((kol) => (
-                        <div key={kol.kunci} className="flex gap-1.5">
-                          <dt className="text-redup">{kol.label}:</dt>
-                          <dd className="font-semibold">{teksNilai(kol, b[kol.kunci], pilihan[kol.kunci])}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p className="text-[13px] text-redup">{alasan}</p>
-                  </li>
-                );
-              }
-              return (
-                <BarisDaftar
-                  key={kunci}
-                  id={String(b.id)}
-                  kolom={kolom}
-                  awal={nilaiBaris(k.kolom, b)}
-                  aksiSimpan={aksiSimpanBaris.bind(null, k.kode, usahaId, b.id)}
-                  aksiHapus={aksiHapusBaris.bind(null, k.kode, usahaId, b.id)}
-                  nama={nama}
-                  nonaktif={adaAktif && b.aktif === false}
-                />
-              );
-            })}
-          </ul>
-        )}
-      </Kartu>
-    </section>
+          )}
+        </div>
+      }
+    >
+      {/* Keterangan di badan kartu, bukan di kepala: keterangan panjang menjatuhkan Chip jumlah ke baris sendiri (§5.6 butir 1). */}
+      {tampilJudul && k.keterangan && <p className="text-sm text-redup">{k.keterangan}</p>}
+      <DaftarSunting
+        sebutan={k.sebutan}
+        kolom={kolom}
+        baris={baris}
+        adaAktif={adaAktif}
+        kosong={rows.length ? "Semua baris nonaktif." : `Belum ada ${k.sebutan}. Tambahkan lewat formulir di atas.`}
+        tambah={{ awal: nilaiBaru(k.kolom, rows), aksi: aksiSimpanBaris.bind(null, k.kode, usahaId, null) }}
+        usahaId={kx.usaha_id}
+        penggunaId={kx.pengguna.id}
+      />
+    </Kartu>
   );
 }

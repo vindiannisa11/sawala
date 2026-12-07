@@ -7,6 +7,7 @@ import { startTransition, useActionState, useEffect, useRef, type ReactNode } fr
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import type { AksiLembar } from "@/ui/form-lembar";
 import type { HasilAksi } from "@/ui/form-aksi";
+import { TombolIkon } from "@/ui/dasar";
 
 export function FormTombol({
   aksi,
@@ -49,15 +50,9 @@ export function FormTombol({
       {isian.map(([n, v], i) => (
         <input key={`${n}-${i}`} type="hidden" name={n} value={v} />
       ))}
-      <button
-        type="submit"
-        disabled={nonaktif || sedang}
-        aria-label={labelAria}
-        aria-busy={sedang}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-tombol border-2 border-rangka bg-white text-lg font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <TombolIkon type="submit" bentuk="persegi" disabled={nonaktif || sedang} aria-label={labelAria} aria-busy={sedang}>
         {label}
-      </button>
+      </TombolIkon>
       {hasil?.galat && (
         <span role="alert" className="max-w-48 text-right text-[13px] font-semibold text-merah">
           {hasil.galat}

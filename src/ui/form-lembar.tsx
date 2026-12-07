@@ -10,9 +10,14 @@
  * sampai galat diperbaiki.
  *
  * Galat dan tombol kirim dirender di kaki tetap `Lembar` (`KakiLembar`); tombol terkait ke formulir lewat `form={id}`.
- * Dengan `batal`, kaki menjadi satu baris `Batal` (kiri) dan tombol kirim (kanan) sama lebar (§6.1, §6.2).
+ * Dengan `batal`, kaki menjadi satu baris `Batal` (kiri) dan tombol kirim (kanan) sama lebar (§6.1, §6.2). Tombol tidak
+ * pernah ditumpuk: tidak ada slot tombol tambahan di bawah aksi.
+ *
+ * `noValidate` (§5.5): isian diperiksa server dengan pesan berbahasa Indonesia, bukan gelembung bawaan peramban.
+ * `saatKirim`: gerbang kiriman (mis. `useKonfirmasiKirim().saatKirim`, §6.2); bila ia memanggil `preventDefault()`,
+ * kiriman ditahan dan dikirim ulang lewat `requestSubmit` sesudah *Ya*.
  */
-import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode, type Ref } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, type FormEvent, type ReactNode, type Ref } from "react";
 import { IsianKirim } from "./draf/isian-kirim";
 import { Pesan, Tombol } from "./dasar";
 import { KakiLembar } from "./lembar";
@@ -31,7 +36,7 @@ export function FormLembar({
   labelProses = "Menyimpan…",
   batal,
   refBatal,
-  kakiSesudah,
+  saatKirim,
   children,
 }: {
   aksi: AksiLembar;
@@ -48,8 +53,8 @@ export function FormLembar({
   batal?: () => void;
   /** Ref ke tombol `Batal`, untuk fokus awal lembar konfirmasi (`Lembar fokusAwal`). */
   refBatal?: Ref<HTMLButtonElement>;
-  /** Tombol tambahan di kaki sesudah tombol kirim (mis. `Batal`), di pembungkus kaki yang sama. */
-  kakiSesudah?: ReactNode;
+  /** Gerbang kiriman (konfirmasi §6.2); dipanggil lebih dulu, kiriman berhenti bila ia memanggil `preventDefault()`. */
+  saatKirim?: (e: FormEvent<HTMLFormElement>) => void;
   children?: ReactNode;
 }) {
   const [hasil, kirim, sedang] = useActionState(aksi, null);
@@ -69,7 +74,10 @@ export function FormLembar({
     <form
       id={id}
       className="flex flex-col gap-4"
+      noValidate
       onSubmit={(e) => {
+        saatKirim?.(e);
+        if (e.defaultPrevented) return;
         e.preventDefault();
         if (sedang) return;
         const fd = new FormData(e.currentTarget);
@@ -92,11 +100,10 @@ export function FormLembar({
               </Tombol>
             </div>
           ) : (
-            <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="w-full text-lg">
+            <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="w-full">
               {sedang ? labelProses : tombol}
             </Tombol>
           )}
-          {kakiSesudah}
         </div>
       </KakiLembar>
     </form>

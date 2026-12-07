@@ -4,10 +4,10 @@ import { cuplikan } from "@/modul/tanaman/tampil/pustaka";
 import { hrefPustaka } from "@/modul/tanaman/tampil/tujuan";
 import { kosongPustaka } from "@/modul/tanaman/tampil/teks";
 import { PANJANG } from "@/modul/tanaman/catat/skema";
-import { GAYA_ISIAN, Isian, JudulHalaman, Kartu, Label } from "@/ui/dasar";
+import { GAYA_TEKS_PANJANG, Isian, JudulHalaman, Kartu, Kosong, Label } from "@/ui/dasar";
 import { dtoPustakaAtur } from "../parameter/_bagian/dto";
 import { gerbangAgronomi, muatPustakaAtur, satu } from "../parameter/_bagian/muat";
-import { LembarAksi } from "../parameter/_bagian/lembar-aksi";
+import { LembarAksi, LembarHapusHalaman } from "../parameter/_bagian/lembar-aksi";
 import { PenyediaPesanHalaman, TempatPesanHalaman } from "../parameter/_bagian/pesan-halaman";
 import type { HalamanPustakaDto } from "../parameter/_bagian/jenis";
 import { aksiHapusPustaka, aksiTambahPustaka, aksiUbahPustaka } from "./aksi";
@@ -25,7 +25,7 @@ function IsianPustaka({ h }: { h: HalamanPustakaDto | null }) {
         <Isian name="judul" required maxLength={PANJANG.judul} defaultValue={h?.judul ?? ""} autoComplete="off" />
       </Label>
       <Label judul="Isi" wajib bantuan="Teks biasa. Baris kosong memisahkan paragraf.">
-        <textarea name="isi" required maxLength={PANJANG.isi} rows={10} defaultValue={h?.isi ?? ""} className={`${GAYA_ISIAN} min-h-48 py-3 leading-relaxed`} />
+        <textarea name="isi" required maxLength={PANJANG.isi} rows={10} defaultValue={h?.isi ?? ""} className={`${GAYA_TEKS_PANJANG} min-h-48`} />
       </Label>
       <Label judul="Sumber" bantuan="Boleh kosong, misalnya judul buku, jurnal, atau nama penyuluh.">
         <Isian name="sumber" maxLength={PANJANG.sumber} defaultValue={h?.sumber ?? ""} autoComplete="off" />
@@ -62,10 +62,10 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
   return (
     <PenyediaPesanHalaman>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul="Pustaka" keterangan="Pengaturan · Agronomi" />
+        <JudulHalaman judul="Pustaka" keterangan="Pengaturan" />
         <p className="max-w-3xl text-base text-redup">
           Catatan budidaya kebun: cara tanam, pemupukan, hama. Semua anggota membacanya di{" "}
-          <Link href={hrefPustaka(dasar)} className="font-bold text-hijau underline">
+          <Link href={hrefPustaka(dasar)} className="font-bold text-hijau-teks underline underline-offset-2">
             Pustaka
           </Link>
           .
@@ -81,19 +81,19 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
         }
       >
         {dto.halaman.length === 0 ? (
-          <p className="text-base text-redup">{kosongPustaka("pemodal")}</p>
+          <Kosong ikon="pustaka">{kosongPustaka("pemodal")}</Kosong>
         ) : (
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y divide-garis">
             {dto.halaman.map((h) => (
-              <li key={h.id} id={`pustaka-${h.id}`} className="flex flex-col gap-2 border-b border-garis py-3 last:border-b-0">
+              <li key={h.id} id={`pustaka-${h.id}`} className="flex scroll-mt-24 flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <Link href={hrefPustaka(dasar, h.id)} className="break-words text-base font-bold text-hijau underline">
+                  <Link href={hrefPustaka(dasar, h.id)} className="break-words text-base font-bold text-hijau-teks underline underline-offset-2">
                     {h.judul}
                   </Link>
                   <p className="whitespace-pre-line break-words text-sm text-redup">{h.cuplikan}</p>
                   {h.sumber && <p className="break-words text-[13px] text-redup">Sumber: {h.sumber}</p>}
                 </div>
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="-mx-2 flex flex-wrap items-center">
                   <LembarAksi
                     aksi={aksiUbah}
                     usahaId={usahaId}
@@ -107,23 +107,21 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
                   >
                     <IsianPustaka h={h} />
                   </LembarAksi>
-                  <LembarAksi
+                  <LembarHapusHalaman
                     aksi={aksiHapus}
                     usahaId={usahaId}
                     penggunaId={penggunaId}
                     tombolBuka="Hapus"
-                    labelBuka={`Hapus ${h.judul}`}
-                    gayaBuka="bahaya"
-                    judul="Hapus halaman pustaka"
-                    tombol="Hapus halaman"
-                    ragamTombol="bahaya"
-                    pesanHalaman
-                  >
-                    <input type="hidden" name="id" value={h.id} />
-                    <p className="break-words text-base">
-                      Hapus halaman <strong>{h.judul}</strong>? Riwayat perubahan tetap mencatatnya.
-                    </p>
-                  </LembarAksi>
+                    judul={`Hapus halaman ${h.judul}?`}
+                    keterangan={
+                      <span className="break-words">
+                        Halaman <strong>{h.judul}</strong> hilang dari Pustaka semua anggota. Riwayat perubahan tetap mencatatnya.
+                      </span>
+                    }
+                    tombol="Ya, hapus halaman"
+                    isianTersembunyi={{ id: h.id }}
+                    kecil
+                  />
                 </div>
               </li>
             ))}

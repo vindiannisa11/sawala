@@ -369,7 +369,7 @@ const SEMUA: KonfigDaftar[] = [
     tabel: unit,
     urut: ["urutan", "kode"],
     unik: { kolom: "kode", pesan: "Kode lahan itu sudah dipakai." },
-    namaBaris: (b) => [b.kode, b.nama].filter(Boolean).join(" · "),
+    namaBaris: (b) => (b.nama ? `${b.kode} (${b.nama})` : String(b.kode ?? "")),
     kolom: [
       { kunci: "kode", label: "Kode", jenis: "teks", wajib: true, maks: 20, bantuan: "Singkat, misalnya L1." },
       { kunci: "nama", label: "Nama", jenis: "teks", maks: 100 },

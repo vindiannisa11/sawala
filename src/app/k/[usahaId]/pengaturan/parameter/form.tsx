@@ -1,7 +1,7 @@
 "use client";
-import { useActionState, useState } from "react";
-import { Centang, Isian, Label, Pesan, Pilih } from "@/ui/dasar";
-import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { useState } from "react";
+import { Centang, Isian, Label, Pilih } from "@/ui/dasar";
+import { FormAksi, type HasilAksi } from "@/ui/form-aksi";
 import { IsianRupiah } from "@/ui/angka";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 
@@ -34,20 +34,26 @@ function IsianPersen({ awal }: { awal: string }) {
       wajib
       bantuan={p === null ? "Isi angka 0 sampai 100, misalnya 50." : `Pengelola ${formatAngka(p)}%, Pemodal ${formatAngka(100 - p)}% dari laba yang dibagi.`}
     >
-      <Isian name="porsi_pengelola" inputMode="decimal" required defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
+      <Isian name="porsi_pengelola" inputMode="decimal" autoComplete="off" required defaultValue={awal} onChange={(e) => setTeks(e.target.value)} />
     </Label>
   );
 }
 
 export function FormParameter({ aksi, awal, musim }: { aksi: Aksi; awal: NilaiParameter; musim: { id: string; label: string }[] }) {
-  const [hasil, kirim] = useActionState(aksi, null);
-  const v: NilaiParameter = { ...awal, ...(hasil?.nilai ?? {}) };
+  return (
+    <FormAksi aksi={aksi} tombol="Simpan parameter" rataKiri noValidate className="flex flex-col gap-5">
+      {(hasil) => <IsiParameter awal={{ ...awal, ...(hasil?.nilai ?? {}) }} musim={musim} />}
+    </FormAksi>
+  );
+}
+
+function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: string; label: string }[] }) {
   // Kunci berubah saat isian dikembalikan server, agar keterangan langsung mengikuti nilai baru.
   const kunci = JSON.stringify(v);
   return (
-    <form action={kirim} className="flex flex-col gap-5">
+    <>
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-extrabold uppercase tracking-wide text-redup">Tenaga kerja dan kasbon</legend>
+        <legend className="mb-2 text-base font-extrabold">Tenaga kerja dan kasbon</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <IsianRupiah key={`hok-${kunci}`} name="upah_per_hok" judul="Upah per HOK" awal={v.upah_per_hok} bantuan="Upah satu hari orang kerja." />
           <IsianRupiah
@@ -61,8 +67,8 @@ export function FormParameter({ aksi, awal, musim }: { aksi: Aksi; awal: NilaiPa
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-extrabold uppercase tracking-wide text-redup">Bagi hasil</legend>
+      <fieldset className="flex flex-col gap-4 border-t border-garis pt-4">
+        <legend className="float-left mb-2 w-full text-base font-extrabold">Bagi hasil</legend>
         <IsianPersen key={`porsi-${kunci}`} awal={v.porsi_pengelola} />
         <div className="flex flex-col">
           <Centang key={`pbu-${kunci}`} name="potong_biaya_umum" judul="Laba dibagi setelah dikurangi biaya umum" defaultChecked={v.potong_biaya_umum === "1"} />
@@ -77,22 +83,22 @@ export function FormParameter({ aksi, awal, musim }: { aksi: Aksi; awal: NilaiPa
         </Label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-2 text-sm font-extrabold uppercase tracking-wide text-redup">Musim dan penyusutan</legend>
+      <fieldset className="flex flex-col gap-4 border-t border-garis pt-4">
+        <legend className="float-left mb-2 w-full text-base font-extrabold">Musim dan penyusutan</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Label judul="Musim per tahun" wajib bantuan="Angka bulat 1 sampai 12. Pembagi umur aset menjadi umur per musim.">
-            <Isian key={`spt-${kunci}`} name="siklus_per_tahun" type="number" inputMode="numeric" min={1} max={12} step={1} required defaultValue={v.siklus_per_tahun} />
+            <Isian key={`spt-${kunci}`} name="siklus_per_tahun" type="text" inputMode="numeric" autoComplete="off" maxLength={2} required className="num" defaultValue={v.siklus_per_tahun} />
           </Label>
           <Label judul="Masa manfaat persiapan lahan milik (tahun)" wajib bantuan="Angka bulat 1 sampai 50. Lama pembebanan biaya persiapan lahan milik.">
             <Isian
               key={`mm-${kunci}`}
               name="masa_manfaat_persiapan_milik_tahun"
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={1}
-              max={50}
-              step={1}
+              autoComplete="off"
+              maxLength={2}
               required
+              className="num"
               defaultValue={v.masa_manfaat_persiapan_milik_tahun}
             />
           </Label>
@@ -109,11 +115,6 @@ export function FormParameter({ aksi, awal, musim }: { aksi: Aksi; awal: NilaiPa
         </Label>
       </fieldset>
 
-      {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      {hasil?.pesan && <Pesan ragam="ok">{hasil.pesan}</Pesan>}
-      <div>
-        <TombolKirim>Simpan parameter</TombolKirim>
-      </div>
-    </form>
+    </>
   );
 }

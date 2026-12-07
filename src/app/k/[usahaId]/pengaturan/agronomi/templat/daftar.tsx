@@ -2,7 +2,7 @@
 /**
  * Daftar templat timeline (rancangan Tahap 5 §6.2 "Pengaturan › Agronomi"; keputusan kritik ux S-7). Kartu per templat
  * (nama, komoditas, {n} baris, chip "Bawaan" bila dari isi awal, "Arsip"), "Templat baru (kosong)", Gandakan, Arsipkan /
- * Pulihkan, Hapus (konfirmasi), dan tombol isi awal.
+ * Pulihkan, Hapus (`LembarHapus`, §6.2), dan tombol isi awal. Aksi kartu berukuran padat (§4.2).
  *
  * Tombol isi awal hanya dirender bila halaman memberi `isiAwal` (pratinjau ada dan belum terpasang). Labelnya dari nama
  * pilihan isi awal modul (data), dan lembarnya menampilkan bahan yang tidak cocok SEBELUM menyimpan. Props hanya DTO.
@@ -12,7 +12,8 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Chip, ChipStatus, GAYA_TEKS_PANJANG, Isian, Label, Pesan, TautanTombol, Tombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TEKS_PANJANG, Isian, Kosong, Label, Pesan, TautanTombol, Tombol } from "@/ui/dasar";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
 import { PesanLembar } from "@/ui/pesan-lembar";
@@ -47,10 +48,10 @@ function LembarAksiTemplat({
   children,
 }: {
   tombolBuka: ReactNode;
-  gayaBuka?: "utama" | "kedua" | "bahaya" | "tautan";
+  gayaBuka?: "utama" | "kedua";
   judul: string;
   tombol: string;
-  ragam?: "utama" | "bahaya";
+  ragam?: "utama";
   aksi: AksiTL;
   usahaId: string;
   penggunaId: string;
@@ -62,15 +63,9 @@ function LembarAksiTemplat({
   const [kunci, putar] = useKunciKirim();
   return (
     <>
-      {gayaBuka === "tautan" ? (
-        <button type="button" onClick={() => setBuka(true)} className="min-h-11 px-2 text-base font-bold text-merah underline">
-          {tombolBuka}
-        </button>
-      ) : (
-        <Tombol type="button" ragam={gayaBuka} onClick={() => setBuka(true)}>
-          {tombolBuka}
-        </Tombol>
-      )}
+      <Tombol type="button" ragam={gayaBuka} ukuran={gayaBuka === "kedua" ? "padat" : "biasa"} onClick={() => setBuka(true)}>
+        {tombolBuka}
+      </Tombol>
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul}>
         <FormTL
           key={kunci}
@@ -85,7 +80,7 @@ function LembarAksiTemplat({
           }}
           kaki={(sedang, f) => (
             <div className="flex gap-2">
-              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} autoFocus={ragam === "bahaya"} className="flex-1">
+              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="flex-1">
                 Batal
               </Tombol>
               <Tombol form={f} ragam={ragam} disabled={sedang} aria-busy={sedang} className="flex-1">
@@ -120,7 +115,7 @@ function TombolLangsung({ label, aksi, usahaId, penggunaId, isian, onPesan }: { 
         onPesan(p);
       }}
       kaki={(sedang) => (
-        <Tombol ragam="kedua" disabled={sedang}>
+        <Tombol ragam="kedua" ukuran="padat" disabled={sedang}>
           {sedang ? "Menyimpan…" : label}
         </Tombol>
       )}
@@ -154,6 +149,13 @@ export function DaftarTemplat({
   const aktif = templat.filter((t) => !t.diarsipkan);
   const arsip = templat.filter((t) => t.diarsipkan);
   const umum = { usahaId, penggunaId, onPesan: setPesan };
+  // Pesan Hapus diserahkan ke daftar langsung sesudah aksi selesai: kartu templat (dan lembar hapusnya) ikut hilang
+  // karena revalidate sebelum efek ok lembar berjalan.
+  const aksiHapus: AksiTL = async (sebelum, fd) => {
+    const h = await aksi.hapus(sebelum, fd);
+    if (h?.ok && !h.galat) setPesan(h.pesan ?? "Templat dihapus.");
+    return h;
+  };
 
   const kartu = (t: TemplatRingkas) => (
     <li key={t.id} className="flex min-w-0 flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu p-4">
@@ -163,7 +165,7 @@ export function DaftarTemplat({
             {t.nama}
           </Link>
           <span className="text-sm text-redup">
-            {[t.komoditas, `${formatAngka(t.banyak_baris, 0)} baris`, `${formatAngka(t.banyak_fase, 0)} fase`].filter(Boolean).join(" · ")}
+            {[t.komoditas, `${formatAngka(t.banyak_baris, 0)} baris`, `${formatAngka(t.banyak_fase, 0)} fase`].filter(Boolean).join(", ")}
           </span>
         </div>
         <span className="flex shrink-0 flex-wrap gap-1">
@@ -173,19 +175,32 @@ export function DaftarTemplat({
       </div>
       {t.keterangan && <p className="line-clamp-2 text-sm">{t.keterangan}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <TautanTombol href={hrefUbah[t.id]}>Ubah</TautanTombol>
+        <TautanTombol href={hrefUbah[t.id]} ukuran="padat">
+          Ubah
+        </TautanTombol>
         <LembarAksiTemplat {...umum} tombolBuka="Gandakan" judul={`Gandakan ${t.nama}`} tombol="Gandakan" aksi={aksi.gandakan} isian={{ id: t.id }}>
           <Label judul="Nama templat baru" bantuan={`Kosong: "${t.nama} (salinan)".`}>
             <Isian name="nama" maxLength={PANJANG_TIMELINE.nama_templat} autoComplete="off" />
           </Label>
         </LembarAksiTemplat>
         <TombolLangsung {...umum} label={t.diarsipkan ? "Pulihkan" : "Arsipkan"} aksi={aksi.arsip} isian={t.diarsipkan ? { id: t.id } : { id: t.id, diarsipkan: "on" }} />
-        <LembarAksiTemplat {...umum} gayaBuka="tautan" tombolBuka="Hapus" judul={`Hapus templat ${t.nama}?`} tombol="Hapus templat" ragam="bahaya" aksi={aksi.hapus} isian={{ id: t.id }}>
-          <p className="text-base">
-            {formatAngka(t.banyak_baris, 0)} baris dan {formatAngka(t.banyak_fase, 0)} fase templat ini ikut dihapus. Timeline musim yang pernah memakai templat ini tidak berubah.
-            Arsipkan saja bila templat masih ingin disimpan.
-          </p>
-        </LembarAksiTemplat>
+        <LembarHapus
+          aksi={aksiHapus}
+          usahaId={usahaId}
+          penggunaId={penggunaId}
+          tombolBuka="Hapus"
+          judul={`Hapus templat ${t.nama}?`}
+          keterangan={
+            <>
+              {formatAngka(t.banyak_baris, 0)} baris dan {formatAngka(t.banyak_fase, 0)} fase templat ini ikut dihapus. Timeline musim yang pernah memakai templat ini tidak
+              berubah. Arsipkan saja bila templat masih ingin disimpan.
+            </>
+          }
+          tombol="Ya, hapus templat"
+          isianTersembunyi={{ id: t.id }}
+          kecil
+          onOk={() => {}}
+        />
       </div>
     </li>
   );
@@ -229,7 +244,7 @@ export function DaftarTemplat({
           </LembarAksiTemplat>
         )}
       </div>
-      {aktif.length === 0 ? <p className="text-base text-redup">{kosong}</p> : <ul className="grid gap-3 lg:grid-cols-2">{aktif.map(kartu)}</ul>}
+      {aktif.length === 0 ? <Kosong ikon="timeline">{kosong}</Kosong> : <ul className="grid gap-3 lg:grid-cols-2">{aktif.map(kartu)}</ul>}
       {arsip.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-extrabold leading-tight">Arsip ({formatAngka(arsip.length, 0)})</h2>

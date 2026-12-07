@@ -164,7 +164,7 @@ function ringkasPembukuan(
       const bh4 = bagianPengelola(o.angka);
       const bagian = [`${frasaMusim(musim, true)} ditutup${tgl ? ` per ${tanggalPendek(tgl)}` : ""}`];
       if (bh4 != null) bagian.push(`bagian Pengelola ${rupiahBertanda(bh4)}`);
-      return [bagian.join(" · ")];
+      return [bagian.join(", ")];
     }
     if (aksi === "ubah" && !teks(sebelum?.dibatalkan_pada) && teks(sesudah?.dibatalkan_pada)) return [`Tutup buku ${musim} dibatalkan`];
     if (aksi === "hapus") return [`Tutup buku ${musim} dihapus`];

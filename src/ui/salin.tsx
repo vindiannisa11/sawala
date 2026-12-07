@@ -10,6 +10,7 @@
  * - WhatsApp (wa.me) tetap ada sebagai cadangan.
  */
 import { useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { gayaTombol } from "./dasar";
 
 /** Bagian `navigator` yang dipakai (disempitkan agar bisa diuji tanpa peramban). */
 export type NavigatorTautan = {
@@ -95,9 +96,10 @@ export function IsiKotakTautan({
   onSalin?: () => void;
   onBagikan?: () => void;
 }) {
-  const tombol = "min-h-11 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold";
+  // Kotak sisipan (Prinsip 2); tombol lewat `gayaTombol` padat (§4.2): satu aksi utama, yaitu kirim lewat WhatsApp.
+  const tombol = gayaTombol({ ragam: "kedua", ukuran: "padat" });
   return (
-    <div className="flex flex-col gap-2 rounded-xl border-2 border-rangka bg-latar p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
       <input
         ref={isianRef}
         readOnly
@@ -108,7 +110,7 @@ export function IsiKotakTautan({
       />
       <div className="flex flex-wrap gap-2">
         {bisaBagikan && (
-          <button type="button" className={`${tombol} text-hijau-tua`} onClick={onBagikan}>
+          <button type="button" className={tombol} onClick={onBagikan}>
             Bagikan…
           </button>
         )}
@@ -116,7 +118,7 @@ export function IsiKotakTautan({
           {salin === "tersalin" ? "Tersalin" : "Salin tautan"}
         </button>
         <a
-          className="inline-flex min-h-11 items-center rounded-xl border-2 border-rangka bg-hijau shadow-tombol px-4 text-base font-bold text-white"
+          className={gayaTombol({ ragam: "utama", ukuran: "padat" })}
           href={`https://wa.me/?text=${encodeURIComponent(`${pesanWa}\n${tautan}`)}`}
           target="_blank"
           rel="noopener noreferrer"

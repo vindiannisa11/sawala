@@ -8,7 +8,9 @@
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Centang, Chip, GAYA_TEKS_PANJANG, Isian, Kartu, Label, Tombol } from "@/ui/dasar";
+import { Centang, Chip, GAYA_TAUTAN_MANDIRI, GAYA_TEKS_PANJANG, Isian, Kartu, Kosong, Label, Tombol } from "@/ui/dasar";
+import { LembarHapus } from "@/ui/lembar-hapus";
+import { BelumAda } from "@/ui/tabel";
 import { IsianDesimal } from "@/ui/angka";
 import { formatAngka } from "@/inti/angka";
 import { HST_MULAI_MAKS, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
@@ -38,7 +40,7 @@ function isianDariTemplat(b: BarisTemplatDto): BarisIsian {
 }
 
 function teksBarisTemplat(b: BarisTemplatDto): string {
-  return [teksDosis(b), b.jenis_kerja?.nama, b.sumber ? `Sumber: ${b.sumber}` : null].filter(Boolean).join(" · ");
+  return [teksDosis(b), b.jenis_kerja?.nama, b.sumber ? `Sumber: ${b.sumber}` : null].filter(Boolean).join(", ");
 }
 
 /** Blok nama, komoditas, keterangan, dan parameter agronomi templat (satu formulir `simpanTemplat`). */
@@ -78,16 +80,16 @@ function BlokTemplat({ t, umur, aksi, usahaId, penggunaId, onPesan }: { t: DtoTe
         </Label>
         <div className="grid grid-cols-2 gap-3">
           <Label judul={`Umur panen awal (${umur.singkat})`}>
-            <Isian name="umur_panen_awal_hst" type="number" inputMode="numeric" min={1} step={1} defaultValue={bulat(p.umur_panen_awal_hst)} className="num" />
+            <Isian name="umur_panen_awal_hst" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.umur_panen_awal_hst)} className="num" />
           </Label>
           <Label judul={`Umur panen akhir (${umur.singkat})`}>
-            <Isian name="umur_panen_akhir_hst" type="number" inputMode="numeric" min={1} step={1} defaultValue={bulat(p.umur_panen_akhir_hst)} className="num" />
+            <Isian name="umur_panen_akhir_hst" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.umur_panen_akhir_hst)} className="num" />
           </Label>
           <Label judul="Keluar rambut ke panen awal (hari)">
-            <Isian name="hari_rambut_ke_panen_awal" type="number" inputMode="numeric" min={0} step={1} defaultValue={bulat(p.hari_rambut_ke_panen_awal)} className="num" />
+            <Isian name="hari_rambut_ke_panen_awal" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.hari_rambut_ke_panen_awal)} className="num" />
           </Label>
           <Label judul="Keluar rambut ke panen akhir (hari)">
-            <Isian name="hari_rambut_ke_panen_akhir" type="number" inputMode="numeric" min={0} step={1} defaultValue={bulat(p.hari_rambut_ke_panen_akhir)} className="num" />
+            <Isian name="hari_rambut_ke_panen_akhir" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.hari_rambut_ke_panen_akhir)} className="num" />
           </Label>
           <IsianDesimal name="potensi_hasil_min_ton_ha" judul="Potensi hasil minimum (ton/ha)" awal={teksDesimal(p.potensi_hasil_min_ton_ha)} bolehKosong />
           <IsianDesimal name="potensi_hasil_maks_ton_ha" judul="Potensi hasil maksimum (ton/ha)" awal={teksDesimal(p.potensi_hasil_maks_ton_ha)} bolehKosong />
@@ -124,8 +126,16 @@ function LembarFaseTemplat({
   onPesan: (p: string) => void;
 }) {
   const [kunci, putar] = useKunciKirim();
-  const [kunciHapus, putarHapus] = useKunciKirim();
-  const [yakin, setYakin] = useState<number | null>(null);
+  // Pesan Hapus diserahkan langsung sesudah aksi selesai: fase yang dihapus hilang dari DTO (dan lembar hapusnya ikut
+  // terlepas) sebelum efek ok lembar berjalan.
+  const aksiHapusFase: AksiTL = async (sebelum, fd) => {
+    const h = await aksiHapus(sebelum, fd);
+    if (h?.ok && !h.galat) {
+      onPesan(h.pesan ?? "Fase dihapus.");
+      onTutup();
+    }
+    return h;
+  };
   return (
     <Lembar buka={buka} onTutup={onTutup} judul={fase ? `Ubah fase ${fase.nama}` : "Tambah fase templat"}>
       <FormTL
@@ -156,7 +166,7 @@ function LembarFaseTemplat({
           <Isian name="nama" required maxLength={PANJANG_TIMELINE.nama_fase} defaultValue={fase?.nama ?? ""} autoComplete="off" />
         </Label>
         <Label judul={`${umur.singkat} mulai`} bantuan={`0 sampai ${formatAngka(HST_MULAI_MAKS, 0)}. Kosong: fase hanya label timeline. Fase panen mengikuti umur panen.`}>
-          <Isian name="hst_mulai" type="number" inputMode="numeric" min={0} max={HST_MULAI_MAKS} step={1} defaultValue={fase?.hst_mulai == null ? "" : String(fase.hst_mulai)} className="num" />
+          <Isian name="hst_mulai" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={fase?.hst_mulai == null ? "" : String(fase.hst_mulai)} className="num" />
         </Label>
         <Centang name="tanda_panen" judul="Fase panen" defaultChecked={fase?.tanda_panen ?? false} />
         <Centang name="tanda_rambut" judul="Penanda keluar rambut" defaultChecked={fase?.tanda_rambut ?? false} />
@@ -165,39 +175,25 @@ function LembarFaseTemplat({
         <div className="flex flex-col gap-2 border-t border-garis pt-4">
           {fase.dipakai > 0 ? (
             <p className="text-sm text-redup">Fase ini dipakai {formatAngka(fase.dipakai, 0)} baris templat, jadi belum bisa dihapus. Ganti fasenya dulu di baris itu.</p>
-          ) : yakin !== sesi ? (
-            <button type="button" onClick={() => setYakin(sesi)} className="min-h-11 self-start px-1 text-base font-bold text-merah underline">
-              Hapus fase ini
-            </button>
           ) : (
-            <FormTL
-              key={kunciHapus}
-              aksi={aksiHapus}
-              usahaId={usahaId}
-              penggunaId={penggunaId}
-              kunci={kunciHapus}
-              className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3"
-              onOk={(p) => {
-                putarHapus();
-                setYakin(null);
-                onPesan(p);
-                onTutup();
-              }}
-              kakiDiTempat
-              kaki={(sedang) => (
-                <div className="flex gap-2">
-                  <Tombol type="button" ragam="kedua" onClick={() => setYakin(null)} autoFocus className="flex-1">
-                    Batal
-                  </Tombol>
-                  <Tombol ragam="bahaya" disabled={sedang} className="flex-1">
-                    {sedang ? "Menyimpan…" : "Hapus"}
-                  </Tombol>
-                </div>
-              )}
-            >
-              <input type="hidden" name="id" value={fase.id} />
-              <p className="text-base font-semibold">Hapus fase {fase.nama} dari templat ini?</p>
-            </FormTL>
+            <div className="self-start">
+              <LembarHapus
+                aksi={aksiHapusFase}
+                usahaId={usahaId}
+                penggunaId={penggunaId}
+                tombolBuka="Hapus fase ini"
+                judul={`Hapus fase ${fase.nama}?`}
+                keterangan={
+                  <>
+                    Fase <strong>{fase.nama}</strong> dihapus dari templat ini. Timeline musim yang sudah memakai templat tidak berubah.
+                  </>
+                }
+                tombol="Ya, hapus fase"
+                isianTersembunyi={{ id: fase.id }}
+                kecil
+                onOk={() => {}}
+              />
+            </div>
           )}
         </div>
       )}
@@ -214,13 +210,9 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
   const bukaBaris = (id: string | null) => setLb((s) => ({ buka: true, sesi: s.sesi + 1, id }));
   const bukaFase = (id: string | null) => setLf((s) => ({ buka: true, sesi: s.sesi + 1, id }));
   const kelompok = kelompokHst(t.baris);
+  // *Ubah* di baris daftar dan tabel: tautan mandiri (§4.9).
   const tombolUbah = (label: string, onClick: () => void) => (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-base font-bold text-tinta hover:bg-latar"
-    >
+    <button type="button" onClick={onClick} aria-label={label} className={`${GAYA_TAUTAN_MANDIRI} shrink-0 px-2`}>
       Ubah
     </button>
   );
@@ -238,7 +230,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
             </Tombol>
           </div>
           {t.baris.length === 0 ? (
-            <p className="text-base text-redup">Templat ini belum punya baris.</p>
+            <Kosong ikon="timeline">Templat ini belum punya baris.</Kosong>
           ) : (
             <>
               <div className="flex flex-col gap-3 lg:hidden">
@@ -280,13 +272,13 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                   <tbody>
                     {t.baris.map((b) => (
                       <tr key={b.id} className="border-b border-garis align-top last:border-b-0">
-                        <td className="num px-3 py-2 text-right font-bold">{b.hst == null ? "-" : formatAngka(b.hst, 0)}</td>
-                        <td className="px-3 py-2">{b.fase_nama ?? "-"}</td>
+                        <td className="num px-3 py-2 text-right font-bold">{b.hst == null ? <BelumAda /> : formatAngka(b.hst, 0)}</td>
+                        <td className="px-3 py-2">{b.fase_nama ?? <BelumAda />}</td>
                         <td className="px-3 py-2 font-bold">{b.kegiatan}</td>
-                        <td className="px-3 py-2">{b.bahan?.nama ?? "-"}</td>
-                        <td className="num px-3 py-2 text-right">{b.dosis != null ? `${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}` : (b.cara_aplikasi ?? "-")}</td>
-                        <td className="px-3 py-2">{b.jenis_kerja?.nama ?? "-"}</td>
-                        <td className="px-3 py-2">{b.sumber ?? "-"}</td>
+                        <td className="px-3 py-2">{b.bahan?.nama ?? <BelumAda />}</td>
+                        <td className="num px-3 py-2 text-right">{b.dosis != null ? `${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}` : (b.cara_aplikasi ?? <BelumAda />)}</td>
+                        <td className="px-3 py-2">{b.jenis_kerja?.nama ?? <BelumAda />}</td>
+                        <td className="px-3 py-2">{b.sumber ?? <BelumAda />}</td>
                         <td className="px-3 py-2 text-right">{tombolUbah(`Ubah ${b.kegiatan}`, () => bukaBaris(b.id))}</td>
                       </tr>
                     ))}
@@ -300,13 +292,15 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
           <Kartu
             judul="Fase templat"
             aksi={
-              <Tombol type="button" ragam="kedua" onClick={() => bukaFase(null)}>
+              <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => bukaFase(null)}>
                 + Tambah fase
               </Tombol>
             }
           >
             {t.fase.length === 0 ? (
-              <p className="text-base text-redup">Templat ini belum punya fase. Baris tanpa fase tetap bisa dipakai.</p>
+              <Kosong ikon="timeline" padat>
+                Templat ini belum punya fase. Baris tanpa fase tetap bisa dipakai.
+              </Kosong>
             ) : (
               <ul className="flex flex-col divide-y divide-garis">
                 {t.fase.map((f) => (
@@ -315,7 +309,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                       <span className="break-words font-bold">{f.nama}</span>
                       <span className="num text-sm text-redup">
                         {f.tanda_panen ? "panen" : f.hst_mulai == null ? "label timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
-                        {f.tanda_rambut ? " · keluar rambut" : ""} · {formatAngka(f.dipakai, 0)} baris
+                        {f.tanda_rambut ? ", keluar rambut" : ""}, {formatAngka(f.dipakai, 0)} baris
                       </span>
                     </div>
                     {f.tanda_panen && <Chip ragam="netral">Panen</Chip>}

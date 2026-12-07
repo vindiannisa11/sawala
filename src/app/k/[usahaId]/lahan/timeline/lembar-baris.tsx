@@ -115,7 +115,8 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
     <>
       <div className="grid grid-cols-2 gap-3">
         <Label judul={umur.singkat} bantuan={`${HST_MIN} sampai ${HST_MAKS}; kosong hanya untuk fase panen.`}>
-          <Isian name="hst" type="number" inputMode="numeric" min={HST_MIN} max={HST_MAKS} step={1} defaultValue={awal.hst} className="num" />
+          {/* HST boleh negatif (HST_MIN); inputMode numeric tidak dipakai karena papan angka iOS tidak punya tanda minus. */}
+          <Isian name="hst" type="text" autoComplete="off" maxLength={5} defaultValue={awal.hst} className="num" />
         </Label>
         <Label judul="Fase">
           <Pilih name={opsi.kolomFase} defaultValue={awal.fase}>

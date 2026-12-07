@@ -33,7 +33,7 @@ export default async function HalamanUbahTemplat({ params }: { params: Promise<{
         kembali={hrefAgronomi(dasar, "templat")}
         labelKembali="Kembali ke Templat timeline"
         judul={t.nama}
-        keterangan="Pengaturan · Agronomi · Templat"
+        keterangan="Templat timeline"
         aksi={
           <span className="flex gap-1">
             {t.bawaan && <Chip ragam="netral">Bawaan</Chip>}

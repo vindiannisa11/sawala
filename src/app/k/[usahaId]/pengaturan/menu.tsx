@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IkonBuka } from "@/ui/ikon";
 import { ButirMenuSamping, GAYA_WADAH_MENU_SAMPING, KelompokMenuSamping } from "@/ui/menu-samping";
 
@@ -22,9 +22,35 @@ function DaftarKelompok({ kelompok, jalur, onPilih }: { kelompok: Kelompok[]; ja
   );
 }
 
+/**
+ * Isyarat gulir menu samping (§3.3, L3): selama masih ada butir di bawah tepi wadah, tepi bawahnya memudar
+ * (`data-sisa-bawah`, pola `WadahGulirTabel`). Tanpa JS menu tetap bergulir biasa.
+ */
+function useSisaBawah() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [sisa, setSisa] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const cek = () => setSisa(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    cek();
+    el.addEventListener("scroll", cek, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(cek);
+    ro?.observe(el);
+    window.addEventListener("resize", cek);
+    return () => {
+      el.removeEventListener("scroll", cek);
+      ro?.disconnect();
+      window.removeEventListener("resize", cek);
+    };
+  }, []);
+  return [ref, sisa] as const;
+}
+
 export function MenuPengaturan({ kelompok }: { kelompok: Kelompok[] }) {
   const jalur = usePathname();
   const refLaci = useRef<HTMLDetailsElement>(null);
+  const [refGulir, sisaBawah] = useSisaBawah();
   const aktif = kelompok.flatMap((k) => k.butir).find((b) => sedangAktif(jalur, b.href));
   const tutupLaci = () => {
     if (refLaci.current) refLaci.current.open = false;
@@ -49,9 +75,15 @@ export function MenuPengaturan({ kelompok }: { kelompok: Kelompok[] }) {
 
       <nav
         aria-label="Menu pengaturan"
-        className={`hidden ${GAYA_WADAH_MENU_SAMPING} lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto`}
+        className={`hidden ${GAYA_WADAH_MENU_SAMPING} lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-hidden lg:p-0`}
       >
-        <DaftarKelompok kelompok={kelompok} jalur={jalur} />
+        <div
+          ref={refGulir}
+          data-sisa-bawah={sisaBawah ? "" : undefined}
+          className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3 data-[sisa-bawah]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-3rem),transparent)]"
+        >
+          <DaftarKelompok kelompok={kelompok} jalur={jalur} />
+        </div>
       </nav>
     </>
   );

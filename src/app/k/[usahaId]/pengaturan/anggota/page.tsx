@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { daftarAnggota, daftarUndanganTerbuka, tampilkanPengenal, SETELAN_CEPAT } from "@/inti/akses";
 import { konteksKini } from "../../../../_server/sesi";
-import { Centang, Chip, JudulHalaman, Kartu } from "@/ui/dasar";
+import { Centang, Chip, JudulHalaman, Kartu, Kosong } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiCabutUndangan, aksiKeluarkan, aksiSetelanCepat, aksiTautanAturUlang, aksiUbahAkses, aksiUndang } from "./aksi";
 import { FormAturUlang, FormUndang } from "./form";
@@ -86,6 +86,8 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                       className="flex flex-col gap-2"
                       tombol="Keluarkan"
                       ragamTombol="bahaya"
+                      ukuranTombol="padat"
+                      rataKiri
                       labelProses="Mengeluarkan…"
                       konfirmasi={{
                         judul: `Keluarkan ${a.nama} dari ${kx.usaha.nama}?`,
@@ -109,7 +111,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
 
       <Kartu judul="Undangan yang belum dipakai" keterangan="Cabut undangan yang terkirim ke orang yang salah.">
         {undangan.length === 0 ? (
-          <p className="text-base text-redup">Tidak ada undangan yang masih berlaku.</p>
+          <Kosong ikon="anggota">Tidak ada undangan yang masih berlaku.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {undangan.map((u) => (
@@ -126,6 +128,8 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                   className="flex flex-col gap-2"
                   tombol="Cabut"
                   ragamTombol="bahaya"
+                  ukuranTombol="padat"
+                  rataKiri
                   labelProses="Mencabut…"
                   konfirmasi={{
                     judul: `Cabut undangan ${u.nama_usulan || "ini"}?`,
@@ -142,7 +146,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
       </Kartu>
 
       <Kartu judul="Akses Pengelola" keterangan="Berlaku untuk semua Pengelola di kebun ini.">
-        <div className="rounded-xl bg-latar p-3 text-sm">
+        <div className="rounded-xl border border-garis bg-latar p-3 text-sm">
           <p className="font-bold">Pengelola selalu bisa:</p>
           <p>
             melihat entri sendiri, seluruh catatan kegiatan, sisa dana operasional, kasbon pribadi, stok bahan, dan jadwal; serta mencatat kegiatan,
@@ -161,22 +165,25 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                   name="setelan"
                   value={s.kode}
                   aria-pressed={setelanAktif === s.kode}
-                  className={`flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-tombol border-2 px-4 py-2 text-left text-base font-bold ${
-                    setelanAktif === s.kode ? "border-rangka bg-hijau text-white shadow-tombol" : "border-rangka bg-white text-tinta hover:bg-latar"
+                  className={`flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-tombol border-2 border-rangka px-4 py-2 text-left text-base font-bold ${
+                    setelanAktif === s.kode ? "bg-hijau-muda text-hijau-teks" : "bg-white text-tinta hover:bg-latar"
                   }`}
                 >
-                  <span>{s.judul}</span>
-                  <span className="text-[13px] font-medium opacity-85">{s.ket}</span>
+                  <span>
+                    {setelanAktif === s.kode && <span aria-hidden="true">✓ </span>}
+                    {s.judul}
+                  </span>
+                  <span className="text-[13px] font-medium text-redup">{s.ket}</span>
                 </button>
               ))}
             </div>
           </FormAksi>
-          <span className="text-[13px] text-redup">Setelan cepat hanya mengubah tiga sakelar &quot;Melihat ...&quot; di bawah.</span>
+          <span className="text-[13px] text-redup">Setelan cepat hanya mengubah tiga izin &quot;Melihat…&quot; di bawah.</span>
         </div>
 
-        <FormAksi aksi={aksiUbahAkses.bind(null, usahaId)} tombol="Simpan akses">
-          <fieldset className="flex flex-col [&_input]:shrink-0">
-            <legend className="mb-1 text-base font-bold">Yang boleh dicatat Pengelola</legend>
+        <FormAksi aksi={aksiUbahAkses.bind(null, usahaId)} tombol="Simpan akses" rataKiri>
+          <fieldset className="flex flex-col border-t border-garis pt-4 [&_input]:shrink-0">
+            <legend className="float-left w-full text-base font-extrabold">Yang boleh dicatat Pengelola</legend>
             {SAKELAR.slice(0, 3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}
@@ -190,8 +197,8 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
               />
             ))}
           </fieldset>
-          <fieldset className="flex flex-col [&_input]:shrink-0">
-            <legend className="mb-1 text-base font-bold">Yang boleh dilihat Pengelola</legend>
+          <fieldset className="flex flex-col border-t border-garis pt-4 [&_input]:shrink-0">
+            <legend className="float-left w-full text-base font-extrabold">Yang boleh dilihat Pengelola</legend>
             {SAKELAR.slice(3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}

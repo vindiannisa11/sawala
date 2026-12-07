@@ -26,7 +26,7 @@ export default async function HalamanDaftar({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul={k.judul} keterangan="Pengaturan · Daftar pilihan" />
+        <JudulHalaman judul={k.judul} keterangan="Pengaturan" />
         <p className="max-w-3xl text-base text-redup">{k.keterangan}</p>
       </div>
       <EditorDaftar kode={k.kode} usahaId={usahaId} tampilNonaktif={sp.nonaktif === "1"} />

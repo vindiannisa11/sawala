@@ -1,8 +1,9 @@
 "use client";
 /**
  * Lembar Buka musim / Ubah tanggal buka (rancangan Tahap 4 D-16; kritik ux W-1). Buka musim tidak bisa dikembalikan ke
- * Rencana, jadi lembarnya adalah langkah konfirmasi: "Buka {musim} per {tanggal}?" + kalimat tetap + [Ya, buka musim]
- * [Batal]. Kunci kiriman diputar hanya sesudah hasil ok (rancangan Tahap 5 §6.4): kiriman yang gagal tidak menulis apa
+ * Rencana, jadi lembarnya adalah langkah konfirmasi: "Buka {musim} per {tanggal}?" + kalimat tetap, lalu kaki satu
+ * baris [Batal] (kiri) [Ya, buka musim] (kanan) (§6.1). Pemicu `Tombol` padat; `utama` hanya untuk satu musim per kartu
+ * (prinsip 4), yang lain `kedua`. Kunci kiriman diputar hanya sesudah hasil ok (rancangan Tahap 5 §6.4): kiriman yang gagal tidak menulis apa
  * pun, jadi membuka lembar lagi dan mengirim ulang dengan kunci yang sama tetap aman.
  * Hanya menerima data polos (nama, tanggal, bawaan centang), tidak pernah hasil hitung.
  *
@@ -15,7 +16,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lembar } from "@/ui/lembar";
-import { Centang, Isian, Label } from "@/ui/dasar";
+import { Centang, Isian, Label, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import {
   TEKS_BUKA_PERSIAPAN,
@@ -46,6 +47,7 @@ export function LembarBukaMusim({
   tampilJadikan,
   jadikanBawaan,
   hrefIkut = null,
+  utama = false,
 }: {
   aksi: AksiLembar;
   usahaId: string;
@@ -59,6 +61,8 @@ export function LembarBukaMusim({
   jadikanBawaan: boolean;
   /** Langkah 2 Buka musim (halaman Lahan `?atur=ikut`); hanya mode buka, musim produksi, kebun bermodul tanaman. */
   hrefIkut?: string | null;
+  /** Pemicu berupa aksi utama (hijau); paling banyak satu per kartu. */
+  utama?: boolean;
 }) {
   const router = useRouter();
   const lanjut = mode === "buka" ? hrefIkut : null;
@@ -71,41 +75,37 @@ export function LembarBukaMusim({
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <button
+      <Tombol
         type="button"
+        ragam={utama ? "utama" : "kedua"}
+        ukuran="padat"
         onClick={() => {
           setPesan(null);
           setTanggal(musim.tanggal_buka ?? hariIni);
           setJadikan(jadikanBawaan);
           setBuka(true);
         }}
-        className={`inline-flex min-h-12 items-center justify-center rounded-tombol px-4 text-base font-bold ${
-          mode === "buka" ? "border-2 border-rangka bg-hijau text-white shadow-tombol hover:bg-hijau-tua" : "border-2 border-rangka bg-white text-tinta hover:bg-latar"
-        }`}
       >
         {tombolBuka}
-      </button>
-      <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
-      {pesan && lanjut && (
-        <Link href={lanjut} className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
-          Lanjut: atur lahan yang ikut ›
-        </Link>
-      )}
+      </Tombol>
+      <PesanLembar
+        pesan={pesan}
+        onTutup={() => setPesan(null)}
+        tambahan={
+          lanjut ? (
+            <Link href={lanjut} className="font-bold underline">
+              Lanjut: atur lahan yang ikut ›
+            </Link>
+          ) : undefined
+        }
+      />
       <Lembar
         buka={buka}
         onTutup={() => setBuka(false)}
         judul={mode === "buka" ? teksBukaJudul(musim.nama, tanggal || null) : `${TEKS_TOMBOL_BUKA.ubah} ${musim.nama}`}
       >
         <FormLembar
-          kakiSesudah={
-            <button
-              type="button"
-              onClick={() => setBuka(false)}
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-tombol border-2 border-rangka bg-white text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"
-            >
-              Batal
-            </button>
-          }
+          batal={() => setBuka(false)}
           key={kunci}
           aksi={aksi}
           usahaId={usahaId}

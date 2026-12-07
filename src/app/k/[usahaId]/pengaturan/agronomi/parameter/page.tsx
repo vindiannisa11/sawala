@@ -78,11 +78,11 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
   const pm = pilihMusimAgronomi(m, hariIni, satu(q.musim), "parameter", dasar);
   if (pm.asing) notFound();
 
-  const judul = <JudulHalaman judul="Parameter tanam" keterangan="Pengaturan · Agronomi" />;
+  const judul = <JudulHalaman judul="Parameter tanam" keterangan="Pengaturan" />;
   const pengantar = (
     <p className="max-w-3xl text-base text-redup">
       Umur panen, hasil, harga jual, dan daftar tabel sensitivitas per musim. Kolom yang dikosongkan memakai nilai bawaan. Musim berjalan dipilih di{" "}
-      <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau underline">
+      <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau-teks underline underline-offset-2">
         Pengaturan › Parameter
       </Link>
       .
@@ -98,7 +98,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
         <Kartu judul="Belum ada musim produksi">
           <p className="text-base">
             Parameter tanam diisi per musim produksi.{" "}
-            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau underline">
+            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau-teks underline underline-offset-2">
               Buka musim di Pengaturan › Tahun usaha dan musim
             </Link>
             .
@@ -122,7 +122,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
       <PemilihMusim pilihan={dto.pilihan} />
       {musim.terkunci ? (
         <Kartu judul={musim.nama} keterangan="Hanya baca">
-          <Pesan ragam="perhatian">{PESAN_TERKUNCI}</Pesan>
+          <Pesan ragam="info">{PESAN_TERKUNCI}</Pesan>
           <RingkasParameter dto={dto} />
         </Kartu>
       ) : (

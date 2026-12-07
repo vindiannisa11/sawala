@@ -1,25 +1,23 @@
 "use client";
-import { useActionState } from "react";
-import { Isian, Label, Pesan } from "@/ui/dasar";
-import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { Isian, Label } from "@/ui/dasar";
+import { FormAksi, type HasilAksi } from "@/ui/form-aksi";
 
 type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
 
+/** Nama dan lokasi kebun (§5.8): satu tombol simpan rata kiri; isian diperiksa server (`noValidate`, §5.5). */
 export function FormKebun({ aksi, nama, lokasi }: { aksi: Aksi; nama: string; lokasi: string }) {
-  const [hasil, kirim] = useActionState(aksi, null);
   return (
-    <form action={kirim} className="flex flex-col gap-4">
-      <Label judul="Nama kebun" wajib bantuan="2 sampai 80 huruf. Tampil di bagian atas setiap halaman.">
-        <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama ?? nama} />
-      </Label>
-      <Label judul="Lokasi" bantuan="Boleh dikosongkan. Misalnya: Desa …, Kabupaten ….">
-        <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi ?? lokasi} />
-      </Label>
-      {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      {hasil?.pesan && <Pesan ragam="ok">{hasil.pesan}</Pesan>}
-      <div>
-        <TombolKirim>Simpan</TombolKirim>
-      </div>
-    </form>
+    <FormAksi aksi={aksi} tombol="Simpan" rataKiri noValidate>
+      {(hasil) => (
+        <>
+          <Label judul="Nama kebun" wajib bantuan="2 sampai 80 huruf. Tampil di bagian atas setiap halaman.">
+            <Isian name="nama" maxLength={80} defaultValue={hasil?.nilai?.nama ?? nama} />
+          </Label>
+          <Label judul="Lokasi" bantuan="Boleh dikosongkan. Misalnya: Desa …, Kabupaten ….">
+            <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi ?? lokasi} />
+          </Label>
+        </>
+      )}
+    </FormAksi>
   );
 }

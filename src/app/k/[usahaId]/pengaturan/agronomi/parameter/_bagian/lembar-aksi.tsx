@@ -1,6 +1,7 @@
 "use client";
 /**
- * Lembar tulis umum halaman Pengaturan › Agronomi (Salin, Hapus, Tambah/Ubah halaman pustaka). Isi formulir datang
+ * Lembar tulis umum halaman Pengaturan › Agronomi (Salin, Tambah/Ubah halaman pustaka). Hapus memakai
+ * `LembarHapusHalaman` (`LembarHapus`, §6.2) di bawah. Isi formulir datang
  * sebagai `children` dari halaman server (hanya isian dan teks dari DTO); pulau ini hanya mengurus buka/tutup lembar,
  * kolom kiriman, dan pesan sesudah berhasil.
  *
@@ -8,20 +9,20 @@
  * apa pun, jadi kiriman ulang dengan kunci yang sama tetap aman. `key={kunci}` memasang ulang formulir sesudah ok agar
  * nilai awal mengikuti data baru; saat galat, ketikan pengguna tetap (FormLembar).
  */
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
+import { GAYA_TAUTAN_MANDIRI, gayaTombol } from "@/ui/dasar";
 import { Lembar } from "@/ui/lembar";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
 import { useSiarPesanHalaman } from "./pesan-halaman";
 
+/** Rupa tombol pembuka (§4.2, §4.9): tombol utama atau kedua, atau tautan mandiri di baris daftar. */
 const GAYA_BUKA = {
-  utama:
-    "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
-  kedua:
-    "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
-  tautan: "min-h-11 px-2 text-base font-bold text-hijau underline disabled:opacity-50",
-  bahaya: "min-h-11 px-2 text-base font-bold text-merah underline disabled:opacity-50",
+  utama: gayaTombol({ ragam: "utama" }),
+  kedua: gayaTombol({ ragam: "kedua" }),
+  tautan: `${GAYA_TAUTAN_MANDIRI} px-2 disabled:cursor-not-allowed disabled:opacity-60`,
 } as const;
 
 export function LembarAksi({
@@ -117,4 +118,20 @@ export function LembarAksi({
       </Lembar>
     </>
   );
+}
+
+/**
+ * `LembarHapus` (§6.2) untuk baris yang ikut hilang karena hapus itu sendiri (fase, halaman pustaka): pesan hasil
+ * diserahkan ke `PenyediaPesanHalaman` langsung sesudah aksi selesai, karena pulau lembar ini sudah terlepas oleh pohon
+ * baru sesudah revalidate saat efek ok berjalan. Tanpa penyedia, pesan tampil di bawah tombol seperti `LembarHapus`.
+ */
+export function LembarHapusHalaman({ aksi, ...p }: Omit<ComponentProps<typeof LembarHapus>, "onOk">) {
+  const siarkan = useSiarPesanHalaman();
+  if (!siarkan) return <LembarHapus aksi={aksi} {...p} />;
+  const aksiSiar: AksiLembar = async (sebelum, fd) => {
+    const h = await aksi(sebelum, fd);
+    if (h?.ok && !h.galat) siarkan(h.pesan ?? "Terhapus.");
+    return h;
+  };
+  return <LembarHapus aksi={aksiSiar} onOk={() => {}} {...p} />;
 }

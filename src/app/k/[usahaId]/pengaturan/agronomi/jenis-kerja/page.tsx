@@ -28,7 +28,7 @@ export default async function HalamanJenisKerja({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul={k.judul} keterangan="Pengaturan · Agronomi" />
+        <JudulHalaman judul={k.judul} keterangan="Pengaturan" />
         <p className="max-w-3xl text-base text-redup">{k.keterangan}</p>
       </div>
       <EditorDaftar kode="jenis-kerja" usahaId={usahaId} tampilNonaktif={sp.nonaktif === "1"} />

@@ -15,13 +15,16 @@ import { KOLOM_PARAMETER } from "./_bagian/jenis";
 import { isianSalin } from "./_bagian/isian-salin";
 
 export async function aksiSimpanParameter(usahaId: string, _sebelum: HasilAksi, fd: FormData): Promise<HasilAksi> {
-  return jalankanLembar(usahaId, fd, async (kx, isian, opsi) => {
+  const h = await jalankanLembar(usahaId, fd, async (kx, isian, opsi) => {
     const pilih: Record<string, unknown> = { siklus_id: teksIsian(isian, "siklus_id") };
     for (const k of KOLOM_PARAMETER) if (typeof isian[k] === "string") pilih[k] = isian[k];
     const h = await simpanParameterTanam(kx, pilih, opsi);
     if (h.ulang) return { pesan: PESAN_SUDAH_TERSIMPAN };
     return { pesan: "Parameter tanam tersimpan.", peringatan: h.peringatan };
   });
+  // Galat: ketikan dikembalikan agar formulir (FormAksi) mengisi ulang isiannya.
+  if (h?.galat) return { ...h, nilai: Object.fromEntries(KOLOM_PARAMETER.map((k) => [k, String(fd.get(k) ?? "")])) };
+  return h;
 }
 
 export async function aksiSalinParameter(usahaId: string, _sebelum: HasilAksi, fd: FormData): Promise<HasilAksi> {

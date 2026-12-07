@@ -20,7 +20,8 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Centang, Isian, Label, Pesan, Pilih } from "@/ui/dasar";
+import { Centang, GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
+import { Rincian } from "@/ui/rincian";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatAngka } from "@/inti/angka";
 import {
@@ -90,26 +91,24 @@ export function LembarPos({
   const [musim, setMusim] = useState<string>(musimPilihan);
   const bagiLahan = pilihan.musim.find((m) => (m.id ?? "") === musim)?.bagi_lahan ?? TEKS_BAGI_LAHAN;
   const susun = awal?.dari_timeline === true;
+  const bukaLembar = () => {
+    setPesan(null);
+    setCara(awal?.cara ?? "per_ukuran");
+    setMusim(musimPilihan);
+    setBuka(true);
+  };
 
   return (
     <>
-      <button
-        type="button"
-        disabled={nonaktif}
-        onClick={() => {
-          setPesan(null);
-          setCara(awal?.cara ?? "per_ukuran");
-          setMusim(musimPilihan);
-          setBuka(true);
-        }}
-        className={
-          kecil
-            ? "min-h-11 px-2 text-sm font-bold text-hijau underline disabled:opacity-50"
-            : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-12"
-        }
-      >
-        {tombolBuka}
-      </button>
+      {kecil ? (
+        <button type="button" disabled={nonaktif} onClick={bukaLembar} className={`${GAYA_TAUTAN_MANDIRI} px-2 disabled:opacity-60`}>
+          {tombolBuka}
+        </button>
+      ) : (
+        <Tombol type="button" disabled={nonaktif} onClick={bukaLembar}>
+          {tombolBuka}
+        </Tombol>
+      )}
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul}>
         <FormLembar
@@ -190,7 +189,7 @@ export function LembarPos({
 
               {cara === "per_unit" && (
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1.5 text-base font-bold">
+                  <legend className="mb-1.5 text-base font-extrabold">
                     Lahan<span className="text-merah"> *</span>
                   </legend>
                   <p className="text-[13px] text-redup">Centang lahan tempat pos ini berlaku. Kuantitas boleh kosong bila belum diketahui.</p>
@@ -226,7 +225,7 @@ export function LembarPos({
             <>
               <Label judul="Satuan">
                 <Pilih name="satuan_id" defaultValue={awal?.satuan_id ?? ""}>
-                  <option value="">—</option>
+                  <option value="">Tanpa satuan</option>
                   {pilihan.satuan.map((s) => (
                     <option key={s.id} value={s.id} disabled={!s.aktif && s.id !== awal?.satuan_id}>
                       {s.aktif ? s.nama : `${s.nama} (nonaktif)`}
@@ -257,9 +256,9 @@ export function LembarPos({
  */
 export function BagianSusun({ awal, namaMusim }: { awal: BarisPos; namaMusim: string }) {
   const berlaku = awal.per_lahan.filter((u) => u.berlaku);
-  const kuantitas = berlaku.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(" · ");
+  const kuantitas = berlaku.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(", ");
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-latar p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
       <Pesan ragam="info">{TEKS_POS_SUSUN}</Pesan>
       <input type="hidden" name="siklus_id" value={awal.siklus_id ?? ""} />
       <input type="hidden" name="cara_kuantitas" value={awal.cara} />
@@ -279,20 +278,14 @@ export function BagianSusun({ awal, namaMusim }: { awal: BarisPos; namaMusim: st
             <input type="hidden" name={`lahan.${i}.kuantitas`} value={teksAngka(u.kuantitas)} />
           </span>
         ))}
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-        <dt className="font-bold">Musim</dt>
-        <dd>{namaMusim}</dd>
-        <dt className="font-bold">Cara</dt>
-        <dd>{awal.cara_label}</dd>
-        <dt className="font-bold">Satuan</dt>
-        <dd>{awal.satuan ?? "—"}</dd>
-        {awal.cara === "per_unit" && (
-          <>
-            <dt className="font-bold">Kuantitas</dt>
-            <dd className="num">{kuantitas || "—"}</dd>
-          </>
-        )}
-      </dl>
+      <Rincian
+        butir={[
+          { label: "Musim", nilai: namaMusim },
+          { label: "Cara", nilai: awal.cara_label },
+          { label: "Satuan", nilai: awal.satuan ?? "Tanpa satuan" },
+          ...(awal.cara === "per_unit" ? [{ label: "Kuantitas", nilai: <span className="num">{kuantitas || "—"}</span> }] : []),
+        ]}
+      />
     </div>
   );
 }

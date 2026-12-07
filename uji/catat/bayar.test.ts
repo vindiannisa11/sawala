@@ -274,7 +274,7 @@ describe("ringkasan riwayat Tahap 4 (rancangan §4.5)", () => {
   it("tutup buku dan musim: kalimat khusus, isi JSON angka tidak pernah ditampilkan mentah", () => {
     const tb = JSON.stringify({ siklus_id: id.sA, tanggal_tutup: TUTUP_A, angka: angka(500_000, 750_000), transaksi_dicakup: "[\"x\"]", ditutup_oleh: "p1" });
     const [buat] = ringkasRiwayat({ tabel: "tutup_buku", aksi: "buat", sebelum: null, sesudah: tb }, nama, namaMusim);
-    expect(buat).toMatch(/^Musim Alfa ditutup per .+ · bagian Pengelola /);
+    expect(buat).toMatch(/^Musim Alfa ditutup per .+, bagian Pengelola /);
     expect(buat).not.toMatch(/versi|dicakup|bagi_hasil/);
     const batal = JSON.stringify({ ...JSON.parse(tb), dibatalkan_pada: "2027-02-01T00:00:00Z", dibatalkan_oleh: "p1" });
     expect(ringkasRiwayat({ tabel: "tutup_buku", aksi: "ubah", sebelum: tb, sesudah: batal }, nama, namaMusim)).toEqual(["Tutup buku Alfa dibatalkan"]);

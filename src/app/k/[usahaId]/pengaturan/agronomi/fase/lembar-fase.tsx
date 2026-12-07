@@ -9,7 +9,7 @@
  */
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
-import { Centang, Isian, Label } from "@/ui/dasar";
+import { Centang, GAYA_TAUTAN_MANDIRI, gayaTombol, Isian, Label } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
@@ -53,11 +53,7 @@ export function LembarFase({
           setRambut(awal?.tanda_rambut ?? false);
           setBuka(true);
         }}
-        className={
-          kecil
-            ? "min-h-11 px-2 text-base font-bold text-hijau underline"
-            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
-        }
+        className={kecil ? `${GAYA_TAUTAN_MANDIRI} px-2` : gayaTombol({ ragam: "utama" })}
       >
         {tombolBuka}
       </button>

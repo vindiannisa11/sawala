@@ -11,7 +11,7 @@ export default async function HalamanMusim({ params }: { params: Promise<{ usaha
   return (
     <>
       <div className="flex flex-col gap-2">
-        <JudulHalaman judul="Tahun usaha dan musim" keterangan="Pengaturan · Kebun" />
+        <JudulHalaman judul="Tahun usaha dan musim" keterangan="Pengaturan" />
         <p className="max-w-3xl text-base text-redup">
           Setiap musim berada di dalam satu tahun usaha. Transaksi dan kegiatan dicatat ke musim, dan laba serta bagi hasil dihitung per musim.
         </p>

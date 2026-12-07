@@ -172,7 +172,7 @@ export function dtoParameter(
       sumberMusim.map((p) => p.siklus_id),
       templat
         .filter((t) => t.ada)
-        .map((t) => ({ nilai: `templat:${t.id}`, label: t.nama, keterangan: ["Templat", rentangUmur(t.umur_awal, t.umur_akhir, satuanUmur)].filter(Boolean).join(" · ") })),
+        .map((t) => ({ nilai: `templat:${t.id}`, label: t.nama, keterangan: ["Templat", rentangUmur(t.umur_awal, t.umur_akhir, satuanUmur)].filter(Boolean).join(", ") })),
     );
   }
   return { pilihan: pm.pilihan, musim, ada_baris: baris != null, nilai, petunjuk, satuan_umur: satuanUmur, salin };
@@ -213,7 +213,7 @@ export function dtoFase(m: MasukanTanaman, hariIni: Tanggal, pm: PilihanMusimAgr
       musimId,
       templat
         .filter((t) => t.banyak_fase > 0)
-        .map((t) => ({ nilai: `templat:${t.id}`, label: t.nama, keterangan: `Templat · ${formatAngka(t.banyak_fase, 0)} fase` })),
+        .map((t) => ({ nilai: `templat:${t.id}`, label: t.nama, keterangan: `Templat, ${formatAngka(t.banyak_fase, 0)} fase` })),
     );
   }
   return {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { daftar, namaAnggotaPernah, riwayatUsaha } from "@/inti/akses";
 import { siklus, unit } from "@/inti/skema";
 import { konteksKini } from "../../../../_server/sesi";
-import { Chip, JudulHalaman, Kartu, Label, Pilih, Tombol } from "@/ui/dasar";
+import { Chip, GAYA_TAUTAN_MANDIRI, JudulHalaman, Kartu, Kosong, Label, Pilih, Tombol } from "@/ui/dasar";
 import type { Nada } from "@/inti/tampil/dashboard/jenis";
 import { LABEL_AKSI, LABEL_TABEL, labelTabel, ringkasRiwayat } from "./ringkas";
 
@@ -72,10 +72,7 @@ export default async function HalamanRiwayat({
           <div className="flex flex-wrap gap-2">
             <Tombol ragam="kedua">Tampilkan</Tombol>
             {tabel && (
-              <Link
-                href={`/k/${usahaId}/pengaturan/riwayat`}
-                className="inline-flex min-h-11 items-center px-2 text-base font-bold text-hijau underline"
-              >
+              <Link href={`/k/${usahaId}/pengaturan/riwayat`} className={`${GAYA_TAUTAN_MANDIRI} px-2`}>
                 Hapus saringan
               </Link>
             )}
@@ -88,7 +85,7 @@ export default async function HalamanRiwayat({
 
       <Kartu>
         {baris.length === 0 ? (
-          <p className="text-base text-redup">Belum ada perubahan{tabel ? ` pada ${labelTabel(tabel)}` : ""}.</p>
+          <Kosong ikon="riwayat">Belum ada perubahan{tabel ? ` pada ${labelTabel(tabel)}` : ""}.</Kosong>
         ) : (
           <div className="flex flex-col">
             <div

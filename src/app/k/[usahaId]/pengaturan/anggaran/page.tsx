@@ -18,7 +18,7 @@ import {
   type PilihanSaring,
 } from "@/inti/tampil/laporan/anggaran-pos-jenis";
 import { hrefTimeline } from "@/modul/tanaman/tampil/tujuan";
-import { Chip, ChipStatus, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { hitungKini } from "../../../../_server/hitung";
 import { LembarHapus } from "@/ui/lembar-hapus";
@@ -77,7 +77,7 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
       <div className="flex flex-col gap-2">
         <JudulHalaman
           judul="Anggaran"
-          keterangan="Pengaturan · Kebun"
+          keterangan="Pengaturan"
           aksi={
             <LembarPos
               aksi={aksiSimpanPos.bind(null, usahaId)}
@@ -114,11 +114,11 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
 
       {t.banyak_pos === 0 ? (
         <Kartu>
-          <p className="text-base text-redup">{TEKS_POS_KOSONG}</p>
+          <Kosong ikon="anggaran">{TEKS_POS_KOSONG}</Kosong>
         </Kartu>
       ) : t.kelompok.length === 0 ? (
         <Kartu>
-          <p className="text-base text-redup">{TEKS_KELOMPOK_KOSONG}</p>
+          <Kosong ikon="anggaran">{TEKS_KELOMPOK_KOSONG}</Kosong>
         </Kartu>
       ) : (
         t.kelompok.map((k) => (
@@ -146,7 +146,7 @@ function BarisSaring({ judul, pilihan }: { judul: string; pilihan: PilihanSaring
             <Link
               href={p.href}
               aria-current={p.terpilih ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold ${p.terpilih ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"}`}
+              className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold ${p.terpilih ? "border-rangka bg-tinta text-white" : "border-rangka bg-white text-tinta hover:bg-latar"}`}
             >
               {p.label}
             </Link>
@@ -171,20 +171,22 @@ function KartuKelompok({
   /** Timeline musim ini dengan `?susun=1` (kebun bermodul tanaman, musim produksi tidak terkunci), atau null. */
   hrefSusun: string | null;
 }) {
-  const ket = [`${k.banyak_pos} pos`, `rencana ${formatRupiah(k.rencana)}`, k.belum_diketahui > 0 ? `${k.belum_diketahui} belum diketahui` : null].filter(Boolean).join(" · ");
+  const ket = [`${k.banyak_pos} pos`, `rencana ${formatRupiah(k.rencana)}`, k.belum_diketahui > 0 ? `${k.belum_diketahui} belum diketahui` : null].filter(Boolean).join(", ");
   return (
     <Kartu judul={k.nama} keterangan={ket} aksi={<ChipStatus nada={k.status.nada} label={k.status.label} />}>
       {k.terkunci && <Pesan ragam="info">Musim ini sudah ditutup bukunya. Pos di sini hanya bisa dilihat.</Pesan>}
       {hrefSusun && (
         <p className="text-sm text-redup">
           Pos bahan musim ini bisa disusun dari dosis di timeline.{" "}
-          <Link href={hrefSusun} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+          <Link href={hrefSusun} className={GAYA_TAUTAN_LANJUT}>
             Susun dari timeline ›
           </Link>
         </p>
       )}
       {k.baris.length === 0 ? (
-        <p className="text-base text-redup">{TEKS_KELOMPOK_KOSONG}</p>
+        <Kosong ikon="anggaran" padat>
+          {TEKS_KELOMPOK_KOSONG}
+        </Kosong>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {k.baris.map((b) => (
@@ -226,12 +228,12 @@ function BarisPosTampil({
           {b.belum_diketahui && <ChipStatus nada="perhatian" label={`Belum diketahui: ${TEKS_BELUM_DIKETAHUI[b.belum_diketahui]}`} />}
         </div>
         <p className="text-sm text-redup">
-          {b.kategori} › {b.sub_kategori} · {b.cara_label}
-          {b.kelompok ? ` · ${b.kelompok}` : ""}
+          {b.kategori} › {b.sub_kategori}, {b.cara_label}
+          {b.kelompok ? `, ${b.kelompok}` : ""}
         </p>
         {lahan.length > 0 && (
           <p className="num text-[13px] text-redup">
-            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(" · ")}
+            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "?" : formatAngka(u.kuantitas, 3)}`).join(", ")}
           </p>
         )}
       </div>
@@ -287,7 +289,7 @@ function BarisPosTampil({
               />
             )}
             {b.dari_timeline && hrefSusun && (
-              <Link href={hrefSusun} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau underline">
+              <Link href={hrefSusun} className={`${GAYA_TAUTAN_LANJUT} px-2`}>
                 Susun ulang ›
               </Link>
             )}

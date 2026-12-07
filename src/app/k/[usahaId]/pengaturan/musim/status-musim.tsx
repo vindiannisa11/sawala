@@ -25,7 +25,7 @@ import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { bawaanJadikanBerjalan } from "@/inti/catat/musim/musim";
 import { TEKS_TOMBOL_BUKA } from "@/inti/catat/musim/teks";
 import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
-import { Chip, ChipStatus, Kartu } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksiBukaMusim } from "./aksi";
 import { LembarBukaMusim } from "./buka";
@@ -52,11 +52,13 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
   const jadikanBawaan = bawaanJadikanBerjalan(berjalan, musim, new Set(tutupPer.keys()));
   const aksi = aksiBukaMusim.bind(null, usahaId);
   const tanaman = kx.usaha.modul === "tanaman";
+  // Prinsip 4: hanya satu tombol hijau di kartu ini, yaitu Buka musim pada musim Rencana pertama.
+  const bukaUtama = musim.find((s) => s.status === "rencana" && !tutupPer.has(s.id))?.id ?? null;
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="judul-status-musim">
       <div className="flex flex-col gap-1">
-        <h2 id="judul-status-musim" className="text-xl font-extrabold tracking-tight">
+        <h2 id="judul-status-musim" className="text-lg font-extrabold leading-tight">
           Status musim
         </h2>
         <p className="text-base text-redup">
@@ -65,7 +67,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
       </div>
       <Kartu>
         {musim.length === 0 ? (
-          <p className="text-base text-redup">Belum ada musim. Tambahkan lewat formulir Musim di atas.</p>
+          <Kosong ikon="musim">Belum ada musim. Tambahkan lewat formulir Musim di atas.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {musim.map((s) => {
@@ -80,14 +82,18 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-extrabold">{s.nama}</span>
                       <ChipStatus nada={NADA_STATUS[status]} label={LABEL_STATUS[status]} />
-                      {persiapan && <ChipStatus nada="netral" label="Persiapan" />}
-                      {s.id === berjalan && <Chip ragam="info">Musim berjalan</Chip>}
+                      {persiapan && <Chip ragam="netral">Persiapan</Chip>}
+                      {s.id === berjalan && <ChipStatus nada="info" label="Musim berjalan" />}
                       {s.gagal_panen && <ChipStatus nada="perhatian" label="Gagal panen" />}
                     </div>
                     <p className="text-sm text-redup">
-                      {namaTahun.get(s.tahun_usaha_id) ?? "Tahun usaha"}
-                      {s.tanggal_buka ? ` · dibuka ${tanggalPendek(s.tanggal_buka)}` : " · belum dibuka"}
-                      {status === "ditutup" && tanggalTutup ? ` · ditutup ${tanggalPendek(tanggalTutup)}` : ""}
+                      {[
+                        namaTahun.get(s.tahun_usaha_id) ?? "Tahun usaha",
+                        s.tanggal_buka ? `dibuka ${tanggalPendek(s.tanggal_buka)}` : "belum dibuka",
+                        status === "ditutup" && tanggalTutup ? `ditutup ${tanggalPendek(tanggalTutup)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
@@ -95,7 +101,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                       persiapan ? null : (
                         <Link
                           href={hrefLaporan(dasar, "tutup_buku", { musim: s.id }) ?? `${dasar}/laporan`}
-                          className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline"
+                          className={GAYA_TAUTAN_LANJUT}
                         >
                           {TEKS_TOMBOL_BUKA.lihat}
                         </Link>
@@ -111,10 +117,11 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                         tampilJadikan={!persiapan && s.id !== berjalan}
                         jadikanBawaan={jadikanBawaan}
                         hrefIkut={hrefIkut}
+                        utama={s.id === bukaUtama}
                       />
                     )}
                     {hrefIkut && (
-                      <Link href={hrefIkut} className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
+                      <Link href={hrefIkut} className={GAYA_TAUTAN_LANJUT}>
                         Atur lahan yang ikut ›
                       </Link>
                     )}

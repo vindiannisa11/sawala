@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { konteksKini } from "../../../_server/sesi";
 import { tautanMasukan } from "../../../_server/masukan";
-import { Kartu } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Kartu } from "@/ui/dasar";
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import { MenuPengaturan } from "./menu";
 
@@ -11,10 +11,11 @@ export default async function TataLetakPengaturan({ children, params }: { childr
   const kx = await konteksKini(usahaId);
   if (kx.peran !== "pemodal") {
     return (
-      <Kartu judul="Pengaturan hanya untuk Pemodal">
-        <p className="text-base">
-          Minta Pemodal kebun mengubah pengaturan. <Link href={`/k/${usahaId}`} className="font-bold text-hijau underline">Kembali</Link>
-        </p>
+      <Kartu judul="Pengaturan belum terbuka untuk Anda">
+        <p className="text-base">Pengaturan kebun hanya untuk Pemodal. Minta Pemodal bila ada yang perlu diubah.</p>
+        <Link href={`/k/${usahaId}`} className={GAYA_TAUTAN_MANDIRI}>
+          Kembali ke Hari ini
+        </Link>
       </Kartu>
     );
   }
@@ -82,7 +83,7 @@ export default async function TataLetakPengaturan({ children, params }: { childr
         {masukan && (
           <p className="text-sm text-redup print:hidden">
             Ada saran atau kendala?{" "}
-            <a href={masukan} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+            <a href={masukan} target="_blank" rel="noopener noreferrer" className={GAYA_TAUTAN_MANDIRI}>
               Kirim masukan ke admin
             </a>
           </p>

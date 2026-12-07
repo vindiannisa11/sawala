@@ -8,6 +8,8 @@
  * Kunci kiriman diputar PEMANGGIL hanya sesudah hasil ok (kiriman yang gagal tidak menulis apa pun, jadi kunci yang sama
  * aman dipakai ulang); pemanggil memasang `key={kunci}` agar formulir dipasang ulang dengan kunci baru.
  *
+ * `noValidate` (§5.5): isian diperiksa server dengan pesan berbahasa Indonesia, bukan gelembung bawaan peramban.
+ *
  * Galat dan kaki dirender lewat `KakiLembar`: di dalam `Lembar` pindah ke kaki tetap (di luar <form> secara DOM), di luar
  * `Lembar` tetap di tempat. Karena itu setiap tombol kirim di kaki WAJIB memakai `form={formId}` (argumen kedua `kaki`).
  */
@@ -71,6 +73,7 @@ export function FormTL({
     <form
       id={formId}
       className={className}
+      noValidate
       onSubmit={(e) => {
         saatKirim?.(e);
         if (e.defaultPrevented) return;

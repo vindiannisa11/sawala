@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { konteksKini } from "../../../../_server/sesi";
 import { JudulHalaman, Kartu } from "@/ui/dasar";
+import { Rincian } from "@/ui/rincian";
 import { aksiUbahKebun } from "./aksi";
 import { FormKebun } from "./form";
 
@@ -20,10 +21,7 @@ export default async function HalamanDataKebun({ params }: { params: Promise<{ u
         <FormKebun aksi={aksiUbahKebun.bind(null, usahaId)} nama={kx.usaha.nama} lokasi={kx.usaha.lokasi ?? ""} />
       </Kartu>
       <Kartu judul="Jenis usaha" keterangan="Ditentukan saat kebun dibuat dan tidak bisa diubah.">
-        <dl className="grid gap-1 text-base">
-          <dt className="text-sm font-bold text-redup">Modul</dt>
-          <dd className="font-semibold">{modul?.nama ?? kx.usaha.modul}</dd>
-        </dl>
+        <Rincian butir={[{ label: "Modul", nilai: modul?.nama ?? kx.usaha.modul }]} />
       </Kartu>
     </>
   );

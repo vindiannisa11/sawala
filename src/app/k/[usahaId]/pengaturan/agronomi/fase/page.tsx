@@ -8,13 +8,13 @@ import { bolehTanamanKx, masukanTanaman, potongTimeline } from "@/modul/tanaman/
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import { TEKS_BAWAAN, kosongFase } from "@/modul/tanaman/tampil/teks";
 import { PitaFase } from "@/ui/grafik/pita-fase";
-import { Chip, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, JudulHalaman, Kartu, Kosong, Pesan } from "@/ui/dasar";
 import { hitungKini } from "@/app/_server/hitung";
 import { PemilihMusim } from "../../../laporan/_bagian/pemilih-musim";
 import { dtoFase, pilihMusimAgronomi } from "../parameter/_bagian/dto";
 import { gerbangAgronomi, muatTemplatFase, satu, satuanUmur } from "../parameter/_bagian/muat";
 import { KartuSalin } from "../parameter/_bagian/salin";
-import { LembarAksi } from "../parameter/_bagian/lembar-aksi";
+import { LembarHapusHalaman } from "../parameter/_bagian/lembar-aksi";
 import { PenyediaPesanHalaman, TempatPesanHalaman } from "../parameter/_bagian/pesan-halaman";
 import { FormTombol } from "../parameter/_bagian/form-tombol";
 import type { DtoFase, FaseDto } from "../parameter/_bagian/jenis";
@@ -39,7 +39,7 @@ function teksMulai(f: FaseDto, dto: DtoFase): string {
 
 function BarisFaseTampil({ f, no, dto, aksi }: { f: FaseDto; no: number; dto: DtoFase; aksi?: React.ReactNode }) {
   return (
-    <li className="flex flex-col gap-2 border-b border-garis py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between">
+    <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-latar text-sm font-extrabold text-tinta num">{no}</span>
         <div className="flex min-w-0 flex-col gap-1">
@@ -72,7 +72,7 @@ function tukar(ids: readonly string[], i: number, j: number): string[] {
  * - `hitungKini` sekali → `masukanTanaman(hasil)`; pratinjau pita fase dari `potongTimeline(...).pita` tanpa penanda
  *   hari ini dan titik kegiatan (pita milik lahan terpilih di Timeline, di sini hanya bentuk fase).
  * - Musim terkunci: daftar hanya baca dengan pesan terkunci. Musim tanpa fase: kartu Salin (bila ada sumber) dan
- *   keadaan kosong. Fase yang dipakai baris timeline tidak bisa dihapus (perintah menolak; tombol dimatikan).
+ *   keadaan kosong. Fase yang dipakai baris timeline tidak bisa dihapus (perintah menolak; tautan Hapus tidak tampil).
  */
 export default async function HalamanFase({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Kueri }) {
   const { usahaId } = await params;
@@ -87,10 +87,10 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
 
   const kepala = (
     <div className="flex flex-col gap-2">
-      <JudulHalaman judul="Fase" keterangan="Pengaturan · Agronomi" />
+      <JudulHalaman judul="Fase" keterangan="Pengaturan" />
       <p className="max-w-3xl text-base text-redup">
         Tahap pertumbuhan per musim, menurut HST mulai. Fase panen mulai pada umur panen di{" "}
-        <Link href={hrefAgronomi(dasar, "parameter", pm.musim ? { musim: pm.musim.id } : undefined)} className="font-bold text-hijau underline">
+        <Link href={hrefAgronomi(dasar, "parameter", pm.musim ? { musim: pm.musim.id } : undefined)} className="font-bold text-hijau-teks underline underline-offset-2">
           Parameter tanam
         </Link>
         .
@@ -104,7 +104,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
         <Kartu judul="Belum ada musim produksi">
           <p className="text-base">
             Fase diatur per musim produksi.{" "}
-            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau underline">
+            <Link href={`${dasar}/pengaturan/musim`} className="font-bold text-hijau-teks underline underline-offset-2">
               Buka musim di Pengaturan › Tahun usaha dan musim
             </Link>
             .
@@ -131,7 +131,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
       {kepala}
       <PemilihMusim pilihan={dto.pilihan} />
       <TempatPesanHalaman />
-      {musim.terkunci && <Pesan ragam="perhatian">{PESAN_TERKUNCI}</Pesan>}
+      {musim.terkunci && <Pesan ragam="info">{PESAN_TERKUNCI}</Pesan>}
       {!musim.terkunci && (
         <KartuSalin
           salin={dto.salin}
@@ -154,13 +154,13 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
         }
       >
         {dto.fase.length === 0 ? (
-          <p className="text-base text-redup">{kosongFase("pemodal")}</p>
+          <Kosong ikon="timeline">{kosongFase("pemodal")}</Kosong>
         ) : (
           <>
             {/* `tanpaKartu` tidak mencetak judul, jadi judul pratinjau ditulis di sini. */}
             <h3 className="text-sm font-bold text-redup">Pratinjau pita fase</h3>
             <PitaFase tanpaKartu judul="Pratinjau pita fase" data={{ ...pita, hari_ini: null, titik: [] }} satuan={satuan} />
-            <ol className="flex flex-col">
+            <ol className="flex flex-col divide-y divide-garis">
               {dto.fase.map((f, i) => (
                 <BarisFaseTampil
                   key={f.id}
@@ -189,24 +189,23 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
                           isian={[["siklus_id", musim.id], ...tukar(ids, i, Math.min(ids.length - 1, i + 1)).map((id) => ["ids", id] as const)]}
                         />
                         <LembarFase aksi={aksiUbah} usahaId={usahaId} penggunaId={penggunaId} siklusId={musim.id} awal={f} satuanUmur={satuan} tombolBuka="Ubah" kecil />
-                        <LembarAksi
-                          aksi={aksiHapus}
-                          usahaId={usahaId}
-                          penggunaId={penggunaId}
-                          tombolBuka="Hapus"
-                          labelBuka={`Hapus ${f.nama}`}
-                          gayaBuka="bahaya"
-                          nonaktif={f.dipakai > 0}
-                          judul="Hapus fase"
-                          tombol="Hapus fase"
-                          ragamTombol="bahaya"
-                          pesanHalaman
-                        >
-                          <input type="hidden" name="id" value={f.id} />
-                          <p className="text-base">
-                            Hapus fase <strong>{f.nama}</strong> dari {musim.nama}? Riwayat perubahan tetap mencatatnya.
-                          </p>
-                        </LembarAksi>
+                        {f.dipakai === 0 && (
+                          <LembarHapusHalaman
+                            aksi={aksiHapus}
+                            usahaId={usahaId}
+                            penggunaId={penggunaId}
+                            tombolBuka="Hapus"
+                            judul={`Hapus fase ${f.nama}?`}
+                            keterangan={
+                              <>
+                                Fase <strong>{f.nama}</strong> dihapus dari {musim.nama}. Riwayat perubahan tetap mencatatnya.
+                              </>
+                            }
+                            tombol="Ya, hapus fase"
+                            isianTersembunyi={{ id: f.id }}
+                            kecil
+                          />
+                        )}
                       </>
                     )
                   }

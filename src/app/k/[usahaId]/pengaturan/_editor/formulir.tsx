@@ -1,18 +1,29 @@
 "use client";
 /**
- * Formulir klien penyunting daftar: formulir Tambah dan satu baris yang bisa diubah atau dihapus.
- * Isian tidak terkendali (defaultValue); bila aksi gagal, ketikan dikembalikan server lewat `nilai`.
+ * Pulau klien penyunting daftar (§5.6): pesan hasil di puncak kartu, formulir Tambah sebaris (label padat), pencarian
+ * sederhana di sisi klien, daftar baris ringkas (§4.6 baris beraksi), dan SATU `Lembar` Ubah untuk baris yang dipilih
+ * (bukan satu formulir per baris). Hapus dibuka dari dalam lembar Ubah sebagai `LembarHapus` bertumpuk (§6.2).
+ *
+ * Baris yang sedang diubah disimpan sebagai salinan saat lembar dibuka, bukan dicari ulang dari `baris`: sesudah Hapus,
+ * `revalidatePath` bisa mengirim daftar baru (tanpa baris itu) sebelum efek `onOk` berjalan, dan lembar beserta pesannya
+ * harus tetap terpasang sampai ditutup.
+ *
+ * Isian angka memakai `type="text"` + `inputMode` (bukan `type="number"`): formulir `noValidate`, dan isian number yang
+ * tak terbaca peramban akan terkirim kosong tanpa galat. Server (`urai.ts`) menerima koma desimal.
  */
-import { useActionState, useId, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Centang, GAYA_ISIAN, Pesan, ChipStatus, Tombol } from "@/ui/dasar";
-import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { Centang, GAYA_ISIAN, GAYA_TAUTAN_MANDIRI, Isian, Kosong, Label, Pilih } from "@/ui/dasar";
+import { FormAksi } from "@/ui/form-aksi";
+import { FormLembar } from "@/ui/form-lembar";
+import { Lembar } from "@/ui/lembar";
+import { LembarHapus } from "@/ui/lembar-hapus";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import { useKonfirmasiKirim } from "@/ui/konfirmasi";
-import { IsianKirim, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
-import type { KolomTampil, NilaiAwal } from "./jenis";
+import { useKunciKirim } from "@/ui/draf/isian-kirim";
+import type { AksiDaftar, BarisSunting, KolomTampil, NilaiAwal } from "./jenis";
 
-type Aksi = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
-
+/** Lebar isian di formulir Tambah sebaris (`flex-basis`). */
 const LEBAR: Record<KolomTampil["jenis"], string> = {
   teks: "flex-[2_1_11rem]",
   pilih: "flex-[2_1_11rem]",
@@ -21,147 +32,273 @@ const LEBAR: Record<KolomTampil["jenis"], string> = {
   centang: "flex-[0_1_auto]",
 };
 
-function IsianKolom({ k, nilai, tampilBantuan }: { k: KolomTampil; nilai: string | boolean; tampilBantuan: boolean }) {
-  const kelas = `flex min-w-0 flex-col gap-1 ${k.lebar ? "flex-[3_1_16rem]" : LEBAR[k.jenis]}`;
-  const bantuan = tampilBantuan && k.bantuan ? <span className="text-[13px] text-redup">{k.bantuan}</span> : null;
+/** Pencarian tampil bila daftar lebih panjang dari ini. */
+const BATAS_CARI = 6;
+
+/** Kontrol satu kolom. `padat`: label padat sebaris tanpa teks bantuan (formulir Tambah, §4.3); lainnya `Label`. */
+function IsianKolom({ k, nilai, padat }: { k: KolomTampil; nilai: string | boolean; padat: boolean }) {
   // `key` mengikuti nilai awal agar isian dipasang ulang saat nilai awalnya berubah (setelah simpan atau galat).
   const kunci = `${k.kunci}:${String(nilai)}`;
+  const kelas = padat ? `flex min-w-0 flex-col gap-1.5 ${k.lebar ? "flex-[3_1_16rem]" : LEBAR[k.jenis]}` : undefined;
 
   if (k.jenis === "centang") {
+    const centang = <Centang key={kunci} name={k.kunci} defaultChecked={nilai === true} judul={k.label} />;
+    if (padat) return <div className={`${kelas} justify-end`}>{centang}</div>;
     return (
-      <div className={kelas}>
-        <Centang key={kunci} name={k.kunci} defaultChecked={nilai === true} judul={k.label} />
-        {bantuan}
+      <div className="flex flex-col gap-1">
+        {centang}
+        {k.bantuan && <span className="text-[13px] text-redup">{k.bantuan}</span>}
       </div>
     );
   }
 
   const teks = typeof nilai === "string" ? nilai : "";
-  let kontrol;
+  let kontrol: ReactNode;
   if (k.jenis === "pilih") {
-    const opsi = k.pilihan ?? [];
     kontrol = (
-      <select key={kunci} name={k.kunci} defaultValue={teks} required={k.wajib} className={`${GAYA_ISIAN} pr-8`}>
+      <Pilih key={kunci} name={k.kunci} defaultValue={teks}>
         {(!k.wajib || teks === "") && <option value="">{k.wajib ? "Pilih…" : (k.labelKosong ?? "Tidak ada")}</option>}
-        {opsi.map((o) => (
+        {(k.pilihan ?? []).map((o) => (
           <option key={o.nilai} value={o.nilai}>
             {o.label}
           </option>
         ))}
-      </select>
+      </Pilih>
     );
   } else if (k.jenis === "angka") {
-    kontrol = (
-      <input
-        key={kunci}
-        name={k.kunci}
-        type="number"
-        inputMode="decimal"
-        step={k.bulat ? 1 : "any"}
-        min={k.min}
-        defaultValue={teks}
-        required={k.wajib}
-        className={GAYA_ISIAN}
-      />
-    );
+    kontrol = <Isian key={kunci} name={k.kunci} type="text" inputMode={k.bulat ? "numeric" : "decimal"} autoComplete="off" defaultValue={teks} className="num" />;
   } else if (k.jenis === "tanggal") {
-    kontrol = <input key={kunci} name={k.kunci} type="date" defaultValue={teks} required={k.wajib} className={GAYA_ISIAN} />;
+    kontrol = <Isian key={kunci} name={k.kunci} type="date" defaultValue={teks} />;
   } else {
-    kontrol = <input key={kunci} name={k.kunci} type="text" defaultValue={teks} required={k.wajib} maxLength={k.maks} className={GAYA_ISIAN} />;
+    kontrol = <Isian key={kunci} name={k.kunci} type="text" autoComplete="off" defaultValue={teks} maxLength={k.maks} />;
   }
 
   const kosongWajib = k.jenis === "pilih" && k.wajib && !(k.pilihan ?? []).length;
-  return (
-    <label className={kelas}>
-      <span className="text-sm font-bold text-tinta">
-        {k.label}
-        {k.wajib && <span className="text-merah"> *</span>}
-      </span>
-      {kontrol}
-      {bantuan}
-      {kosongWajib && tampilBantuan && (
-        <span className="text-[13px] font-semibold text-merah">
-          Belum ada pilihan.{" "}
-          {k.rujukan && (
-            <Link href={k.rujukan.href} className="text-hijau underline">
-              {k.rujukan.label}
-            </Link>
-          )}
-        </span>
+  const peringatan = kosongWajib ? (
+    <span className="text-[13px] font-semibold text-merah">
+      Belum ada pilihan.{" "}
+      {k.rujukan && (
+        <Link href={k.rujukan.href} className="font-bold underline">
+          {k.rujukan.label}
+        </Link>
       )}
-    </label>
+    </span>
+  ) : null;
+
+  if (padat) {
+    return (
+      <label className={kelas}>
+        <span className="text-sm font-bold">
+          {k.label}
+          {k.wajib && <span className="text-merah"> *</span>}
+        </span>
+        {kontrol}
+        {peringatan}
+      </label>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Label judul={k.label} wajib={k.wajib} bantuan={k.bantuan}>
+        {kontrol}
+      </Label>
+      {peringatan}
+    </div>
   );
 }
 
-/** Nilai awal tiap isian: ketikan yang dikembalikan server saat galat, atau nilai tersimpan. */
-function nilaiIsian(kolom: KolomTampil[], awal: NilaiAwal, hasil: HasilAksi): NilaiAwal {
-  const kembali = hasil?.galat ? hasil.nilai : undefined;
+/** Nilai awal tiap isian: ketikan yang dikembalikan server saat galat, atau nilai awal. */
+function nilaiIsian(kolom: KolomTampil[], awal: NilaiAwal, kembali: Record<string, string> | undefined): NilaiAwal {
   if (!kembali) return awal;
   const n: NilaiAwal = {};
   for (const k of kolom) n[k.kunci] = k.jenis === "centang" ? kembali[k.kunci] === "1" : (kembali[k.kunci] ?? "");
   return n;
 }
 
-export function FormTambah({
+/**
+ * Formulir Tambah sebaris (§5.6 butir 2): isian berlabel padat dan `Tombol ragam="utama" ukuran="padat"` *Tambah*.
+ * Kunci kiriman per baris baru (`FormAksi pengirim`): kiriman ulang tidak menambah baris kedua. Pesan hasil ke puncak
+ * kartu (`onOk`); galat tetap di formulir ini dengan ketikan dikembalikan server.
+ */
+function FormTambah({
+  sebutan,
   kolom,
   awal,
   aksi,
-  tombol,
   usahaId,
   penggunaId,
+  onOk,
 }: {
+  sebutan: string;
   kolom: KolomTampil[];
   awal: NilaiAwal;
-  aksi: Aksi;
-  tombol: string;
+  aksi: AksiDaftar;
   usahaId: string;
   penggunaId: string;
+  onOk: (pesan: string) => void;
 }) {
-  const [hasil, kirim] = useActionState(aksi, null);
-  // Kunci per baris baru: kiriman ulang (useOffline, ketukan ganda) tidak menambah baris kedua.
-  const kunci = useKunciSesudahOk(hasil);
-  const nilai = nilaiIsian(kolom, awal, hasil);
   return (
-    <form action={kirim} className="flex flex-col gap-3">
-      <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
-      <div className="flex flex-wrap items-start gap-3">
-        {kolom.map((k) => (
-          <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan />
-        ))}
-      </div>
-      {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      {hasil?.ok && hasil.pesan && <Pesan ragam="ok">{hasil.pesan}</Pesan>}
-      <div>
-        <TombolKirim>{tombol}</TombolKirim>
-      </div>
-    </form>
+    <section aria-label={`Tambah ${sebutan}`} className="flex flex-col gap-2">
+      <h3 className="text-base font-extrabold">Tambah {sebutan}</h3>
+      <FormAksi
+        aksi={aksi}
+        pengirim={{ usahaId, penggunaId }}
+        tombol="Tambah"
+        ukuranTombol="padat"
+        rataKiri
+        noValidate
+        sembunyikanPesanOk
+        onOk={onOk}
+        className="flex flex-col gap-3"
+      >
+        {(hasil) => {
+          const nilai = nilaiIsian(kolom, awal, hasil?.galat ? hasil.nilai : undefined);
+          return (
+            <div className="flex flex-wrap items-start gap-3">
+              {kolom.map((k) => (
+                <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} padat />
+              ))}
+            </div>
+          );
+        }}
+      </FormAksi>
+    </section>
   );
 }
 
-export function BarisDaftar({
-  id,
+type KeadaanUbah = { buka: boolean; sesi: number; baris: BarisSunting | null };
+
+export function DaftarSunting({
+  sebutan,
   kolom,
-  awal,
-  aksiSimpan,
-  aksiHapus,
-  nama,
-  nonaktif,
+  baris,
+  adaAktif,
+  kosong,
+  tambah,
+  usahaId,
+  penggunaId,
 }: {
-  /** id baris; `<li id="baris-{id}">` menjadi tujuan tautan Lengkapi (rancangan Tahap 3 §6 "Anchors", kritik ux W-3). */
-  id: string;
+  sebutan: string;
   kolom: KolomTampil[];
-  awal: NilaiAwal;
-  aksiSimpan: Aksi;
-  aksiHapus: Aksi;
-  nama: string;
-  nonaktif: boolean;
+  baris: BarisSunting[];
+  /** Daftar punya kolom aktif: butir yang sudah dipakai cukup dinonaktifkan. */
+  adaAktif: boolean;
+  /** Kalimat bila daftar (yang ditampilkan) kosong. */
+  kosong: string;
+  tambah: { awal: NilaiAwal; aksi: AksiDaftar };
+  usahaId: string;
+  penggunaId: string;
 }) {
-  const [hasil, kirim] = useActionState(aksiSimpan, null);
-  const [hasilHapus, kirimHapus, menghapus] = useActionState(aksiHapus, null);
-  const idHapus = useId();
-  const nilai = nilaiIsian(kolom, awal, hasil);
-  const simpan = useKonfirmasiKirim();
-  const hapus = useKonfirmasiKirim();
+  const [pesan, setPesan] = useState<string | null>(null);
+  const [cari, setCari] = useState("");
+  const [ubah, setUbah] = useState<KeadaanUbah>({ buka: false, sesi: 0, baris: null });
+  const q = cari.trim().toLocaleLowerCase("id");
+  const cocok = q ? baris.filter((b) => [b.nama, ...b.ringkas.map((r) => r.teks)].join(" ").toLocaleLowerCase("id").includes(q)) : baris;
+  const tutup = () => setUbah((s) => ({ ...s, buka: false }));
+
+  return (
+    <>
+      <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
+      <FormTambah sebutan={sebutan} kolom={kolom} awal={tambah.awal} aksi={tambah.aksi} usahaId={usahaId} penggunaId={penggunaId} onOk={setPesan} />
+      <div className="flex flex-col gap-2 border-t border-garis pt-3">
+        {baris.length > BATAS_CARI && (
+          <label className="flex flex-col gap-1.5 sm:max-w-sm">
+            <span className="text-sm font-bold">Cari {sebutan}</span>
+            <input type="search" value={cari} onChange={(e) => setCari(e.target.value)} autoComplete="off" className={GAYA_ISIAN} />
+          </label>
+        )}
+        {baris.length === 0 ? (
+          <Kosong ikon="daftar">{kosong}</Kosong>
+        ) : cocok.length === 0 ? (
+          <Kosong ikon="cari">Tidak ada {sebutan} yang cocok dengan pencarian.</Kosong>
+        ) : (
+          <ul className="flex flex-col divide-y divide-garis" aria-label={`Daftar ${sebutan}`}>
+            {cocok.map((b) => (
+              <BarisDaftar key={b.id} b={b} onUbah={() => setUbah((s) => ({ buka: true, sesi: s.sesi + 1, baris: b }))} />
+            ))}
+          </ul>
+        )}
+      </div>
+      {ubah.baris && (
+        <LembarUbah
+          key={ubah.baris.id}
+          buka={ubah.buka}
+          sesi={ubah.sesi}
+          b={ubah.baris}
+          sebutan={sebutan}
+          kolom={kolom}
+          adaAktif={adaAktif}
+          usahaId={usahaId}
+          penggunaId={penggunaId}
+          onTutup={tutup}
+          onPesan={(p) => {
+            tutup();
+            setPesan(p);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * Satu baris (§4.6 baris beraksi): nama, ringkasan nilai kolom lain, lalu tautan *Ubah*. Baris nonaktif `opacity-60`
+ * dengan *(nonaktif)*; baris terkunci berlabel *Hanya dilihat* tanpa aksi. `id="baris-{id}"` adalah tujuan tautan
+ * Lengkapi (cincin `:target`, §2.6).
+ */
+function BarisDaftar({ b, onUbah }: { b: BarisSunting; onUbah: () => void }) {
+  return (
+    <li id={`baris-${b.id}`} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+      <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${b.nonaktif ? "opacity-60" : ""}`}>
+        <span className="break-words text-base font-extrabold">
+          {b.nama}
+          {b.nonaktif && <span className="font-semibold text-redup"> (nonaktif)</span>}
+        </span>
+        {b.ringkas.length > 0 && <span className="break-words text-sm text-redup">{b.ringkas.map((r) => `${r.label}: ${r.teks}`).join(", ")}</span>}
+        {b.alasan && <span className="text-[13px] text-redup">{b.alasan}</span>}
+      </div>
+      {b.alasan ? (
+        <span className="text-sm text-redup">Hanya dilihat</span>
+      ) : (
+        <button type="button" onClick={onUbah} aria-label={`Ubah ${b.nama}`} className={`${GAYA_TAUTAN_MANDIRI} shrink-0`}>
+          Ubah
+        </button>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Lembar Ubah satu baris (§6.3 formulir): isian berlabel biasa, kaki `Batal` dan *Simpan perubahan*. Kolom
+ * ber-`konfirmasiBilaBerubah` yang diubah meminta konfirmasi bertumpuk (`useKonfirmasiKirim`). *Hapus* di badan sesudah
+ * isian terakhir, membuka `LembarHapus` bertumpuk.
+ */
+function LembarUbah({
+  buka,
+  sesi,
+  b,
+  sebutan,
+  kolom,
+  adaAktif,
+  usahaId,
+  penggunaId,
+  onTutup,
+  onPesan,
+}: {
+  buka: boolean;
+  sesi: number;
+  b: BarisSunting;
+  sebutan: string;
+  kolom: KolomTampil[];
+  adaAktif: boolean;
+  usahaId: string;
+  penggunaId: string;
+  onTutup: () => void;
+  onPesan: (pesan: string) => void;
+}) {
+  const [kunci] = useKunciKirim();
+  const konfirmasi = useKonfirmasiKirim();
+  const nama = b.nama || `${sebutan} ini`;
 
   /** Kolom ber-`konfirmasiBilaBerubah` yang nilainya diubah: semua akibatnya disebut dalam satu lembar. */
   function periksaKirim(e: FormEvent<HTMLFormElement>) {
@@ -170,13 +307,13 @@ export function BarisDaftar({
       if (!k.konfirmasiBilaBerubah) continue;
       const el = e.currentTarget.elements.namedItem(k.kunci);
       if (!(el instanceof HTMLSelectElement || el instanceof HTMLInputElement)) continue;
-      if (el.value !== String(awal[k.kunci] ?? "")) akibat.push(k.konfirmasiBilaBerubah);
+      if (el.value !== String(b.awal[k.kunci] ?? "")) akibat.push(k.konfirmasiBilaBerubah);
     }
-    simpan.saatKirim(
+    konfirmasi.saatKirim(
       e,
       akibat.length
         ? {
-            judul: `Simpan perubahan ${nama || "baris ini"}?`,
+            judul: `Simpan perubahan ${nama}?`,
             isi: akibat.length === 1 ? akibat[0] : <ul className="flex list-disc flex-col gap-1 pl-5">{akibat.map((a) => <li key={a}>{a}</li>)}</ul>,
             tombol: "Ya, simpan",
             labelProses: "Menyimpan…",
@@ -186,43 +323,46 @@ export function BarisDaftar({
     );
   }
 
+  if (!b.aksiSimpan) return null;
   return (
-    <li id={`baris-${id}`} className={`flex scroll-mt-4 flex-col gap-2 rounded-xl border border-garis bg-latar p-3 ${nonaktif ? "opacity-70" : ""}`}>
-      <form action={kirim} onSubmit={periksaKirim} className="flex flex-col gap-2" aria-label={`Ubah ${nama}`}>
-        <div className="flex flex-wrap items-start gap-3">
-          {kolom.map((k) => (
-            <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan={false} />
-          ))}
+    <Lembar buka={buka} onTutup={onTutup} judul={`Ubah ${nama}`}>
+      <FormLembar
+        key={`${kunci}:${sesi}`}
+        aksi={b.aksiSimpan}
+        usahaId={usahaId}
+        penggunaId={penggunaId}
+        kunci={kunci}
+        tombol="Simpan perubahan"
+        batal={onTutup}
+        saatKirim={periksaKirim}
+        onOk={onPesan}
+      >
+        {kolom.map((k) => (
+          <IsianKolom key={k.kunci} k={k} nilai={b.awal[k.kunci] ?? ""} padat={false} />
+        ))}
+      </FormLembar>
+      {konfirmasi.lembar}
+      {b.aksiHapus && (
+        <div className="flex flex-col items-start gap-1 border-t border-garis pt-3">
+          <LembarHapus
+            kecil
+            aksi={b.aksiHapus}
+            usahaId={usahaId}
+            penggunaId={penggunaId}
+            tombolBuka={`Hapus ${sebutan} ini`}
+            judul={`Hapus ${nama}?`}
+            keterangan={
+              <>
+                <strong>{nama}</strong> dihapus dari daftar.
+                {adaAktif ? " Butir yang sudah dipakai catatan tidak bisa dihapus; matikan Aktif saja agar tidak muncul di pilihan." : ""}
+              </>
+            }
+            tombol={`Ya, hapus ${sebutan}`}
+            isianTersembunyi={{}}
+            onOk={onPesan}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TombolKirim ragam="kedua">Simpan</TombolKirim>
-          <Tombol ragam="bahaya" form={idHapus} disabled={menghapus}>
-            {menghapus ? "Menghapus…" : "Hapus"}
-          </Tombol>
-          {nonaktif && <ChipStatus nada="netral" label="Nonaktif" />}
-          {hasil?.ok && hasil.pesan && (
-            <span role="status" className="text-sm font-semibold text-hijau-teks">
-              {hasil.pesan}
-            </span>
-          )}
-        </div>
-        {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      </form>
-      <form
-        id={idHapus}
-        action={kirimHapus}
-        onSubmit={(e) =>
-          hapus.saatKirim(e, {
-            judul: `Hapus ${nama || "baris ini"}?`,
-            isi: "Butir ini dihapus dari daftar.",
-            tombol: "Ya, hapus",
-          })
-        }
-        hidden
-      />
-      {simpan.lembar}
-      {hapus.lembar}
-      {hasilHapus?.galat && <Pesan ragam="galat">{hasilHapus.galat}</Pesan>}
-    </li>
+      )}
+    </Lembar>
   );
 }

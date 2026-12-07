@@ -701,8 +701,8 @@ describe("alur tutup buku dua musim lewat perintah (§8.2)", () => {
 
     const tutup = await teks("tutup_buku");
     // Nama musim simulasi sudah diawali "Musim": tidak ada kata ganda (temuan walkthrough W-1).
-    const tutupS1 = `Musim 1 ditutup per ${tanggalPendek(TUTUP_SIMULASI.s1)} · bagian Pengelola ${rupiahBertanda(0)}`;
-    const tutupS2 = `Musim 2 ditutup per ${tanggalPendek(TUTUP_SIMULASI.s2)} · bagian Pengelola ${rupiahBertanda(1_764_000)}`;
+    const tutupS1 = `Musim 1 ditutup per ${tanggalPendek(TUTUP_SIMULASI.s1)}, bagian Pengelola ${rupiahBertanda(0)}`;
+    const tutupS2 = `Musim 2 ditutup per ${tanggalPendek(TUTUP_SIMULASI.s2)}, bagian Pengelola ${rupiahBertanda(1_764_000)}`;
     expect(tutup.filter((t) => t === tutupS1)).toHaveLength(2);
     expect(tutup.filter((t) => t === tutupS2)).toHaveLength(2);
     expect(tutup.filter((t) => t === "Tutup buku Musim 1 dibatalkan")).toHaveLength(1);

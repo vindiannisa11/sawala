@@ -1,11 +1,23 @@
 "use client";
 /**
- * Formulir yang memanggil Server Action dan menampilkan galat atau pesannya.
+ * Formulir yang memanggil Server Action dan menampilkan galat atau pesannya (§5.1, §5.8).
  * Tetap bekerja tanpa JavaScript (progressive enhancement).
+ *
+ * - `children` boleh berupa fungsi `(hasil) => ReactNode`, untuk formulir yang mengisi ulang isian dari ketikan yang
+ *   dikembalikan server (`hasil.nilai`) atau menampilkan hasil aksi (tautan undangan).
+ * - `pengirim` memasang kolom kiriman (`kunci_kirim`, `pengguna_draf`, `usaha_draf`) dengan kunci yang diputar sesudah
+ *   hasil `ok` baru (`useKunciSesudahOk`): kiriman ulang tidak menulis dua kali.
+ * - `aksiLain` (mis. *Kembalikan ke bawaan*, §5.8 butir 5) dirender sebaris di samping tombol kirim.
+ * - `sesudahTombol(hasil)`: isi hasil aksi di bawah tombol kirim (mis. tautan undangan sekali tampil dan pesannya).
+ * - `rataKiri`: tombol kirim rata kiri, tidak selebar formulir (formulir pengaturan, §5.8 butir 2).
+ * - `noValidate` (§5.5): isian diperiksa server dengan pesan berbahasa Indonesia, bukan gelembung bawaan peramban.
+ * - `onOk`: dipanggil sekali per hasil `ok` baru (mis. pesan hasil ditaruh di puncak kartu oleh pemanggil, bersama
+ *   `sembunyikanPesanOk`).
  */
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { Pesan, Tombol } from "./dasar";
+import { Pesan, Tombol, type UkuranTombol } from "./dasar";
+import { IsianKirim, useKunciSesudahOk } from "./draf/isian-kirim";
 import { useKonfirmasiKirim, type OpsiKonfirmasi } from "./konfirmasi";
 
 export type HasilAksi = { ok?: boolean; galat?: string; pesan?: string; nilai?: Record<string, string> } | null;
@@ -20,9 +32,16 @@ export function FormAksi({
   konfirmasi,
   labelProses,
   sembunyikanPesanOk,
+  pengirim,
+  aksiLain,
+  rataKiri = false,
+  noValidate = false,
+  ukuranTombol = "biasa",
+  onOk,
+  sesudahTombol,
 }: {
   aksi: Aksi;
-  children?: ReactNode;
+  children?: ReactNode | ((hasil: HasilAksi) => ReactNode);
   className?: string;
   tombol?: ReactNode;
   ragamTombol?: "utama" | "kedua" | "bahaya";
@@ -31,19 +50,50 @@ export function FormAksi({
   /** Label tombol kirim selama mengirim (mis. "Mengeluarkan…"). Bawaan "Menyimpan…". */
   labelProses?: ReactNode;
   sembunyikanPesanOk?: boolean;
+  /** Kebun dan akun pengirim: kolom kiriman idempoten untuk aksi yang membuat baris baru. */
+  pengirim?: { usahaId: string; penggunaId: string };
+  /** Tombol lain sebaris di samping tombol kirim. */
+  aksiLain?: ReactNode;
+  rataKiri?: boolean;
+  noValidate?: boolean;
+  ukuranTombol?: UkuranTombol;
+  onOk?: (pesan: string) => void;
+  sesudahTombol?: (hasil: HasilAksi) => ReactNode;
 }) {
   const [hasil, kirim] = useActionState(aksi, null);
+  const terakhir = useRef<HasilAksi>(null);
+  const onOkRef = useRef(onOk);
+  useEffect(() => {
+    onOkRef.current = onOk;
+  });
+  useEffect(() => {
+    if (hasil && hasil !== terakhir.current && hasil.ok && !hasil.galat) {
+      terakhir.current = hasil;
+      onOkRef.current?.(hasil.pesan ?? "Tersimpan.");
+    }
+  }, [hasil]);
+  const kunci = useKunciSesudahOk(hasil);
   const { saatKirim, lembar } = useKonfirmasiKirim();
+  const kirimTombol = tombol && (
+    <TombolKirim ragam={ragamTombol} ukuran={ukuranTombol} labelProses={labelProses}>
+      {tombol}
+    </TombolKirim>
+  );
   return (
-    <form action={kirim} className={className ?? "flex flex-col gap-4"} onSubmit={(e) => saatKirim(e, konfirmasi ?? null)}>
-      {children}
+    <form action={kirim} noValidate={noValidate} className={className ?? "flex flex-col gap-4"} onSubmit={(e) => saatKirim(e, konfirmasi ?? null)}>
+      {pengirim && <IsianKirim kunci={kunci} usahaId={pengirim.usahaId} penggunaId={pengirim.penggunaId} />}
+      {typeof children === "function" ? children(hasil) : children}
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
       {!sembunyikanPesanOk && hasil?.pesan && <Pesan ragam="ok">{hasil.pesan}</Pesan>}
-      {tombol && (
-        <TombolKirim ragam={ragamTombol} labelProses={labelProses}>
-          {tombol}
-        </TombolKirim>
+      {aksiLain || rataKiri ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {kirimTombol}
+          {aksiLain}
+        </div>
+      ) : (
+        kirimTombol
       )}
+      {sesudahTombol?.(hasil)}
       {lembar}
     </form>
   );
@@ -52,17 +102,19 @@ export function FormAksi({
 export function TombolKirim({
   children,
   ragam = "utama",
+  ukuran = "biasa",
   className,
   labelProses = "Menyimpan…",
 }: {
   children: ReactNode;
   ragam?: "utama" | "kedua" | "bahaya";
+  ukuran?: UkuranTombol;
   className?: string;
   labelProses?: ReactNode;
 }) {
   const { pending } = useFormStatus();
   return (
-    <Tombol ragam={ragam} disabled={pending} aria-busy={pending} className={className}>
+    <Tombol ragam={ragam} ukuran={ukuran} disabled={pending} aria-busy={pending} className={className}>
       {pending ? labelProses : children}
     </Tombol>
   );

@@ -34,7 +34,7 @@ export default async function HalamanAmbang({ params }: { params: Promise<{ usah
 
   return (
     <>
-      <JudulHalaman judul="Ambang sorotan" keterangan="Pengaturan · Kebun" />
+      <JudulHalaman judul="Ambang sorotan" keterangan="Pengaturan" />
       {rusak && (
         <Pesan ragam="galat">
           Ambang yang tersimpan tidak bisa dibaca, sehingga dashboard dan Hari ini kebun ini gagal dihitung. Nilai bawaan ditampilkan di bawah. Simpan
