@@ -98,9 +98,9 @@ export function HeroDana({
               role="img"
               aria-label={`Dana cukup sekitar ${formatAngka(dana.cukup_hari, 1)} hari; batas aman ${dana.hari_perhatian} hari`}
               data-jalur=""
-              className="relative h-3 overflow-hidden rounded-md bg-grafik-grid"
+              className="relative h-2.5 overflow-hidden rounded-full bg-grafik-grid"
             >
-              <div data-tanda="" className={`h-full rounded-md ${warnaBar}`} style={{ width: `${persen}%` }} />
+              <div data-tanda="" className={`h-full rounded-full ${warnaBar}`} style={{ width: `${persen}%` }} />
               <div data-tanda="" className="absolute inset-y-0 w-0.5 bg-tinta" style={{ left: `${tandaPersen}%` }} />
             </div>
             <div className="flex justify-between text-xs font-semibold text-redup">

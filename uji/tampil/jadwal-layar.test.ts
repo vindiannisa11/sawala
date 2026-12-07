@@ -105,7 +105,7 @@ describe("halaman Jadwal", () => {
     expect(html).toContain(NAMA.kegiatan);
     expect(html).toContain(NAMA.kegiatan2);
     // 10 per 1.000 m² × 4.000 m²; jenis kerja; HOK dengan nama satuan bertanda HOK; umur dengan istilah modul.
-    expect(html).toContain(`${NAMA.bahan} 40 ${NAMA.satuan} · ${NAMA.kerja} · 4 ${NAMA.hok} · 12 HST`);
+    expect(html).toContain(`${NAMA.bahan} 40 ${NAMA.satuan}, ${NAMA.kerja}, 4 ${NAMA.hok}, 12 HST`);
     expect(html).toContain("/catatan/kegiatan?dari=jadwal");
     expect(html).toContain("Bahan yang dibutuhkan");
     expect(html).toContain("Kurang");
@@ -268,7 +268,7 @@ describe("halaman Jadwal Tahap 6 (TJ)", () => {
       ubah?.(x);
     });
 
-  it("Terlewat (1) di atas hari-hari, dengan Catat dan Tidak dikerjakan untuk Pengelola; kop cetak tanpa tombol cetak layar", async () => {
+  it("Terlewat (1) di atas hari-hari, dengan Catat dan Tidak dikerjakan untuk Pengelola; kop cetak bersama tombol cetak (§8)", async () => {
     pasang(kx("pengelola"), kebun6());
     const html = await jadwal();
     expect(html).toContain('id="terlewat"');
@@ -283,8 +283,23 @@ describe("halaman Jadwal Tahap 6 (TJ)", () => {
     const divTombol = /<div class="([^"]*print:hidden[^"]*)"><a [^>]*>Catat<\/a>/.exec(html)?.[1] ?? "";
     expect(divTombol.split(" ")).toEqual(expect.arrayContaining(["basis-full", "pl-12", "sm:basis-auto", "sm:shrink-0", "sm:pl-0", "print:hidden"]));
     expect(divTombol.split(" ")).not.toContain("shrink-0");
-    expect(html).not.toContain("Cetak / Simpan PDF");
+    // §8 butir 4 (K21): kop cetak selalu bersama TombolCetak, karena pendengar beforeprint hidup di sana.
+    expect(html).toContain("Cetak / Simpan PDF");
     expect(html).toContain("Kebun Uji");
+  });
+
+  it("K26: hanya satu Catat hijau di halaman (pekerjaan hari ini paling atas); Catat terlewat dan lainnya tombol kedua", async () => {
+    pasang(kx("pengelola"), kebun6());
+    const html = await jadwal();
+    const catat = [...html.matchAll(/<a [^>]*class="([^"]*)"[^>]*>Catat<\/a>/g)].map((m) => m[1]);
+    expect(catat.length).toBeGreaterThan(1);
+    expect(catat.filter((k) => k.includes("shadow-tombol"))).toHaveLength(1);
+    // Hari ini ada pekerjaan, jadi Catat di Terlewat bukan yang hijau.
+    const terlewat = html.slice(html.indexOf('id="terlewat"'), html.indexOf("</section>", html.indexOf('id="terlewat"')));
+    expect(terlewat).toContain(">Catat</a>");
+    expect(terlewat).not.toContain("shadow-tombol");
+    // Tanpa tombol tulisan tangan: keping saringan dan tombol tidak memakai bg-hijau berbayang di luar Tombol.
+    expect(html).not.toMatch(/bg-hijau font-bold text-white shadow-tombol/);
   });
 
   it("chip Sudah dicatat dan Catat hilang bila entri tertaut kegiatan selesai", async () => {

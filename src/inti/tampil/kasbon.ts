@@ -50,7 +50,7 @@ export type BarisPotongBagiHasil = {
   siklus_id: string;
   nama: string;
   tanggal: Tanggal | null;
-  /** "Dipotong dari bagi hasil {musim} · −Rp X" (`teksDipotongKasbon`). */
+  /** "Dipotong dari bagi hasil {musim}, −Rp X" (`teksDipotongKasbon`). */
   teks: string;
   /** Piutang dipotong (BH-7), selalu > 0. */
   nilai: number;

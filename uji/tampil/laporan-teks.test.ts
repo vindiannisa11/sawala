@@ -261,8 +261,8 @@ describe("tutup buku: konfirmasi, pesan, dan bagi hasil", () => {
     expect(teksBilaRugi({ dasar_bagi: -2_970_000, perlakuan_rugi: "dibagi_porsi", bagian_pengelola: -1_188_000 })).toBe(
       "Rugi Rp 2.970.000 dibagi sesuai porsi; bagian Pengelola −Rp 1.188.000 menambah piutangnya.",
     );
-    expect(teksDipotongKasbon("MT1", 300_000)).toBe("Dipotong dari bagi hasil MT1 · −Rp 300.000");
-    expect(teksDipotongKasbon("MT1", -1_188_000)).toBe("Bagian rugi MT1 ditambahkan ke piutang · +Rp 1.188.000");
+    expect(teksDipotongKasbon("MT1", 300_000)).toBe("Dipotong dari bagi hasil MT1, −Rp 300.000");
+    expect(teksDipotongKasbon("MT1", -1_188_000)).toBe("Bagian rugi MT1 ditambahkan ke piutang, +Rp 1.188.000");
     expect(teksDipotongKasbon("MT1", 0)).toBeNull();
     expect(teksDipotongKasbon("MT1", null)).toBeNull();
   });

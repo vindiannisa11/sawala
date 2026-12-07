@@ -4,8 +4,9 @@
  * atau satuan tertanam; semuanya dari DTO.
  */
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Chip, ChipStatus, PilLahan } from "@/ui/dasar";
+import { Chip, ChipStatus, PilLahan, TautanTombol } from "@/ui/dasar";
 import { ChipStatusCatat } from "../_hari-ini/tampilan";
 import type { DtoJadwal, EntriJadwalDto } from "@/modul/tanaman/tampil/jenis";
 import { teksBelanjaKosong, teksKebutuhanBelumDiketahui, teksPerkiraanBelanja } from "@/modul/tanaman/tampil/teks";
@@ -33,8 +34,11 @@ export function rinciEntri(e: EntriJadwalDto, l: LabelJadwal): string[] {
   return r;
 }
 
-/** Satu hari jadwal: judul hari, tanda Hari ini/Besok, daftar entri dengan tombol Catat. */
-export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; label: LabelJadwal }) {
+/**
+ * Satu hari jadwal: judul hari, tanda Hari ini/Besok, daftar entri dengan tombol Catat. Catat hijau hanya pada entri
+ * berkunci `catatUtama` (`${timeline_id}-${unit_id}`, dipilih halaman; K26, §4.6); entri lain `ragam="kedua"`.
+ */
+export function HariJadwal({ hari, label, catatUtama = null }: { hari: DtoJadwal["hari"][number]; label: LabelJadwal; catatUtama?: string | null }) {
   const hariIni = hari.tanda === "hari_ini";
   return (
     <section className={KARTU} aria-labelledby={`hari-${hari.tanggal}`}>
@@ -51,7 +55,7 @@ export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; l
             <PilLahan kode={e.kode || "?"} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-base font-bold break-words">{e.kegiatan || "Kegiatan timeline"}</span>
-              <span className="text-sm text-redup break-words">{rinciEntri(e, label).join(" · ")}</span>
+              <span className="text-sm text-redup break-words">{rinciEntri(e, label).join(", ")}</span>
               {/* Tahap 6 D-27: chip status catat; tautan ke kegiatan hanya bila penonton boleh mengubahnya. */}
               {e.status_catat && (
                 <span className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -65,16 +69,14 @@ export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; l
               )}
             </div>
             {e.href_catat && (
-              <Link
+              <TautanTombol
                 href={e.href_catat}
-                className={
-                  hariIni
-                    ? "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white no-underline shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none print:hidden"
-                    : "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-extrabold text-tinta no-underline hover:bg-latar print:hidden"
-                }
+                ragam={`${e.timeline_id}-${e.unit_id}` === catatUtama ? "utama" : "kedua"}
+                ukuran="padat"
+                className="min-w-16 shrink-0 print:hidden"
               >
                 Catat
-              </Link>
+              </TautanTombol>
             )}
           </li>
         ))}
@@ -93,13 +95,17 @@ function TakDiketahui() {
   );
 }
 
-/** Daftar belanja bahan jendela jadwal (TL-7/8): Bahan · Butuh · Sisa · Kurang, tabel di dalam gulir sendiri. */
+/**
+ * Daftar belanja bahan jendela jadwal (TL-7/8): kolom Bahan, Butuh, Sisa, Kurang, tabel di dalam gulir sendiri. `kaki`:
+ * tautan lanjut di kaki kartu (§4.9), dipisah garis.
+ */
 export function DaftarBelanja({
   belanja,
   hari,
   petunjuk = null,
   total = null,
   hrefAnggaran = null,
+  kaki = null,
 }: {
   belanja: DtoJadwal["belanja"];
   hari: number;
@@ -108,6 +114,7 @@ export function DaftarBelanja({
   total?: DtoJadwal["total_kurang_rupiah"];
   /** "Atur harga di Anggaran" (Pemodal). */
   hrefAnggaran?: string | null;
+  kaki?: ReactNode;
 }) {
   const belum = belanja.reduce((n, b) => n + b.belum_diketahui, 0);
   const catatanBelum = teksKebutuhanBelumDiketahui(belum);
@@ -207,6 +214,7 @@ export function DaftarBelanja({
           {catatanBelum}.{petunjuk ? ` ${petunjuk}` : ""}
         </p>
       )}
+      {kaki && <div className="-mb-2 flex flex-wrap gap-x-5 border-t border-garis pt-1 print:hidden">{kaki}</div>}
     </section>
   );
 }

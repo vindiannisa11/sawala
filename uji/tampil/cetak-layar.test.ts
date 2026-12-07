@@ -305,13 +305,13 @@ describe("kerangka tidak dicetak", () => {
 });
 
 describe("Stok", () => {
-  it("kop cetak tetap terpasang tanpa tombol cetak layar; keping status dan jalur sisa mempertahankan warna", async () => {
+  it("kop cetak terpasang bersama tombol cetak (§8 butir 4); keping status dan jalur sisa mempertahankan warna", async () => {
     keadaan.jalur = "/k/u1/stok";
     const html = await halaman(Stok, kx("pengelola"));
     expect(html).toContain("Sawala · Kebun Cetak");
     expect(html).toContain(`oleh ${NAMA_PERAN.pengelola}`);
     expect(html).not.toContain(NAMA_PENGGUNA);
-    expect(html).not.toContain(TEKS_TOMBOL);
+    expect(html).toContain(TEKS_TOMBOL);
     // Data simulasi tanpa bahan stok: keping dan jalur diperiksa di sumber. Keping status (ringkasan, baris) lewat
     // `ChipStatus`, yang selalu memasang data-cetak-warna (§4.4); jalur dan isiannya ditulis di halaman.
     const sumber = readFileSync(join(import.meta.dirname, "..", "..", "src", "app", "k", "[usahaId]", "stok", "page.tsx"), "utf8");

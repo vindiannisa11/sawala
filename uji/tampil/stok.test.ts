@@ -135,10 +135,10 @@ describe("riwayatBahan: aturan terlihat (C7)", () => {
     // Milik sendiri dan dana operasional yang dicatat Pemodal tetap terlihat lengkap.
     const beli = r.baris.filter((x) => x.jenis === "beli");
     expect(beli.map((x) => x.kunci)).toEqual([`beli:${id.t1}`, `beli:${id.t3}`]);
-    expect(beli[0]).toMatchObject({ masuk: 100, judul: "Beli · Toko Pengelola" });
+    expect(beli[0]).toMatchObject({ masuk: 100, judul: "Beli dari Toko Pengelola" });
     expect(beli[0].rinci).toContain("TR-101");
     expect(beli[0].rinci).toContain("2 karung × isi 50 kg");
-    expect(beli[1]).toMatchObject({ masuk: 5, judul: "Beli · Kios DO" });
+    expect(beli[1]).toMatchObject({ masuk: 5, judul: "Beli dari Kios DO" });
   });
 
   it("saldo berjalan: stok awal, pembelian lain, lalu urut tanggal; berakhir di ST-3; rencana tidak dihitung", async () => {
@@ -160,7 +160,7 @@ describe("riwayatBahan: aturan terlihat (C7)", () => {
       expect(r.pembelian_lain).toBeNull();
       expect(r.baris.some((x) => x.jenis === "beli_lain")).toBe(false);
       const t2 = r.baris.find((x) => x.kunci === `beli:${id.t2}`)!;
-      expect(t2).toMatchObject({ masuk: 150, judul: "Beli · Toko Rahasia" });
+      expect(t2).toMatchObject({ masuk: 150, judul: "Beli dari Toko Rahasia" });
       expect(t2.rinci).toContain("TR-777");
       expect(t2.rinci).toContain("987.654");
     } finally {

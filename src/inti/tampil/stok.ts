@@ -190,8 +190,8 @@ export function riwayatBahan(kx: A.Konteks, hasil: HasilHitungUsaha, bahan_id: s
       kunci: `beli:${t.id}`,
       jenis: "beli",
       tanggal: t.tanggal,
-      judul: t.dibayar_ke ? `Beli · ${t.dibayar_ke}` : "Beli",
-      rinci: bagian.join(" · "),
+      judul: t.dibayar_ke ? `Beli dari ${t.dibayar_ke}` : "Beli",
+      rinci: bagian.join(", "),
       masuk: m,
       keluar: null,
       catatan:
@@ -216,12 +216,12 @@ export function riwayatBahan(kx: A.Konteks, hasil: HasilHitungUsaha, bahan_id: s
     const rencana = g.status !== "selesai";
     const nama = (g.jenis_kegiatan_id && jenis.get(g.jenis_kegiatan_id)) || g.uraian || "Kegiatan";
     const lahan = g.unit_id ? unit.get(g.unit_id) : null;
-    const rinci = [lahan ?? "Umum", g.uraian && g.uraian !== nama ? g.uraian : null].filter(Boolean).join(" · ");
+    const rinci = [lahan ?? "Umum", g.uraian && g.uraian !== nama ? g.uraian : null].filter(Boolean).join(", ");
     calon.push({
       kunci: `pakai:${p.id}`,
       jenis: rencana ? "rencana" : "pakai",
       tanggal: g.tanggal,
-      judul: rencana ? `Rencana · ${nama}` : `Pakai · ${nama}`,
+      judul: rencana ? `Rencana pakai untuk ${nama}` : `Pakai untuk ${nama}`,
       rinci: rinci || null,
       masuk: null,
       keluar: p.jumlah ?? 0,

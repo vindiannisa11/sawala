@@ -69,13 +69,13 @@ export function teksBilaRugi(m: { dasar_bagi: number; perlakuan_rugi: PerlakuanR
 
 /**
  * Baris turunan Kasbon pribadi per tutup buku berlaku (D-5; kritik akuntansi S-5). Dipotong > 0: "Dipotong dari bagi
- * hasil {musim} · −Rp X"; < 0 (bagian rugi dibagi porsi): "Bagian rugi {musim} ditambahkan ke piutang · +Rp X";
+ * hasil {musim}, −Rp X"; < 0 (bagian rugi dibagi porsi): "Bagian rugi {musim} ditambahkan ke piutang, +Rp X";
  * 0: null (tidak ada baris).
  */
 export function teksDipotongKasbon(musim: string, dipotong: number | null | undefined): string | null {
   const d = Math.round(aman(dipotong));
-  if (d > 0) return `Dipotong dari bagi hasil ${musim} · −${formatRupiah(d)}`;
-  if (d < 0) return `Bagian rugi ${musim} ditambahkan ke piutang · +${formatRupiah(-d)}`;
+  if (d > 0) return `Dipotong dari bagi hasil ${musim}, −${formatRupiah(d)}`;
+  if (d < 0) return `Bagian rugi ${musim} ditambahkan ke piutang, +${formatRupiah(-d)}`;
   return null;
 }
 

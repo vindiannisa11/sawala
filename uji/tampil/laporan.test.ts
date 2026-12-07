@@ -403,7 +403,7 @@ describe("matriks gerbang §5.3 (Pemodal + 8 kombinasi; bagian tergerbang null, 
     const s2 = hasil.inti.bagi_hasil.musim.find((x) => x.siklus_id === "s2")!;
     const nama = hasil.data.siklus.find((s) => s.id === "s2")!.nama;
     expect(rows).toEqual([{ siklus_id: "s2", nama, tanggal: TUTUP_SIMULASI.s2, teks: teksDipotongKasbon(nama, s2.piutang_dipotong), nilai: s2.piutang_dipotong }]);
-    expect(rows[0].teks).toMatch(/^Dipotong dari bagi hasil .+ · −Rp /);
+    expect(rows[0].teks).toMatch(/^Dipotong dari bagi hasil .+, −Rp /);
     expect(bolehLaporan(pengelola(false, false, false), "kasbon.dipotong")).toBe(true);
   });
 

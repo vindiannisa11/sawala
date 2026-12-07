@@ -8,7 +8,7 @@ import { hitungKini } from "../../../../_server/hitung";
 import { riwayatBahan, type BarisRiwayatBahan } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
-import { ChipStatus, Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
+import { ChipStatus, Kartu, KepalaSubHalaman, Kosong, Pesan } from "@/ui/dasar";
 import { NADA_STATUS_STOK } from "../gaya";
 
 export const metadata: Metadata = { title: "Riwayat bahan" };
@@ -68,19 +68,19 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
         )}
       </Kartu>
 
-      <section aria-label="Riwayat beli-pakai" className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu px-4 py-1">
+      <Kartu judul="Riwayat" keterangan="Terbaru di atas">
         {baris.length === 0 ? (
-          <p className="py-3 text-base text-redup">Belum ada pembelian atau pemakaian bahan ini.</p>
+          <Kosong ikon="stok">Belum ada pembelian atau pemakaian bahan ini.</Kosong>
         ) : (
-          <ul className="flex flex-col">
+          <ul aria-label="Riwayat beli-pakai" className="-mb-2 flex flex-col divide-y divide-garis border-t border-garis">
             {baris.map((x) => (
-              <li key={x.kunci} className="border-t border-garis first:border-t-0">
+              <li key={x.kunci}>
                 <BarisRiwayat x={x} satuan={b.satuan} />
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Kartu>
     </>
   );
 }
@@ -109,7 +109,7 @@ function BarisRiwayat({ x, satuan }: { x: BarisRiwayatBahan; satuan: string }) {
       <span className="flex min-w-0 grow flex-col gap-0.5">
         <span className={`text-base font-extrabold ${redup ? "text-redup" : "text-tinta"}`}>{x.judul}</span>
         <span className="text-[13px] leading-snug text-redup">
-          {[x.tanggal ? tanggalPanjang(x.tanggal) : null, x.rinci].filter(Boolean).join(" · ")}
+          {[x.tanggal ? tanggalPanjang(x.tanggal) : null, x.rinci].filter(Boolean).join(", ")}
         </span>
         {x.catatan && <span className="text-[13px] font-semibold text-oker-teks">{x.catatan}</span>}
       </span>
@@ -125,7 +125,7 @@ function BarisRiwayat({ x, satuan }: { x: BarisRiwayatBahan; satuan: string }) {
   );
   const gaya = "flex min-h-14 items-center gap-3 py-3 no-underline";
   return x.href ? (
-    <Link href={x.href} className={gaya}>
+    <Link href={x.href} className={`${gaya} hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2`}>
       {isi}
     </Link>
   ) : (

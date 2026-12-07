@@ -7,13 +7,14 @@
  * (pola `lahan/_bagian/lembar-ikut.tsx`).
  *
  * - Tiap baris: tanggal, lahan, kegiatan; "Catat" (tautan isian tanggal TL-1, status selesai) dan "Tidak dikerjakan"
- *   (Lembar, alasan opsional). Kontrol hanya bila DTO memberinya (`catat_kegiatan` ∧ musim terbuka).
- * - Daftar yang ditandai "Tidak dikerjakan" dengan Batalkan (Lembar konfirmasi).
+ *   (Lembar aksi cepat, alasan opsional). Kontrol hanya bila DTO memberinya (`catat_kegiatan` ∧ musim terbuka).
+ *   Catat hijau hanya pada baris berkunci `catatUtama` (dipilih halaman: bila tidak ada pekerjaan hari ini, baris
+ *   terlewat paling lama; K26, §4.6); Catat lain dan semua tombol lain `ragam="kedua"`.
+ * - Daftar yang ditandai "Tidak dikerjakan" dengan Batalkan (lembar konfirmasi §6.2: `Batal` kiri, fokus awal).
  * - Props hanya bagian DTO; kunci kiriman diputar sesudah berhasil.
  */
-import Link from "next/link";
-import { useState } from "react";
-import { GAYA_ISIAN, PilLahan } from "@/ui/dasar";
+import { useRef, useState } from "react";
+import { Isian, Label, PilLahan, TautanTombol, Tombol } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
@@ -23,10 +24,6 @@ import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
 
 const KARTU = "flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
-const TOMBOL_UTAMA =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none no-underline";
-const TOMBOL =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar";
 
 /** Batas panjang alasan (sama dengan perintah `abaikanJadwal`). */
 const PANJANG_ALASAN = 200;
@@ -42,7 +39,10 @@ export function BagianTerlewat({
   penggunaId,
   labelUnit,
   hari,
+  catatUtama = null,
 }: {
+  /** Kunci `${timeline_id}-${unit_id}` satu-satunya Catat hijau di halaman (K26); null bila bukan di bagian ini. */
+  catatUtama?: string | null;
   /** Panjang jendela Terlewat (HARI_TERLEWAT mesin), untuk teks. */
   hari: number;
   terlewat: TerlewatDto[];
@@ -56,6 +56,7 @@ export function BagianTerlewat({
   const [sasaran, setSasaran] = useState<Sasaran | null>(null);
   const [kunci, putar] = useKunciKirim();
   const [pesan, setPesan] = useState<string | null>(null);
+  const refBatal = useRef<HTMLButtonElement>(null);
 
   const selesai = (p: string) => {
     putar();
@@ -91,14 +92,14 @@ export function BagianTerlewat({
                     // blok teks ber-basis 0 terjepit jadi kolom sempit (perbaikan tinjauan Tahap 6).
                     <div className="flex basis-full flex-wrap gap-2 pl-12 sm:basis-auto sm:shrink-0 sm:pl-0 print:hidden">
                       {t.href_catat && (
-                        <Link href={t.href_catat} className={TOMBOL_UTAMA}>
+                        <TautanTombol href={t.href_catat} ragam={`${t.timeline_id}-${t.unit_id}` === catatUtama ? "utama" : "kedua"} ukuran="padat">
                           Catat
-                        </Link>
+                        </TautanTombol>
                       )}
                       {t.abaikan && (
-                        <button type="button" className={TOMBOL} onClick={() => (setPesan(null), setSasaran({ jenis: "abaikan", baris: t }))}>
+                        <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => (setPesan(null), setSasaran({ jenis: "abaikan", baris: t }))}>
                           Tidak dikerjakan
-                        </button>
+                        </Tombol>
                       )}
                     </div>
                   )}
@@ -115,15 +116,21 @@ export function BagianTerlewat({
               <ul className="flex flex-col divide-y divide-garis">
                 {diabaikan.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                    <span className="font-bold">{d.kode || "?"}</span>
-                    <span className="min-w-0 flex-1 break-words">
-                      {d.kegiatan || "Kegiatan timeline"}
-                      {d.tanggal ? ` · ${tanggalPendek(d.tanggal)}` : ""}
+                    <PilLahan kode={d.kode || "?"} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="break-words">{d.kegiatan || "Kegiatan timeline"}</span>
+                      {d.tanggal && <span className="text-sm text-redup">{tanggalPendek(d.tanggal)}</span>}
                     </span>
                     {d.batal && (
-                      <button type="button" className={`${TOMBOL} print:hidden`} onClick={() => (setPesan(null), setSasaran({ jenis: "batal", baris: d }))}>
+                      <Tombol
+                        type="button"
+                        ragam="kedua"
+                        ukuran="padat"
+                        className="print:hidden"
+                        onClick={() => (setPesan(null), setSasaran({ jenis: "batal", baris: d }))}
+                      >
                         Batalkan
-                      </button>
+                      </Tombol>
                     )}
                   </li>
                 ))}
@@ -139,27 +146,38 @@ export function BagianTerlewat({
             <input type="hidden" name="siklus_id" value={ab.abaikan.siklus_id} />
             <input type="hidden" name="timeline_id" value={ab.abaikan.timeline_id} />
             <input type="hidden" name="unit_id" value={ab.abaikan.unit_id} />
-            <p className="text-base">
-              {`${ab.kegiatan || "Kegiatan timeline"} · ${labelUnit} ${ab.kode} · ${tanggalPendek(ab.tanggal)}`}
-            </p>
+            <div className="flex flex-col gap-0.5">
+              <p className="text-base font-extrabold">{ab.kegiatan || "Kegiatan timeline"}</p>
+              <p className="text-sm text-redup">{`${labelUnit} ${ab.kode}, ${tanggalPendek(ab.tanggal)}`}</p>
+            </div>
             <p className="text-sm text-redup">Baris ini tidak lagi muncul di Terlewat. Bisa dibatalkan nanti.</p>
-            <label className="flex flex-col gap-1.5 text-base font-bold">
-              Alasan (boleh kosong)
-              <input
-                name="alasan"
-                maxLength={PANJANG_ALASAN}
-                className={GAYA_ISIAN}
-                autoComplete="off"
-              />
-            </label>
+            <Label judul="Alasan" bantuan="Boleh kosong.">
+              <Isian name="alasan" maxLength={PANJANG_ALASAN} autoComplete="off" />
+            </Label>
           </FormLembar>
         )}
       </Lembar>
-      <Lembar buka={bt != null} onTutup={() => setSasaran(null)} judul="Batalkan tanda tidak dikerjakan">
+      <Lembar
+        buka={bt != null}
+        onTutup={() => setSasaran(null)}
+        judul={bt ? `Batalkan tanda pada ${bt.kegiatan || "kegiatan timeline"}?` : "Batalkan tanda?"}
+        fokusAwal={refBatal}
+      >
         {bt && (
-          <FormLembar key={kunci} aksi={aksiBatal} usahaId={usahaId} penggunaId={penggunaId} kunci={kunci} tombol="Batalkan tanda" ragamTombol="kedua" onOk={selesai}>
+          <FormLembar
+            key={kunci}
+            aksi={aksiBatal}
+            usahaId={usahaId}
+            penggunaId={penggunaId}
+            kunci={kunci}
+            tombol="Ya, batalkan tanda"
+            labelProses="Membatalkan…"
+            batal={() => setSasaran(null)}
+            refBatal={refBatal}
+            onOk={selesai}
+          >
             <input type="hidden" name="id" value={bt.id} />
-            <p className="text-base">{`${bt.kegiatan || "Kegiatan timeline"} · ${labelUnit} ${bt.kode}`}</p>
+            <p className="text-base">{`${labelUnit} ${bt.kode}. Tanda tidak dikerjakan dihapus.`}</p>
             <p className="text-sm text-redup">{`Baris ini muncul lagi di Terlewat bila tanggalnya masih dalam ${hari} hari terakhir.`}</p>
           </FormLembar>
         )}
