@@ -10,7 +10,7 @@ import type { KontrolDash } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { nadaKontrol } from "@/inti/tampil/dashboard/teks";
 import { ChipStatus } from "@/ui/dasar";
-import { IkonPanah } from "@/ui/ikon";
+import { IkonBuka } from "@/ui/ikon";
 
 const ID_KONTROL = "kontrol" satisfies JangkarDashboard;
 
@@ -38,14 +38,14 @@ export function KartuKontrol({ kontrol }: { kontrol: KontrolDash[] }) {
   const ringkas = cek > 0 ? `${cek} kontrol perlu dicek` : kontrol.length === 10 ? "Kesepuluh kontrol OK" : "Semua kontrol OK";
   return (
     <details id={ID_KONTROL} open={cek > 0} className="group min-w-0 scroll-mt-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
+      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-lg font-extrabold leading-tight">Kontrol data</span>
           <span className="text-sm text-redup">Pemeriksaan otomatis keseimbangan neraca, kas, stok, dan piutang.</span>
         </span>
         <span className="flex shrink-0 items-center gap-2.5">
           <ChipStatus nada={cek > 0 ? "kritis" : "ok"} label={ringkas} />
-          <IkonPanah className="shrink-0 text-redup transition-transform group-open:rotate-90" />
+          <IkonBuka />
         </span>
       </summary>
       <ul className="mt-3 grid border-t border-garis pt-1 lg:grid-cols-2 lg:gap-x-6">

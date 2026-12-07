@@ -24,7 +24,7 @@ import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
 import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
-import { PilLahan } from "@/ui/dasar";
+import { Chip, Pesan, PilLahan } from "@/ui/dasar";
 import {
   BagianJatah,
   DaftarEntri,
@@ -169,9 +169,9 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                   <h2 className="text-lg font-extrabold leading-tight">
                     Rencana kerja belum selesai
                   </h2>
-                  <span className="inline-flex min-h-6 items-center rounded-full border-2 border-rangka bg-netral-muda px-2.5 text-[13px] font-extrabold text-netral-teks">
-                    {dto.rencana.length + dto.rencana_lain}
-                  </span>
+                  <Chip ragam="netral">
+                    <span className="num">{dto.rencana.length + dto.rencana_lain}</span>
+                  </Chip>
                 </div>
                 {dto.rencana.map((r) => (
                   <div
@@ -190,14 +190,9 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                       </div>
                     </div>
                     {r.kurang_stok && (
-                      <div className="flex flex-col items-start gap-1.5 rounded-xl bg-oker-muda px-3 py-2.5">
-                        <span className="inline-flex min-h-[22px] items-center rounded-full border-2 border-rangka bg-kuning px-2 text-xs font-extrabold text-tinta">
-                          Stok kurang
-                        </span>
-                        <span className="text-sm font-semibold leading-snug text-oker-teks">
-                          {r.kurang_stok}
-                        </span>
-                      </div>
+                      <Pesan ragam="perhatian" judul="Stok kurang" tingkatJudul={3}>
+                        {r.kurang_stok}
+                      </Pesan>
                     )}
                     {r.boleh_tandai ? (
                       <TombolSelesai
@@ -208,11 +203,11 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                         rencana={r}
                       />
                     ) : (
-                      <p className="text-sm text-redup">
-                        {r.alasan}{" "}
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
+                        <span>{r.alasan}</span>
                         <Link
                           href={r.href_ubah}
-                          className="font-bold text-hijau-teks"
+                          className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2"
                         >
                           Lihat
                         </Link>
@@ -221,12 +216,14 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                   </div>
                 ))}
                 {dto.rencana_lain > 0 && (
-                  <Link
-                    href={`${u}/catatan`}
-                    className="border-t border-garis pt-3 text-base font-bold text-hijau-teks"
-                  >
-                    {dto.rencana_lain} rencana lainnya di Catatan
-                  </Link>
+                  <div className="border-t border-garis pt-1">
+                    <Link
+                      href={`${u}/catatan`}
+                      className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline"
+                    >
+                      {dto.rencana_lain} rencana lainnya di Catatan ›
+                    </Link>
+                  </div>
                 )}
               </section>
             )}
@@ -239,7 +236,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                   </h2>
                   {dto.kasbon.banyak > 1 && (
                     <span className="num text-sm font-bold text-redup">
-                      {dto.kasbon.banyak} · {formatRupiah(dto.kasbon.jumlah)}
+                      {dto.kasbon.banyak} kasbon, {formatRupiah(dto.kasbon.jumlah)}
                     </span>
                   )}
                 </div>
@@ -249,8 +246,9 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                     className="flex flex-col gap-2.5 border-t border-garis pt-3 first-of-type:border-t-0 first-of-type:pt-0"
                   >
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-base font-extrabold">
-                        {formatRupiah(k.nilai)} · {k.judul}
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-base font-extrabold">
+                        <span>{k.judul}</span>
+                        <span className="num">{formatRupiah(k.nilai)}</span>
                       </span>
                       <span className="text-sm text-redup">{k.rinci}</span>
                     </div>

@@ -49,11 +49,11 @@ const SEL_METER = "col-span-2 row-start-2 @xl:col-span-1 @xl:col-start-2 @xl:row
 function teksTanpaMeter(b: BarisAnggaran): string | null {
   switch (b.status) {
     case "rencana_belum_lengkap":
-      return `Rencana belum lengkap · realisasi ${rupiahRingkas(b.realisasi)}`;
+      return `Rencana belum lengkap, realisasi ${rupiahRingkas(b.realisasi)}`;
     case "tidak_dianggarkan":
-      return `Tidak ada rencana · realisasi ${rupiahRingkas(b.realisasi)}`;
+      return `Tidak ada rencana, realisasi ${rupiahRingkas(b.realisasi)}`;
     case "piutang":
-      return `Kasbon Pengelola, bukan biaya · ${rupiahRingkas(b.realisasi)}`;
+      return `Kasbon Pengelola, bukan biaya: ${rupiahRingkas(b.realisasi)}`;
     default:
       return b.rasio == null ? `Realisasi ${rupiahRingkas(b.realisasi)}` : null;
   }
@@ -97,7 +97,7 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
       <div className={SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <Meter b={b} />}</div>
       {m && b.rasio != null && (
         <span className="num col-span-2 row-start-3 text-sm text-redup @xl:col-span-1 @xl:col-start-3 @xl:row-start-1 @xl:text-right">
-          {rupiahRingkas(b.realisasi)} dari {rupiahRingkas(b.rencana)} ·{" "}
+          {rupiahRingkas(b.realisasi)} dari {rupiahRingkas(b.rencana)},{" "}
           <span className="font-bold text-tinta">
             {teksPersen(b.rasio)}
             {m.terpotong ? " ›" : ""}
@@ -171,7 +171,7 @@ export function GrafikAnggaranKategori({
           Total {rupiahRingkas(t.realisasi)} dari {rupiahRingkas(t.rencana)}
           {t.rasio != null ? ` (${teksPersen(t.rasio)})` : ""}
         </span>
-        {data.pos_belum_diketahui > 0 && <span className="text-redup"> · {data.pos_belum_diketahui} pos rencana belum diketahui</span>}
+        {data.pos_belum_diketahui > 0 && <span className="text-redup">, {data.pos_belum_diketahui} pos rencana belum diketahui</span>}
       </p>
       {data.total_melebihi && (
         <span className="self-start">

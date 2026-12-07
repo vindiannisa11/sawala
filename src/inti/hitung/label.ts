@@ -115,7 +115,9 @@ export function label<K extends keyof KodeLabel>(kelompok: K, kode: KodeLabel[K]
 export function teksRingkasanSorotan(r: { kritis: number; perhatian: number }, gaya: GayaLabel = "sawala"): string {
   const excel = gaya === "excel";
   const ekor = excel ? ", lihat Sorotan & Peringatan" : "";
-  if (r.kritis > 0) return `${excel ? "⚠ " : ""}${r.kritis} hal KRITIS dan ${r.perhatian} hal PERHATIAN${ekor}`;
+  if (r.kritis > 0 && excel) return `⚠ ${r.kritis} hal KRITIS dan ${r.perhatian} hal PERHATIAN${ekor}`;
+  // Sawala: kalimat biasa tanpa huruf kapital (gap A3, §9).
+  if (r.kritis > 0) return r.perhatian > 0 ? `${r.kritis} hal kritis dan ${r.perhatian} hal perlu perhatian` : `${r.kritis} hal kritis`;
   if (r.perhatian > 0) return `${excel ? "● " : ""}${r.perhatian} hal perlu perhatian${ekor}`;
   return `${excel ? "✓ " : ""}Semua indikator aman`;
 }

@@ -339,7 +339,7 @@ describe("GrafikArusKas (AK-2 + AG-11)", () => {
     expect(html).toContain("<polyline");
     expect(html).toContain('vector-effect="non-scaling-stroke"');
     expect(html).toContain("Rencana Rp 54,7 jt");
-    expect(html).toContain("Rp 50,9 jt · 93% rencana");
+    expect(html).toContain("Rp 50,9 jt, 93% rencana");
     // Label langsung: tertinggi (16 Nov) dan terakhir saja.
     expect(html).toContain(">15,1 jt<");
     expect(html).toContain(">8,2 jt<");
@@ -425,9 +425,9 @@ describe("GrafikAnggaranKategori (AG-6, AG-7)", () => {
   });
 
   it("baris tanpa meter memakai teks; nihil hanya di tabel; keping berikon", () => {
-    expect(html).toContain("Rencana belum lengkap · realisasi Rp 7,4 jt");
-    expect(html).toContain("Tidak ada rencana · realisasi Rp 500 rb");
-    expect(html).toContain("Kasbon Pengelola, bukan biaya · Rp 1,2 jt");
+    expect(html).toContain("Rencana belum lengkap, realisasi Rp 7,4 jt");
+    expect(html).toContain("Tidak ada rencana, realisasi Rp 500 rb");
+    expect(html).toContain("Kasbon Pengelola, bukan biaya: Rp 1,2 jt");
     const daftar = html.slice(html.indexOf("<ul"), html.indexOf("Lihat sebagai tabel"));
     expect(daftar).not.toContain("Lain Nihil");
     expect(html.slice(html.indexOf("<table"))).toContain("Lain Nihil");

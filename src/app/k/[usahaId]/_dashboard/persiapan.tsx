@@ -6,19 +6,28 @@
  * Langkah disusun fungsi murni `susunLangkahPersiapan` (`src/inti/tampil/persiapan.ts`); langkah modul dari kait
  * `Modul.langkahPersiapan`. Kartu tampil selama ada langkah wajib yang belum selesai; langkah opsional (Templat
  * timeline) berlabel "Opsional" dan tidak menahan kartu.
+ *
+ * `DashboardPemodal` memanggil `muatLangkahPersiapan` lebih dulu (§4.10 langkah awal, gap A2). Kebun tanpa data
+ * (belum ada transaksi maupun kiriman dana) hanya melihat kartu ini; kebun yang sudah berjalan tetap melihat Dashboard
+ * penuh dengan kartu ini di atasnya (`persiapanSaja`). Aksi berikutnya (langkah wajib pertama yang belum selesai)
+ * satu-satunya tombol utama; *Atur* lain ragam kedua (prinsip 4).
  */
 import Link from "next/link";
 import { daftar, daftarAnggota } from "@/inti/akses";
-import { bahan, dana_operasional, kategori, siklus, tahun_usaha, unit } from "@/inti/skema";
+import { bahan, dana_operasional, kategori, siklus, tahun_usaha, transaksi, unit } from "@/inti/skema";
 import { ambilModul } from "@/inti/kontrak/modul";
-import { persiapanTampil, susunLangkahPersiapan, type LangkahPersiapan as Langkah } from "@/inti/tampil/persiapan";
+import { persiapanSaja, persiapanTampil, susunLangkahPersiapan, type LangkahPersiapan as Langkah } from "@/inti/tampil/persiapan";
 import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
 import { Chip, ChipStatus, Kartu, TautanTombol } from "@/ui/dasar";
 import { konteksKini } from "../../../_server/sesi";
 
-export async function LangkahPersiapan({ usahaId }: { usahaId: string }) {
+/**
+ * Langkah persiapan kebun, atau null bila kartu tidak perlu tampil (semua langkah wajib selesai). `saja` = Dashboard
+ * hanya berisi kartu ini (kebun belum berdata, `persiapanSaja`).
+ */
+export async function muatLangkahPersiapan(usahaId: string): Promise<{ langkah: readonly Langkah[]; saja: boolean } | null> {
   const kx = await konteksKini(usahaId);
-  const [lahan, th, musim, kat, bhn, dana, anggota] = await Promise.all([
+  const [lahan, th, musim, kat, bhn, dana, anggota, trx] = await Promise.all([
     daftar(kx, unit),
     daftar(kx, tahun_usaha),
     daftar(kx, siklus),
@@ -26,6 +35,7 @@ export async function LangkahPersiapan({ usahaId }: { usahaId: string }) {
     daftar(kx, bahan),
     daftar(kx, dana_operasional, { batas: 1 }),
     daftarAnggota(kx),
+    daftar(kx, transaksi, { batas: 1 }),
   ]);
   const modul = (await ambilModul(kx.usaha.modul)?.langkahPersiapan?.(kx)) ?? [];
   const langkah = susunLangkahPersiapan(
@@ -44,11 +54,17 @@ export async function LangkahPersiapan({ usahaId }: { usahaId: string }) {
     NAMA_PERAN_KATEGORI,
   );
   if (!persiapanTampil(langkah)) return null;
-  return <KartuLangkahPersiapan langkah={langkah} />;
+  return { langkah, saja: persiapanSaja(langkah, dana.length > 0 || trx.length > 0) };
 }
 
-/** Tampilan kartu (murni, diuji `uji/tampil/persiapan-layar.test.ts`). Tombol "Atur" setinggi 44 px (`TautanTombol`). */
+export async function LangkahPersiapan({ usahaId }: { usahaId: string }) {
+  const p = await muatLangkahPersiapan(usahaId);
+  return p ? <KartuLangkahPersiapan langkah={p.langkah} /> : null;
+}
+
+/** Tampilan kartu (murni, diuji `uji/tampil/persiapan-layar.test.ts`). Tombol "Atur" padat 44 px (`TautanTombol`). */
 export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[] }) {
+  const berikut = langkah.find((l) => !l.selesai && !l.opsional)?.kode ?? null;
   return (
     <Kartu judul="Langkah persiapan" keterangan="Lengkapi agar pencatatan harian berjalan.">
       <ol className="flex flex-col divide-y divide-garis">
@@ -71,7 +87,7 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
                 <span className="text-sm text-redup">{l.ket}</span>
               </div>
             </div>
-            {l.selesai ? <ChipStatus nada="ok" label="Sudah" /> : <TautanTombol ukuran="padat" href={l.href}>Atur</TautanTombol>}
+            {l.selesai ? <ChipStatus nada="ok" label="Sudah" /> : <TautanTombol ukuran="padat" ragam={l.kode === berikut ? "utama" : "kedua"} href={l.href}>Atur</TautanTombol>}
           </li>
         ))}
       </ol>

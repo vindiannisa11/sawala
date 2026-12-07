@@ -159,38 +159,13 @@ describe("W-2: Lima sub kategori paling melebihi rencana", () => {
 // S-3 Dashboard: judul kartu dana sebelum ada kiriman maupun belanja
 // ---------------------------------------------------------------------------
 
-describe("S-3: judul kartu dana operasional", () => {
-  const dana = { nilai: 0, talangan: 0, cukup_hari: 0, laju_per_hari: 0, status: "info" as const, hari_kritis: 7, hari_perhatian: 14 };
-  it("belum ada kiriman maupun belanja: judul netral; sesudah ada data: judul lama", () => {
-    const baru = renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: null, dana, sorotan: [], adaDana: false }));
-    expect(baru).toContain(">Sisa dana operasional<");
-    expect(baru).not.toContain("Dana operasional cukup");
-    const ada = renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: null, dana, sorotan: [], adaDana: true }));
-    expect(ada).toContain(">Dana operasional cukup<");
-    // Bawaan (pemanggil lama) tetap judul lama.
-    expect(renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: null, dana, sorotan: [] }))).toContain(">Dana operasional cukup<");
-  });
-
-  it("belanja tanpa kiriman (talangan) atau SR-2 kritis: judul netral, tidak bertentangan dengan chip Talangan", () => {
-    const talangan = { ...dana, nilai: -150_000, talangan: 150_000, status: "kritis" as const };
-    const html = renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: null, dana: talangan, sorotan: [], adaDana: true }));
-    expect(html).toContain(">Sisa dana operasional<");
+describe("S-3: kartu dana operasional di Dashboard", () => {
+  // Redesign gap A1 (acuan §3.3 butir 1, §4.1): kartu besar dana tidak lagi dirender di Dashboard karena angkanya sudah
+  // ada di ubin KA-6, jadi judul "Dana operasional cukup" di atas Rp 0 (temuan S-3) tidak mungkin muncul lagi.
+  it("tanpa kartu proyeksi, KeputusanDashboard tidak merender kartu dana maupun kebutuhan", () => {
+    const html = renderToStaticMarkup(h(KeputusanDashboard, {}));
+    expect(html).toBe("");
     expect(html).not.toContain("Dana operasional cukup");
-    expect(html).toContain("Talangan Rp 150.000");
-    // Talangan tanpa status kritis (ambang diubah) tetap netral.
-    const talanganOk = renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: null, dana: { ...talangan, status: "ok" as const }, sorotan: [], adaDana: true }));
-    expect(talanganOk).not.toContain("Dana operasional cukup");
-    // Kritis tanpa talangan (sisa tipis): netral juga.
-    const kritis = renderToStaticMarkup(
-      h(KeputusanDashboard, { kebutuhan: null, dana: { ...dana, nilai: 50_000, cukup_hari: 2, laju_per_hari: 25_000, status: "kritis" as const }, sorotan: [], adaDana: true }),
-    );
-    expect(kritis).toContain(">Sisa dana operasional<");
-    expect(kritis).not.toContain("Dana operasional cukup");
-    // Perhatian tanpa talangan: judul lama.
-    const perhatian = renderToStaticMarkup(
-      h(KeputusanDashboard, { kebutuhan: null, dana: { ...dana, nilai: 250_000, cukup_hari: 10, laju_per_hari: 25_000, status: "perhatian" as const }, sorotan: [], adaDana: true }),
-    );
-    expect(perhatian).toContain(">Dana operasional cukup<");
   });
 });
 

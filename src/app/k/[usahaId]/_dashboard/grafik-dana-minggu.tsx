@@ -52,6 +52,7 @@ export function GrafikDanaMingguan({
   id = "dana-operasional",
   judul = "Dana operasional di tangan Pengelola",
   sisipan,
+  aksi,
   hrefParameter,
 }: {
   data: DtoDanaMinggu;
@@ -62,6 +63,8 @@ export function GrafikDanaMingguan({
   judul?: string;
   /** Isi layar di atas grafik (mis. meter dana operasional). */
   sisipan?: ReactNode;
+  /** Tautan lanjut di kanan kepala kartu (mis. "Rincian dana ›" ke Buku › Dana operasional). */
+  aksi?: ReactNode;
   /** Tautan "isi jatah" (Pengaturan › Parameter); hanya dikirim untuk Pemodal. */
   hrefParameter?: string | null;
 }) {
@@ -72,7 +75,7 @@ export function GrafikDanaMingguan({
 
   if (!adaBelanja) {
     return (
-      <GrafikKartu id={id} judul={judul} keterangan={keterangan} sisipan={sisipan}>
+      <GrafikKartu id={id} judul={judul} keterangan={keterangan} aksi={aksi} sisipan={sisipan}>
         <GrafikKosong pesan="Belum ada belanja dari dana operasional." tinggi={TINGGI_PLOT} />
       </GrafikKartu>
     );
@@ -105,7 +108,7 @@ export function GrafikDanaMingguan({
     judul: rentangMinggu(m.minggu, hariIni),
     baris: [
       { nilai: formatRupiah(m.kebun), nama: "Kebun", kunci: "seri-1" },
-      { nilai: formatRupiah(m.pribadi), nama: jatah != null ? `Pribadi · jatah ${formatRupiah(jatah)}` : "Pribadi", kunci: "seri-2" },
+      { nilai: formatRupiah(m.pribadi), nama: jatah != null ? `Pribadi, jatah ${formatRupiah(jatah)}` : "Pribadi", kunci: "seri-2" },
       ...(m.status_label ? [{ nilai: m.status_label, nama: "status", kunci: null }] : []),
     ],
   }));
@@ -168,7 +171,7 @@ export function GrafikDanaMingguan({
   );
 
   return (
-    <GrafikKartu id={id} judul={judul} keterangan={keterangan} sisipan={sisipan} legenda={<Legenda butir={legenda} />} ringkasan={ringkasan} tabel={tabel}>
+    <GrafikKartu id={id} judul={judul} keterangan={keterangan} aksi={aksi} sisipan={sisipan} legenda={<Legenda butir={legenda} />} ringkasan={ringkasan} tabel={tabel}>
       <PelacakMinggu label={labelAria} minggu={tooltip}>
         <BidangPlot skala={skala} tinggi={TINGGI_PLOT}>
           <KolomMinggu kelompok={kelompok} minggu={batang} />

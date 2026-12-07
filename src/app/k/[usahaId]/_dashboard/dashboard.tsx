@@ -7,10 +7,16 @@
  * - Berkas ini satu-satunya di `_dashboard` yang menyentuh `hasil`: `potongDashboard` dan `potongDana` memotongnya,
  *   dan komponen lain hanya menerima bagian DTO. Komponen klien (`entri.tsx`, `LembarKirimDana`) hanya menerima
  *   bagian DTO, id, dan aksi terikat; `Penonton` tidak pernah menjadi prop.
- * - Urutan DOM (sama di HP dan laptop): persiapan, judul, keputusan, lalu satu grid: aside-A (sorotan, entri), angka
- *   utama, kolom grafik, aside-B (lengkapi, kontrol). Di `lg` (ux W-1): angka utama selebar penuh di baris 1; aside-A
- *   kolom 2 baris 2; grafik kolom 1 baris 2-3; aside-B kolom 2 baris 3. Baris ketiga `1fr` menyerap tinggi kolom
- *   grafik sehingga aside-B menempel di bawah aside-A.
+ * - Langkah persiapan (§4.10 langkah awal, gap A2): kebun tanpa data (belum ada transaksi maupun kiriman dana) yang
+ *   langkah wajibnya belum selesai hanya melihat `KartuLangkahPersiapan`; mesin hitung tidak dijalankan. Kebun yang
+ *   sudah berjalan tetap melihat Dashboard penuh dengan kartu itu di atasnya.
+ * - Urutan DOM (§3.3 butir 1, gap A1, keputusan P-4; urutan HP): `JudulDashboard` (aksi kepala), lalu satu grid:
+ *   `AngkaUtama` (baris 1 penuh), `KartuSorotan` (kolom 2 baris 2), kartu proyeksi dan entri baru (kolom 2 baris 3),
+ *   kolom kiri (grafik dana operasional per minggu, realisasi per kategori, lini masa, lalu grafik arus kas dan
+ *   kebutuhan dana sebagai kartu lipat tertutup; kolom 1 baris 2-4), lengkapi (kolom 2 baris 4), `KartuKontrol` (baris
+ *   5 penuh). Entri baru mendahului grafik di DOM agar tugas periksa Pemodal tetap dekat atas di HP; di laptop kolom
+ *   kanan tetap Sorotan, Proyeksi, Entri, Lengkapi. Baris keempat `1fr` menyerap tinggi kolom kiri sehingga kolom kanan
+ *   menempel di bawah sorotan.
  * - Jangkar (`JANGKAR_DASHBOARD`) masing-masing tepat sekali: `#sorotan`, `#entri`, `#lengkapi`, `#kontrol` di sini;
  *   `#dana-operasional`, `#arus-kas`, `#anggaran`, `#kebutuhan` dipasang komposisi grafik (atau kartu kosong S-11).
  * - Tahap 4 (§6.5 no. 18): grafik anggaran dan kebutuhan dana bertaut "Laporan lengkap ›" hanya bila halaman Laporan
@@ -23,8 +29,6 @@ import { muatDashboard, penontonDari, potongDashboard } from "@/inti/tampil/dash
 import { potongDana } from "@/inti/tampil/dana";
 import { bolehHalaman } from "@/inti/tampil/laporan/gerbang";
 import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
-import { formatRupiah } from "@/inti/angka";
-import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import Link from "next/link";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { JANGKAR_LINI_MASA } from "@/inti/tampil/dashboard/nama";
@@ -45,10 +49,21 @@ import { JudulDashboard, propsKirimDashboard } from "./judul";
 import { KeputusanDashboard } from "./keputusan";
 import { KartuKontrol } from "./kontrol";
 import { DaftarLengkapi } from "./lengkapi";
-import { LangkahPersiapan } from "./persiapan";
+import { KartuLangkahPersiapan, muatLangkahPersiapan } from "./persiapan";
 import { KartuSorotan } from "./sorotan";
 
 export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
+  // Gap A2: kebun baru tanpa data hanya melihat langkah persiapan dan aksi berikutnya.
+  const persiapan = await muatLangkahPersiapan(usahaId);
+  if (persiapan?.saja) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="sr-only">Keputusan minggu ini</h1>
+        <KartuLangkahPersiapan langkah={persiapan.langkah} />
+      </div>
+    );
+  }
+
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
   const penonton = penontonDari(kx);
   // Tahap 5 §5.4: Lengkapi memuat butir modul (L-31..L-33) lewat kode modul kebun.
@@ -68,23 +83,11 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   // Tahap 6 D-25: kartu Lini masa musim (pantau, selalu) dari proyektor modul; hanya kebun Tanaman.
   const modul = ambilModul(kx.usaha.modul);
   const liniMasa = kx.usaha.modul === "tanaman" ? potongLiniMasa(masukanTanaman(hasil), penonton, bolehTanamanKx(kx), hariIni) : null;
-  const d = dto.dana;
-  const cukup = teksCukupHari(d.cukup_hari, d.laju_per_hari);
-  const sisipanDana = (
-    <p className="text-sm text-redup">
-      Sisa di tangan Pengelola <b className="num text-tinta">{formatRupiah(d.nilai)}</b>
-      {d.talangan > 0
-        ? `, talangan Pengelola ${formatRupiah(d.talangan)}.`
-        : cukup != null
-          ? `, cukup ±${cukup} hari pada laju ${formatRupiah(d.laju_per_hari)} per hari.`
-          : "."}
-    </p>
-  );
+  const adaKananAtas = proyeksi != null || dto.entri != null;
+  const TAUTAN_LANJUT = "-my-1 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline";
 
   return (
     <div className="flex flex-col gap-4">
-      <LangkahPersiapan usahaId={usahaId} />
-      <KartuSorotan sorotan={dto.sorotan} ringkasan={dto.ringkasan} />
       <JudulDashboard
         usahaId={usahaId}
         hariIni={dto.hari_ini}
@@ -92,74 +95,89 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
         musim={dto.musim}
         tombol={kirim ? <LembarKirimDana {...kirim} /> : null}
       />
-      <KeputusanDashboard
-        kebutuhan={dto.kebutuhan}
-        dana={dto.dana}
-        sorotan={dto.sorotan}
-        proyeksi={proyeksi}
-        // Temuan walkthrough Tahap 6 S-3: judul netral sebelum ada kiriman maupun belanja dana operasional.
-        adaDana={hasil.inti.dana.diterima !== 0 || hasil.inti.dana.dibelanjakan !== 0}
-        hrefDana={`${dasar}/buku/dana`}
-      />
 
-      {liniMasa && (
-        <LiniMasa
-          id={JANGKAR_LINI_MASA}
-          judul="Lini masa musim"
-          keterangan={`Fase tiap ${(modul?.istilah.unit ?? "Lahan").toLowerCase()} musim berjalan menurut tanggal tanamnya.`}
-          aksi={
-            <Link href={hrefLahan(dasar)} className="-my-1 inline-flex min-h-9 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
-              {`${modul?.istilah.unit_jamak ?? "Lahan"} ›`}
-            </Link>
-          }
-          data={liniMasa}
-          satuan={modul?.layar?.istilahUmur?.singkat ?? ""}
-          labelUnit={modul?.istilah.unit ?? "Lahan"}
-        />
-      )}
+      {/* Kebun berjalan dengan langkah wajib yang mundur: kartu persiapan di atas Dashboard (§4.10). */}
+      {persiapan && <KartuLangkahPersiapan langkah={persiapan.langkah} />}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_1fr]">
-        {/* aside-A: entri baru dari Pengelola (di HP tetap dekat atas) */}
-        {dto.entri && (
-          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
-            <PanelEntriBaru entri={dto.entri} usahaId={usahaId} penggunaId={kx.pengguna.id} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_auto_auto_1fr_auto]">
+        {/* Ubin selebar penuh lebih dulu (§3.3 butir 1). */}
+        <div className="min-w-0 lg:col-span-2 lg:row-start-1">
+          <AngkaUtama kartu={dto.kartu} ubin={dto.ubin} kebutuhan={dto.kebutuhan} />
+        </div>
+
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+          <KartuSorotan sorotan={dto.sorotan} ringkasan={dto.ringkasan} />
+        </div>
+
+        {/* Kolom kanan atas: kartu besar yang tidak punya ubin, lalu entri baru. Di DOM sebelum grafik agar di HP tugas
+            periksa tetap dekat atas (temuan pemeriksa 3d); di laptop tetap kolom 2 di bawah sorotan. */}
+        {adaKananAtas && (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-3">
+            <KeputusanDashboard proyeksi={proyeksi} />
+            {dto.entri && <PanelEntriBaru entri={dto.entri} usahaId={usahaId} penggunaId={kx.pengguna.id} />}
           </div>
         )}
 
-        {/* angka utama: selebar penuh di laptop */}
-        <div className="min-w-0 lg:col-span-2 lg:row-start-1">
-          <AngkaUtama kartu={dto.kartu} ubin={dto.ubin} />
-        </div>
-
-        {/* kolom grafik */}
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+        {/* Kolom kiri: dua grafik keputusan, lini masa, lalu grafik lain terlipat (keputusan P-4). */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-3 lg:row-start-2">
           {semuaGrafikKosong(dto) ? (
             <GrafikKosongDashboard usahaId={usahaId} denganDanaOperasional />
           ) : (
             <>
-              <GrafikDanaMingguan data={dto.dana_minggu} hariIni={dto.hari_ini} sisipan={sisipanDana} hrefParameter={`${dasar}/pengaturan/parameter`} />
-              {dto.arus && <GrafikArusKas data={dto.arus} usahaId={usahaId} hariIni={dto.hari_ini} />}
+              <GrafikDanaMingguan
+                data={dto.dana_minggu}
+                hariIni={dto.hari_ini}
+                aksi={
+                  <Link href={`${dasar}/buku/dana`} className={TAUTAN_LANJUT}>
+                    Rincian dana ›
+                  </Link>
+                }
+                hrefParameter={`${dasar}/pengaturan/parameter`}
+              />
               {dto.anggaran && <GrafikAnggaranKategori data={dto.anggaran} tautanLaporan={tautanAnggaran} tautanSusun={tautanSusun} />}
+            </>
+          )}
+          {liniMasa && (
+            <LiniMasa
+              id={JANGKAR_LINI_MASA}
+              judul="Lini masa musim"
+              keterangan={`Fase tiap ${(modul?.istilah.unit ?? "Lahan").toLowerCase()} musim berjalan menurut tanggal tanamnya.`}
+              aksi={
+                <Link href={hrefLahan(dasar)} className={TAUTAN_LANJUT}>
+                  {`${modul?.istilah.unit_jamak ?? "Lahan"} ›`}
+                </Link>
+              }
+              data={liniMasa}
+              satuan={modul?.layar?.istilahUmur?.singkat ?? ""}
+              labelUnit={modul?.istilah.unit ?? "Lahan"}
+            />
+          )}
+          {!semuaGrafikKosong(dto) && (
+            <>
+              {dto.arus && <GrafikArusKas data={dto.arus} usahaId={usahaId} hariIni={dto.hari_ini} lipat />}
               {dto.kebutuhan && (
                 <GrafikKebutuhanDana
                   data={dto.kebutuhan}
                   adaRencana={dto.kebutuhan.ada_rencana}
                   adaHutang={dto.kebutuhan.ada_hutang}
                   tautanLaporan={tautanKebutuhan}
+                  lipat
                 />
               )}
             </>
           )}
         </div>
 
-        {/* aside-B: lengkapi data */}
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-3 lg:self-start">
-          {dto.lengkapi && <DaftarLengkapi data={dto.lengkapi} usahaId={usahaId} />}
-        </div>
+        {/* Kolom kanan bawah: lengkapi data. Tanpa kanan atas, Lengkapi merentang baris 3-4 agar baris 3 yang kosong
+            tidak menambah celah ganda di bawah sorotan. */}
+        {dto.lengkapi && (
+          <div className={`min-w-0 lg:col-start-2 lg:self-start ${adaKananAtas ? "lg:row-start-4" : "lg:row-span-2 lg:row-start-3"}`}>
+            <DaftarLengkapi data={dto.lengkapi} usahaId={usahaId} />
+          </div>
+        )}
 
-        {/* kontrol data: selebar penuh di kaki dashboard agar seimbang dengan kolom kiri-kanan */}
         {dto.kontrol && (
-          <div className="min-w-0 lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2 lg:row-start-5">
             <KartuKontrol kontrol={dto.kontrol} />
           </div>
         )}

@@ -24,11 +24,9 @@ export default async function HalamanLengkapi({ params }: { params: Promise<{ us
     return (
       <Kartu judul="Lengkapi data hanya untuk Pemodal">
         <p className="text-base">Daftar data yang perlu dilengkapi diperiksa oleh Pemodal. Catatan Anda tetap bisa diubah dari Catatan.</p>
-        <p className="text-base">
-          <Link href={dasar} className="font-bold text-hijau-teks underline">
-            Kembali ke Hari ini
-          </Link>
-        </p>
+        <Link href={dasar} className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau-teks underline underline-offset-2">
+          Kembali ke Hari ini
+        </Link>
       </Kartu>
     );
   }

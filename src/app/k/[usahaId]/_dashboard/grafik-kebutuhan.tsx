@@ -40,6 +40,7 @@ export function GrafikKebutuhanDana({
   adaRencana,
   adaHutang,
   tautanLaporan = null,
+  lipat = false,
 }: {
   data: DtoKebutuhan;
   id?: JangkarDashboard | null;
@@ -49,6 +50,8 @@ export function GrafikKebutuhanDana({
   adaRencana?: boolean;
   /** Ada hutang bersisa (sama dengan masukan SR-9). */
   adaHutang?: boolean;
+  /** Kartu lipat tertutup bawaan (Dashboard, keputusan P-4). */
+  lipat?: boolean;
 }) {
   const judul = "Dana yang perlu disiapkan, 30 hari";
   const belumBisa =
@@ -67,7 +70,7 @@ export function GrafikKebutuhanDana({
 
   if (belumBisa) {
     return (
-      <GrafikKartu id={id} judul={judul} tabel={tabel}>
+      <GrafikKartu id={id} judul={judul} tabel={tabel} lipat={lipat}>
         <GrafikKosong pesan={`${TEKS_KEBUTUHAN_KOSONG}.`} tinggi={96} />
       </GrafikKartu>
     );
@@ -98,6 +101,7 @@ export function GrafikKebutuhanDana({
       ringkasan={ringkasan}
       tabel={tabel}
       tautan={tautanLaporan ? { href: tautanLaporan, teks: TEKS_LAPORAN_LENGKAP } : null}
+      lipat={lipat}
     >
       <ol className="flex flex-col">
         {r.baris.map((b) => (

@@ -56,12 +56,15 @@ export function GrafikArusKas({
   usahaId,
   hariIni,
   id = "arus-kas",
+  lipat = false,
 }: {
   data: DtoArus;
   usahaId: string;
   /** DtoDashboard.hari_ini, untuk "(berjalan, s.d. 2 Des)" di tooltip. */
   hariIni?: Tanggal | null;
   id?: JangkarDashboard | null;
+  /** Kartu lipat tertutup bawaan (Dashboard, keputusan P-4). */
+  lipat?: boolean;
 }) {
   const semua = data.minggu;
   const adaMasuk = data.ada_masuk && semua.some((m) => m.masuk != null);
@@ -70,7 +73,7 @@ export function GrafikArusKas({
 
   if (!semua.length) {
     return (
-      <GrafikKartu id={id} judul={judul} keterangan={keterangan}>
+      <GrafikKartu id={id} judul={judul} keterangan={keterangan} lipat={lipat}>
         <GrafikKosong
           pesan="Belum ada transaksi. Grafik muncul sesudah pengeluaran pertama dicatat."
           tautan={{ href: hrefBuku(dasarUsaha(usahaId), "transaksi"), teks: "Buka Buku › Transaksi" }}
@@ -111,7 +114,7 @@ export function GrafikArusKas({
   );
   const yUjung = bentuk.titik[bentuk.titik.length - 1]?.y ?? 0;
   const yRencana = adaRencana ? persenDari(rencana, skalaB.maks) : null;
-  const labelUjung = `${rupiahRingkas(akhir.kumulatif)}${akhir.persen_rencana != null ? ` · ${teksPersen(akhir.persen_rencana)} rencana` : ""}`;
+  const labelUjung = `${rupiahRingkas(akhir.kumulatif)}${akhir.persen_rencana != null ? `, ${teksPersen(akhir.persen_rencana)} rencana` : ""}`;
   // Label ujung dan label rencana berdekatan: yang lebih rendah pindah ke bawah garisnya, agar keduanya tidak bertumpuk.
   const berdekatan = yRencana != null && (Math.abs(yUjung - yRencana) * TINGGI_B) / 100 < JARAK_LABEL_PX;
   const ujungDiBawah = berdekatan && yRencana != null && yUjung < yRencana;
@@ -128,7 +131,7 @@ export function GrafikArusKas({
     if (adaMasuk) baris.push({ nilai: formatRupiah(m.masuk ?? 0), nama: "Masuk", kunci: "seri-2" });
     baris.push({
       nilai: formatRupiah(m.kumulatif),
-      nama: m.persen_rencana != null ? `Kumulatif · ${teksPersen(m.persen_rencana)} rencana` : "Kumulatif",
+      nama: m.persen_rencana != null ? `Kumulatif, ${teksPersen(m.persen_rencana)} rencana` : "Kumulatif",
       kunci: "seri-1",
     });
     return { judul: rentangMinggu(m.minggu, hariIni), baris };
@@ -171,7 +174,7 @@ export function GrafikArusKas({
   ) : null;
 
   return (
-    <GrafikKartu id={id} judul={judul} keterangan={keterangan} legenda={legenda} tabel={tabel}>
+    <GrafikKartu id={id} judul={judul} keterangan={keterangan} legenda={legenda} tabel={tabel} lipat={lipat}>
       <PelacakMinggu label={labelAria} minggu={tooltip}>
         <BidangPlot skala={skalaA} tinggi={TINGGI_A}>
           <KolomMinggu kelompok={kelompokA} minggu={batangA} />

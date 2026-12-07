@@ -19,6 +19,7 @@ import { startTransition, useActionState, useCallback, useEffect, useRef, useSta
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { EntriDash, PanelEntri } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
+import { Chip, ChipStatus, GAYA_RAGAM_PESAN, Pesan, TeksGalat, TombolIkon, gayaTombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import type { HasilAksi } from "@/ui/form-aksi";
 import { GAYA_TANDA, IkonTanda } from "@/ui/ikon";
@@ -35,19 +36,18 @@ function FormTanda({
   ids,
   nilai,
   isiTombol,
-  gaya,
-  judulAria,
-  tekan,
+  tombol,
   tampilPesan,
   selesai,
 }: Dasar & {
   ids: string[];
   nilai: boolean;
   isiTombol: (sedang: boolean) => ReactNode;
-  gaya: string;
-  judulAria?: string;
-  /** `aria-pressed` untuk tombol centang per baris. */
-  tekan?: boolean;
+  /**
+   * Rupa tombol kirim: tombol teks (`gaya` dari `gayaTombol`) atau tombol centang bulat per baris lewat `TombolIkon`
+   * dengan keadaan `ditekan` (`aria-pressed`, §4.2 tombol ikon bulat).
+   */
+  tombol: { gaya: string } | { ditekan: boolean; label: string };
   tampilPesan?: boolean;
   /**
    * Dipanggil dengan id yang dikirim bila jawaban ok. Dipanggil di dalam aksi (bukan efek) karena baris yang baru
@@ -87,26 +87,21 @@ function FormTanda({
         <input key={id} type="hidden" name="id" value={id} readOnly />
       ))}
       <input type="hidden" name="nilai" value={nilai ? "1" : "0"} readOnly />
-      <button
-        type="submit"
-        disabled={sedang}
-        aria-busy={sedang}
-        aria-label={judulAria}
-        aria-pressed={tekan}
-        className={`disabled:cursor-not-allowed disabled:opacity-60 ${gaya}`}
-      >
-        {isiTombol(sedang)}
-      </button>
+      {"ditekan" in tombol ? (
+        <TombolIkon type="submit" disabled={sedang} aria-busy={sedang} aria-label={tombol.label} ditekan={tombol.ditekan}>
+          {isiTombol(sedang)}
+        </TombolIkon>
+      ) : (
+        <button type="submit" disabled={sedang} aria-busy={sedang} className={`disabled:cursor-not-allowed disabled:opacity-60 ${tombol.gaya}`}>
+          {isiTombol(sedang)}
+        </button>
+      )}
       {jawab?.galat && (
-        <p role="alert" className="max-w-56 text-right text-[13px] font-semibold text-merah">
-          {jawab.galat}
-        </p>
+        <span role="alert" className="max-w-56 text-right">
+          <TeksGalat>{jawab.galat}</TeksGalat>
+        </span>
       )}
-      {tampilPesan && jawab?.ok && jawab.pesan && !sedang && (
-        <p role="status" className="text-right text-[13px] font-semibold text-hijau-teks">
-          {jawab.pesan}
-        </p>
-      )}
+      {tampilPesan && jawab?.ok && jawab.pesan && !sedang && <Pesan ragam="ok">{jawab.pesan}</Pesan>}
     </form>
   );
 }
@@ -119,10 +114,10 @@ function IkonCentang() {
   );
 }
 
-const LABEL_KEPING: Record<EntriDash["keping"][number], { teks: string; gaya: string }> = {
-  kas_pemodal: { teks: "Kas Pemodal", gaya: "bg-info-muda text-info-teks" },
-  belum_lengkap: { teks: "Belum lengkap", gaya: "bg-kuning text-tinta" },
-};
+/** Keping baris: sumber dana sebagai `Chip`, kelengkapan sebagai status (`ChipStatus`, §4.4). */
+function Keping({ k }: { k: EntriDash["keping"][number] }) {
+  return k === "kas_pemodal" ? <Chip ragam="info">Kas Pemodal</Chip> : <ChipStatus nada="perhatian" label="Belum lengkap" />;
+}
 
 /** Tanda terakhir yang bisa dibatalkan dari panel (baris yang dicentang bisa langsung tergeser oleh entri lain). */
 type Tertanda = { ids: string[]; label: string };
@@ -142,15 +137,12 @@ function BarisEntri({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash
           </Link>
           {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-[15px] font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
         </div>
-        <span className="text-xs leading-snug text-redup">
-          {e.rinci} · oleh {e.oleh}
-        </span>
+        <span className="text-xs leading-snug text-redup">{e.rinci}</span>
+        <span className="text-xs font-semibold leading-snug text-redup">oleh {e.oleh}</span>
         {e.keping.length > 0 && (
           <span className="flex flex-wrap gap-1 pt-0.5">
             {e.keping.map((k) => (
-              <span key={k} className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2 text-xs font-extrabold ${LABEL_KEPING[k].gaya}`}>
-                {LABEL_KEPING[k].teks}
-              </span>
+              <Keping key={k} k={k} />
             ))}
           </span>
         )}
@@ -161,12 +153,8 @@ function BarisEntri({ e, usahaId, penggunaId, ditandai }: Dasar & { e: EntriDash
         penggunaId={penggunaId}
         ids={[e.id]}
         nilai={!e.diperiksa}
-        tekan={e.diperiksa}
         selesai={e.diperiksa ? undefined : (ids) => ditandai({ ids, label: nama })}
-        judulAria={`Sudah diperiksa: ${nama}`}
-        gaya={`inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 ${
-          e.diperiksa ? "border-rangka bg-hijau text-white hover:bg-hijau-tua" : "border-rangka bg-white text-redup hover:bg-hijau-muda hover:text-hijau-teks"
-        }`}
+        tombol={{ ditekan: e.diperiksa, label: `Sudah diperiksa: ${nama}` }}
         isiTombol={(sedang) => (sedang ? <span className="size-3 animate-pulse rounded-full bg-current" aria-hidden="true" /> : <IkonCentang />)}
       />
     </li>
@@ -186,13 +174,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
         <h2 id="judul-entri" className="text-lg font-extrabold leading-tight">
           Entri baru dari Pengelola
         </h2>
-        <span
-          className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2.5 text-[13px] font-extrabold ${
-            entri.banyak > 0 ? "bg-kuning text-tinta" : "bg-hijau-muda text-hijau-teks"
-          }`}
-        >
-          {entri.banyak > 0 ? `${formatAngka(entri.banyak, 0)} belum diperiksa` : "Semua diperiksa"}
-        </span>
+        <ChipStatus nada={entri.banyak > 0 ? "perhatian" : "ok"} label={entri.banyak > 0 ? `${formatAngka(entri.banyak, 0)} belum diperiksa` : "Semua diperiksa"} />
       </div>
 
       {entri.baris.length === 0 ? (
@@ -208,8 +190,9 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
       )}
 
       {tertanda && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-rangka bg-hijau-muda pl-3 pr-1">
-          <p role="status" className="min-w-0 text-sm font-semibold text-hijau-teks">
+        // Rupa `Pesan ok` (§4.4); bukan `Pesan` karena berisi formulir Batalkan.
+        <div className={`flex items-center justify-between gap-2 rounded-xl border-2 border-rangka pl-3.5 pr-1 text-base font-semibold ${GAYA_RAGAM_PESAN.ok}`}>
+          <p role="status" className="min-w-0">
             {tertanda.label} ditandai sudah diperiksa.
           </p>
           <FormTanda
@@ -219,16 +202,14 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
             ids={tertanda.ids}
             nilai={false}
             selesai={hapusTertanda}
-            gaya="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-bold text-hijau-teks hover:underline"
+            tombol={{ gaya: gayaTombol({ ragam: "teks", className: "shrink-0 px-2" }) }}
             isiTombol={(sedang) => (sedang ? "Membatalkan…" : "Batalkan")}
           />
         </div>
       )}
 
       {semuaTampilSudah && entri.banyak === 0 && (
-        <p role="status" className="rounded-xl border-2 border-rangka bg-hijau-muda px-3 py-2 text-sm font-semibold text-hijau-teks">
-          Semua entri sudah diperiksa. Ketuk tanda centang untuk membatalkan.
-        </p>
+        <Pesan ragam="ok">Semua entri sudah diperiksa. Ketuk tanda centang untuk membatalkan.</Pesan>
       )}
 
       {belum.length > 0 && (
@@ -238,7 +219,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
           ids={belum.map((e) => e.id)}
           nilai
           selesai={(ids) => setTertanda({ ids, label: `${ids.length} entri` })}
-          gaya="inline-flex min-h-12 w-full items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-4 text-base font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none"
+          tombol={{ gaya: gayaTombol({ ragam: "kedua", ukuran: "padat", className: "w-full" }) }}
           isiTombol={(sedang) => (sedang ? "Menandai…" : belum.length > 1 ? `Tandai semua sudah diperiksa (${belum.length})` : "Tandai sudah diperiksa")}
         />
       )}

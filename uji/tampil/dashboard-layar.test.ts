@@ -6,7 +6,8 @@
  *   `href="#…"` menuju jangkar yang ada.
  * - Sorotan OK dirender dua kali (dilipat di bawah `lg`, terbuka di `lg`), yang lain sekali (ux S-5).
  * - Props lembar Kirim dana hanya allowlist `KUNCI_PROPS_KIRIM` (ux S-2, bocor S-5).
- * - Kartu keputusan dan kartu DN memakai aturan ux W-7 yang sama (`ada_rencana`/`ada_hutang`).
+ * - Ubin "Dana perlu disiapkan" dan kartu DN memakai aturan ux W-7 yang sama (`ada_rencana`/`ada_hutang`). Kartu besar
+ *   Dana perlu disiapkan dan Sisa dana operasional sudah tidak ada (acuan §3.3 butir 1, §4.1; gap A1).
  *
  * `dashboard.tsx` sendiri butuh basis data dan sesi; di sini komponen penyusunnya dirender dengan
  * `renderToStaticMarkup`. Aksi `aksiTandaiDiperiksa` (Server Action) di-mock. Workbook dibaca saat uji (tanpa workbook
@@ -43,28 +44,28 @@ import { bacaWorkbook, andaianSawala } from "../excel/baca";
 const status = periksaAcuan();
 const P: Penonton = { peran: "pemodal", sakelar: { lihat_semua_transaksi: true, lihat_laba_bagi_hasil: true, lihat_neraca_anggaran: true }, usaha_id: "u1" };
 
-/** Susunan `dashboard.tsx` tanpa basis data (urutan DOM sama). */
+/** Susunan `dashboard.tsx` tanpa basis data (urutan DOM sama, §3.3 butir 1). */
 function layar(dto: DtoDashboard): string {
-  const grafik = semuaGrafikKosong(dto)
-    ? h(GrafikKosongDashboard, { usahaId: "u1", denganDanaOperasional: true })
-    : h(
-        Fragment,
-        null,
-        h(GrafikDanaMingguan, { data: dto.dana_minggu, hariIni: dto.hari_ini }),
-        dto.arus && h(GrafikArusKas, { data: dto.arus, usahaId: "u1", hariIni: dto.hari_ini }),
-        dto.anggaran && h(GrafikAnggaranKategori, { data: dto.anggaran }),
-        dto.kebutuhan && h(GrafikKebutuhanDana, { data: dto.kebutuhan, adaRencana: dto.kebutuhan.ada_rencana, adaHutang: dto.kebutuhan.ada_hutang }),
-      );
+  const kosong = semuaGrafikKosong(dto);
   return renderToStaticMarkup(
     h(
       "div",
       null,
-      h(KartuSorotan, { sorotan: dto.sorotan, ringkasan: dto.ringkasan }),
       h(JudulDashboard, { usahaId: "u1", hariIni: dto.hari_ini, ringkasan: dto.ringkasan, musim: dto.musim, tombol: null }),
-      h(KeputusanDashboard, { kebutuhan: dto.kebutuhan, dana: dto.dana, sorotan: dto.sorotan }),
+      h(AngkaUtama, { kartu: dto.kartu, ubin: dto.ubin, kebutuhan: dto.kebutuhan }),
+      h(KartuSorotan, { sorotan: dto.sorotan, ringkasan: dto.ringkasan }),
+      kosong
+        ? h(GrafikKosongDashboard, { usahaId: "u1", denganDanaOperasional: true })
+        : h(
+            Fragment,
+            null,
+            h(GrafikDanaMingguan, { data: dto.dana_minggu, hariIni: dto.hari_ini }),
+            dto.anggaran && h(GrafikAnggaranKategori, { data: dto.anggaran }),
+            dto.arus && h(GrafikArusKas, { data: dto.arus, usahaId: "u1", hariIni: dto.hari_ini, lipat: true }),
+            dto.kebutuhan && h(GrafikKebutuhanDana, { data: dto.kebutuhan, adaRencana: dto.kebutuhan.ada_rencana, adaHutang: dto.kebutuhan.ada_hutang, lipat: true }),
+          ),
+      h(KeputusanDashboard, {}),
       dto.entri && h(PanelEntriBaru, { entri: dto.entri, usahaId: "u1", penggunaId: "p1" }),
-      h(AngkaUtama, { kartu: dto.kartu, ubin: dto.ubin }),
-      grafik,
       dto.lengkapi && h(DaftarLengkapi, { data: dto.lengkapi, usahaId: "u1" }),
       dto.kontrol && h(KartuKontrol, { kontrol: dto.kontrol }),
     ),
@@ -124,11 +125,17 @@ describe.skipIf(!status.ada)("layar dashboard (workbook, aturan Sawala)", () => 
   it("isi pokok tampil; setiap sorotan tepat sekali (indikator OK terlipat di dalam details)", () => {
     expect(html).toContain("Keputusan minggu ini");
     expect(html).toContain(dto.ringkasan.teks);
-    expect(html).toContain("Dana operasional cukup");
-    expect(html).toContain("Dana perlu disiapkan · 30 hari");
+    // Gap A1: angka keputusan sebagai ubin, bukan kartu besar yang mengulang ubin.
+    expect(html).toContain(">Dana perlu disiapkan<");
+    expect(html).not.toContain("Dana operasional cukup");
+    expect(html).not.toContain('id="judul-perlu"');
+    // Keputusan P-4: arus kas dan dana 30 hari terlipat tertutup, jangkarnya pada <details>.
+    expect(html).toContain('<details id="arus-kas"');
+    expect(html).toContain('<details id="kebutuhan"');
+    expect(html.indexOf(">Dana perlu disiapkan<")).toBeLessThan(html.indexOf('id="sorotan"'));
     expect(html).toContain("Belanja pribadi minggu ini");
     expect(html).toContain("Entri belum diperiksa");
-    expect(html).toContain("indikator OK");
+    expect(html).toContain("Indikator OK (");
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain("Tandai sudah diperiksa");
@@ -204,9 +211,10 @@ describe.skipIf(!status.ada)("layar dashboard (workbook, aturan Sawala)", () => 
     expect(x).toContain("1 kontrol perlu dicek");
     expect(x).toContain('<details id="kontrol" open=""');
     expect(x).toContain("Grafik muncul sesudah transaksi pertama dicatat");
-    // Kartu keputusan (a): kalimat W-7 tanpa keping OK.
-    const kartuA = x.slice(x.indexOf('id="judul-perlu"'), x.indexOf("Lihat perhitungannya"));
-    expect(kartuA).toContain(TEKS_KEBUTUHAN_KOSONG);
-    expect(kartuA).not.toContain(">OK<");
+    // Ubin Dana perlu disiapkan: kalimat W-7, tanpa keping OK.
+    const ubin = renderToStaticMarkup(h(AngkaUtama, { kartu: [], ubin: kosong.ubin, kebutuhan: kosong.kebutuhan }));
+    const ubinA = ubin.slice(ubin.indexOf(">Dana perlu disiapkan<"), ubin.indexOf("</li>", ubin.indexOf(">Dana perlu disiapkan<")));
+    expect(ubinA).toContain(TEKS_KEBUTUHAN_KOSONG);
+    expect(ubinA).not.toContain(">OK<");
   });
 });

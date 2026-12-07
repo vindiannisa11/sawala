@@ -5,10 +5,9 @@
  * - Urutan dari proyektor: KRITIS, PERHATIAN, INFO, OK, lalu kode.
  * - Tiap baris tautan ≥ 48 px ke datanya: keping status (ikon + label, lebar minimum 84 px), judul, keterangan,
  *   chevron. Sorotan tanpa sasaran tampil tanpa chevron.
- * - Di bawah `lg`, sorotan berstatus OK dilipat ke `<details>` "{n} indikator OK" (ux S-5). `<details>` tidak bisa
- *   dipaksa terbuka lewat CSS, jadi baris OK dirender dua kali: sekali di dalam `<details>` (`lg:hidden`) dan sekali
- *   sebagai daftar biasa (`hidden lg:block`). `display:none` mengeluarkan salinan yang tersembunyi dari pohon
- *   aksesibilitas.
+ * - Kartu lipat (§4.9), tertutup bawaan; terbuka otomatis bila ada butir kritis (§3.3 butir 1). Di laptop kartu ini
+ *   puncak kolom kanan, jadi daftarnya satu kolom.
+ * - Sorotan berstatus OK dilipat ke `<details>` "{n} indikator OK" (ux S-5).
  */
 import Link from "next/link";
 import type { DtoDashboard, Nada, SorotanDash } from "@/inti/tampil/dashboard/jenis";
@@ -35,7 +34,7 @@ export function BarisSorotan({ s }: { s: SorotanDash }) {
   );
   const gaya = "flex min-h-12 items-start gap-2.5 py-2.5";
   return (
-    <li className="border-t border-garis first:border-t-0 lg:[&:nth-child(2)]:border-t-0">
+    <li>
       {s.href ? (
         <Link href={s.href} className={`${gaya} -mx-2 rounded-xl px-2 text-tinta no-underline hover:bg-latar/70`}>
           {isi}
@@ -74,7 +73,7 @@ export function KartuSorotan({ sorotan, ringkasan }: { sorotan: SorotanDash[]; r
           ) : (
             <>
               {terbuka.length > 0 && (
-                <ul className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
+                <ul className="flex flex-col divide-y divide-garis">
                   {terbuka.map((s) => (
                     <BarisSorotan key={s.kode} s={s} />
                   ))}
@@ -82,11 +81,11 @@ export function KartuSorotan({ sorotan, ringkasan }: { sorotan: SorotanDash[]; r
               )}
               {ok.length > 0 && (
                 <details className={`group/ok ${terbuka.length > 0 ? "border-t border-garis pt-1" : ""}`}>
-                  <summary className="-my-1 inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-hijau-teks hover:underline [&::-webkit-details-marker]:hidden">
-                    <span>{ok.length} indikator OK</span>
-                    <IkonPanah className="shrink-0 text-redup transition-transform group-open/ok:rotate-90" />
+                  <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-hijau-teks [&::-webkit-details-marker]:hidden">
+                    <span>Indikator OK ({ok.length})</span>
+                    <IkonBuka className="shrink-0 text-tinta transition-transform group-open/ok:rotate-180" />
                   </summary>
-                  <ul className="mt-1 grid grid-cols-1 gap-x-6 border-t border-garis pt-1 lg:grid-cols-2">
+                  <ul className="mt-1 flex flex-col divide-y divide-garis border-t border-garis pt-1">
                     {ok.map((s) => (
                       <BarisSorotan key={s.kode} s={s} />
                     ))}

@@ -92,7 +92,7 @@ function gabung(xs: readonly (string | null | undefined)[]): string {
   return xs
     .map((x) => x?.trim())
     .filter((x): x is string => !!x)
-    .join(" · ");
+    .join(", ");
 }
 
 type Calon = {

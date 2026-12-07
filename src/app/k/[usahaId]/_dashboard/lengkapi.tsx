@@ -17,7 +17,8 @@ import Link from "next/link";
 import { formatAngka } from "@/inti/angka";
 import type { ButirLengkapi, DtoLengkapi, KodeButirLengkapi } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
-import { IkonPanah } from "@/ui/ikon";
+import { Chip, ChipStatus } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 
 const ID_LENGKAPI = "lengkapi" satisfies JangkarDashboard;
 
@@ -45,14 +46,13 @@ function kelompokkan(butir: ButirLengkapi[]): { judul: string; butir: ButirLengk
   return grup.filter((k) => k.butir.length > 0);
 }
 
+/** Banyaknya butir: `Chip` jumlah (§4.4), kuning untuk butir lengkapi, netral untuk catatan lain. */
 function Banyak({ n, info }: { n: number; info?: boolean }) {
   return (
-    <span
-      className={`num inline-flex min-h-6 min-w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka px-2 text-[13px] font-extrabold ${
-        info ? "bg-netral-muda text-netral-teks" : "bg-kuning text-tinta"
-      }`}
-    >
-      {formatAngka(n, 0)}
+    <span className="shrink-0">
+      <Chip ragam={info ? "netral" : "perhatian"}>
+        <span className="num">{formatAngka(n, 0)}</span>
+      </Chip>
     </span>
   );
 }
@@ -99,10 +99,10 @@ function Butir({ b, lengkap, info }: { b: ButirLengkapi; lengkap: boolean; info?
   return (
     <li className="border-t border-garis first:border-t-0">
       <details open={lengkap} className="group">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-2">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
           <Banyak n={b.banyak} info={info} />
           <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{b.judul}</span>
-          <IkonPanah className="shrink-0 text-redup transition-transform group-open:rotate-90" />
+          <IkonBuka />
         </summary>
         <IsiButir b={b} lengkap={lengkap} />
       </details>
@@ -121,20 +121,17 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
         <h2 id="judul-lengkapi" className={lengkap ? "sr-only" : "text-lg font-extrabold leading-tight"}>
           Lengkapi data
         </h2>
-        <span
-          className={`inline-flex min-h-6 items-center rounded-full border-2 border-rangka px-2.5 text-[13px] font-extrabold ${
-            data.banyak_lengkapi > 0 ? "bg-kuning text-tinta" : "bg-hijau-muda text-hijau-teks"
-          }`}
-        >
-          {data.banyak_lengkapi > 0 ? `${formatAngka(data.banyak_lengkapi, 0)} hal perlu dilengkapi` : "Tidak ada data yang perlu dilengkapi"}
-        </span>
+        <ChipStatus
+          nada={data.banyak_lengkapi > 0 ? "perhatian" : "ok"}
+          label={data.banyak_lengkapi > 0 ? `${formatAngka(data.banyak_lengkapi, 0)} hal perlu dilengkapi` : "Tidak ada data yang perlu dilengkapi"}
+        />
       </div>
 
       {kosong && <p className="text-sm text-redup">Semua transaksi, hutang, stok, dan data kebun yang diperiksa sudah lengkap.</p>}
 
       {utama.map((k) => (
         <div key={k.judul} className="flex flex-col">
-          <h3 className="pt-1.5 text-xs font-extrabold uppercase tracking-wider text-redup">{k.judul}</h3>
+          <h3 className="pt-1.5 text-xs font-bold uppercase tracking-wide text-redup">{k.judul}</h3>
           <ul className="flex flex-col">
             {k.butir.map((b) => (
               <Butir key={b.kode} b={b} lengkap={lengkap} />
@@ -145,12 +142,12 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
 
       {info.length > 0 && (
         <details open={lengkap} className="group/info border-t border-garis pt-1">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <span className="flex flex-col">
               <span className="text-[15px] font-bold">Catatan lain</span>
               <span className="text-[13px] text-redup">Tidak mengubah angka sekarang; tidak dihitung di atas.</span>
             </span>
-            <IkonPanah className="shrink-0 text-redup transition-transform group-open/info:rotate-90" />
+            <IkonBuka className="flex-none text-tinta transition-transform group-open/info:rotate-180" />
           </summary>
           <ul className="flex flex-col">
             {info.map((b) => (

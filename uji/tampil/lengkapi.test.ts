@@ -255,7 +255,7 @@ describe("potongLengkapi: satu kasus per kode", () => {
   });
 
   it("label transaksi = no_bukti · tanggal · uraian; L-11 menyebut kelebihan bayar", () => {
-    expect(butir("L-2")!.contoh[0].label).toBe("TR-t2 · 20 Nov 2026 · Uraian t2");
+    expect(butir("L-2")!.contoh[0].label).toBe("TR-t2, 20 Nov 2026, Uraian t2");
     expect(butir("L-11")!.contoh[0].alasan).toMatch(/^kelebihan bayar /);
   });
 

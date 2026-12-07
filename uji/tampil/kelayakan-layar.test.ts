@@ -31,7 +31,6 @@ vi.mock("next/navigation", () => ({
 
 import "@/modul";
 import type { Penonton, SakelarLihat } from "@/inti/tampil/dashboard/jenis";
-import { potongDashboard } from "@/inti/tampil/dashboard/potong";
 import { potongIndeksLaporan } from "@/inti/tampil/laporan/indeks";
 import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { TEKS_INDEKS_KELAYAKAN_KOSONG, TEKS_KELAYAKAN_TANPA_L } from "@/inti/tampil/laporan/nama";
@@ -239,28 +238,22 @@ describe("Laporan › Kelayakan dan proyeksi: isi", () => {
 });
 
 describe("kartu Proyeksi laba Dashboard (D-22)", () => {
-  const dana = potongDashboard(PEMODAL, BAWAAN, HARI).dana;
-  const kebutuhan = potongDashboard(PEMODAL, BAWAAN, HARI).kebutuhan;
-  const kartu = (proyeksi: DtoProyeksiDashboard, keb = kebutuhan) => renderToStaticMarkup(h(KeputusanDashboard, { kebutuhan: keb, dana, sorotan: [], proyeksi }));
+  // Gap A1: kartu besar hanya Proyeksi laba (dana dan kebutuhan sudah berupa ubin), jadi tanpa grid kartu.
+  const kartu = (proyeksi: DtoProyeksiDashboard) => renderToStaticMarkup(h(KeputusanDashboard, { proyeksi }));
 
-  it("ada: slot 3, PR-4, bagian Pengelola, tautan kelayakan; grid tiga kolom di xl", () => {
+  it("ada: PR-4, bagian Pengelola, tautan kelayakan", () => {
     const p = potongKartuProyeksi(masukan(BAWAAN), PEMODAL, HARI)!;
     const html = kartu(p);
     expect(html).toContain("Proyeksi laba musim");
     expect(html).toContain(rupiahBertanda(p.laba!));
     expect(html).toContain("Bagian Pengelola");
     expect(html).toContain('href="/k/u1/laporan/kelayakan"');
-    expect(html).toContain("xl:grid-cols-3");
-    expect(html.indexOf("Dana operasional cukup")).toBeLessThan(html.indexOf("Proyeksi laba musim"));
+    expect(html).not.toContain("Dana operasional cukup");
   });
 
-  it("tidak ada (bukan Pemodal / tanpa lahan ikut): kartu tidak dirender, grid kembali ke dua kolom", () => {
+  it("tidak ada (bukan Pemodal / tanpa lahan ikut): kartu tidak dirender", () => {
     expect(potongKartuProyeksi(masukan(BAWAAN), penonton("pengelola", { T: true, L: true, N: true }), HARI)).toBeNull();
-    const html = kartu(null);
-    expect(html).not.toContain("Proyeksi laba musim");
-    if (kebutuhan) expect(html).toContain("lg:grid-cols-2");
-    expect(html).not.toContain("grid-cols-3");
-    expect(kartu(potongKartuProyeksi(masukan(BAWAAN), PEMODAL, HARI), null)).not.toContain("grid-cols-3");
+    expect(kartu(null)).toBe("");
   });
 
   it("masukan kosong: kalimat isian, tanpa angka dan tanpa Rugi", () => {

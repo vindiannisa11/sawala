@@ -80,7 +80,8 @@ describe("SR: urutan dan ringkasan", () => {
       "SR-9 perhatian",
     ]);
     expect(h.sorotan.ringkasan).toEqual({ kritis: 1, perhatian: 2 });
-    expect(teksRingkasanSorotan(h.sorotan.ringkasan)).toBe("1 hal KRITIS dan 2 hal PERHATIAN");
+    expect(teksRingkasanSorotan(h.sorotan.ringkasan)).toBe("1 hal kritis dan 2 hal perlu perhatian");
+    expect(teksRingkasanSorotan({ kritis: 2, perhatian: 0 })).toBe("2 hal kritis");
     expect(teksRingkasanSorotan(h.sorotan.ringkasan, "excel")).toBe("⚠ 1 hal KRITIS dan 2 hal PERHATIAN, lihat Sorotan & Peringatan");
     expect(teksRingkasanSorotan({ kritis: 0, perhatian: 6 })).toBe("6 hal perlu perhatian");
   });

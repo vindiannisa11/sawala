@@ -6,6 +6,8 @@
  * - W-1: buka musim, sakelar akses, dan simpan ambang TIDAK menandai Parameter selesai; hanya `aksiUbahParameter`.
  * - W-2: tidak ada langkah "Tanggal tanam"; Templat timeline opsional dan tidak menahan kartu; kebun yang sudah jalan
  *   (musim kedua dibuka tanpa tanggal tanam) tidak menampilkan kartu.
+ * - Gerbang A2 (`persiapanSaja`, temuan pemeriksa 3d): hanya kebun tanpa data yang kehilangan Dashboard; kebun berjalan
+ *   yang langkah wajibnya mundur (Pengelola satu-satunya dikeluarkan) tetap melihat Dashboard dengan kartu di atasnya.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,6 +25,7 @@ import { bukaMusim } from "@/inti/catat/musim/musim";
 import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
 import {
   kebunSiap,
+  persiapanSaja,
   persiapanTampil,
   spandukPersiapan,
   susunLangkahPersiapan,
@@ -34,7 +37,7 @@ import {
 import { dbUji } from "../bantu/db";
 import { siapkanDuaKebun } from "../bantu/kebun";
 
-const { KartuLangkahPersiapan, LangkahPersiapan } = await import("@/app/k/[usahaId]/_dashboard/persiapan");
+const { KartuLangkahPersiapan, LangkahPersiapan, muatLangkahPersiapan } = await import("@/app/k/[usahaId]/_dashboard/persiapan");
 const { SpandukBelumSiap } = await import("@/app/k/[usahaId]/_hari-ini/tampilan");
 const { aksiUbahParameter } = await import("@/app/k/[usahaId]/pengaturan/parameter/aksi");
 
@@ -75,6 +78,10 @@ describe("susunLangkahPersiapan (murni)", () => {
     const l = susun({ modul: [{ kode: "templat", judul: "Templat timeline", ket: "x", selesai: false, href: "/t", opsional: true }] });
     expect(persiapanTampil(l)).toBe(false);
     expect(persiapanTampil(susun({ ada_kiriman_dana: false }))).toBe(true);
+    // Gerbang A2: hanya kebun tanpa data yang Dashboard-nya diganti kartu persiapan.
+    expect(persiapanSaja(susun({ ada_kiriman_dana: false }), false)).toBe(true);
+    expect(persiapanSaja(susun({ jumlah_pengelola: 0 }), true)).toBe(false);
+    expect(persiapanSaja(l, false)).toBe(false);
   });
 
   it('peran kategori kurang disebut namanya: "Tenaga Kerja, Saprodi, dan Kasbon Pengelola"', () => {
@@ -109,8 +116,11 @@ describe("KartuLangkahPersiapan", () => {
     expect(html).toContain("Sudah");
     const tombolAtur = [...html.matchAll(/<a [^>]*>Atur<\/a>/g)].map((m) => m[0]);
     expect(tombolAtur.length).toBe(2);
-    // Redesign Lapangan: daftar langkah rapat, jadi tombol "Atur" memakai ukuran padat 44 px (min-h-11).
-    for (const t of tombolAtur) expect(t).toContain(" min-h-11 ");
+    // Redesign Lapangan: daftar langkah rapat, jadi tombol "Atur" memakai ukuran padat 44 px. Aksi berikutnya (langkah
+    // wajib pertama yang belum selesai) satu-satunya tombol utama (gap A2, prinsip 4): muka 41 px + bayangan 3 px, sasaran
+    // sentuh tetap 44 px lewat `after:`; yang lain ragam kedua `min-h-11`.
+    expect(tombolAtur.filter((t) => t.includes("bg-hijau"))).toHaveLength(1);
+    for (const t of tombolAtur) expect(t).toMatch(t.includes("bg-hijau") ? / min-h-\[41px\] .*after:-bottom-\[5px\]/ : / min-h-11 /);
   });
 });
 
@@ -219,5 +229,20 @@ describe("LangkahPersiapan di atas basis data", () => {
     const s2 = (await A.buat(kx, "atur_usaha", S.siklus, { nama: "Musim Uji 2", tahun_usaha_id: th.id })) as { id: string };
     await bukaMusim(await A.konteksUsaha(u.db, k.pemodalA, k.usahaA), { siklus_id: s2.id, tanggal_buka: "2026-12-04" }, { hariIni: HARI_INI, kunci: kunci() });
     expect(await kartu(k.usahaA)).toBe("");
+  });
+
+  it("A2: kebun kosong hanya Langkah persiapan; kebun berjalan yang kehilangan Pengelola tetap ber-Dashboard dengan kartu", async () => {
+    expect(await muatLangkahPersiapan(k.usahaB)).toMatchObject({ saja: true });
+
+    const kx = await A.konteksUsaha(u.db, k.pemodalA, k.usahaA);
+    const pengelola = (await A.daftarAnggota(kx)).filter((a) => a.peran === "pengelola");
+    expect(pengelola.length).toBeGreaterThan(0);
+    for (const a of pengelola) await A.keluarkanAnggota(await A.konteksUsaha(u.db, k.pemodalA, k.usahaA), a.id);
+
+    const p = await muatLangkahPersiapan(k.usahaA);
+    expect(p).not.toBeNull();
+    expect(p!.saja).toBe(false);
+    expect(p!.langkah.find((l) => l.kode === "pengelola")?.selesai).toBe(false);
+    expect(await kartu(k.usahaA)).toContain("Langkah persiapan");
   });
 });

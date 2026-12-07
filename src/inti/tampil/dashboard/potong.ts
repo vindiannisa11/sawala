@@ -265,7 +265,7 @@ function potongEntri(p: Penonton, hasil: HasilDashboard, m: MasukanDashboard): P
   const baris: EntriDash[] = masuk.baris.slice(0, BATAS_ENTRI_DASHBOARD).map((b) => {
     const nilai = nilaiEntri(b);
     const judul = b.uraian?.trim() || (b.sub_kategori_id ? namaSub.get(b.sub_kategori_id) : null) || b.dibayar_ke?.trim() || "Tanpa uraian";
-    const rinci = [b.no_bukti?.trim() || null, tanggalPendek(b.tanggal), label("sumber_dana", b.sumber_dana).toLowerCase()].filter(adaNilai).join(" · ");
+    const rinci = [b.no_bukti?.trim() || null, tanggalPendek(b.tanggal), label("sumber_dana", b.sumber_dana).toLowerCase()].filter(adaNilai).join(", ");
     const keping: EntriDash["keping"] = [];
     if (b.sumber_dana === "kas_pemodal") keping.push("kas_pemodal");
     const alasan = alasanBelumLengkap({

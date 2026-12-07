@@ -123,6 +123,16 @@ export function persiapanTampil(langkah: readonly LangkahPersiapan[]): boolean {
 }
 
 /**
+ * Gerbang Dashboard (§4.10 langkah awal, gap A2): halaman HANYA berisi Langkah persiapan bila kartu tampil DAN kebun
+ * belum punya data (belum ada transaksi maupun kiriman dana). Kebun yang sudah berjalan tetap melihat Dashboard penuh
+ * dengan kartu persiapan di atasnya, walau langkah wajib mundur (mis. satu-satunya Pengelola dikeluarkan, atau
+ * `parameter_diperiksa_pada` kosong pada kebun lama).
+ */
+export function persiapanSaja(langkah: readonly LangkahPersiapan[], berdata: boolean): boolean {
+  return persiapanTampil(langkah) && !berdata;
+}
+
+/**
  * Spanduk Pengelola di atas formulir harian (W-3; ditempatkan slice TJ di Hari ini): null bila kebun siap. Teks tanpa
  * angka atau nama data, jadi aman untuk semua peran. Satu-satunya sumber teks spanduk (komponen `SpandukBelumSiap`
  * memakainya); menyebut ketiga syarat `kebunSiap` (lahan, musim, daftar pilihan).

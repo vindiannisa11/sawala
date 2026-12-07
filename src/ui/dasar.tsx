@@ -89,17 +89,35 @@ export function Tombol({ ragam = "utama", ukuran = "biasa", className, ...p }: C
 export function TombolIkon({
   bentuk = "bulat",
   hapus = false,
+  ditekan,
   className,
   ...p
-}: ComponentProps<"button"> & { "aria-label": string; bentuk?: "bulat" | "persegi"; hapus?: boolean }) {
+}: ComponentProps<"button"> & {
+  "aria-label": string;
+  bentuk?: "bulat" | "persegi";
+  hapus?: boolean;
+  /**
+   * Tombol sakelar (mis. centang periksa, §4.2): diisi = `aria-pressed` dipasang. `true` hijau padat berikon putih,
+   * `false` putih berikon redup yang menghijau saat hover. Warna dipilih di sini, bukan lewat `className`, karena
+   * `gabung` tidak menimpa kelas yang bertabrakan.
+   */
+  ditekan?: boolean;
+}) {
+  const warna =
+    ditekan === true
+      ? "bg-hijau text-white not-disabled:hover:bg-hijau-tua"
+      : ditekan === false
+        ? "bg-white text-redup not-disabled:hover:bg-hijau-muda not-disabled:hover:text-hijau-teks"
+        : gabung("bg-white text-tinta", hapus ? "not-disabled:hover:bg-merah-muda" : "not-disabled:hover:bg-latar");
   return (
     <button
       type="button"
+      aria-pressed={ditekan}
       {...p}
       className={gabung(
-        "inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-rangka bg-white text-xl font-bold text-tinta disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-rangka text-xl font-bold disabled:cursor-not-allowed disabled:opacity-60",
         bentuk === "bulat" ? "rounded-full" : "rounded-xl",
-        hapus ? "not-disabled:hover:bg-merah-muda" : "not-disabled:hover:bg-latar",
+        warna,
         className,
       )}
     />

@@ -2,14 +2,14 @@
  * Dashboard › Baris judul (RANCANGAN §7.3 "Musim yang terbuka, dan saldo rugi dibawa bila ada"; rancangan Tahap 3
  * §4.2, D-8, D-13, D-23). Komponen server; hanya menerima bagian DTO `hari_ini`, `ringkasan`, `musim`.
  *
- * - Keterangan: tanggal hari ini (D-23), lalu tiap musim produksi terbuka "nama · dibuka {tgl} · hari ke-{n}" (D-13).
- *   Tanpa musim terbuka: "Belum ada musim terbuka" dengan tautan ke Pengaturan › Musim.
+ * - Tanpa musim terbuka: "Belum ada musim terbuka" dengan tautan ke Pengaturan › Musim (D-13).
  * - H1 "Keputusan minggu ini" dengan keping ringkasan sorotan yang menaut ke `#sorotan` (D-8: pengganti keping
  *   topbar).
  * - "Saldo rugi dibawa" hanya bila > 0 (D-13; proyektor sudah memberi null untuk 0 atau tergerbang); menaut ke
  *   Laporan › Bagi hasil (Tahap 4 §6.5 no. 15).
- * - `tombol`: tombol Kirim dana operasional (dirakit `dashboard.tsx`, hanya bila boleh kirim); lebar penuh di HP.
- *   Di bawahnya dua pintasan Catat belanja / Catat kegiatan (keputusan pemilik 4 Des 2026).
+ * - `tombol`: tombol Kirim dana operasional (dirakit `dashboard.tsx`, hanya bila boleh kirim), satu-satunya aksi utama
+ *   (prinsip 4, gap A3); lebar penuh di HP. Di sampingnya dua pintasan Catat kegiatan / Catat belanja sebagai
+ *   `TautanTombol` ragam kedua tanpa bayangan (keputusan pemilik 4 Des 2026).
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -75,16 +75,16 @@ export function JudulDashboard({
           {musim.terbuka.length === 0 && (
             <span className="text-sm text-redup">
               Belum ada musim terbuka.{" "}
-              <Link href={`/k/${usahaId}/pengaturan/musim`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks no-underline hover:underline">
+              <Link href={`/k/${usahaId}/pengaturan/musim`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
                 Buka musim di Pengaturan › Musim
               </Link>
             </span>
           )}
           {/* Tahap 4 §6.5 no. 15: saldo rugi (gerbang L, sama dengan halaman Bagi hasil) menaut ke Laporan › Bagi hasil. */}
           {musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0 && (
-            <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm text-redup no-underline hover:underline">
+            <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
               <span>
-                Saldo rugi dibawa: <b className="num text-tinta">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
+                Saldo rugi dibawa <b className="num">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
               </span>
             </Link>
           )}
@@ -92,20 +92,20 @@ export function JudulDashboard({
       )}
       <div className={`grid gap-2.5 lg:gap-4 ${tombol ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
         {tombol && (
-          <div className="col-span-2 flex flex-col sm:col-span-1 [&>button]:w-full sm:[&>button]:whitespace-nowrap sm:[&>button]:px-4 sm:[&>button]:text-base">
+          <div className="col-span-2 flex flex-col sm:col-span-1 [&>button]:w-full sm:[&>button]:whitespace-nowrap">
             {tombol}
           </div>
         )}
         <TautanTombol
           href={`/k/${usahaId}/catatan/kegiatan`}
-          className="px-3 text-[15px] shadow-tombol transition-transform active:translate-y-[2px] active:shadow-none sm:px-4 sm:text-base"
+          className="px-3"
         >
           <Ikon nama="kegiatan" ukuran={18} />
           <span className="whitespace-nowrap">Catat kegiatan</span>
         </TautanTombol>
         <TautanTombol
           href={`/k/${usahaId}/catatan/belanja`}
-          className="px-3 text-[15px] shadow-tombol transition-transform active:translate-y-[2px] active:shadow-none sm:px-4 sm:text-base"
+          className="px-3"
         >
           <Ikon nama="belanja" ukuran={18} />
           <span className="whitespace-nowrap">Catat belanja</span>
