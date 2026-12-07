@@ -75,14 +75,41 @@ export function BelumAda() {
  * pembaca layar. Isi (`thead`, `tbody`, `tfoot`) dari pemanggil dengan kelas di atas. `lebar` (tabel yang bisa meluap
  * di HP: 7 kolom lebih, atau 5 kolom lebih yang belum punya rupa HP, §3.4 butir 2): wadah memudarkan tepi kanan selama
  * masih ada kolom di kanan (`WadahGulirTabel`). Tabel 4 kolom atau kurang tidak memakainya.
+ *
+ * `hp` (tabel 5 kolom lebih, §3.5 butir 2): rupa HP berisi data yang sama (kartu atau daftar). Di bawah `lg` hanya rupa
+ * itu yang tampil (`lg:hidden print:hidden`); tabelnya tampil dari `lg` dan saat dicetak (`hidden lg:block print:block`).
+ * `className` tetap untuk wadah tabel.
  */
-export function Tabel({ judul, children, className, lebar = false }: { judul: ReactNode; children: ReactNode; className?: string; lebar?: boolean }) {
+export function Tabel({
+  judul,
+  children,
+  className,
+  lebar = false,
+  hp,
+}: {
+  judul: ReactNode;
+  children: ReactNode;
+  className?: string;
+  lebar?: boolean;
+  hp?: ReactNode;
+}) {
   const isi = (
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">{judul}</caption>
       {children}
     </table>
   );
-  if (lebar) return <WadahGulirTabel className={className}>{isi}</WadahGulirTabel>;
-  return <div className={className ? `overflow-x-auto ${className}` : "overflow-x-auto"}>{isi}</div>;
+  const kelas = hp ? `hidden lg:block print:block${className ? ` ${className}` : ""}` : className;
+  const wadah = lebar ? (
+    <WadahGulirTabel className={kelas}>{isi}</WadahGulirTabel>
+  ) : (
+    <div className={kelas ? `overflow-x-auto ${kelas}` : "overflow-x-auto"}>{isi}</div>
+  );
+  if (!hp) return wadah;
+  return (
+    <>
+      <div className="lg:hidden print:hidden">{hp}</div>
+      {wadah}
+    </>
+  );
 }

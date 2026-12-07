@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavGulir } from "@/ui/gulir-aktif";
 import { notFound } from "next/navigation";
 import { hitungKini } from "@/app/_server/hitung";
 import { ambilModul } from "@/inti/kontrak/modul";
@@ -114,7 +115,7 @@ export default async function HalamanJadwal({
       </div>
 
       {opsiLahan.length > 1 && (
-        <nav aria-label={`Saring ${unitTunggal.toLowerCase()}`} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
+        <NavGulir label={`Saring ${unitTunggal.toLowerCase()}`} kunci={lahanAktif ?? "semua"} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0 print:hidden">
           <Link
             href={`${dasar}/jadwal`}
             aria-current={lahanAktif === null ? "true" : undefined}
@@ -136,7 +137,7 @@ export default async function HalamanJadwal({
               {kode}
             </Link>
           ))}
-        </nav>
+        </NavGulir>
       )}
 
       {dto.kosong !== "tanpa_tanggal" && dto.lahan_tanpa_tanggal.length > 0 && (

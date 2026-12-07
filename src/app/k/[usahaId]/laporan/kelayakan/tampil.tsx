@@ -22,6 +22,7 @@ import type { DtoKelayakan } from "@/modul/tanaman/tampil/jenis";
 import { TEKS_BAWAAN, TEKS_ISI_PROYEKSI, TEKS_SENSITIVITAS } from "@/modul/tanaman/tampil/teks";
 import { Chip, ChipStatus, Kartu } from "@/ui/dasar";
 import { BarisNilai } from "@/ui/rincian";
+import { WadahGulirTabel } from "@/ui/tabel-gulir";
 
 /** Satu juta rupiah: satuan sel tabel sensitivitas ("Laba, juta Rp"). */
 const JUTA = 1_000_000;
@@ -207,7 +208,8 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
       className="cetak-lebar"
       aksi={s.bawaan ? <Chip ragam="netral">Daftar {TEKS_BAWAAN}</Chip> : null}
     >
-      <div className="max-w-full overflow-x-auto">
+      {/* Matriks tetap tabel di HP (§3.5 butir 4): kolom pertama lengket, tepi kanan memudar bila meluap. */}
+      <WadahGulirTabel className="max-w-full">
         <table className="w-full border-separate border-spacing-0 text-right text-xs num">
           <caption className="pb-2 text-left text-xs text-redup">Laba, juta Rp. Baris: produktivitas (ton/ha). Kolom: harga jual (Rp/kg).</caption>
           <thead>
@@ -255,7 +257,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
             ))}
           </tbody>
         </table>
-      </div>
+      </WadahGulirTabel>
       {s.kini && <p className="text-xs text-redup">Kotak bergaris = proyeksi sekarang.</p>}
       {s.impas_ton_ha != null && <p className="text-xs text-redup">Titik impas {ton(s.impas_ton_ha)} pada harga jual proyeksi.</p>}
     </Kartu>

@@ -285,7 +285,7 @@ export function EditorTimeline({
         const semua = bisaPilih.length > 0 && bisaPilih.every((id) => pilih.has(id));
         const judul = judulKelompok(k.hst, tgl, kodeTerpilih, umur, k.dari_umur, k.dari_rambut);
         return (
-          <section key={`${k.dari_rambut ? "r" : k.dari_umur ? "u" : "h"}${k.hst ?? "tanpa"}`} className="rounded-kartu border-2 border-rangka bg-kartu">
+          <section key={`${k.dari_rambut ? "r" : k.dari_umur ? "u" : "h"}${k.hst ?? "tanpa"}`} className="overflow-hidden rounded-kartu border-2 border-rangka bg-kartu">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-garis px-4 py-2">
               {geser && bisaPilih.length > 0 ? (
                 <Centang

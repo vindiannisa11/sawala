@@ -7,7 +7,7 @@
  *   prefers-reduced-motion (lingkungan uji tanpa DOM: diperiksa di sumber).
  * - S-4: gema isian desimal "Terisi: 20 ton/ha", bukan awalan "=".
  * - S-6: formulir Catat kegiatan dari jadwal memilih jenis kegiatan yang dipetakan dan tidak meminta memilihnya lagi.
- * - S-7: nav atas memakai `gulirKeAktif` dan tanda tepi kanan hanya sesudah diukur di klien (SSR tanpa mask).
+ * - S-7: nav atas memakai `gulirKeAktif` (lewat `NavGulir pudar`) dan tanda tepi hanya sesudah diukur di klien (SSR tanpa mask).
  */
 import { describe, it, expect, vi } from "vitest";
 import { createElement as h } from "react";
@@ -59,11 +59,17 @@ describe("S-7: nav atas Pemodal", () => {
   });
 
   it("sumber: butir aktif digulir dengan gulirKeAktif (scrollLeft saja), diukur ulang saat gulir dan ubah ukuran", () => {
-    const s = sumber("src/app/k/[usahaId]/nav.tsx");
-    expect(s).toContain("gulirKeAktif(el)");
+    // Sejak Fase 4 nav atas memakai primitif `NavGulir pudar` (satu sumber pudar tepi, §3.3 butir 4); perilakunya
+    // diperiksa di primitif itu.
+    const nav = sumber("src/app/k/[usahaId]/nav.tsx");
+    expect(nav).toMatch(/<NavGulir[\s\S]*?kunci=\{jalur\}[\s\S]*?pudar/);
+    expect(nav).not.toContain("scrollIntoView");
+    const s = sumber("src/ui/gulir-aktif.tsx");
+    expect(s).toContain("gulirKeAktif(ref.current)");
     expect(s).toContain('addEventListener("scroll", cek');
     expect(s).toContain('addEventListener("resize", cek)');
-    expect(s).not.toContain("scrollIntoView");
+    // Kepala berkas menyebut "bukan `scrollIntoView`"; yang dilarang adalah memanggilnya.
+    expect(s).not.toContain(".scrollIntoView(");
   });
 });
 

@@ -9,7 +9,7 @@
  * - Setiap halaman laporan yang terbuka memasang tombol; cabang `KartuLaporanTertutup` tidak pernah, dan berkas
  *   `tertutup.tsx` tidak mengimpor `cetak`. Tutup buku: tanpa `kelola_musim` tidak ada tombol.
  * - Bentuk cetak per tabel (ux W-5): Laba tabel `print:block` (+ `cetak-lebar` bila > 4 musim), kartu HP `print:hidden`;
- *   Bagi hasil kartu HP tercetak (`cetak-utuh`), tabel laptop `print:hidden` dan bukan `print:block`; Harga jual tabel
+ *   Bagi hasil tabel musim `print:block` di halaman `cetak-lebar`, kartu HP `print:hidden` (§3.5 butir 3); Harga jual tabel
  *   `print:block`, kartu `print:hidden`, kolom tautan tidak dicetak; Kelayakan sensitivitas `cetak-lebar`.
  * - Kerangka: kepala, menu bawah, menu laporan, pemilih musim, tombol kembali, ringkasan "Lihat sebagai tabel" tidak
  *   dicetak.
@@ -232,16 +232,16 @@ describe("bentuk cetak per tabel (ux W-5)", () => {
     expect(tabel[0]).toContain("cetak-lebar");
   });
 
-  it("Bagi hasil: kartu musim HP tercetak (cetak-utuh), tabel laptop print:hidden dan bukan print:block", async () => {
+  it("Bagi hasil: cetak selalu tabel (§3.5 butir 3), tabel musim print:block di halaman cetak-lebar, kartu HP print:hidden", async () => {
     const html = await halaman(BagiHasil, kx("pemodal"));
     const tabel = kelasDengan(html, /^hidden lg:block/);
     expect(tabel).toHaveLength(1);
-    expect(tabel[0]).toContain("print:hidden");
-    expect(tabel[0]).not.toContain("print:block");
+    expect(tabel[0]).toContain("print:block");
+    expect(tabel[0]).toContain("cetak-lebar");
+    expect(tabel[0]).not.toContain("print:hidden");
     const kartu = kelasDengan(html, /\blg:hidden\b/);
     expect(kartu.length).toBeGreaterThan(0);
-    expect(kartu.every((c) => /\bprint:flex\b/.test(c) && !/\bprint:hidden\b/.test(c))).toBe(true);
-    expect(html).toContain("cetak-utuh");
+    expect(kartu.every((c) => /\bprint:hidden\b/.test(c))).toBe(true);
   });
 
   it("Harga jual: kartu HP print:hidden, tabel print:block, kolom tautan tidak dicetak", async () => {

@@ -9,8 +9,9 @@
  * - Laptop: baris atas dua kolom "Saat ini" dan riwayat; di bawahnya tabel musim (musim sebagai baris) selebar penuh
  *   (DESIGN-SYSTEM §3.4, tabel 7 kolom lebih: sel padat, kolom musim lengket, tepi kanan memudar selama masih ada kolom
  *   di kanan lewat `Tabel lebar`). Urutan DOM tetap urutan HP; penempatan lewat grid.
- * - Cetak (Tahap 6 D-23, kritik ux W-5): kartu musim HP yang dicetak (`print:flex`, kartu `cetak-utuh`), tabel laptop
- *   tetap `print:hidden` (11 kolom ±1.100 px tidak muat A4 tegak). Grid jatuh ke satu kolom saat dicetak.
+ * - Cetak selalu tabel (DESIGN-SYSTEM §3.5 butir 3): tabel musim `print:block` di halaman `cetak-lebar` (A4 mendatar,
+ *   11 kolom tidak muat A4 tegak), kartu musim HP `print:hidden`; jumlah musim ditutup ada di `tfoot` tabel. Grid jatuh
+ *   ke satu kolom saat dicetak.
  */
 import type { ReactNode } from "react";
 import type { BarisPembayaran, DtoBagiHasil, MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
@@ -67,13 +68,13 @@ export function TampilanBagiHasil({
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:row-start-2">
-        <div className="flex flex-col gap-4 lg:hidden print:flex">
+        <div className="flex flex-col gap-4 lg:hidden print:hidden">
           {musim.map((m) => (
             <KartuMusimBagiHasil key={m.siklus_id} m={m} />
           ))}
           {adaDitutup && <KartuJumlahDitutup dto={dto} />}
         </div>
-        <div className="hidden lg:block print:hidden">{musim.length > 0 && <TabelMusim dto={dto} musim={musim} />}</div>
+        <div className="hidden lg:block print:block cetak-lebar">{musim.length > 0 && <TabelMusim dto={dto} musim={musim} />}</div>
       </div>
 
       <div className="lg:col-start-2 lg:row-start-1">

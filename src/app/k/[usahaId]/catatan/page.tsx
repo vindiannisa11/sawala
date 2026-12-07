@@ -1,6 +1,7 @@
 import { GAYA_TANDA, IkonKunci, IkonPanah, IkonTanda } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavGulir } from "@/ui/gulir-aktif";
 import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tambahHari } from "@/inti/hitung";
@@ -70,7 +71,7 @@ export default async function HalamanCatatan({
 
         {saring.tgl === "rentang" && <Rentang dasar={dasar} saring={saring} />}
 
-        <BarisKeping label="Saring jenis">
+        <BarisKeping label="Saring jenis" kunci={saring.jenis}>
           {JENIS_CATATAN.map((j) => (
             <Keping key={j} href={alamatCatatan(dasar, saring, { jenis: j })} aktif={saring.jenis === j}>
               {LABEL_JENIS_CATATAN[j]}
@@ -79,7 +80,7 @@ export default async function HalamanCatatan({
         </BarisKeping>
 
         {daftar.lahan.length > 0 && (
-          <BarisKeping label="Saring lahan">
+          <BarisKeping label="Saring lahan" kunci={saring.lahan ?? "semua"}>
             <Keping href={alamatCatatan(dasar, saring, { lahan: null })} aktif={saring.lahan === null}>
               Semua lahan
             </Keping>
@@ -264,11 +265,12 @@ function Segmen({ href, aktif, children }: { href: string; aktif: boolean; child
   );
 }
 
-function BarisKeping({ label, children }: { label: string; children: React.ReactNode }) {
+/** Baris keping bergulir (§3.3 butir 5): keping aktif digulir ke dalam layar (`NavGulir`), tepi memudar lewat `.gulir-keping`. */
+function BarisKeping({ label, kunci, children }: { label: string; kunci: string; children: React.ReactNode }) {
   return (
-    <nav aria-label={label} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+    <NavGulir label={label} kunci={kunci} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
       {children}
-    </nav>
+    </NavGulir>
   );
 }
 

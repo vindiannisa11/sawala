@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { gulirKeAktif } from "@/ui/gulir-aktif";
+import { NavGulir } from "@/ui/gulir-aktif";
 import { Ikon, type NamaIkon } from "@/ui/ikon";
 
 /**
@@ -21,31 +20,16 @@ export function NavKebun({ menu, gaya, className }: { menu: Butir[]; gaya: "atas
   const diJuga = (b: Butir) => !!b.juga?.some((h) => diBawah(jalur, h));
   const aktif = (b: Butir) => (b === menu[0] ? jalur === b.href || diJuga(b) : diBawah(jalur, b.href) || diJuga(b));
 
-  // Temuan walkthrough S-7 (nav atas di layar sempit): butir aktif digulir ke dalam pandangan, dan tepi kanan memudar
-  // selama masih ada butir di kanan (tanda bisa digulir). Struktur nav tidak berubah; tanpa JS tampilannya seperti dulu.
-  const refNav = useRef<HTMLElement>(null);
-  const [sisaKanan, setSisaKanan] = useState(false);
-  useEffect(() => {
-    const el = refNav.current;
-    if (gaya !== "atas" || !el) return;
-    gulirKeAktif(el);
-    const cek = () => setSisaKanan(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-    cek();
-    el.addEventListener("scroll", cek, { passive: true });
-    window.addEventListener("resize", cek);
-    return () => {
-      el.removeEventListener("scroll", cek);
-      window.removeEventListener("resize", cek);
-    };
-  }, [gaya, jalur]);
-
+  // Temuan walkthrough S-7 (nav atas di layar sempit): butir aktif digulir ke dalam pandangan, dan tepi yang masih
+  // menyimpan butir memudar (tanda bisa digulir). Lewat primitif `NavGulir pudar` (§3.3 butir 4, satu sumber pudar
+  // tepi); tanpa JS tampilannya seperti dulu.
   if (gaya === "atas") {
     return (
-      <nav
-        ref={refNav}
-        aria-label="Menu utama"
-        data-sisa-kanan={sisaKanan ? "" : undefined}
-        className={`order-last -mx-4 flex w-[calc(100%+2rem)] items-center gap-1.5 overflow-x-auto border-t-2 border-rangka px-2 py-1.5 data-[sisa-kanan]:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:px-0 lg:py-0${className ? ` ${className}` : ""}`}
+      <NavGulir
+        label="Menu utama"
+        kunci={jalur}
+        pudar
+        className={`order-last -mx-4 flex w-[calc(100%+2rem)] items-center gap-1.5 overflow-x-auto border-t-2 border-rangka px-2 py-1.5 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:border-t-0 lg:px-0 lg:py-0${className ? ` ${className}` : ""}`}
       >
         {menu.map((b) => (
           <Link
@@ -57,7 +41,7 @@ export function NavKebun({ menu, gaya, className }: { menu: Butir[]; gaya: "atas
             {b.label}
           </Link>
         ))}
-      </nav>
+      </NavGulir>
     );
   }
   return (

@@ -22,6 +22,7 @@ import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Kosong, Pesa
 import { konteksKini } from "../../../../_server/sesi";
 import { hitungKini } from "../../../../_server/hitung";
 import { LembarHapus } from "@/ui/lembar-hapus";
+import { NavGulir } from "@/ui/gulir-aktif";
 import { aksiHapusPos, aksiLepasPos, aksiSimpanPos } from "./aksi";
 import { LembarPos } from "./form-pos";
 
@@ -107,10 +108,10 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
         </Pesan>
       )}
 
-      <nav aria-label="Saring pos anggaran" className="flex flex-col gap-2">
+      <div role="group" aria-label="Saring pos anggaran" className="flex flex-col gap-2">
         <BarisSaring judul="Musim" pilihan={t.saring.pilihan_musim} />
         {t.saring.pilihan_tahun.length > 2 && <BarisSaring judul="Tahun usaha" pilihan={t.saring.pilihan_tahun} />}
-      </nav>
+      </div>
 
       {t.banyak_pos === 0 ? (
         <Kartu>
@@ -140,9 +141,14 @@ function BarisSaring({ judul, pilihan }: { judul: string; pilihan: PilihanSaring
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="shrink-0 text-sm font-bold text-redup">{judul}</span>
-      <ul className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
+      <NavGulir
+        label={`Saring ${judul.toLowerCase()}`}
+        kunci={pilihan.find((p) => p.terpilih)?.nilai ?? null}
+        pudar
+        className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {pilihan.map((p) => (
-          <li key={p.nilai || "semua"} className="shrink-0">
+          <span key={p.nilai || "semua"} className="shrink-0">
             <Link
               href={p.href}
               aria-current={p.terpilih ? "page" : undefined}
@@ -150,9 +156,9 @@ function BarisSaring({ judul, pilihan }: { judul: string; pilihan: PilihanSaring
             >
               {p.label}
             </Link>
-          </li>
+          </span>
         ))}
-      </ul>
+      </NavGulir>
     </div>
   );
 }

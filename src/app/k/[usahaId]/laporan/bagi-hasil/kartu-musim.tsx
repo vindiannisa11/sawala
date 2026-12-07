@@ -85,7 +85,7 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
 
 /**
  * Kartu satu musim: judul nama musim, keping BH-6 (hanya musim ditutup; musim terbuka cukup kalimat keterangan, §4.10), keterangan tanggal tutup dan parameter (D-8). Tidak terbelah di
- * antara dua halaman cetak (`cetak-utuh`, Tahap 6 ux W-5: Bagi hasil mencetak kartu ini, bukan tabel laptop).
+ * antara dua halaman cetak bila dicetak (`cetak-utuh`); halaman Bagi hasil sendiri mencetak tabel musim (§3.5 butir 3).
  */
 export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: MusimBagiHasil; judul?: ReactNode; keterangan?: ReactNode; catatan?: ReactNode }) {
   return (

@@ -39,7 +39,7 @@ const SKALA_METER = 1.5;
  * 1. Ringkasan AG-4/AG-10: rencana, realisasi, selisih, persen terpakai dengan satu meter 0-150 %, pos belum diketahui.
  * 2. `GrafikAnggaranKategori` Dashboard dipakai ulang apa adanya (`id={null}`, tanpa "Laporan lengkap").
  * 3. AG-8 "Lima sub kategori paling melebihi rencana" (daftar berperingkat; tautan Buku hanya T∧N dari proyektor).
- * 4. AG-5 per musim (tabel; Umum terakhir, urutan mesin).
+ * 4. AG-5 per musim (HP daftar per musim, laptop dan cetak tabel lewat `Tabel hp`; Umum terakhir, urutan mesin).
  * 5. AG-6/AG-7 per sub kategori: HP satu `<details>` per kategori; laptop satu tabel bergolongan. AG-9 terakhir.
  * 6. "Ubah anggaran" (Pemodal; `href_ubah` sudah null untuk selain Pemodal).
  *
@@ -235,7 +235,7 @@ function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
   const t = dto.per_musim_total;
   return (
     <Kartu judul="Per musim" keterangan="Pos tanpa musim masuk Umum.">
-      <Tabel judul="Rencana dan realisasi anggaran per musim (Rp)" lebar>
+      <Tabel judul="Rencana dan realisasi anggaran per musim (Rp)" hp={<PerMusimHp dto={dto} />}>
           <thead>
             <tr className={TR_KEPALA}>
               <th scope="col" className={SEL}>Musim</th>
@@ -282,6 +282,47 @@ function PerMusim({ dto }: { dto: DtoLaporanAnggaran }) {
           </tfoot>
       </Tabel>
     </Kartu>
+  );
+}
+
+/** Teks pos HP: "3 pos" ditambah yang belum diketahui. */
+function teksPos(a: AngkaAnggaran, banyak: number): string {
+  return `${banyak} pos${a.pos_belum_diketahui > 0 ? `, ${a.pos_belum_diketahui} belum diketahui` : ""}`;
+}
+
+/**
+ * Per musim di HP (§3.5 butir 2): satu baris per musim berisi nama, realisasi dari rencana dengan persen, banyak pos, dan
+ * status; baris Jumlah bergaris rangka. Data sama dengan tabel laptop dan cetak.
+ */
+function PerMusimHp({ dto }: { dto: DtoLaporanAnggaran }) {
+  const t = dto.per_musim_total;
+  return (
+    <div className="flex flex-col">
+      <ul className="flex flex-col divide-y divide-garis">
+        {dto.per_musim.map((m) => (
+          <li key={m.siklus_id ?? "umum"} className="flex flex-col gap-0.5 py-2 first:pt-0">
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span className="min-w-0 break-words text-base font-bold">{m.nama}</span>
+              <ChipAnggaran status={m.status} />
+            </span>
+            <span className="num text-xs text-redup">
+              {formatRupiah(m.realisasi)} dari {formatRupiah(m.rencana)}
+              {kurungPersen(m.rasio)}, {teksPos(m, m.banyak_pos)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-0.5 border-t-2 border-rangka pt-2">
+        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="text-base font-extrabold">Jumlah</span>
+          <ChipAnggaran status={t.status} />
+        </span>
+        <span className="num text-xs text-redup">
+          {formatRupiah(t.realisasi)} dari {formatRupiah(t.rencana)}
+          {kurungPersen(t.rasio)}, {teksPos(t, t.banyak_pos)}
+        </span>
+      </div>
+    </div>
   );
 }
 

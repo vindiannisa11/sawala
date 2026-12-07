@@ -163,6 +163,12 @@ body {
   .cetak-lebar {
     page: lebar;
   }
+  /* Pudar tepi strip dan tabel lebar (§3.3 butir 4, §3.4 butir 2) tidak dicetak, walau tanda sisanya terpasang. */
+  [data-sisa-kanan],
+  [data-sisa-kiri] {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
   [data-tanda],
   [data-jalur],
   [data-cetak-warna] {

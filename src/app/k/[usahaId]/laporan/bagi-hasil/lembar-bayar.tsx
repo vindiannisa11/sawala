@@ -124,7 +124,7 @@ export function LembarBayarBagiHasil({
           usahaId={usahaId}
           penggunaId={penggunaId}
           kunci={kunci}
-          tombol={`${ubah ? "Simpan" : "Catat"} pembayaran ${formatRupiah(nilai)}`}
+          tombol={`${ubah ? "Simpan" : "Catat"} pembayaran ${formatRupiah(nilai).replace(" ", "\u00a0")}`}
           onOk={(x) => {
             putar();
             setJumlah(null);

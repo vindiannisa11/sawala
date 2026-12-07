@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavGulir } from "@/ui/gulir-aktif";
 import { asc } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { hutang, kategori, siklus, sub_kategori, unit, JENIS_AKUNTANSI, STATUS_TRANSAKSI, SUMBER_DANA } from "@/inti/skema";
@@ -201,7 +202,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
         <KeteranganBaca>Anda melihat seluruh transaksi atas izin Pemodal. Mengubah hanya bisa untuk entri sendiri lewat Catatan.</KeteranganBaca>
       )}
 
-      <nav aria-label="Saring cepat" className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <NavGulir label="Saring cepat" kunci={saringCepat.find((c) => c.aktif)?.label ?? null} className="gulir-keping -mx-4 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {saringCepat.map((c) => (
           <Link
             key={c.label}
@@ -212,7 +213,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
             {c.label}
           </Link>
         ))}
-      </nav>
+      </NavGulir>
 
       <PanelSaring
         cari={{ nama: "cari", nilai: q.cari, placeholder: "Cari no bukti, uraian, dibayar ke, catatan", label: "Cari transaksi" }}

@@ -9,6 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { IkonBuka } from "../ikon";
+import { WadahGulirTabel } from "../tabel-gulir";
 
 export type KolomTabel = { judul: string; angka?: boolean };
 export type BarisTabel = { kunci: string; sel: ReactNode[] };
@@ -37,7 +38,10 @@ export function TabelGrafik({
         Lihat sebagai tabel
         <IkonBuka className="flex-none text-redup transition-transform group-open/tabel:rotate-180" />
       </summary>
-      <div className="overflow-x-auto">
+      {/* Tabel lebar (§3.4 butir 2): kembaran grafik berkolom 5 sampai 8 meluap di HP 390px, jadi tepi kanannya
+          memudar selama masih ada kolom di kanan (`WadahGulirTabel`, satu sumber dengan `Tabel lebar`). Tetap tabel di
+          HP karena grafiknya sendiri sudah rupa HP (§3.5 butir 4). */}
+      <WadahGulirTabel>
         <table className="w-full border-collapse text-sm">
           <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
           <thead>
@@ -84,7 +88,7 @@ export function TabelGrafik({
             </tfoot>
           )}
         </table>
-      </div>
+      </WadahGulirTabel>
     </details>
   );
 }

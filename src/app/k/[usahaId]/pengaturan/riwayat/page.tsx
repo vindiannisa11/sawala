@@ -90,7 +90,7 @@ export default async function HalamanRiwayat({
           <div className="flex flex-col">
             <div
               aria-hidden
-              className="hidden gap-3 border-b-2 border-rangka pb-2 text-[13px] font-extrabold uppercase tracking-wide text-tinta md:grid md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]"
+              className="hidden gap-3 border-b-2 border-rangka pb-2 text-[13px] font-extrabold uppercase tracking-wide text-tinta lg:grid lg:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]"
             >
               <span>Waktu</span>
               <span>Siapa</span>
@@ -102,13 +102,13 @@ export default async function HalamanRiwayat({
               {baris.map((r) => {
                 const ringkas = ringkasRiwayat(r, namaPengguna, namaMusim, namaUnit);
                 return (
-                  <li key={r.id} className="grid gap-1 py-3 text-sm md:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)] md:gap-3">
-                    <span className="text-redup md:text-tinta">{waktu(r.waktu)}</span>
+                  <li key={r.id} className="grid gap-1 py-3 text-sm lg:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)] lg:gap-3">
+                    <span className="text-redup lg:text-tinta">{waktu(r.waktu)}</span>
                     <span className="font-semibold">
-                      <span className="text-redup md:hidden">Oleh </span>
+                      <span className="text-redup lg:hidden">Oleh </span>
                       {(r.pengguna_id && nama.get(r.pengguna_id)) || "—"}
                     </span>
-                    <span className="text-base font-bold md:text-sm md:font-semibold">{labelTabel(r.tabel)}</span>
+                    <span className="text-base font-bold lg:text-sm lg:font-semibold">{labelTabel(r.tabel)}</span>
                     <span>
                       <Chip ragam={RAGAM_AKSI[r.aksi] ?? "netral"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
                     </span>

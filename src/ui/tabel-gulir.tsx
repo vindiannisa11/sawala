@@ -1,35 +1,18 @@
 "use client";
 /**
  * Wadah gulir tabel lebar (§3.4 butir 2): `div.overflow-x-auto` yang memudarkan tepi kanannya selama masih ada kolom
- * di kanan (`data-sisa-kanan`, pudar sama dengan `NavKebun` atas). Kolom pertama lengket (`KOLOM_LENGKET`) di kiri
- * tidak ikut pudar. Tanpa JS tabel tetap bergulir biasa. Dipakai lewat `Tabel lebar` (`./tabel`).
+ * di kanan (`data-sisa-kanan`). Pengukur dan kelas pudar satu sumber dengan strip mendatar (`useSisaTepi`,
+ * `KELAS_PUDAR_TEPI` di `./gulir-aktif`). Hanya tepi kanan yang ditandai: kolom pertama lengket (`KOLOM_LENGKET`) di kiri
+ * tidak ikut pudar. Tanpa JS tabel tetap bergulir biasa. Dipakai lewat `Tabel lebar` (`./tabel`) dan `TabelGrafik`.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { KELAS_PUDAR_TEPI, atributSisaTepi, useSisaTepi } from "./gulir-aktif";
 
 export function WadahGulirTabel({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [sisaKanan, setSisaKanan] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const cek = () => setSisaKanan(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-    cek();
-    el.addEventListener("scroll", cek, { passive: true });
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(cek);
-    ro?.observe(el);
-    window.addEventListener("resize", cek);
-    return () => {
-      el.removeEventListener("scroll", cek);
-      ro?.disconnect();
-      window.removeEventListener("resize", cek);
-    };
-  }, []);
+  const { kanan } = useSisaTepi(ref);
   return (
-    <div
-      ref={ref}
-      data-sisa-kanan={sisaKanan ? "" : undefined}
-      className={`overflow-x-auto data-[sisa-kanan]:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] print:[mask-image:none]${className ? ` ${className}` : ""}`}
-    >
+    <div ref={ref} {...atributSisaTepi({ kiri: false, kanan })} className={`overflow-x-auto ${KELAS_PUDAR_TEPI}${className ? ` ${className}` : ""}`}>
       {children}
     </div>
   );

@@ -205,7 +205,9 @@ describe("layar Laporan › Anggaran (§8.7 LP; W-7; D-23)", () => {
     expect(html).toMatch(new RegExp(`<a aria-current="page"[^>]*href="/k/${kb.P.usaha_id}/laporan/anggaran\\?musim=${kb.id.s1}"`));
     // Pasangan cetak: daftar HP print:hidden, tabel laptop print:block (kartu per musim dan per sub).
     expect(html).toMatch(/class="flex flex-col gap-3 lg:hidden print:hidden"/);
-    expect(html.match(/class="overflow-x-auto hidden lg:block print:block"/g)?.length).toBe(1);
+    // Dua tabel berpasangan: Per musim (`Tabel hp`, §3.5 butir 2) dan Per sub kategori.
+    expect(html.match(/class="overflow-x-auto hidden lg:block print:block"/g)?.length).toBe(2);
+    expect(html).toMatch(/<div class="lg:hidden print:hidden"><div class="flex flex-col"><ul/);
     expect(html).toMatch(/\/buku\/transaksi\?sub=[^"]+&amp;musim=/);
   });
 

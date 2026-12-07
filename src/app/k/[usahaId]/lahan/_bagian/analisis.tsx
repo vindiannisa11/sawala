@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { frasaMusim, rupiahBertanda, teksPersen } from "@/inti/tampil/teks-umum";
 import { ChipStatus } from "@/ui/dasar";
+import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 import type { BiayaLahanDto, KelayakanLahanDto, RencanaLahanDto } from "@/modul/tanaman/tampil/jenis";
 import { teksTidakIkut } from "@/modul/tanaman/tampil/teks";
 
@@ -30,16 +31,22 @@ function kontrol(k: { cocok: boolean; selisih: number } | null, cocok: string, b
   return <p className="text-sm text-redup">{k.cocok ? cocok : `${beda} ${rupiahBertanda(k.selisih)}`}</p>;
 }
 
-/** Tabel ber-kolom pertama lengket; baris pertama sel = judul baris. */
+/**
+ * Tabel ber-kolom pertama lengket (`KOLOM_LENGKET`, `z-10`); baris pertama sel = judul baris. Lewat `Tabel lebar`
+ * (§3.4 butir 2): tepi kanan memudar selama masih ada kolom di kanan, jadi kolom yang meluap di 390 px tidak tampak
+ * terpotong mentah. Judul tabel tampil sebagai keterangan kecil di atasnya dan menjadi `caption` pembaca layar.
+ */
 export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; kolom: string[]; baris: { kunci: string; sel: ReactNode[]; tebal?: boolean }[]; kaki?: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
-        <caption className="pb-2 text-left text-xs text-redup">{caption}</caption>
+    <div className="flex min-w-0 flex-col">
+      <p aria-hidden="true" className="pb-2 text-xs text-redup">
+        {caption}
+      </p>
+      <Tabel judul={caption} lebar>
         <thead>
-          <tr className="border-b-2 border-rangka">
+          <tr className={TR_KEPALA}>
             {kolom.map((k, i) => (
-              <th key={`${k}-${i}`} scope="col" className={`whitespace-nowrap px-2 py-1.5 font-bold ${i === 0 ? "sticky left-0 bg-kartu text-left" : "text-right"}`}>
+              <th key={`${k}-${i}`} scope="col" className={i === 0 ? `${SEL_PADAT} ${KOLOM_LENGKET} whitespace-nowrap` : SEL_ANGKA_PADAT}>
                 {k}
               </th>
             ))}
@@ -47,14 +54,14 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
         </thead>
         <tbody>
           {baris.map((b) => (
-            <tr key={b.kunci} className={`border-b border-garis last:border-b-0 ${b.tebal ? "font-bold" : ""}`}>
+            <tr key={b.kunci} className={`${TR_BARIS} last:border-b-0 ${b.tebal ? "font-bold" : ""}`}>
               {b.sel.map((s, i) =>
                 i === 0 ? (
-                  <th key={i} scope="row" className="sticky left-0 min-w-32 bg-kartu px-2 py-1.5 text-left font-semibold">
+                  <th key={i} scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} min-w-32`}>
                     {s}
                   </th>
                 ) : (
-                  <td key={i} className="num whitespace-nowrap px-2 py-1.5 text-right">
+                  <td key={i} className={SEL_ANGKA_PADAT}>
                     {s}
                   </td>
                 ),
@@ -62,7 +69,7 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
             </tr>
           ))}
         </tbody>
-      </table>
+      </Tabel>
       {kaki}
     </div>
   );
