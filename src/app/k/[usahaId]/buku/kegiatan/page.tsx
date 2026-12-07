@@ -10,14 +10,15 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { uraiAtribut } from "@/inti/catat/kegiatan/kegiatan";
 import { unitDicakupTutup } from "@/inti/catat/tutup/periksa";
 import { lahanDalamCakupan } from "@/inti/catat/bersama/kunci-kegiatan";
-import { ChipStatus, GAYA_ISIAN, Kartu, PilLahan, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong, PilLahan, TautanTombol } from "@/ui/dasar";
+import { IkonPanah } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, Saring, Ubin, satuParam, tglPendek } from "../_tampil";
+import { KartuTertutup, PanelSaring, Saring, SaringTanggal, TautanSaring, Ubin, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { NavHalaman } from "@/ui/nav-halaman";
 
-export const metadata: Metadata = { title: "Buku · Kegiatan" };
+export const metadata: Metadata = { title: "Buku kegiatan" };
 
 type Cari = Promise<Record<string, string | string[] | undefined>>;
 
@@ -127,51 +128,38 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
         <KeteranganBaca>Semua kegiatan kebun. Untuk mencatat atau mengubah kegiatan Anda sendiri, buka Catatan › Kegiatan.</KeteranganBaca>
       )}
 
-      <form method="get" className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-3 sm:p-4">
-        <details open={adaSaringan}>
-          <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-hijau-teks">Saringan</summary>
-          <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
-            <Saring nama="lahan" judul="Lahan" nilai={q.lahan} opsi={[{ id: "umum", label: "Tanpa lahan" }, ...lahan.map((u) => ({ id: u.id, label: u.kode }))]} />
-            <Saring nama="jenis" judul="Jenis kegiatan" nilai={q.jenis} opsi={jenis.map((j) => ({ id: j.id, label: j.nama }))} />
-            <Saring nama="status" judul="Status" nilai={q.status} opsi={STATUS_KEGIATAN.map((s) => ({ id: s, label: LABEL_STATUS[s] }))} />
-            <Saring
-              nama="harian"
-              judul="Pekerja harian"
-              nilai={q.harian}
-              opsi={[
-                { id: "ya", label: "Pekerja harian" },
-                { id: "tidak", label: "Bukan pekerja harian" },
-              ]}
-            />
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-bold">Dari tanggal</span>
-              <input type="date" name="dari" defaultValue={q.dari} className={GAYA_ISIAN} />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-bold">Sampai tanggal</span>
-              <input type="date" name="sampai" defaultValue={q.sampai} className={GAYA_ISIAN} />
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pt-3">
-            <Tombol>Terapkan</Tombol>
-            <TautanTombol href={`${d}/buku/kegiatan`}>
-              Atur ulang
-            </TautanTombol>
-            <Link href={`${d}/buku/kegiatan?dari=`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline">
-              Semua tanggal
-            </Link>
-          </div>
-        </details>
-        {sp.dari === undefined && <p className="text-[13px] text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
-        {musimCakupan && (
+      <PanelSaring
+        terbuka={adaSaringan}
+        aturUlang={`${d}/buku/kegiatan`}
+        kolom="lg:grid-cols-3"
+        aksiLain={<TautanSaring href={`${d}/buku/kegiatan?dari=`}>Semua tanggal</TautanSaring>}
+        tersembunyi={musimCakupan && <input type="hidden" name="cakupan" value={musimCakupan.id} />}
+        catatan={
           <>
-            <input type="hidden" name="cakupan" value={musimCakupan.id} />
-            <p className="text-[13px] text-redup">
-              Hanya lahan yang ikut {musimCakupan.nama} dan kegiatan tanpa lahan (sama dengan pemeriksaan Tutup buku). Atur ulang untuk melihat semua lahan.
-            </p>
+            {sp.dari === undefined && <p className="text-[13px] text-redup">Menampilkan {HARI_BAWAAN} hari terakhir (sejak {tglPendek(q.dari)}).</p>}
+            {musimCakupan && (
+              <p className="text-[13px] text-redup">
+                Hanya lahan yang ikut {musimCakupan.nama} dan kegiatan tanpa lahan (sama dengan pemeriksaan Tutup buku). Atur ulang untuk melihat semua lahan.
+              </p>
+            )}
           </>
-        )}
-      </form>
+        }
+      >
+        <Saring nama="lahan" judul="Lahan" nilai={q.lahan} opsi={[{ id: "umum", label: "Tanpa lahan" }, ...lahan.map((u) => ({ id: u.id, label: u.kode }))]} />
+        <Saring nama="jenis" judul="Jenis kegiatan" nilai={q.jenis} opsi={jenis.map((j) => ({ id: j.id, label: j.nama }))} />
+        <Saring nama="status" judul="Status" nilai={q.status} opsi={STATUS_KEGIATAN.map((s) => ({ id: s, label: LABEL_STATUS[s] }))} />
+        <Saring
+          nama="harian"
+          judul="Pekerja harian"
+          nilai={q.harian}
+          opsi={[
+            { id: "ya", label: "Pekerja harian" },
+            { id: "tidak", label: "Bukan pekerja harian" },
+          ]}
+        />
+        <SaringTanggal nama="dari" judul="Dari tanggal" nilai={q.dari} />
+        <SaringTanggal nama="sampai" judul="Sampai tanggal" nilai={q.sampai} />
+      </PanelSaring>
 
       <div className="grid grid-cols-3 gap-3">
         <Ubin judul="Orang-HOK" nilai={formatAngka(tk3, 2)} keterangan="kegiatan selesai" />
@@ -181,7 +169,7 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
 
       <Kartu judul={`${formatAngka(baris.length)} kegiatan`}>
         {hal.length === 0 ? (
-          <p className="text-base text-redup">Tidak ada kegiatan yang cocok dengan saringan.</p>
+          <Kosong ikon="cari">Tidak ada kegiatan yang cocok dengan saringan.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {hal.map((k) => {
@@ -194,35 +182,41 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
               const banyakFoto = fotoPer.get(k.id) ?? 0;
               return (
                 <li key={k.id}>
-                  <Link href={`${d}/catatan/kegiatan/${k.id}?${qKembali}`} className="flex flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
-                      <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? "—") : "Kegiatan"}</span>
-                      <PilLahan kode={k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"} />
-                      {k.status === "rencana" && <ChipStatus nada="info" label="Rencana" />}
-                      {umur && n != null && n >= 0 && (
-                        <span className="text-xs font-bold text-redup">
-                          {n} {umur.singkat}
-                        </span>
-                      )}
-                      {ohok != null && <span className="num ml-auto text-base font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
+                  <Link
+                    href={`${d}/catatan/kegiatan/${k.id}?${qKembali}`}
+                    className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-dalam sm:px-2"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
+                        <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? "—") : "Kegiatan"}</span>
+                        <PilLahan kode={k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"} />
+                        {k.status === "rencana" && <ChipStatus nada="info" label="Rencana" />}
+                        {umur && n != null && n >= 0 && (
+                          <span className="text-xs font-bold text-redup">
+                            {n} {umur.singkat}
+                          </span>
+                        )}
+                        {ohok != null && <span className="num ml-auto text-base font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
+                      </div>
+                      {k.uraian && <p className="text-base">{k.uraian}</p>}
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-redup">
+                        {k.jumlah_pekerja != null && (
+                          <span>
+                            {k.jumlah_pekerja} orang{k.porsi_hok != null && k.porsi_hok !== 1 ? ` × ${formatAngka(k.porsi_hok, 2)} hari` : ""}
+                            {k.pekerja_harian ? ", harian" : ""}
+                          </span>
+                        )}
+                        {bahanDipakai.length > 0 && <span>Bahan: {bahanDipakai.join(", ")}</span>}
+                        {atribut.map((a) => (
+                          <span key={a}>{a}</span>
+                        ))}
+                        {k.kondisi && <span>Kondisi: {k.kondisi}</span>}
+                        {banyakFoto > 0 && <span>{banyakFoto} foto</span>}
+                        {k.dibuat_oleh && <span>oleh {namaOrang.get(k.dibuat_oleh) ?? "anggota lama"}</span>}
+                      </div>
                     </div>
-                    {k.uraian && <p className="text-base">{k.uraian}</p>}
-                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-redup">
-                      {k.jumlah_pekerja != null && (
-                        <span>
-                          {k.jumlah_pekerja} orang{k.porsi_hok != null && k.porsi_hok !== 1 ? ` × ${formatAngka(k.porsi_hok, 2)} hari` : ""}
-                          {k.pekerja_harian ? " · harian" : ""}
-                        </span>
-                      )}
-                      {bahanDipakai.length > 0 && <span>Bahan: {bahanDipakai.join(", ")}</span>}
-                      {atribut.map((a) => (
-                        <span key={a}>{a}</span>
-                      ))}
-                      {k.kondisi && <span>Kondisi: {k.kondisi}</span>}
-                      {banyakFoto > 0 && <span>{banyakFoto} foto</span>}
-                      {k.dibuat_oleh && <span>oleh {namaOrang.get(k.dibuat_oleh) ?? "anggota lama"}</span>}
-                    </div>
+                    <IkonPanah />
                   </Link>
                 </li>
               );

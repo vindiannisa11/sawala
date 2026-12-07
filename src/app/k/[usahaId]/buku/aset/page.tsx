@@ -6,7 +6,9 @@ import { potongAset } from "@/inti/tampil/laporan/aset";
 import { muatAset } from "@/inti/tampil/laporan/aset-muat";
 import type { BarisAset, DtoAset, KepingAset } from "@/inti/tampil/laporan/aset-jenis";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong, Pesan } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
+import { Rincian } from "@/ui/rincian";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
 import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
@@ -17,7 +19,7 @@ import { LembarAset } from "./form-aset";
 import { PanelBelumTerkait, TombolLepas } from "./tautkan";
 import { aksiBuatAset, aksiHapusAset, aksiTautkanAset, aksiUbahAset } from "./aksi";
 
-export const metadata: Metadata = { title: "Buku · Aset" };
+export const metadata: Metadata = { title: "Aset" };
 
 const KEPING: Record<KepingAset, { label: string; nada: "perhatian" | "netral" }> = {
   tanpa_transaksi: { label: "Belum ada transaksi tertaut", nada: "perhatian" },
@@ -64,7 +66,7 @@ export default async function BukuAset({ params }: { params: Promise<{ usahaId: 
           nilai={formatRupiah(r.akumulasi)}
           keterangan={
             r.penyusutan_dipotong_bagi_hasil != null
-              ? `${formatAngka(r.musim_selesai, 0)} musim selesai · dipotong dari bagi hasil ${formatRupiah(r.penyusutan_dipotong_bagi_hasil)}`
+              ? `${formatAngka(r.musim_selesai, 0)} musim selesai, dipotong dari bagi hasil ${formatRupiah(r.penyusutan_dipotong_bagi_hasil)}`
               : `${formatAngka(r.musim_selesai, 0)} musim selesai`
           }
         />
@@ -75,7 +77,7 @@ export default async function BukuAset({ params }: { params: Promise<{ usahaId: 
 
       <Kartu judul="Daftar aset">
         {t.baris.length === 0 ? (
-          <p className="text-base text-redup">Belum ada aset. Aset dibuat saat mencatat pembelian Alat atau Infrastruktur.</p>
+          <Kosong ikon="aset">Belum ada aset. Aset dibuat saat mencatat pembelian Alat atau Infrastruktur.</Kosong>
         ) : (
           <ul className="grid gap-3 lg:grid-cols-2">
             {t.baris.map((b) => (
@@ -104,7 +106,7 @@ export default async function BukuAset({ params }: { params: Promise<{ usahaId: 
   );
 }
 
-/** "Alat dan infrastruktur di neraca {Rp} · {Rp} belum terkait aset" (tautan ke panel hanya bila panelnya ada). */
+/** "Alat dan infrastruktur di neraca {Rp}: {Rp} belum terkait aset" sebagai `Pesan ragam="info"` (§11.4); tautan ke panel hanya bila panelnya ada. */
 function BarisRekonsiliasi({ r, adaPanel }: { r: DtoAset["ringkas"]; adaPanel: boolean }) {
   const selisih = Math.round(r.belum_terkait);
   const ket =
@@ -114,16 +116,17 @@ function BarisRekonsiliasi({ r, adaPanel }: { r: DtoAset["ringkas"]; adaPanel: b
         ? `nilai aset ${formatRupiah(-selisih)} lebih besar (termasuk transaksi tertaut yang bukan Investasi)`
         : "semua sudah terkait aset";
   return (
-    <p className="rounded-xl border-2 border-rangka bg-kartu px-3 py-2.5 text-sm">
-      Alat dan infrastruktur di neraca <b className="num">{formatRupiah(r.neraca_alat_infra)}</b> ·{" "}
+    <Pesan ragam="info">
+      Alat dan infrastruktur di neraca <b className="num">{formatRupiah(r.neraca_alat_infra)}</b>:{" "}
       {adaPanel && selisih !== 0 ? (
-        <a href="#belum-terkait" className="font-bold text-hijau-teks underline">
+        <a href="#belum-terkait" className="font-bold underline underline-offset-2">
           {ket}
         </a>
       ) : (
         ket
       )}
-    </p>
+      .
+    </Pesan>
   );
 }
 
@@ -140,8 +143,10 @@ function KartuAset({
 }) {
   const umur =
     b.umur_tahun == null
-      ? "Umur pakai belum diisi"
-      : `Umur ${formatAngka(b.umur_tahun)} tahun (${formatAngka(b.umur_musim)} musim) · ${b.per_musim == null ? "—" : formatRupiah(b.per_musim)} per musim`;
+      ? "Belum diisi"
+      : b.per_musim == null
+        ? `${formatAngka(b.umur_tahun)} tahun (${formatAngka(b.umur_musim)} musim)`
+        : `${formatAngka(b.umur_tahun)} tahun (${formatAngka(b.umur_musim)} musim), ${formatRupiah(b.per_musim)} per musim`;
   return (
     <article className="flex h-full flex-col gap-2 rounded-xl border border-garis bg-latar p-3.5">
       <div className="flex flex-wrap items-start gap-2">
@@ -159,29 +164,38 @@ function KartuAset({
           ))}
         </div>
       )}
-      <dl className="flex flex-col gap-0.5 text-sm">
-        <div className="flex flex-wrap gap-x-1.5">
-          <dt className="text-redup">Perolehan</dt>
-          <dd className="num font-bold">{formatRupiah(b.perolehan)}</dd>
-          <dd className="text-redup">{b.tanggal_perolehan ? `sejak ${tglPendek(b.tanggal_perolehan)}` : "belum ada transaksi"}</dd>
-        </div>
-        <div>
-          <dt className="sr-only">Umur pakai</dt>
-          <dd>{umur}</dd>
-        </div>
-        <div className="flex flex-wrap gap-x-1.5">
-          <dt className="text-redup">Disusutkan {formatAngka(b.musim_disusutkan, 0)} musim · akumulasi</dt>
-          <dd className="num font-bold">{formatRupiah(b.akumulasi)}</dd>
-        </div>
-      </dl>
+      <Rincian
+        bentuk="bertumpuk"
+        butir={[
+          {
+            kunci: "perolehan",
+            label: "Perolehan",
+            nilai: (
+              <>
+                <span className="num font-bold">{formatRupiah(b.perolehan)}</span>{" "}
+                <span className="font-normal text-redup">{b.tanggal_perolehan ? `sejak ${tglPendek(b.tanggal_perolehan)}` : "belum ada transaksi"}</span>
+              </>
+            ),
+          },
+          { kunci: "umur", label: "Umur pakai", nilai: umur },
+          {
+            kunci: "akumulasi",
+            label: `Akumulasi (${formatAngka(b.musim_disusutkan, 0)} musim)`,
+            nilai: <span className="num font-bold">{formatRupiah(b.akumulasi)}</span>,
+          },
+        ]}
+      />
       {b.catatan && <p className="text-[13px] text-redup">{b.catatan}</p>}
 
-      <details className="text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-          Transaksi tertaut ({formatAngka(b.transaksi.length + (b.transaksi_lain ?? 0), 0)})
+      <details className="group text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-hijau-teks [&::-webkit-details-marker]:hidden">
+          <span>Transaksi tertaut ({formatAngka(b.transaksi.length + (b.transaksi_lain ?? 0), 0)})</span>
+          <IkonBuka />
         </summary>
         {b.transaksi.length === 0 && !b.transaksi_lain ? (
-          <p className="text-redup">Belum ada transaksi tertaut.</p>
+          <Kosong ikon="belanja" padat>
+            Belum ada transaksi tertaut.
+          </Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {b.transaksi.map((x) => (
@@ -195,7 +209,7 @@ function KartuAset({
                     <span className="font-bold">{x.uraian}</span>
                   )}
                   <span className="text-[13px] text-redup">
-                    {x.no_bukti ? `${x.no_bukti} · ` : ""}
+                    {x.no_bukti ? `${x.no_bukti}, ` : ""}
                     {tglPendek(x.tanggal)}
                   </span>
                 </span>

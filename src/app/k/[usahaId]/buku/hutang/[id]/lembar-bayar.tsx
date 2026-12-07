@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pilih } from "@/ui/dasar";
+import { Isian, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
@@ -60,7 +60,7 @@ export function LembarBayar({
   const lebih = jumlah != null && jumlah > Math.max(0, awal.sisa);
   return (
     <>
-      <button
+      <Tombol
         type="button"
         onClick={() => {
           putar();
@@ -68,10 +68,9 @@ export function LembarBayar({
           setJumlah(awal.jumlah ? Number(awal.jumlah) : null);
           setBuka(true);
         }}
-        className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
       >
         Bayar
-      </button>
+      </Tombol>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul="Bayar hutang">
         <FormLembar
@@ -91,7 +90,7 @@ export function LembarBayar({
             Sisa hutang sekarang <b className="num text-tinta">{formatRupiah(awal.sisa)}</b>. Nomor bukti dibuat otomatis.
           </p>
           <IsianRupiah name="jumlah" judul="Jumlah dibayar" awal={awal.jumlah} wajib besar onNilai={setJumlah} />
-          {lebih && <p className="text-sm font-semibold text-oker-teks">Melebihi sisa hutang. Tetap bisa disimpan; kelebihannya tercatat sebagai kelebihan bayar.</p>}
+          {lebih && <Pesan ragam="perhatian">Melebihi sisa hutang; kelebihannya tercatat sebagai kelebihan bayar. Tetap bisa disimpan.</Pesan>}
           <PilihanTombol name="sumber_dana" judul="Dibayar dari" opsi={sumber.map((s) => ({ nilai: s.id, label: s.label }))} awal={awal.sumber_dana || "kas_pemodal"} />
           <Label judul="Tanggal" wajib>
             <Isian type="date" name="tanggal" required defaultValue={awal.tanggal} />
@@ -130,7 +129,7 @@ export function LembarBayar({
           </div>
           <Label judul="Tahun usaha" bantuan="Wajib untuk pembayaran sewa lahan.">
             <Pilih name="tahun_usaha_id" defaultValue={awal.tahun_usaha_id}>
-              <option value="">—</option>
+              <option value="">Tanpa tahun usaha</option>
               {tahunUsaha.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}

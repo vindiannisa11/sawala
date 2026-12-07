@@ -7,14 +7,14 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
-import { ChipStatus, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, satuParam, tglPendek } from "../_tampil";
+import { KartuTertutup, PanelSaring, Saring, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { IkonKunci } from "@/ui/ikon";
 
-export const metadata: Metadata = { title: "Buku · Penjualan" };
+export const metadata: Metadata = { title: "Buku penjualan" };
 
 type Cari = Promise<Record<string, string | string[] | undefined>>;
 
@@ -70,32 +70,21 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3">
-        {bolehCatat && (
+      {bolehCatat && (
+        <div className="flex flex-wrap items-center gap-3">
           <TautanTombol href={`${d}/catatan/penjualan?${qKembali}`} ragam="utama" className="w-full sm:w-auto">
             Catat penjualan
           </TautanTombol>
-        )}
-        <form method="get" className="flex min-w-0 items-end gap-2">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold">Musim</span>
-            <select name="musim" defaultValue={pilihMusim} className={`${GAYA_ISIAN} pr-8`}>
-              <option value="">Semua musim</option>
-              {musim.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nama}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Tombol ragam="kedua">Tampilkan</Tombol>
-        </form>
-      </div>
+        </div>
+      )}
+      <PanelSaring tanpaLipat aturUlang={`${d}/buku/penjualan`}>
+        <Saring nama="musim" judul="Musim" nilai={pilihMusim} semua="Semua musim" opsi={musim.map((m) => ({ id: m.id, label: m.nama }))} />
+      </PanelSaring>
       {kx.peran !== "pemodal" && <KeteranganBaca>Anda melihat penjualan atas izin Pemodal. Mengubah hanya bisa untuk penjualan yang Anda catat sendiri.</KeteranganBaca>}
 
       {kelompok.length === 0 && (
         <Kartu>
-          <p className="text-base text-redup">Belum ada penjualan{pilihMusim ? " pada musim ini" : ""}.</p>
+          <Kosong ikon="penjualan">Belum ada penjualan{pilihMusim ? " pada musim ini" : ""}.</Kosong>
         </Kartu>
       )}
 
@@ -115,23 +104,24 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
             aksi={
               <span className="text-right text-sm">
                 <span className="num block text-lg font-extrabold">{formatRupiah(tot.bersih)}</span>
-                <span className="text-redup">{formatAngka(tot.berat)} kg</span>
+                <span className="num text-redup">{formatAngka(tot.berat)} kg</span>
               </span>
             }
           >
             {(h || (lihatLaba && lb)) && (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-xl bg-latar px-3 py-2 text-sm sm:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-garis bg-latar p-3 lg:grid-cols-4">
                 {h && (
                   <>
-                    <Angka label="Harga rata-rata" nilai={h.rata_rata != null ? `${formatRupiah(h.rata_rata)}/kg` : "—"} />
-                    <Angka label="Tertinggi · terendah" nilai={`${formatRupiah(h.tertinggi)} · ${formatRupiah(h.terendah)}`} />
-                    <Angka label="Bersih per kg" nilai={h.bersih_per_kg != null ? formatRupiah(h.bersih_per_kg) : "—"} />
+                    <AngkaRingkas label="Harga rata-rata" nilai={h.rata_rata != null ? `${formatRupiah(h.rata_rata)}/kg` : null} />
+                    <AngkaRingkas label="Tertinggi" nilai={formatRupiah(h.tertinggi)} />
+                    <AngkaRingkas label="Terendah" nilai={formatRupiah(h.terendah)} />
+                    <AngkaRingkas label="Bersih per kg" nilai={h.bersih_per_kg != null ? formatRupiah(h.bersih_per_kg) : null} />
                   </>
                 )}
                 {lihatLaba && lb && (
                   <>
-                    <Angka label="Laba usahatani" nilai={formatRupiah(lb.laba_usahatani)} />
-                    <Angka label="Biaya pokok per kg" nilai={lb.biaya_pokok_per_kg != null ? formatRupiah(lb.biaya_pokok_per_kg) : "—"} />
+                    <AngkaRingkas label="Laba usahatani" nilai={formatRupiah(lb.laba_usahatani)} />
+                    <AngkaRingkas label="Biaya pokok per kg" nilai={lb.biaya_pokok_per_kg != null ? formatRupiah(lb.biaya_pokok_per_kg) : null} />
                   </>
                 )}
               </dl>
@@ -143,7 +133,7 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 border-b-2 border-rangka pb-1">
                     <span className="text-base font-extrabold">{l.kode}</span>
                     <span className="text-sm text-redup">
-                      {formatAngka(sub.berat)} kg · <b className="num text-tinta">{formatRupiah(sub.bersih)}</b>
+                      <span className="num">{formatAngka(sub.berat)} kg</span>, <b className="num text-tinta">{formatRupiah(sub.bersih)}</b>
                     </span>
                   </div>
                   <ul className="flex flex-col divide-y divide-garis">
@@ -159,13 +149,13 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                             <span className="block text-[13px] text-redup">
                               {p.berat_kg != null ? `${formatAngka(p.berat_kg, 3)} kg` : "berat ?"} × {p.harga_per_kg != null ? formatRupiah(p.harga_per_kg) : "harga ?"}
                               {p.potongan_per_kg ? ` − potongan ${formatRupiah(p.potongan_per_kg)}/kg` : ""}
-                              {p.pembeli ? ` · ${p.pembeli}` : ""}
+                              {p.pembeli ? `, ${p.pembeli}` : ""}
                             </span>
                           </span>
                           {belumLengkap.has(p.id) && <ChipStatus nada="perhatian" label="Belum lengkap" />}
                           {terkunci && <IkonKunci />}
                           <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(bersih)}</span>
-                          <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline">
+                          <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline underline-offset-2">
                             {bolehUbah ? "Ubah" : "Lihat"}
                           </Link>
                         </li>
@@ -182,11 +172,19 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
   );
 }
 
-function Angka({ label, nilai }: { label: string; nilai: string }) {
+/** Satu butir ringkasan angka (§4.8): label kecil kapital di atas nilai 17px. `null` → "—" dengan teks pembaca layar. */
+function AngkaRingkas({ label, nilai }: { label: string; nilai: string | null }) {
   return (
-    <div className="flex flex-col">
-      <dt className="text-[13px] text-redup">{label}</dt>
-      <dd className="num font-bold">{nilai}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-xs font-bold uppercase tracking-wide text-redup">{label}</dt>
+      <dd className="num text-[17px] font-extrabold">
+        {nilai ?? (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">belum ada data</span>
+          </>
+        )}
+      </dd>
     </div>
   );
 }

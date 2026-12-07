@@ -6,7 +6,8 @@ import { hutang as tabelHutang, transaksi } from "@/inti/skema";
 import { formatRupiah } from "@/inti/angka";
 import { potongDetailHutang } from "@/inti/tampil/hutang";
 import { isianBayarHutang } from "@/inti/catat/hutang/hutang";
-import { Chip, ChipStatus, Kartu, KepalaSubHalaman } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, KepalaSubHalaman, Kosong } from "@/ui/dasar";
+import { Rincian } from "@/ui/rincian";
 import { hitungKini } from "../../../../../_server/hitung";
 import { aksesBuku } from "../../akses";
 import { KartuTertutup, Ubin, tglPendek } from "../../_tampil";
@@ -17,7 +18,7 @@ import { LembarHutang } from "../lembar-hutang";
 import { LembarBayar } from "./lembar-bayar";
 import { aksiBayarHutang, aksiHapusBayar, aksiHapusHutang, aksiSimpanHutang } from "../aksi";
 
-export const metadata: Metadata = { title: "Buku · Hutang" };
+export const metadata: Metadata = { title: "Detail hutang" };
 
 /**
  * Detail hutang (alur S13): angka HT-1..3 dari mesin, daftar pembayaran yang boleh dilihat (§6.0: lewat
@@ -78,7 +79,7 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
           penggunaId={penggunaId}
           tombolBuka="Ubah hutang"
           judul="Ubah hutang"
-          kecil
+          ragamBuka="kedua"
           awal={{
             id,
             tanggal: baris.tanggal,
@@ -101,7 +102,6 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
           aksi={aksiHapusHutang.bind(null, usahaId)}
           usahaId={usahaId}
           penggunaId={penggunaId}
-          kecil
           tombolBuka="Hapus hutang"
           judul={`Hapus hutang ${h.pihak}?`}
           keterangan={
@@ -155,40 +155,32 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
 
       {(h.lahan || h.tahun_usaha || asal || t.catatan) && (
         <Kartu>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
-            {h.lahan && (
-              <>
-                <dt className="text-redup">Lahan</dt>
-                <dd>{h.lahan}</dd>
-              </>
-            )}
-            {h.tahun_usaha && (
-              <>
-                <dt className="text-redup">Tahun usaha</dt>
-                <dd>{h.tahun_usaha}</dd>
-              </>
-            )}
-            {asal && (
-              <>
-                <dt className="text-redup">Dari DP</dt>
-                <dd>
-                  {asal.no_bukti} · {tglPendek(asal.tanggal)} · <span className="num">{formatRupiah(asal.jumlah)}</span>
-                </dd>
-              </>
-            )}
-            {t.catatan && (
-              <>
-                <dt className="text-redup">Catatan</dt>
-                <dd>{t.catatan}</dd>
-              </>
-            )}
-          </dl>
+          <Rincian
+            butir={[
+              ...(h.lahan ? [{ kunci: "lahan", label: "Lahan", nilai: h.lahan }] : []),
+              ...(h.tahun_usaha ? [{ kunci: "tahun", label: "Tahun usaha", nilai: h.tahun_usaha }] : []),
+              ...(asal
+                ? [
+                    {
+                      kunci: "asal",
+                      label: "Dari DP",
+                      nilai: (
+                        <>
+                          {asal.no_bukti}, {tglPendek(asal.tanggal)}, <span className="num">{formatRupiah(asal.jumlah)}</span>
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
+              ...(t.catatan ? [{ kunci: "catatan", label: "Catatan", nilai: t.catatan }] : []),
+            ]}
+          />
         </Kartu>
       )}
 
       <Kartu judul="Pembayaran" keterangan={t.ada_tersembunyi ? "Sebagian pembayaran tidak ditampilkan karena tidak termasuk transaksi yang boleh Anda lihat; angka di atas tetap menghitungnya." : undefined}>
         {t.cicilan.length === 0 ? (
-          <p className="text-base text-redup">Belum ada pembayaran yang bisa ditampilkan.</p>
+          <Kosong ikon="dana">Belum ada pembayaran yang bisa ditampilkan.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.cicilan.map((c) => (
@@ -197,8 +189,8 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
                 <span className="order-last min-w-0 flex-1 basis-full text-base sm:order-none sm:basis-0">
                   {c.uraian ?? "Cicilan"}
                   <span className="block text-[13px] text-redup">
-                    {c.no_bukti} · {c.sumber_label}
-                    {c.dibayar_ke ? ` · ${c.dibayar_ke}` : ""}
+                    {c.no_bukti}, {c.sumber_label}
+                    {c.dibayar_ke ? `, ${c.dibayar_ke}` : ""}
                   </span>
                 </span>
                 <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(c.jumlah)}</span>

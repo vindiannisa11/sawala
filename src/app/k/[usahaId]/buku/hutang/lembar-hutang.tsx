@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pilih } from "@/ui/dasar";
+import { Isian, Label, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
@@ -41,6 +41,7 @@ export function LembarHutang({
   golongan,
   saranPihak,
   kecil,
+  ragamBuka = "utama",
 }: {
   aksi: AksiLembar;
   usahaId: string;
@@ -53,29 +54,31 @@ export function LembarHutang({
   tahunUsaha: Opsi[];
   golongan: Opsi[];
   saranPihak: string[];
+  /** Pemicu tautan teks kecil (di baris daftar). */
   kecil?: boolean;
+  /** Ragam tombol pemicu bila bukan `kecil`: `kedua` untuk *Ubah hutang* di zona aksi detail (§4.9). */
+  ragamBuka?: "utama" | "kedua";
 }) {
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
   const [pesan, setPesan] = useState<string | null>(null);
   const idDaftar = `saran-pihak-${kunci.slice(0, 8)}`;
+  const bukaLembar = () => {
+    putar();
+    setPesan(null);
+    setBuka(true);
+  };
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          putar();
-          setPesan(null);
-          setBuka(true);
-        }}
-        className={
-          kecil
-            ? "min-h-11 px-2 text-sm font-bold text-hijau-teks underline"
-            : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
-        }
-      >
-        {tombolBuka}
-      </button>
+      {kecil ? (
+        <button type="button" onClick={bukaLembar} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline underline-offset-2">
+          {tombolBuka}
+        </button>
+      ) : (
+        <Tombol type="button" ragam={ragamBuka} onClick={bukaLembar}>
+          {tombolBuka}
+        </Tombol>
+      )}
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul}>
         <FormLembar
@@ -113,7 +116,7 @@ export function LembarHutang({
           </div>
           <Label judul="Tahun usaha" bantuan="Wajib untuk hutang sewa lahan.">
             <Pilih name="tahun_usaha_id" defaultValue={awal.tahun_usaha_id}>
-              <option value="">—</option>
+              <option value="">Tanpa tahun usaha</option>
               {tahunUsaha.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { bolehKx, saranTeks } from "@/inti/akses";
 import { formatRupiah } from "@/inti/angka";
 import { potongHutang, type HutangTampil } from "@/inti/tampil/hutang";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { IkonPanah } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
 import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
@@ -12,7 +13,7 @@ import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
 import { LembarHutang } from "./lembar-hutang";
 import { aksiSimpanHutang } from "./aksi";
 
-export const metadata: Metadata = { title: "Buku · Hutang" };
+export const metadata: Metadata = { title: "Hutang" };
 
 /**
  * Buku › Hutang (RANCANGAN §7.3; alur S13): daftar hutang, sisa (HT-2), status (HT-3), jatuh tempo dengan tanda SR-1,
@@ -67,7 +68,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
           {kx.peran === "pemodal" && (
             <>
               {" "}
-              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks underline">
+              <Link href={`/k/${usahaId}/lengkapi`} className="font-bold text-hijau-teks underline underline-offset-2">
                 Betulkan lewat Lengkapi data
               </Link>
             </>
@@ -77,7 +78,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
 
       <Kartu judul="Daftar hutang">
         {t.hutang.length === 0 ? (
-          <p className="text-base text-redup">Belum ada hutang.</p>
+          <Kosong ikon="hutang">Belum ada hutang.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.hutang.map((h) => (
@@ -102,23 +103,26 @@ function ChipTempo({ h }: { h: HutangTampil }) {
 
 function BarisHutang({ h, href }: { h: HutangTampil; href: string }) {
   return (
-    <Link href={href} className="flex min-h-16 flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-base font-extrabold">{h.pihak}</span>
-        <ChipStatus nada={h.status === "lunas" ? "netral" : h.status === "dicicil" ? "info" : "perhatian"} label={h.status_label} />
-        <ChipTempo h={h} />
-        <span className="num ml-auto text-base font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
+    <Link href={href} className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-dalam sm:px-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-extrabold">{h.pihak}</span>
+          <ChipStatus nada={h.status === "lunas" ? "netral" : h.status === "dicicil" ? "info" : "perhatian"} label={h.status_label} />
+          <ChipTempo h={h} />
+          <span className="num ml-auto text-base font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
+        </div>
+        <div className="flex flex-wrap gap-x-3 text-[13px] text-redup">
+          <span>{h.golongan_label}</span>
+          {h.uraian && <span>{h.uraian}</span>}
+          <span>
+            awal <b className="num text-tinta">{formatRupiah(h.jumlah_awal)}</b>, dibayar <b className="num text-tinta">{formatRupiah(h.dibayar)}</b>
+          </span>
+          {h.jatuh_tempo && <span>jatuh tempo {tglPendek(h.jatuh_tempo)}</span>}
+          {h.lahan && <span>lahan {h.lahan}</span>}
+          {h.dari_dp && <span>dari DP</span>}
+        </div>
       </div>
-      <div className="flex flex-wrap gap-x-3 text-[13px] text-redup">
-        <span>{h.golongan_label}</span>
-        {h.uraian && <span>{h.uraian}</span>}
-        <span>
-          awal <b className="num text-tinta">{formatRupiah(h.jumlah_awal)}</b> · dibayar <b className="num text-tinta">{formatRupiah(h.dibayar)}</b>
-        </span>
-        {h.jatuh_tempo && <span>jatuh tempo {tglPendek(h.jatuh_tempo)}</span>}
-        {h.lahan && <span>lahan {h.lahan}</span>}
-        {h.dari_dp && <span>dari DP</span>}
-      </div>
+      <IkonPanah />
     </Link>
   );
 }

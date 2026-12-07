@@ -3,7 +3,7 @@ import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { potongDana, type PemakaianKiriman } from "@/inti/tampil/dana";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
@@ -13,7 +13,7 @@ import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarKirimDana } from "./lembar-kirim";
 import { aksiHapusDana, aksiKirimDana } from "./aksi";
 
-export const metadata: Metadata = { title: "Buku · Dana operasional" };
+export const metadata: Metadata = { title: "Dana operasional" };
 
 /**
  * Buku › Dana operasional (RANCANGAN §7.3; alur S12): angka DO-1..9, Kirim dana (Pemodal) dengan keping jumlah dan
@@ -86,7 +86,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
 
       {t.talangan > 0 && (
         <Kartu judul="Talangan Pengelola" keterangan="Belanja melebihi kiriman; kelebihannya dibayar Pengelola dulu.">
-          <p className="num text-2xl font-extrabold text-merah">{formatRupiah(t.talangan)}</p>
+          <p className="num text-[28px] font-extrabold leading-none text-merah">{formatRupiah(t.talangan)}</p>
           {t.boleh_kirim && (
             <LembarKirimDana {...kirimProps} tombolBuka={`Kirim ${formatRupiah(saranTalangan)} (talangan + 7 hari)`} jumlahAwal={saranTalangan} ragamBuka="kedua" />
           )}
@@ -96,7 +96,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
 
       <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama. Ketuk kiriman untuk melihat belanja yang ditutupnya.">
         {t.kiriman.length === 0 ? (
-          <p className="text-base text-redup">Belum ada kiriman dana operasional.</p>
+          <Kosong ikon="dana">Belum ada kiriman dana operasional.</Kosong>
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {t.kiriman.map((k) => (
@@ -108,7 +108,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
                     <ChipStatus nada={k.status === "lunas" ? "netral" : "ok"} label={k.status_label} />
                     <span className="ml-auto flex items-center gap-2 text-right text-[13px] text-redup">
                       <span>
-                        terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b> · sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>
+                        terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b>, sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>
                       </span>
                       <IkonBuka className="flex-none text-redup transition-transform group-open:rotate-180" />
                     </span>
@@ -116,7 +116,9 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
                   </summary>
                   <div className="pt-2">
                     {k.pemakaian.length === 0 ? (
-                      <p className="text-sm text-redup">Belum dipakai.</p>
+                      <Kosong ikon="belanja" padat>
+                        Belum dipakai.
+                      </Kosong>
                     ) : (
                       <DaftarPemakaian baris={k.pemakaian} />
                     )}
@@ -135,14 +137,19 @@ function DaftarPemakaian({ judul, baris }: { judul?: string; baris: PemakaianKir
   return (
     <div className="flex flex-col gap-1">
       {judul && <span className="text-sm font-bold">{judul}</span>}
-      <ul className="flex flex-col gap-2 rounded-xl bg-latar px-3 py-2 sm:gap-1">
+      <ul className="flex flex-col gap-2 rounded-xl border border-garis bg-latar p-3 sm:gap-1">
         {baris.map((p, i) => (
           <li key={`${p.transaksi_id}-${i}`} className="flex flex-wrap items-baseline gap-x-2 text-sm">
             <span className="w-20 shrink-0 text-redup">{tglPendek(p.tanggal)}</span>
             <span className="order-last min-w-0 flex-1 basis-full sm:order-none sm:basis-0">
               {p.uraian}
-              <span className="text-[13px] text-redup"> · {p.no_bukti}</span>
-              {p.pribadi && <span className="text-xs font-bold text-oker-teks"> · pribadi</span>}
+              <span className="text-[13px] text-redup"> ({p.no_bukti})</span>
+              {p.pribadi && (
+                <>
+                  {" "}
+                  <Chip ragam="netral">Pribadi</Chip>
+                </>
+              )}
             </span>
             <span className="num ml-auto whitespace-nowrap font-bold sm:ml-0">
               {formatRupiah(p.jumlah)}

@@ -20,7 +20,7 @@ function tambahNonaktif(opsi: Opsi[], semua: { id: string; label: string; aktif:
 export async function opsiLahan(kx: A.Konteks, pakai: (string | null | undefined)[] = []): Promise<Opsi[]> {
   const semua = (await A.daftar(kx, unit, { urut: [asc(unit.urutan), asc(unit.kode)] })).map((u) => ({
     id: u.id,
-    label: u.nama ? `${u.kode} · ${u.nama}` : u.kode,
+    label: u.nama ? `${u.kode} (${u.nama})` : u.kode,
     aktif: u.aktif,
   }));
   return tambahNonaktif(

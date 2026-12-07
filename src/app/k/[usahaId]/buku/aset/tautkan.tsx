@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from "react";
 import { Lembar } from "@/ui/lembar";
-import { Centang, Label, Pilih } from "@/ui/dasar";
+import { Centang, Kosong, Label, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
@@ -54,7 +54,9 @@ export function PanelBelumTerkait({
   return (
     <div className="flex flex-col gap-3">
       {baris.length === 0 ? (
-        <p className="text-sm text-redup">Semua transaksi Alat dan Infrastruktur sudah terkait aset.</p>
+        <Kosong ikon="aset">
+          Semua transaksi Alat dan Infrastruktur sudah terkait aset.
+        </Kosong>
       ) : (
         <>
           <Centang
@@ -88,7 +90,7 @@ export function PanelBelumTerkait({
           </ul>
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-redup" aria-live="polite">
-              {terpilih.length ? `${terpilih.length} dipilih · ${formatRupiah(total)}` : "Pilih transaksi yang menjadi satu aset."}
+              {terpilih.length ? `${terpilih.length} dipilih, ${formatRupiah(total)}` : "Pilih transaksi yang menjadi satu aset."}
             </p>
             <LembarAset
               aksi={aksiBuat}
@@ -136,18 +138,18 @@ function LembarTambahkan({
   const [pesan, setPesan] = useState<string | null>(null);
   return (
     <>
-      <button
+      <Tombol
         type="button"
+        ragam="kedua"
         disabled={transaksiIds.length === 0}
         onClick={() => {
           putar();
           setPesan(null);
           setBuka(true);
         }}
-        className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60"
       >
         Tambahkan ke aset …
-      </button>
+      </Tombol>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul="Tambahkan ke aset">
         <FormLembar

@@ -7,7 +7,9 @@
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
-import { Isian, Label } from "@/ui/dasar";
+import { Isian, Label, Tombol } from "@/ui/dasar";
+import { BarisNilai } from "@/ui/rincian";
+import { BelumAda } from "@/ui/tabel";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
@@ -55,8 +57,9 @@ export function LembarKirimDana({
 
   return (
     <>
-      <button
+      <Tombol
         type="button"
+        ragam={ragamBuka}
         onClick={() => {
           putar();
           setPesan(null);
@@ -65,10 +68,9 @@ export function LembarKirimDana({
           setVersi((v) => v + 1);
           setBuka(true);
         }}
-        className={ragamBuka === "utama" ? "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none sm:min-h-12" : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"}
       >
         {tombolBuka}
-      </button>
+      </Tombol>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul="Kirim dana operasional">
         <FormLembar
@@ -87,23 +89,28 @@ export function LembarKirimDana({
           {saran.length > 0 && (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-base font-bold">Pilih jumlah</legend>
-              {saran.map((s) => (
-                <button
-                  key={s.kode}
-                  type="button"
-                  aria-pressed={jumlah === s.nilai}
-                  onClick={() => pilih(s.nilai)}
-                  className={`flex min-h-14 items-center justify-between gap-3 rounded-tombol border-2 px-4 py-2 text-left ${
-                    jumlah === s.nilai ? "border-rangka bg-hijau-muda shadow-tombol" : "border-rangka bg-white hover:bg-latar"
-                  }`}
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-base font-bold">{s.label}</span>
-                    <span className="text-[13px] text-redup">{s.keterangan}</span>
-                  </span>
-                  <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{formatRupiah(s.nilai)}</span>
-                </button>
-              ))}
+              {saran.map((s) => {
+                const dipilih = jumlah === s.nilai;
+                return (
+                  // Kartu radio (§4.3 butir 6): terpilih `bg-hijau-muda` dan tanda centang, tanpa bayangan.
+                  <button
+                    key={s.kode}
+                    type="button"
+                    aria-pressed={dipilih}
+                    onClick={() => pilih(s.nilai)}
+                    className={`flex min-h-14 items-center justify-between gap-3 rounded-tombol border-2 border-rangka px-4 py-3 text-left ${dipilih ? "bg-hijau-muda" : "bg-white hover:bg-latar"}`}
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-base font-bold">
+                        {dipilih && <span aria-hidden="true">✓ </span>}
+                        {s.label}
+                      </span>
+                      <span className="text-[13px] text-redup">{s.keterangan}</span>
+                    </span>
+                    <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{formatRupiah(s.nilai)}</span>
+                  </button>
+                );
+              })}
             </fieldset>
           )}
           <IsianRupiah
@@ -125,25 +132,16 @@ export function LembarKirimDana({
           <Label judul="Catatan">
             <Isian name="catatan" maxLength={500} autoComplete="off" />
           </Label>
-          <div className="flex flex-col gap-1.5 rounded-xl bg-latar px-4 py-3">
+          <div aria-live="polite" className="flex flex-col rounded-xl border border-garis bg-latar p-3">
             <span className="text-xs font-bold uppercase tracking-wide text-redup">Sesudah dicatat</span>
-            <Baris label="Sisa dana operasional" nilai={formatRupiah(p.sisa_bersih)} />
-            <Baris label="Cukup kira-kira" nilai={cukup != null ? `${cukup} hari` : "—"} />
-            {p.talangan > 0 && <Baris label="Talangan Pengelola" nilai={formatRupiah(p.talangan)} />}
-            <Baris label="Status" nilai={p.status_label} />
+            <BarisNilai label="Sisa dana operasional" nilai={formatRupiah(p.sisa_bersih)} />
+            <BarisNilai label="Cukup kira-kira" nilai={cukup != null ? `${cukup} hari` : <BelumAda />} />
+            {p.talangan > 0 && <BarisNilai label="Talangan Pengelola" nilai={formatRupiah(p.talangan)} />}
+            <BarisNilai label="Status" nilai={p.status_label} />
           </div>
           <p className="text-[13px] text-redup">Kiriman dipakai berurutan dari yang terlama (DO-4). Pengelola melihat sisa baru di layar Hari ini.</p>
         </FormLembar>
       </Lembar>
     </>
-  );
-}
-
-function Baris({ label, nilai }: { label: string; nilai: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 text-base">
-      <span className="text-redup">{label}</span>
-      <span className="num font-extrabold">{nilai}</span>
-    </div>
   );
 }

@@ -11,17 +11,12 @@
  */
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
-import { Isian, Label } from "@/ui/dasar";
+import { Isian, Label, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
 
 export type AwalAset = { id?: string; nama: string; umur_tahun: string; catatan: string };
-
-const GAYA_BUKA = {
-  utama: "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
-  kedua: "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
-} as const;
 
 export function LembarAset({
   aksi,
@@ -45,7 +40,7 @@ export function LembarAset({
   awal: AwalAset;
   /** Jadikan aset baru: transaksi yang ikut ditautkan. */
   transaksiIds?: readonly string[];
-  ragamBuka?: keyof typeof GAYA_BUKA;
+  ragamBuka?: "utama" | "kedua";
   nonaktif?: boolean;
   onOk?: () => void;
 }) {
@@ -54,18 +49,18 @@ export function LembarAset({
   const [pesan, setPesan] = useState<string | null>(null);
   return (
     <>
-      <button
+      <Tombol
         type="button"
+        ragam={ragamBuka}
         disabled={nonaktif}
         onClick={() => {
           putar();
           setPesan(null);
           setBuka(true);
         }}
-        className={GAYA_BUKA[ragamBuka]}
       >
         {tombolBuka}
-      </button>
+      </Tombol>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul}>
         <FormLembar

@@ -34,7 +34,7 @@ export async function aksiHapusHutang(usahaId: string, _sebelum: HasilAksi, fd: 
 export async function aksiBayarHutang(usahaId: string, _sebelum: HasilAksi, fd: FormData): Promise<HasilAksi> {
   return jalankanLembar(usahaId, fd, async (kx, isian, opsi) => {
     const h = await bayarHutang(kx, isian, opsi);
-    const nomor = h.no_bukti ? ` · ${h.no_bukti}` : "";
+    const nomor = h.no_bukti ? ` (${h.no_bukti})` : "";
     if (h.ulang) return { pesan: `Pembayaran ini sudah tersimpan sebelumnya${nomor}.` };
     return { pesan: `Pembayaran tersimpan${nomor}.`, peringatan: h.peringatan };
   });
