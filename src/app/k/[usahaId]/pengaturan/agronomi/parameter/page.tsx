@@ -8,7 +8,7 @@ import { Chip, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
 import { hitungKini } from "@/app/_server/hitung";
 import { PemilihMusim } from "../../../laporan/_bagian/pemilih-musim";
 import { aksiSalinParameter, aksiSimpanParameter } from "./aksi";
-import { FormParameter } from "./form";
+import { FormParameterAgronomi } from "./form";
 import { dtoParameter, pilihMusimAgronomi } from "./_bagian/dto";
 import { gerbangAgronomi, muatParameterMentah, muatTemplatParameter, satu, satuanUmur } from "./_bagian/muat";
 import { KartuSalin } from "./_bagian/salin";
@@ -44,7 +44,7 @@ function RingkasParameter({ dto }: { dto: DtoParameter }) {
               dto.nilai[k]
             ) : dto.petunjuk[k] ? (
               <span className="inline-flex flex-wrap items-center gap-2">
-                <Chip ragam="redup">{TEKS_BAWAAN}</Chip>
+                <Chip ragam="netral">{TEKS_BAWAAN}</Chip>
                 <span className="text-redup">{dto.petunjuk[k]}</span>
               </span>
             ) : (
@@ -138,7 +138,7 @@ export default async function HalamanParameterTanam({ params, searchParams }: { 
             catatan="Umur panen, rambut keluar ke panen, dan potensi hasil ikut disalin. Dari musim lain, produktivitas, harga jual, dan daftar sensitivitas juga ikut."
           />
           <Kartu judul={musim.nama} keterangan={dto.ada_baris ? undefined : "Belum diisi"}>
-            <FormParameter
+            <FormParameterAgronomi
               aksi={aksiSimpanParameter.bind(null, usahaId)}
               usahaId={usahaId}
               penggunaId={penggunaId}

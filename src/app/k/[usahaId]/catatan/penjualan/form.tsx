@@ -16,11 +16,12 @@ import { FormDraf, useFormDraf } from "@/ui/draf/form-draf";
 import { nilaiAwalDraf } from "@/ui/draf/rekaman";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
+import { useKonfirmasi } from "@/ui/konfirmasi";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
-import { Lembar } from "@/ui/lembar";
-import { GAYA_ISIAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
+import { GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
@@ -35,8 +36,6 @@ type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 
 const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
 const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
-const TOMBOL_TAMBAH =
-  "inline-flex min-h-12 items-center justify-center self-start rounded-xl border-2 border-dashed border-rangka bg-white px-3.5 text-base font-bold text-hijau-teks hover:bg-latar disabled:opacity-50";
 
 function teks(v: unknown): string {
   return typeof v === "string" ? v : "";
@@ -203,7 +202,8 @@ function IsiPenjualan({
   const opsiLahan: OpsiTombol[] = opsi.lahan.map((l) => ({ nilai: l.id, label: labelButir(l) }));
   const opsiMusim: OpsiTombol[] = opsi.musim.map((m) => ({ nilai: m.id, label: labelButir(m) }));
   const opsiBentuk: OpsiTombol[] = opsi.bentuk ? [{ nilai: "", label: "Tidak diisi" }, ...opsi.bentuk.map((b) => ({ nilai: b.id, label: labelButir(b) }))] : [];
-  const labelSimpan = luring ? "Simpan di HP" : awal ? "Simpan perubahan" : "Simpan penjualan";
+  // Nilai pada tombol (§5.2): penerimaan bersih begitu berat dan harga terisi.
+  const labelSimpan = luring ? "Simpan di HP" : awal ? "Simpan perubahan" : penerimaan_bersih > 0 ? `Simpan ${formatRupiah(penerimaan_bersih)}` : "Simpan penjualan";
 
   return (
     <>
@@ -236,9 +236,9 @@ function IsiPenjualan({
                 onPilih={setBentukId}
                 tambahan={
                   opsi.bolehTambahBentuk ? (
-                    <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
+                    <TombolTambahBaru disabled={luring} onClick={onTambah}>
                       + Bentuk hasil baru
-                    </button>
+                    </TombolTambahBaru>
                   ) : undefined
                 }
               />
@@ -310,6 +310,7 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
+  const idForm = useId();
   const [mengirim, setMengirim] = useState(false);
   const namaRef = useRef<HTMLInputElement>(null);
 
@@ -343,17 +344,19 @@ function IsiLembarBentuk({ usahaId, penggunaId, aksi, onSelesai }: { usahaId: st
   }
 
   return (
-    <form onSubmit={kirim} className="flex flex-col gap-4">
+    <form id={idForm} onSubmit={kirim} className="flex flex-col gap-4">
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <Label judul="Nama bentuk hasil" wajib>
         <Isian ref={namaRef} name="nama" type="text" required maxLength={60} autoCapitalize="sentences" placeholder="Nama bentuk hasil yang dijual" />
       </Label>
-      {galat && (
-        <Pesan ragam="galat">{galat}</Pesan>
-      )}
-      <Tombol className="min-h-12" disabled={mengirim}>
-        {mengirim ? "Menyimpan…" : "Tambah"}
-      </Tombol>
+      <KakiLembar>
+        <div className="flex flex-col gap-2">
+          {galat && <Pesan ragam="galat">{galat}</Pesan>}
+          <Tombol form={idForm} className="min-h-12" disabled={mengirim}>
+            {mengirim ? "Menyimpan…" : "Tambah"}
+          </Tombol>
+        </div>
+      </KakiLembar>
     </form>
   );
 }
@@ -380,36 +383,39 @@ export function TombolHapusPenjualan({
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
-  const [mengirim, setMengirim] = useState(false);
+  const konfirmasi = useKonfirmasi();
   const bawaan = kembaliBawaan ?? (peranPengelola ? `/k/${usahaId}/catatan` : `/k/${usahaId}/buku/penjualan`);
   const tujuan = useTujuanKembali({ usahaId, bawaan, kembaliQuery, peranPengelola });
 
-  async function hapus() {
-    if (mengirim) return;
-    if (luring) {
-      setGalat("Tidak ada sinyal. Menghapus catatan butuh sinyal.");
-      return;
-    }
-    if (!window.confirm("Hapus catatan penjualan ini?")) return;
+  async function hapus(): Promise<string | null> {
     const fd = new FormData();
     fd.set("kunci_kirim", kunci);
     fd.set("pengguna_draf", penggunaId);
     fd.set("usaha_draf", usahaId);
     fd.set("id", penjualanId);
-    setMengirim(true);
-    setGalat(null);
     try {
       const h = await aksi(fd);
-      if (!h.ok) {
-        setGalat(h.galat);
-        return;
-      }
+      if (!h.ok) return h.galat;
       router.replace(tujuan.href);
+      return null;
     } catch {
-      setGalat("Gagal terhubung ke server. Coba lagi saat ada sinyal.");
-    } finally {
-      setMengirim(false);
+      return "Gagal terhubung ke server. Coba lagi saat ada sinyal.";
     }
+  }
+
+  function minta() {
+    if (konfirmasi.sedang) return;
+    if (luring) {
+      setGalat("Tidak ada sinyal. Menghapus catatan butuh sinyal.");
+      return;
+    }
+    setGalat(null);
+    konfirmasi.minta({
+      judul: "Hapus catatan penjualan ini?",
+      isi: "Penjualan ini dihapus dari buku.",
+      tombol: "Ya, hapus catatan",
+      onYa: hapus,
+    });
   }
 
   return (
@@ -417,9 +423,10 @@ export function TombolHapusPenjualan({
       {galat && (
         <Pesan ragam="galat">{galat}</Pesan>
       )}
-      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={mengirim} onClick={hapus}>
-        {mengirim ? "Menghapus…" : "Hapus catatan ini"}
+      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={konfirmasi.sedang} onClick={minta}>
+        Hapus catatan ini
       </Tombol>
+      {konfirmasi.lembar}
     </div>
   );
 }

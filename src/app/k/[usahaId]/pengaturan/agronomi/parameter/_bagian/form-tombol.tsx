@@ -5,7 +5,7 @@
  */
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
-import type { AksiLembar } from "../../../../buku/_lembar/form-lembar";
+import type { AksiLembar } from "@/ui/form-lembar";
 import type { HasilAksi } from "@/ui/form-aksi";
 
 export function FormTombol({
@@ -54,7 +54,7 @@ export function FormTombol({
         disabled={nonaktif || sedang}
         aria-label={labelAria}
         aria-busy={sedang}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[14px] border-2 border-rangka bg-white text-lg font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-tombol border-2 border-rangka bg-white text-lg font-bold text-tinta hover:bg-latar disabled:cursor-not-allowed disabled:opacity-40"
       >
         {label}
       </button>

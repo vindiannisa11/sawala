@@ -6,7 +6,7 @@
  * sampai walau pulau lembar itu sudah dilepas oleh pohon baru sesudah revalidate.
  */
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { PesanLembar } from "../../../../buku/_lembar/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 type KonteksPesan = { pesan: string | null; siarkan: (p: string | null) => void };
 const Ctx = createContext<KonteksPesan | null>(null);

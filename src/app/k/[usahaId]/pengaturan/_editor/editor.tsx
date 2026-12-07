@@ -138,7 +138,7 @@ export async function EditorDaftar({
                   <li key={kunci} id={`baris-${b.id}`} className="flex scroll-mt-4 flex-col gap-2 rounded-xl border border-garis bg-latar p-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-bold">{nama}</span>
-                      <Chip ragam="redup">Hanya dilihat</Chip>
+                      <Chip ragam="netral">Hanya dilihat</Chip>
                     </div>
                     <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
                       {k.kolom.map((kol) => (

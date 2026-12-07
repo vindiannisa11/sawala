@@ -25,8 +25,8 @@ import { kunciBaru } from "./kunci";
 import { kirimDraf, mintaKirim, type AksiKirim } from "./kirim";
 import { drafDariFormData, FOTO_MAKS, KOLOM_FOTO, nilaiAwalDraf, type Draf, type JenisDraf } from "./rekaman";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "../foto/kecilkan";
-import { Lembar } from "../lembar";
-import { Tombol } from "../dasar";
+import { LembarKonfirmasi } from "../konfirmasi";
+import { GAYA_BUTIR_PESAN, Pesan } from "../dasar";
 import { useSemuaDraf } from "./pakai-draf";
 
 export type InfoSimpan = { kunci: string; draf: Draf; diGudang: boolean };
@@ -247,11 +247,7 @@ export function FormDraf(p: PropsFormDraf) {
             onTutup={() => setStatus(null)}
           />
         )}
-        {galat && (
-          <p role="alert" className="rounded-xl bg-merah-muda px-4 py-3 text-sm font-semibold text-merah">
-            {galat}
-          </p>
-        )}
+        {galat && <Pesan ragam="galat">{galat}</Pesan>}
         {memuat ? (
           <p className="text-sm text-redup">Memuat draf…</p>
         ) : (
@@ -360,45 +356,38 @@ function KartuKiriman({
         </div>
       )}
       {s.tahap === "terkirim" && h && h.peringatan.length > 0 && (
-        <div className="rounded-xl border-2 border-rangka bg-oker-muda px-3 py-2 text-sm text-oker-teks">
-          <p className="font-bold">Periksa lagi</p>
-          <ul className="ml-4 list-disc">
+        <Pesan ragam="perhatian" judul="Periksa lagi">
+          <ul className={GAYA_BUTIR_PESAN}>
             {h.peringatan.map((x) => (
               <li key={x.kode + x.pesan}>{x.pesan}</li>
             ))}
           </ul>
           {ubah && (
-            <Link href={ubah} className="font-bold underline">
+            <Link href={ubah} className="mt-1 inline-flex min-h-11 items-center font-bold underline">
               Ubah
             </Link>
           )}
-        </div>
+        </Pesan>
       )}
       {lanjutan?.(s)}
-      <Lembar buka={konfirmasiBuang} onTutup={() => setKonfirmasiBuang(false)} judul="Buang catatan dari HP?">
-        <p className="text-base">Catatan yang belum terkirim ini akan dihapus permanen dari HP ini.</p>
-        <div className="flex flex-wrap gap-2">
-          <Tombol
-            type="button"
-            ragam="bahaya"
-            onClick={() => {
-              // Kritik 15: baris lain nota ini yang masih di HP dilepas menjadi nota sendiri, lalu dikirim.
-              buangDraf(s.kunci)
-                .then((n) => {
-                  if (n) mintaKirim();
-                })
-                .catch(() => {});
-              setKonfirmasiBuang(false);
-              onTutup();
-            }}
-          >
-            Ya, buang
-          </Tombol>
-          <Tombol type="button" ragam="kedua" onClick={() => setKonfirmasiBuang(false)}>
-            Batal
-          </Tombol>
-        </div>
-      </Lembar>
+      <LembarKonfirmasi
+        buka={konfirmasiBuang}
+        onTutup={() => setKonfirmasiBuang(false)}
+        judul={judul ? `Buang catatan ${judul.toLowerCase()} dari HP?` : "Buang catatan dari HP?"}
+        tombol="Ya, buang"
+        onYa={() => {
+          // Kritik 15: baris lain nota ini yang masih di HP dilepas menjadi nota sendiri, lalu dikirim.
+          buangDraf(s.kunci)
+            .then((n) => {
+              if (n) mintaKirim();
+            })
+            .catch(() => {});
+          setKonfirmasiBuang(false);
+          onTutup();
+        }}
+      >
+        Catatan yang belum terkirim ini akan dihapus permanen dari HP ini dan tidak bisa dikembalikan.
+      </LembarKonfirmasi>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { usahaSaya, bolehBuatUsaha, tampilkanPengenal } from "@/inti/akses";
 import { db, wajibMasuk } from "./_server/sesi";
 import { HalamanSempit, Kartu, TautanTombol, Chip } from "@/ui/dasar";
+import { IkonPanah } from "@/ui/ikon";
 import Link from "next/link";
 import { aksiKeluar } from "./masuk/aksi";
 import { KartuAkunSiap, PENANDA_AKUN_BARU } from "./kebun/baru/akun-siap";
@@ -27,12 +28,15 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       {akunBaru && <KartuAkunSiap pengenal={tampilkanPengenal(p.pengenal_masuk)} />}
       <div className="flex flex-col gap-3">
         {kebun.map((k) => (
-          <Link key={k.id} href={`/k/${k.id}`} className="block rounded-kartu border-2 border-rangka bg-kartu p-4 text-tinta no-underline hover:bg-latar">
-            <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words text-lg font-extrabold leading-tight">{k.nama}</span>
-              <Chip ragam={k.peran === "pemodal" ? "ok" : "info"}>{k.peran === "pemodal" ? "Pemodal" : "Pengelola"}</Chip>
-            </div>
-            {k.lokasi && <span className="text-sm text-redup">{k.lokasi}</span>}
+          <Link key={k.id} href={`/k/${k.id}`} className="flex min-h-14 items-center gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 text-tinta no-underline hover:bg-latar">
+            <span className="flex min-w-0 grow flex-col gap-0.5">
+              <span className="flex items-center justify-between gap-2">
+                <span className="min-w-0 break-words text-lg font-extrabold leading-tight">{k.nama}</span>
+                <Chip ragam={k.peran === "pemodal" ? "ok" : "info"}>{k.peran === "pemodal" ? "Pemodal" : "Pengelola"}</Chip>
+              </span>
+              {k.lokasi && <span className="text-sm text-redup">{k.lokasi}</span>}
+            </span>
+            <IkonPanah />
           </Link>
         ))}
         {!kebun.length && !bolehBuat && (

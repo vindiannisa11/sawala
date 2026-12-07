@@ -1,0 +1,104 @@
+"use client";
+/**
+ * Formulir lembar (Kirim dana, Tambah hutang, Bayar, Hapus, dan lembar formulir area lain). Membawa kolom kiriman (kunci_kirim,
+ * pengguna_draf, usaha_draf; Kritik 2) dan memanggil `onOk` sekali per hasil berhasil, agar lembar bisa ditutup dan
+ * kuncinya diputar. Galat ditampilkan di dalam lembar.
+ *
+ * Dikirim lewat `onSubmit` + `startTransition`, BUKAN `<form action>`: React mengosongkan formulir ber-`action` setiap
+ * kali aksi selesai, juga saat server menolak. Ketikan pengguna (jumlah, sub kategori, tanggal) akan kembali ke bawaan
+ * sementara gema "Rp …" dan label tombol masih menunjukkan angka lama. Dengan cara ini isian tetap seperti diketik
+ * sampai galat diperbaiki.
+ *
+ * Galat dan tombol kirim dirender di kaki tetap `Lembar` (`KakiLembar`); tombol terkait ke formulir lewat `form={id}`.
+ * Dengan `batal`, kaki menjadi satu baris `Batal` (kiri) dan tombol kirim (kanan) sama lebar (§6.1, §6.2).
+ */
+import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode, type Ref } from "react";
+import { IsianKirim } from "./draf/isian-kirim";
+import { Pesan, Tombol } from "./dasar";
+import { KakiLembar } from "./lembar";
+import type { HasilAksi } from "./form-aksi";
+
+export type AksiLembar = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
+
+export function FormLembar({
+  aksi,
+  usahaId,
+  penggunaId,
+  kunci,
+  onOk,
+  tombol,
+  ragamTombol = "utama",
+  labelProses = "Menyimpan…",
+  batal,
+  refBatal,
+  kakiSesudah,
+  children,
+}: {
+  aksi: AksiLembar;
+  usahaId: string;
+  penggunaId: string;
+  /** Kunci kiriman lembar (useKunciKirim); diputar pemanggil saat lembar dibuka. */
+  kunci: string;
+  onOk: (pesan: string) => void;
+  tombol: ReactNode;
+  ragamTombol?: "utama" | "kedua" | "bahaya";
+  /** Label tombol kirim selama mengirim; lembar hapus memakai "Menghapus…" (§6.2). */
+  labelProses?: ReactNode;
+  /** Bila diisi, kaki berisi `Batal` di kiri yang memanggil fungsi ini, dan tombol kirim di kanan. */
+  batal?: () => void;
+  /** Ref ke tombol `Batal`, untuk fokus awal lembar konfirmasi (`Lembar fokusAwal`). */
+  refBatal?: Ref<HTMLButtonElement>;
+  /** Tombol tambahan di kaki sesudah tombol kirim (mis. `Batal`), di pembungkus kaki yang sama. */
+  kakiSesudah?: ReactNode;
+  children?: ReactNode;
+}) {
+  const [hasil, kirim, sedang] = useActionState(aksi, null);
+  const id = useId();
+  const terakhir = useRef<HasilAksi>(null);
+  const onOkRef = useRef(onOk);
+  useEffect(() => {
+    onOkRef.current = onOk;
+  });
+  useEffect(() => {
+    if (hasil && hasil !== terakhir.current && hasil.ok && !hasil.galat) {
+      terakhir.current = hasil;
+      onOkRef.current(hasil.pesan ?? "Tersimpan.");
+    }
+  }, [hasil]);
+  return (
+    <form
+      id={id}
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (sedang) return;
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => kirim(fd));
+      }}
+    >
+      <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
+      {children}
+      <KakiLembar>
+        {/* Satu pembungkus tetap: galat yang muncul belakangan tetap di atas tombol, tidak di ujung slot kaki. */}
+        <div className="flex flex-col gap-2">
+          {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
+          {batal ? (
+            <div className="flex gap-2">
+              <Tombol ref={refBatal} type="button" ragam="kedua" onClick={batal} className="flex-1">
+                Batal
+              </Tombol>
+              <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="flex-1">
+                {sedang ? labelProses : tombol}
+              </Tombol>
+            </div>
+          ) : (
+            <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="w-full text-lg">
+              {sedang ? labelProses : tombol}
+            </Tombol>
+          )}
+          {kakiSesudah}
+        </div>
+      </KakiLembar>
+    </form>
+  );
+}

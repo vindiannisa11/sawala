@@ -8,6 +8,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PerhatianHariIni } from "@/inti/tampil/hari-ini";
 import { useJumlahDraf } from "@/ui/draf/pakai-draf";
+import { GAYA_BUTIR_PESAN, Pesan } from "@/ui/dasar";
 
 export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: string; penggunaId: string; perhatian: PerhatianHariIni[] }) {
   const draf = useJumlahDraf(usahaId, penggunaId);
@@ -41,24 +42,16 @@ export function PerluPerhatian({ usahaId, penggunaId, perhatian }: { usahaId: st
     });
   }
   if (!baris.length) return null;
+  // Blok perhatian berjudul (§4.4). Baris kritis tetap merah tebal agar terbedakan dari peringatan biasa.
   return (
-    <section className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-oker-muda px-4 py-3">
-      <h2 className="flex items-center gap-2 text-base font-extrabold leading-tight text-tinta sm:text-lg">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-          <path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
-        </svg>
-        Perlu perhatian
-      </h2>
-      <ul className="flex flex-col gap-1.5">
+    <Pesan ragam="perhatian" judul="Perlu perhatian" tingkatJudul={2}>
+      <ul className={GAYA_BUTIR_PESAN}>
         {baris.map((b) => (
-          <li key={b.kunci} className={`flex items-start gap-2.5 text-sm leading-snug sm:text-[15px] ${b.berat === "kritis" ? "font-bold text-merah" : "font-semibold text-oker-teks"}`}>
-            <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-            <span>{b.teks}</span>
+          <li key={b.kunci} className={b.berat === "kritis" ? "font-bold text-merah" : undefined}>
+            {b.teks}
           </li>
         ))}
       </ul>
-    </section>
+    </Pesan>
   );
 }

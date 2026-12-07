@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { aksiBuatKebun } from "./aksi";
-import { Isian, Label, Pesan, TautanTombol } from "@/ui/dasar";
+import { GAYA_BUTIR_PESAN, Isian, Label, Pesan, TautanTombol } from "@/ui/dasar";
 import { TombolKirim } from "@/ui/form-aksi";
 import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 
@@ -32,7 +32,7 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
         <legend className="mb-1.5 text-base font-bold">Isi awal</legend>
         <p className="text-sm text-redup">Daftar pilihan yang langsung tersedia. Sesudah kebun dibuat, semuanya bisa diubah, ditambah, atau dinonaktifkan.</p>
         {semua.map((s) => (
-          <label key={s.kode} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-2 border-rangka bg-white p-3 has-[:checked]:bg-hijau-muda has-[:checked]:shadow-tombol">
+          <label key={s.kode} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-tombol border-2 border-rangka bg-white p-3 has-[:checked]:bg-hijau-muda has-[:checked]:shadow-tombol">
             <input type="radio" name="isi_awal" value={s.kode} defaultChecked={s.kode === terpilih} className="mt-0.5 h-6 w-6 shrink-0 accent-hijau" />
             <span className="flex flex-col gap-0.5">
               <span className="text-base font-bold">{s.nama}</span>
@@ -52,14 +52,13 @@ export function PeringatanKebunBaru({ usahaId, peringatan }: { usahaId: string; 
   return (
     <div className="flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
       <Pesan ragam="ok">Kebun sudah dibuat. Anda menjadi Pemodalnya.</Pesan>
-      <div role="status" className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">
-        <p className="font-bold">Sebagian isi awal tidak tersalin:</p>
-        <ul className="mt-1 list-disc pl-5">
+      <Pesan ragam="perhatian" judul="Sebagian isi awal tidak tersalin">
+        <ul className={GAYA_BUTIR_PESAN}>
           {peringatan.map((p, i) => (
             <li key={i}>{p}</li>
           ))}
         </ul>
-      </div>
+      </Pesan>
       <p className="text-sm text-redup">Kekurangannya bisa dilengkapi sendiri di Pengaturan sesudah ini.</p>
       <div>
         <TautanTombol href={`/k/${encodeURIComponent(usahaId)}`} ragam="utama">

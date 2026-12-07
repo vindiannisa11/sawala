@@ -52,7 +52,7 @@ export function NavKebun({ menu, gaya, className }: { menu: Butir[]; gaya: "atas
             key={b.href}
             href={b.href}
             aria-current={aktif(b) ? "page" : undefined}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-3.5 text-base font-bold no-underline ${aktif(b) ? "bg-tinta text-white" : "text-tinta hover:bg-latar"}`}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-dalam px-3.5 text-base font-bold no-underline ${aktif(b) ? "bg-tinta text-white" : "text-tinta hover:bg-latar"}`}
           >
             {b.label}
           </Link>

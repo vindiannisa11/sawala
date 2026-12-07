@@ -217,7 +217,7 @@ const SEMUA: KonfigDaftar[] = [
         pilihan: jadiOpsi(LABEL_JENIS_AKUNTANSI),
         bantuan: "Mengubah jenis mengubah klasifikasi semua transaksi lama di sub kategori ini.",
         konfirmasiBilaBerubah:
-          "Mengubah jenis akan mengubah klasifikasi semua transaksi lama di sub kategori ini, termasuk laporan yang sudah dibuat. Lanjutkan?",
+          "Mengubah jenis akan mengubah klasifikasi semua transaksi lama di sub kategori ini, termasuk laporan yang sudah dibuat.",
       },
       {
         // K-3: syaratnya (satu saja per kebun; jenis Piutang Pengelola; kategori berperan Kasbon Pengelola) diperiksa

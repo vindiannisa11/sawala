@@ -7,10 +7,14 @@
  *
  * Kunci kiriman diputar PEMANGGIL hanya sesudah hasil ok (kiriman yang gagal tidak menulis apa pun, jadi kunci yang sama
  * aman dipakai ulang); pemanggil memasang `key={kunci}` agar formulir dipasang ulang dengan kunci baru.
+ *
+ * Galat dan kaki dirender lewat `KakiLembar`: di dalam `Lembar` pindah ke kaki tetap (di luar <form> secara DOM), di luar
+ * `Lembar` tetap di tempat. Karena itu setiap tombol kirim di kaki WAJIB memakai `form={formId}` (argumen kedua `kaki`).
  */
-import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, type ReactNode } from "react";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { Pesan } from "@/ui/dasar";
+import { KakiLembar } from "@/ui/lembar";
 import type { HasilAksi } from "@/ui/form-aksi";
 
 export type AksiTL = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi>;
@@ -25,6 +29,7 @@ export function FormTL({
   children,
   className = "flex flex-col gap-4",
   id,
+  kakiDiTempat = false,
 }: {
   aksi: AksiTL;
   usahaId: string;
@@ -32,13 +37,17 @@ export function FormTL({
   kunci: string;
   /** Dipanggil sekali per hasil ok; `tombol` = atribut `name` tombol kirim yang ditekan (atau ""), `fd` = isian terkirim. */
   onOk: (pesan: string, tombol: string, fd: FormData | null) => void;
-  /** Kaki formulir: tombol kirim (nonaktifkan saat `sedang`). */
-  kaki: (sedang: boolean) => ReactNode;
+  /** Kaki formulir: tombol kirim (nonaktifkan saat `sedang`), masing-masing dengan `form={formId}`. */
+  kaki: (sedang: boolean, formId: string) => ReactNode;
   children?: ReactNode;
   className?: string;
   id?: string;
+  /** true = kaki tetap di dalam formulir (formulir kecil di badan lembar, mis. Naik/Turun/Hapus), bukan di kaki lembar. */
+  kakiDiTempat?: boolean;
 }) {
   const [hasil, kirim, sedang] = useActionState(aksi, null);
+  const idBawaan = useId();
+  const formId = id ?? idBawaan;
   const terakhir = useRef<HasilAksi>(null);
   const tombolRef = useRef("");
   const fdRef = useRef<FormData | null>(null);
@@ -54,7 +63,7 @@ export function FormTL({
   }, [hasil]);
   return (
     <form
-      id={id}
+      id={formId}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
@@ -68,22 +77,20 @@ export function FormTL({
     >
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       {children}
-      {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      {kaki(sedang)}
+      {kakiDiTempat ? (
+        <>
+          {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
+          {kaki(sedang, formId)}
+        </>
+      ) : (
+        <KakiLembar>
+          {/* Satu pembungkus tetap: galat yang muncul belakangan tetap di atas tombol, tidak di ujung slot kaki. */}
+          <div className="flex flex-col gap-2">
+            {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
+            {kaki(sedang, formId)}
+          </div>
+        </KakiLembar>
+      )}
     </form>
-  );
-}
-
-/** Tombol Batal (bukan kirim). */
-export function TombolBatal({ onClick, autoFocus, children = "Batal" }: { onClick: () => void; autoFocus?: boolean; children?: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      autoFocus={autoFocus}
-      className="inline-flex min-h-12 flex-1 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
-    >
-      {children}
-    </button>
   );
 }

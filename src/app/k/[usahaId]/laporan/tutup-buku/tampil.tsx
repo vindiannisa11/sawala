@@ -160,10 +160,9 @@ export function TampilanTutupBuku({
         </div>
 
         <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:self-start">
-          <section id="h-sesudah" className="scroll-mt-20 rounded-kartu border-2 border-rangka bg-oker-muda px-4 py-3 text-oker-teks">
-            <h2 className="text-base font-extrabold">{TEKS_TUTUP_BUKU.sesudah}</h2>
-            <p className="text-sm">{TEKS_SESUDAH_DITUTUP}</p>
-          </section>
+          <Pesan id="h-sesudah" ragam="perhatian" judul={TEKS_TUTUP_BUKU.sesudah} tingkatJudul={2} className="scroll-mt-20">
+            <span className="mt-1 block">{TEKS_SESUDAH_DITUTUP}</span>
+          </Pesan>
           {formulir}
           {dto.gagal_panen?.tampil && gagalPanen}
         </div>

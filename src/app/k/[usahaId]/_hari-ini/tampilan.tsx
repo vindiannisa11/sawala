@@ -4,6 +4,7 @@
  * tombol tinggi ≥ 48 px.
  */
 import { GAYA_TANDA, Ikon, IkonPanah, IkonTanda } from "@/ui/ikon";
+import { ChipStatus, PilLahan } from "@/ui/dasar";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
@@ -229,7 +230,7 @@ export function KartuPanelModul({
             const tombol = x.rambut && tombolRambut ? tombolRambut(x) : null;
             const konten = (
               <>
-                <PilLahan kode={x.lahan} />
+                <PilLahan kode={x.lahan ?? "Umum"} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="num text-base font-extrabold leading-snug text-tinta">
@@ -281,7 +282,7 @@ export function KartuPanelModul({
           <ul className="flex flex-col gap-2">
             {panel.jadwal.map((j, i) => (
               <li key={i} className="flex items-start gap-3">
-                <PilLahan kode={j.lahan} />
+                <PilLahan kode={j.lahan ?? "Umum"} />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-base font-bold">{j.uraian}</span>
                   {j.keterangan && <span className="text-sm text-redup">{j.keterangan}</span>}
@@ -291,7 +292,7 @@ export function KartuPanelModul({
                 {j.href_catat && (
                   <Link
                     href={j.href_catat}
-                    className="-my-1 inline-flex min-h-11 shrink-0 items-center rounded-[14px] border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta no-underline hover:bg-latar"
+                    className="-my-1 inline-flex min-h-11 shrink-0 items-center rounded-tombol border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta no-underline hover:bg-latar"
                   >
                     Catat
                   </Link>
@@ -309,15 +310,11 @@ export function KartuPanelModul({
 /** Teks chip status catat jadwal (Tahap 6 D-27), dipakai juga halaman Jadwal. */
 export const TEKS_STATUS_CATAT = { selesai: "Sudah dicatat", rencana: "Direncanakan" } as const;
 
-/** Chip TL-12: Sudah dicatat (hijau) / Direncanakan (info). */
+/** Chip TL-12: Sudah dicatat (ok) / Direncanakan (info), lewat `ChipStatus` (§4.4). */
 export function ChipStatusCatat({ status }: { status: "selesai" | "rencana" }) {
   return (
-    <span
-      className={`inline-flex min-h-7 items-center self-start rounded-full border-2 border-rangka px-2.5 text-[13px] font-bold ${
-        status === "selesai" ? "bg-hijau-muda text-hijau-teks" : "bg-info-muda text-info-teks"
-      }`}
-    >
-      {TEKS_STATUS_CATAT[status]}
+    <span className="self-start">
+      <ChipStatus nada={status === "selesai" ? "ok" : "info"} label={TEKS_STATUS_CATAT[status]} />
     </span>
   );
 }
@@ -332,12 +329,6 @@ export function SpandukBelumSiap({ siap }: { siap: boolean }) {
     <p role="status" className="rounded-kartu border-2 border-rangka bg-info-muda px-4 py-3 text-base font-semibold text-info-teks">
       {TEKS_SPANDUK_BELUM_SIAP.judul}. {TEKS_SPANDUK_BELUM_SIAP.ket}
     </p>
-  );
-}
-
-export function PilLahan({ kode }: { kode: string | null }) {
-  return (
-    <span className="flex h-7 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-hijau-muda px-2 text-[13px] font-extrabold text-hijau-teks">{kode ?? "Umum"}</span>
   );
 }
 
@@ -383,15 +374,7 @@ export function DaftarEntri({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <span className="text-base font-extrabold leading-snug">{e.judul}</span>
-                      {e.lahan && (
-                        <span
-                          className={`inline-flex items-center rounded-full border-2 border-rangka px-2 py-0.5 text-xs font-extrabold leading-none ${
-                            e.lahan === "Umum" ? "bg-netral-muda text-netral-teks" : "bg-hijau-muda text-hijau-teks"
-                          }`}
-                        >
-                          {e.lahan}
-                        </span>
-                      )}
+                      {e.lahan && <PilLahan kode={e.lahan} />}
                       {e.tanda === "PRB" && (
                         <span className="inline-flex items-center rounded-full border-2 border-rangka bg-oker-muda px-2 py-0.5 text-xs font-bold leading-none text-oker-teks">
                           Pribadi

@@ -10,14 +10,14 @@
  *   yang belum terkirim. Ketukan kedua yang basi tidak bisa mencatat jatah kedua dengan kunci baru.
  * - Tombol mati menampilkan alasannya (jatah habis: "Jatah minggu ini sudah terpakai"; sub jatah belum ditandai, dsb.).
  */
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatAngka, formatRupiah, uraiRupiah } from "@/inti/angka";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { JatahHariIni } from "@/inti/tampil/hari-ini";
 import { FormDraf, useFormDraf } from "@/ui/draf/form-draf";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { useDrafKebun } from "@/ui/draf/pakai-draf";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { Tombol } from "@/ui/dasar";
 import { useHariIni } from "./penyedia";
@@ -47,6 +47,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
   // Tanda keadaan dari server: berubah sesudah revalidasi.
   const tanda = `${jatah.terpakai_minggu_ini}|${jatah.sisa ?? ""}`;
   const [buka, setBuka] = useState(false);
+  const idForm = useId();
   const [terkirim, setTerkirim] = useState<{ kunci: string; tanda: string } | null>(null);
   // Jumlah draf per kunci, dibaca saat jawaban server tiba (closure FormDraf berasal dari render sebelum simpan).
   const jumlahDraf = useRef(new Map<string, number | null>());
@@ -71,7 +72,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
         <button
           type="button"
           onClick={() => setBuka(true)}
-          className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[14px] border-2 border-rangka bg-hijau shadow-tombol px-3 py-2 text-white"
+          className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-tombol border-2 border-rangka bg-hijau shadow-tombol px-3 py-2 text-white"
         >
           <span className="text-base font-extrabold">Ambil sisa jatah minggu ini</span>
           <span className="text-[13px] font-bold text-hijau-muda">{formatRupiah(jatah.sisa)} dicatat sebagai kasbon</span>
@@ -89,6 +90,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
 
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul="Ambil sisa jatah minggu ini">
         <FormDraf
+          id={idForm}
           jenis="jatah"
           aksi={aksi}
           usahaId={usahaId}
@@ -117,9 +119,11 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
           {tertahan ? (
             <div className="flex flex-col gap-3">
               <p className="text-base text-redup">Jatah sudah disimpan. Lembar ini bisa ditutup.</p>
-              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)}>
-                Tutup
-              </Tombol>
+              <KakiLembar>
+                <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)}>
+                  Tutup
+                </Tombol>
+              </KakiLembar>
             </div>
           ) : (
             <div key={tanda} className="flex flex-col gap-4">
@@ -129,7 +133,11 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
               </p>
               <IsianJumlahJatah sisa={jatah.sisa} />
               <p className="text-sm text-redup">Dicatat hari ini sebagai belanja pribadi dari dana operasional, dan dipotong saat bagi hasil.</p>
-              <Tombol type="submit">Simpan jatah</Tombol>
+              <KakiLembar>
+                <Tombol type="submit" form={idForm}>
+                  Simpan jatah
+                </Tombol>
+              </KakiLembar>
             </div>
           )}
         </FormDraf>

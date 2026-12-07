@@ -13,7 +13,7 @@ import { bahan, dana_operasional, kategori, siklus, tahun_usaha, unit } from "@/
 import { ambilModul } from "@/inti/kontrak/modul";
 import { persiapanTampil, susunLangkahPersiapan, type LangkahPersiapan as Langkah } from "@/inti/tampil/persiapan";
 import { NAMA_PERAN_KATEGORI } from "@/inti/tampil/teks-umum";
-import { Chip, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, TautanTombol } from "@/ui/dasar";
 import { konteksKini } from "../../../_server/sesi";
 
 export async function LangkahPersiapan({ usahaId }: { usahaId: string }) {
@@ -66,12 +66,12 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
                   <Link href={l.href} className="text-base font-bold text-tinta no-underline hover:underline">
                     {l.judul}
                   </Link>
-                  {l.opsional && <Chip ragam="redup">Opsional</Chip>}
+                  {l.opsional && <Chip ragam="netral">Opsional</Chip>}
                 </span>
                 <span className="text-sm text-redup">{l.ket}</span>
               </div>
             </div>
-            {l.selesai ? <Chip ragam="ok">Sudah</Chip> : <TautanTombol ukuran="padat" href={l.href}>Atur</TautanTombol>}
+            {l.selesai ? <ChipStatus nada="ok" label="Sudah" /> : <TautanTombol ukuran="padat" href={l.href}>Atur</TautanTombol>}
           </li>
         ))}
       </ol>

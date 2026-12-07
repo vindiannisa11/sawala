@@ -8,8 +8,8 @@ import { hitungKini } from "../../../../_server/hitung";
 import { riwayatBahan, type BarisRiwayatBahan } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPanjang } from "@/inti/waktu";
-import { Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
-import { GAYA_STATUS } from "../gaya";
+import { ChipStatus, Kartu, KepalaSubHalaman, Pesan } from "@/ui/dasar";
+import { NADA_STATUS_STOK } from "../gaya";
 
 export const metadata: Metadata = { title: "Riwayat bahan" };
 
@@ -40,7 +40,9 @@ export default async function HalamanRiwayatBahan({ params }: { params: Promise<
               {formatAngka(b.sisa)} <span className="text-lg">{b.satuan}</span>
             </span>
           </div>
-          <span className={`shrink-0 rounded-full border-2 border-rangka px-3 py-1 text-[13px] font-bold ${GAYA_STATUS[b.status]}`}>{b.label}</span>
+          <span className="shrink-0">
+            <ChipStatus nada={NADA_STATUS_STOK[b.status]} label={b.label} />
+          </span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           <Angka judul="Dibeli (termasuk stok awal)" nilai={`${formatAngka(b.dibeli)} ${b.satuan}`} />

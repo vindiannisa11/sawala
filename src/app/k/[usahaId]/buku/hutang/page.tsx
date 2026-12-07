@@ -3,10 +3,11 @@ import Link from "next/link";
 import { bolehKx, saranTeks } from "@/inti/akses";
 import { formatRupiah } from "@/inti/angka";
 import { potongHutang, type HutangTampil } from "@/inti/tampil/hutang";
-import { Chip, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
+import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
 import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
 import { LembarHutang } from "./lembar-hutang";
 import { aksiSimpanHutang } from "./aksi";
@@ -93,9 +94,9 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
 
 function ChipTempo({ h }: { h: HutangTampil }) {
   if (!h.jatuh_tempo || h.sisa <= 0) return null;
-  if (h.tanda_tempo === "lewat") return <Chip ragam="galat">Lewat {Math.abs(h.sisa_hari ?? 0)} hari</Chip>;
-  if (h.tanda_tempo === "kritis") return <Chip ragam="galat">{h.sisa_hari === 0 ? "Hari ini" : `${h.sisa_hari} hari lagi`}</Chip>;
-  if (h.tanda_tempo === "perhatian") return <Chip ragam="perhatian">{h.sisa_hari} hari lagi</Chip>;
+  if (h.tanda_tempo === "lewat") return <ChipStatus nada="kritis" label={`Lewat ${Math.abs(h.sisa_hari ?? 0)} hari`} />;
+  if (h.tanda_tempo === "kritis") return <ChipStatus nada="kritis" label={h.sisa_hari === 0 ? "Hari ini" : `${h.sisa_hari} hari lagi`} />;
+  if (h.tanda_tempo === "perhatian") return <ChipStatus nada="perhatian" label={`${h.sisa_hari} hari lagi`} />;
   return null;
 }
 
@@ -104,7 +105,7 @@ function BarisHutang({ h, href }: { h: HutangTampil; href: string }) {
     <Link href={href} className="flex min-h-16 flex-col gap-1 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-extrabold">{h.pihak}</span>
-        <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
+        <ChipStatus nada={h.status === "lunas" ? "netral" : h.status === "dicicil" ? "info" : "perhatian"} label={h.status_label} />
         <ChipTempo h={h} />
         <span className="num ml-auto text-base font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
       </div>

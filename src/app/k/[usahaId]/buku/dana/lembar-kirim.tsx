@@ -12,7 +12,8 @@ import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { pratinjauKirim, type DasarPratinjau, type SaranKirim } from "@/inti/tampil/dana";
-import { FormLembar, PesanLembar, type AksiLembar } from "../_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 export function LembarKirimDana({
   aksi,
@@ -64,7 +65,7 @@ export function LembarKirimDana({
           setVersi((v) => v + 1);
           setBuka(true);
         }}
-        className={ragamBuka === "utama" ? "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none sm:min-h-12" : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"}
+        className={ragamBuka === "utama" ? "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none sm:min-h-12" : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"}
       >
         {tombolBuka}
       </button>
@@ -92,7 +93,7 @@ export function LembarKirimDana({
                   type="button"
                   aria-pressed={jumlah === s.nilai}
                   onClick={() => pilih(s.nilai)}
-                  className={`flex min-h-14 items-center justify-between gap-3 rounded-[14px] border-2 px-4 py-2 text-left ${
+                  className={`flex min-h-14 items-center justify-between gap-3 rounded-tombol border-2 px-4 py-2 text-left ${
                     jumlah === s.nilai ? "border-rangka bg-hijau-muda shadow-tombol" : "border-rangka bg-white hover:bg-latar"
                   }`}
                 >

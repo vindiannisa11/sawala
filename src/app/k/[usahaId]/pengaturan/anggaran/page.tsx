@@ -21,7 +21,7 @@ import { hrefTimeline } from "@/modul/tanaman/tampil/tujuan";
 import { Chip, ChipStatus, JudulHalaman, Kartu, Pesan } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { hitungKini } from "../../../../_server/hitung";
-import { LembarHapus } from "../../buku/_lembar/lembar-hapus";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { aksiHapusPos, aksiLepasPos, aksiSimpanPos } from "./aksi";
 import { LembarPos } from "./form-pos";
 
@@ -223,7 +223,7 @@ function BarisPosTampil({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold">{b.uraian}</span>
           {b.dari_timeline && <Chip ragam="info">{LABEL_DARI_TIMELINE}</Chip>}
-          {b.belum_diketahui && <Chip ragam="perhatian">Belum diketahui · {TEKS_BELUM_DIKETAHUI[b.belum_diketahui]}</Chip>}
+          {b.belum_diketahui && <ChipStatus nada="perhatian" label={`Belum diketahui: ${TEKS_BELUM_DIKETAHUI[b.belum_diketahui]}`} />}
         </div>
         <p className="text-sm text-redup">
           {b.kategori} › {b.sub_kategori} · {b.cara_label}
@@ -257,7 +257,7 @@ function BarisPosTampil({
               usahaId={usahaId}
               penggunaId={penggunaId}
               tombolBuka="Hapus"
-              judul="Hapus pos anggaran?"
+              judul={`Hapus pos ${b.uraian}?`}
               keterangan={
                 <>
                   Pos <b>{b.uraian}</b> ({b.jumlah == null ? "jumlah belum diketahui" : formatRupiah(b.jumlah)}) dan rincian per lahannya akan dihapus. Riwayatnya tetap
@@ -274,13 +274,14 @@ function BarisPosTampil({
                 usahaId={usahaId}
                 penggunaId={penggunaId}
                 tombolBuka="Lepas dari timeline"
-                judul="Lepas pos dari timeline?"
+                judul={`Lepas pos ${b.uraian} dari timeline?`}
                 keterangan={
                   <>
                     Pos <b>{b.uraian}</b>. {TEKS_LEPAS_TIMELINE}
                   </>
                 }
                 tombol="Ya, lepas dari timeline"
+                labelProses="Melepas…"
                 isianTersembunyi={{ id: b.id }}
                 kecil
               />

@@ -13,11 +13,11 @@
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Isian, Label, Pilih, Tombol } from "@/ui/dasar";
+import { GAYA_TEKS_PANJANG, Isian, Label, Pilih, Tombol } from "@/ui/dasar";
 import { IsianDesimal } from "@/ui/angka";
 import type { BarisTimelineDto } from "@/modul/tanaman/tampil/jenis";
 import { HST_MAKS, HST_MIN, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, TombolBatal, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "./form-tl";
 import type { LabelUmur } from "./bantu";
 
 /** Pilihan isian baris (bagian DTO). */
@@ -98,7 +98,6 @@ function nilaiDari(b: BarisIsian | null, bawaan: Partial<NilaiBaris>): NilaiBari
   };
 }
 
-const GAYA_TEKS_PANJANG = "min-h-11 w-full rounded-xl border-2 border-rangka bg-white px-3 py-2 text-base text-tinta focus:border-hijau";
 
 /** Isian baris (dipasang ulang tiap sesi lembar / kunci baru). */
 function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umur: LabelUmur }) {
@@ -153,7 +152,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
                 ).map(([nilai, label]) => (
                   <label key={nilai} className="cursor-pointer">
                     <input type="radio" name="satuan_dosis" value={nilai} defaultChecked={awal.satuan_dosis === nilai} className="peer sr-only" />
-                    <span className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta peer-checked:bg-hijau peer-checked:text-white peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
+                    <span className="inline-flex min-h-11 items-center rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta peer-checked:bg-hijau peer-checked:text-white peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
                       {label}
                     </span>
                   </label>
@@ -219,6 +218,7 @@ function FormKecil({
       penggunaId={penggunaId}
       kunci={kunci}
       className="flex flex-1 flex-col gap-2"
+      kakiDiTempat
       onOk={(p) => {
         putar();
         onOk(p);
@@ -309,16 +309,19 @@ export function LembarBaris({
           onPesan(pesan);
           onTutup();
         }}
-        kaki={(sedang) => (
+        kaki={(sedang, f) => (
           <div className="flex flex-col gap-2 sm:flex-row-reverse">
-            <Tombol disabled={sedang} aria-busy={sedang} className="min-h-14 flex-1 text-lg">
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="min-h-14 flex-1 text-lg">
               {sedang ? "Menyimpan…" : baris ? "Simpan perubahan" : "Simpan"}
             </Tombol>
             {!baris && (
-              <Tombol ragam="kedua" name="lanjut" disabled={sedang} className="min-h-14 flex-1">
+              <Tombol form={f} ragam="kedua" name="lanjut" disabled={sedang} className="min-h-14 flex-1">
                 Simpan dan tambah lagi
               </Tombol>
             )}
+            <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
+              Tutup
+            </Tombol>
           </div>
         )}
       >
@@ -372,7 +375,9 @@ export function LembarBaris({
                 Hapus baris {baris.kegiatan}? {teksHapus}
               </p>
               <div className="flex gap-2">
-                <TombolBatal onClick={() => setYakinHapus(null)} autoFocus />
+                <Tombol type="button" ragam="kedua" onClick={() => setYakinHapus(null)} autoFocus className="flex-1">
+                  Batal
+                </Tombol>
                 <FormKecil
                   aksi={aksiHapus}
                   usahaId={usahaId}
@@ -391,7 +396,6 @@ export function LembarBaris({
           )}
         </div>
       )}
-      <TombolBatal onClick={onTutup}>Tutup</TombolBatal>
     </Lembar>
   );
 }

@@ -15,10 +15,11 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { Pesan, Tombol } from "@/ui/dasar";
+import { Penghitung } from "@/ui/penghitung";
 import { formatAngka } from "@/inti/angka";
 import type { BarisTimelineDto, DtoTimeline } from "@/modul/tanaman/tampil/jenis";
 import { GESER_MAKS, HST_MAKS, HST_MIN } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, TombolBatal, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "./form-tl";
 import { pratinjauGeser, teksGeser, type LabelUmur } from "./bantu";
 
 const TAMPIL = 3;
@@ -70,7 +71,7 @@ export function LembarGeser({
           <button
             type="button"
             onClick={onBatal}
-            className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
+            className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar"
           >
             Batal
           </button>
@@ -78,7 +79,7 @@ export function LembarGeser({
             type="button"
             disabled={n === 0}
             onClick={() => setBuka(true)}
-            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau shadow-tombol px-4 text-lg font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau shadow-tombol px-4 text-lg font-extrabold text-white hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60"
           >
             Geser {formatAngka(n, 0)} baris
           </button>
@@ -97,10 +98,12 @@ export function LembarGeser({
             setHari(1);
             onSelesai(pesan);
           }}
-          kaki={(sedang) => (
+          kaki={(sedang, f) => (
             <div className="flex gap-2">
-              <TombolBatal onClick={() => setBuka(false)} />
-              <Tombol disabled={!bisaKirim || sedang} aria-busy={sedang} className="min-h-12 flex-1">
+              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="flex-1">
+                Batal
+              </Tombol>
+              <Tombol form={f} disabled={!bisaKirim || sedang} aria-busy={sedang} className="min-h-12 flex-1">
                 {sedang ? "Menyimpan…" : `Geser ${formatAngka(p.baris.length, 0)} baris`}
               </Tombol>
             </div>
@@ -110,42 +113,17 @@ export function LembarGeser({
           {dipilih.map((b) => (
             <input key={b.id} type="hidden" name="ids" value={b.id} />
           ))}
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-base font-bold">Geser berapa hari</legend>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => ubah(hari - 1)}
-                aria-label="Kurangi satu hari"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-rangka bg-white text-2xl font-bold"
-              >
-                −
-              </button>
-              <input
-                name="hari"
-                type="number"
-                inputMode="numeric"
-                min={-GESER_MAKS}
-                max={GESER_MAKS}
-                step={1}
-                value={hari}
-                onChange={(e) => ubah(Math.trunc(Number(e.target.value) || 0))}
-                aria-label="Pergeseran hari"
-                className="num min-h-12 w-24 rounded-xl border-2 border-rangka bg-white px-3 text-center text-xl font-extrabold"
-              />
-              <button
-                type="button"
-                onClick={() => ubah(hari + 1)}
-                aria-label="Tambah satu hari"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-rangka bg-white text-2xl font-bold"
-              >
-                +
-              </button>
-            </div>
-            <span className="text-sm text-redup">
-              {arah}. Negatif = lebih awal, paling banyak {GESER_MAKS} hari.
-            </span>
-          </fieldset>
+          <Penghitung
+            name="hari"
+            judul="Geser berapa hari"
+            nilai={hari}
+            min={-GESER_MAKS}
+            maks={GESER_MAKS}
+            onUbah={ubah}
+            labelKurang="Kurangi satu hari"
+            labelTambah="Tambah satu hari"
+            bantuan={`${arah}. Negatif = lebih awal, paling banyak ${GESER_MAKS} hari.`}
+          />
           {p.baris.length > 0 && (
             <ul className="flex flex-col gap-1 text-base">
               {p.baris.slice(0, TAMPIL).map((g) => (

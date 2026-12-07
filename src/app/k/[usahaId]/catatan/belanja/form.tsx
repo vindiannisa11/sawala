@@ -27,14 +27,15 @@ import { label } from "@/inti/hitung/label";
 import { seninDari, selisihHari } from "@/inti/hitung/bantu";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
-import { Centang, GAYA_ISIAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, GAYA_BUTIR_PESAN, GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { teksGemaDesimal } from "@/ui/angka";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { FormDraf, useFormDraf, type StatusKiriman } from "@/ui/draf/form-draf";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
+import { useKonfirmasi } from "@/ui/konfirmasi";
 import { nilaiIsian, type Draf } from "@/ui/draf/rekaman";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { PilihFoto } from "@/ui/foto/pilih-foto";
@@ -189,7 +190,7 @@ export function FormBelanja(p: PropsFormBelanja) {
 function LanjutanBelanja({ s, onNota }: { s: StatusKiriman; onNota: (d: Draf) => void }) {
   if (s.tahap === "ditolak" || nilaiIsian(s.draf, "_untuk") === "pribadi") return null;
   return (
-    <button type="button" onClick={() => onNota(s.draf)} className="min-h-12 rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
+    <button type="button" onClick={() => onNota(s.draf)} className="min-h-12 rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
       + Tambah barang dari nota yang sama
     </button>
   );
@@ -415,7 +416,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
   ];
   const lingkup = lahan === null ? "" : lahan ? "unit" : "umum";
   const asetLama = awal?.aset_id ? opsi.aset.find((a) => a.id === awal.aset_id) : null;
-  const judulSimpan = luring ? "Simpan di HP" : ubah ? "Simpan perubahan" : `Simpan${nilai != null ? ` · ${formatRupiah(nilai)}` : ""}`;
+  const judulSimpan = luring ? "Simpan di HP" : ubah ? "Simpan perubahan" : `Simpan${nilai != null ? ` ${formatRupiah(nilai)}` : ""}`;
 
   return (
     <>
@@ -431,7 +432,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               .join(" · ")}
           </p>
           {nota.foto > 0 && <p className="text-sm">Foto nota sudah ada; tidak perlu difoto lagi.</p>}
-          <button type="button" onClick={onSelesaiNota} className="min-h-12 self-start rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
+          <button type="button" onClick={onSelesaiNota} className="min-h-12 self-start rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar">
             Selesai, mulai nota baru
           </button>
         </section>
@@ -500,7 +501,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               nilai={bahanId}
               onPilih={pilihBahan}
               tambahan={
-                <TombolTambahBaru onKlik={() => onTambahBaru("bahan")} nonaktif={luring}>
+                <TombolTambahBaru onClick={() => onTambahBaru("bahan")} disabled={luring} title={luring ? "Butuh sinyal" : undefined}>
                   + Bahan baru
                 </TombolTambahBaru>
               }
@@ -562,7 +563,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               nilai={satuanId}
               onPilih={setSatuanId}
               tambahan={
-                <TombolTambahBaru onKlik={() => onTambahBaru("satuan")} nonaktif={luring}>
+                <TombolTambahBaru onClick={() => onTambahBaru("satuan")} disabled={luring} title={luring ? "Butuh sinyal" : undefined}>
                   + Satuan baru
                 </TombolTambahBaru>
               }
@@ -727,14 +728,13 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
       </div>
 
       {petunjuk.length > 0 && (
-        <div role="status" className="flex flex-col gap-1 rounded-xl border-2 border-rangka bg-oker-muda px-4 py-3 text-sm font-semibold text-oker-teks">
-          <p className="font-bold">Periksa dulu (tetap bisa disimpan)</p>
-          <ul className="ml-4 list-disc">
+        <Pesan ragam="perhatian" judul="Periksa dulu (tetap bisa disimpan)">
+          <ul className={GAYA_BUTIR_PESAN}>
             {petunjuk.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ul>
-        </div>
+        </Pesan>
       )}
 
       <BarSimpan
@@ -742,8 +742,9 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
         keterangan={sub ? `${pribadi ? "Pribadi" : (kat?.nama ?? "")} › ${sub.nama}` : undefined}
         aksiLain={
           !ubah && !pribadi ? (
-            <button
+            <Tombol
               type="button"
+              ragam="kedua"
               onClick={(e) => {
                 // Bukan tombol submit: Enter di papan ketik HP harus memicu Simpan biasa (tombol submit pertama).
                 const f = e.currentTarget.form;
@@ -751,10 +752,10 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
                 onTambahBarang();
                 f.requestSubmit();
               }}
-              className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border-2 border-rangka bg-white px-4 text-sm font-bold leading-tight text-tinta hover:bg-latar"
+              className="shrink-0 leading-tight"
             >
-              Simpan &amp; tambah
-            </button>
+              Simpan dan tambah
+            </Tombol>
           ) : undefined
         }
       >
@@ -863,6 +864,7 @@ function LembarTambahBaru(p: {
   const luring = useOffline();
   const [kunci, putar] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
+  const idForm = useId();
   const [mengirim, setMengirim] = useState(false);
   const jenis = p.jenis;
   const satuanAktif = p.opsi.satuan.filter((s) => !s.nonaktif).map((s) => ({ nilai: s.id, label: s.nama }));
@@ -897,7 +899,7 @@ function LembarTambahBaru(p: {
       judul={jenis === "bahan" ? "Bahan baru" : "Satuan baru"}
     >
       {jenis && (
-        <form key={`${jenis}-${kunci}`} onSubmit={kirim} className="flex flex-col gap-4">
+        <form key={`${jenis}-${kunci}`} id={idForm} onSubmit={kirim} className="flex flex-col gap-4">
           <IsianKirim kunci={kunci} usahaId={p.usahaId} penggunaId={p.penggunaId} />
           <input type="hidden" name="jenis" value={jenis} />
           <Label judul={jenis === "bahan" ? "Nama bahan" : "Nama satuan"} wajib>
@@ -912,11 +914,15 @@ function LembarTambahBaru(p: {
           ) : (
             p.opsi.izin.satuan_hok && <Centang name="tanda_hok" value="1" judul="Satuan upah harian (HOK)" />
           )}
-          {galat && <Pesan ragam="galat">{galat}</Pesan>}
-          {luring && <Pesan ragam="perhatian">Tidak ada sinyal. Tambah baru butuh koneksi ke server.</Pesan>}
-          <Tombol type="submit" disabled={mengirim || luring}>
-            {mengirim ? "Menyimpan…" : "Simpan"}
-          </Tombol>
+          <KakiLembar>
+            <div className="flex flex-col gap-2">
+              {galat && <Pesan ragam="galat">{galat}</Pesan>}
+              {luring && <Pesan ragam="perhatian">Tidak ada sinyal. Tambah baru butuh koneksi ke server.</Pesan>}
+              <Tombol type="submit" form={idForm} disabled={mengirim || luring}>
+                {mengirim ? "Menyimpan…" : "Simpan"}
+              </Tombol>
+            </div>
+          </KakiLembar>
         </form>
       )}
     </Lembar>
@@ -942,33 +948,39 @@ function HapusBelanja({
 }) {
   const router = useRouter();
   const [kunci] = useKunciKirim();
-  const [galat, setGalat] = useState<string | null>(null);
-  const [mengirim, setMengirim] = useState(false);
+  const konfirmasi = useKonfirmasi();
 
-  async function hapus(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (mengirim || !window.confirm("Hapus catatan belanja ini? Catatan bisa dipulihkan Pemodal dari riwayat.")) return;
-    setMengirim(true);
-    setGalat(null);
-    try {
-      const h = await aksi(new FormData(e.currentTarget));
-      if (h && h.ok) router.push(tujuanHapus);
-      else setGalat(h && !h.ok ? (h.tunggu ? "Belum tersambung ke server. Coba lagi saat ada sinyal." : h.galat) : "Belum tersambung ke server. Coba lagi.");
-    } catch {
-      setGalat("Belum tersambung ke server. Coba lagi saat ada sinyal.");
-    } finally {
-      setMengirim(false);
+  /** Dijalankan dari lembar konfirmasi; galat dikembalikan agar tampil di kaki lembar dan lembar tetap terbuka. */
+  async function hapus(form: HTMLFormElement): Promise<string | null> {
+    const h = await aksi(new FormData(form));
+    if (h && h.ok) {
+      router.push(tujuanHapus);
+      return null;
     }
+    return h && !h.ok ? (h.tunggu ? "Belum tersambung ke server. Coba lagi saat ada sinyal." : h.galat) : "Belum tersambung ke server. Coba lagi.";
   }
 
   return (
-    <form onSubmit={hapus} className="flex flex-col gap-2 pb-20">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (konfirmasi.sedang) return;
+        const form = e.currentTarget;
+        konfirmasi.minta({
+          judul: "Hapus catatan belanja ini?",
+          isi: "Catatan ini dihapus. Pemodal bisa memulihkannya dari riwayat.",
+          tombol: "Ya, hapus catatan",
+          onYa: () => hapus(form),
+        });
+      }}
+      className="flex flex-col gap-2 pb-20"
+    >
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <input type="hidden" name="id" value={id} />
-      {galat && <Pesan ragam="galat">{galat}</Pesan>}
-      <Tombol type="submit" ragam="bahaya" disabled={mengirim} className="min-h-12 self-start">
-        {mengirim ? "Menghapus…" : "Hapus catatan ini"}
+      <Tombol type="submit" ragam="bahaya" disabled={konfirmasi.sedang} className="min-h-12 self-start">
+        Hapus catatan ini
       </Tombol>
+      {konfirmasi.lembar}
     </form>
   );
 }
@@ -988,31 +1000,17 @@ function Kotak({ judul, children }: { judul: string; children: ReactNode }) {
 
 function Segmen({ name, nilai, opsi, onPilih }: { name: string; nilai: string; opsi: { nilai: string; label: string }[]; onPilih: (v: string) => void }) {
   return (
-    <fieldset className="flex gap-1 rounded-[14px] border-2 border-rangka bg-white p-1">
+    <fieldset className="flex gap-1 rounded-tombol border-2 border-rangka bg-white p-1">
       <legend className="sr-only">Untuk apa</legend>
       {opsi.map((o) => (
         <label key={o.nilai} className="flex-1 cursor-pointer">
           <input type="radio" name={name} value={o.nilai} checked={nilai === o.nilai} onChange={() => onPilih(o.nilai)} className="peer sr-only" />
-          <span className="flex min-h-12 items-center justify-center rounded-[10px] px-1 text-center text-base font-bold leading-tight text-tinta hover:bg-latar peer-checked:bg-hijau peer-checked:text-white peer-checked:hover:bg-hijau-tua peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
+          <span className="flex min-h-12 items-center justify-center rounded-dalam px-1 text-center text-base font-bold leading-tight text-tinta hover:bg-latar peer-checked:bg-hijau peer-checked:text-white peer-checked:hover:bg-hijau-tua peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
             {o.label}
           </span>
         </label>
       ))}
     </fieldset>
-  );
-}
-
-function TombolTambahBaru({ onKlik, nonaktif, children }: { onKlik: () => void; nonaktif?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onKlik}
-      disabled={nonaktif}
-      title={nonaktif ? "Butuh sinyal" : undefined}
-      className="inline-flex min-h-12 items-center justify-center self-start rounded-xl border-2 border-dashed border-rangka bg-white px-3.5 text-base font-bold text-hijau-teks hover:bg-latar disabled:opacity-50"
-    >
-      {children}
-    </button>
   );
 }
 

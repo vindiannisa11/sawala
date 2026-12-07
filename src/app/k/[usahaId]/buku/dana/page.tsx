@@ -3,12 +3,13 @@ import { bolehKx } from "@/inti/akses";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { potongDana, type PemakaianKiriman } from "@/inti/tampil/dana";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
-import { Chip, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { ChipSorotan, KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
-import { LembarHapus } from "../_lembar/lembar-hapus";
+import { ChipSorotan, KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarKirimDana } from "./lembar-kirim";
 import { aksiHapusDana, aksiKirimDana } from "./aksi";
 
@@ -44,14 +45,15 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
               usahaId={usahaId}
               penggunaId={kx.pengguna.id}
               tombolBuka="Batalkan kiriman terakhir"
-              judul="Batalkan kiriman terakhir?"
+              judul={`Batalkan kiriman ${formatRupiah(t.terakhir.jumlah)}?`}
               keterangan={
                 <>
                   Kiriman <b className="num">{formatRupiah(t.terakhir.jumlah)}</b> tanggal {tglPendek(t.terakhir.tanggal)} dihapus dari buku. Sisa dana
                   operasional Pengelola ikut berkurang. Kiriman yang dibatalkan tetap tercatat di Riwayat perubahan.
                 </>
               }
-              tombol={`Batalkan kiriman ${formatRupiah(t.terakhir.jumlah)}`}
+              tombol="Ya, batalkan kiriman"
+              labelProses="Membatalkan…"
               isianTersembunyi={{ id: t.terakhir.id, jumlah_tampil: String(t.terakhir.jumlah) }}
             />
           )}
@@ -103,7 +105,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
                   <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 [&::-webkit-details-marker]:hidden">
                     <span className="w-24 shrink-0 text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
                     <span className="num text-base font-extrabold">{formatRupiah(k.jumlah)}</span>
-                    <Chip ragam={k.status === "lunas" ? "redup" : "ok"}>{k.status_label}</Chip>
+                    <ChipStatus nada={k.status === "lunas" ? "netral" : "ok"} label={k.status_label} />
                     <span className="ml-auto flex items-center gap-2 text-right text-[13px] text-redup">
                       <span>
                         terpakai <b className="num text-tinta">{formatRupiah(k.terpakai)}</b> · sisa <b className="num text-tinta">{formatRupiah(k.sisa)}</b>

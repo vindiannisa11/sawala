@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { konteksKini } from "@/app/_server/sesi";
 import { bolehKx } from "@/inti/akses";
 import { ambilModul } from "@/inti/kontrak/modul";
-import { Chip, KepalaSubHalaman } from "@/ui/dasar";
+import { Chip, ChipStatus, KepalaSubHalaman } from "@/ui/dasar";
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
 import type { LabelUmur } from "../../../../lahan/timeline/bantu";
 import { aksiHapusBarisTemplat, aksiHapusFaseTemplat, aksiSimpanBarisTemplat, aksiSimpanFaseTemplat, aksiSimpanTemplat } from "../aksi";
@@ -37,7 +37,7 @@ export default async function HalamanUbahTemplat({ params }: { params: Promise<{
         aksi={
           <span className="flex gap-1">
             {t.bawaan && <Chip ragam="netral">Bawaan</Chip>}
-            {t.diarsipkan && <Chip ragam="redup">Arsip</Chip>}
+            {t.diarsipkan && <ChipStatus nada="netral" label="Arsip" />}
           </span>
         }
       />

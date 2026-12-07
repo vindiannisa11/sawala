@@ -238,7 +238,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
           ids={belum.map((e) => e.id)}
           nilai
           selesai={(ids) => setTertanda({ ids, label: `${ids.length} entri` })}
-          gaya="inline-flex min-h-12 w-full items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-4 text-base font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none"
+          gaya="inline-flex min-h-12 w-full items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-4 text-base font-bold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none"
           isiTombol={(sedang) => (sedang ? "Menandai…" : belum.length > 1 ? `Tandai semua sudah diperiksa (${belum.length})` : "Tandai sudah diperiksa")}
         />
       )}

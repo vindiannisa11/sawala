@@ -6,12 +6,13 @@ import { hutang as tabelHutang, transaksi } from "@/inti/skema";
 import { formatRupiah } from "@/inti/angka";
 import { potongDetailHutang } from "@/inti/tampil/hutang";
 import { isianBayarHutang } from "@/inti/catat/hutang/hutang";
-import { Chip, Kartu, KepalaSubHalaman } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, KepalaSubHalaman } from "@/ui/dasar";
 import { hitungKini } from "../../../../../_server/hitung";
 import { aksesBuku } from "../../akses";
-import { KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../../_tampil";
+import { KartuTertutup, Ubin, tglPendek } from "../../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
 import { opsiGolongan, opsiLahan, opsiMusim, opsiSubKategori, opsiSumberDana, opsiTahunUsaha } from "../../_opsi";
-import { LembarHapus } from "../../_lembar/lembar-hapus";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarHutang } from "../lembar-hutang";
 import { LembarBayar } from "./lembar-bayar";
 import { aksiBayarHutang, aksiHapusBayar, aksiHapusHutang, aksiSimpanHutang } from "../aksi";
@@ -102,14 +103,14 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
           penggunaId={penggunaId}
           kecil
           tombolBuka="Hapus hutang"
-          judul="Hapus hutang?"
+          judul={`Hapus hutang ${h.pihak}?`}
           keterangan={
             <>
               Hutang kepada <b>{h.pihak}</b> sebesar <b className="num">{formatRupiah(h.jumlah_awal)}</b> dihapus dari buku. Hutang yang sudah punya pembayaran
               tidak bisa dihapus; hapus pembayarannya dulu.
             </>
           }
-          tombol="Hapus hutang"
+          tombol="Ya, hapus hutang"
           isianTersembunyi={{ id }}
         />
       </div>
@@ -126,8 +127,8 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
           keterangan="Detail hutang"
           aksi={
             <div className="flex flex-wrap items-center gap-1.5">
-              <Chip ragam={h.status === "lunas" ? "redup" : h.status === "dicicil" ? "info" : "perhatian"}>{h.status_label}</Chip>
-              <Chip ragam="redup">{h.golongan_label}</Chip>
+              <ChipStatus nada={h.status === "lunas" ? "netral" : h.status === "dicicil" ? "info" : "perhatian"} label={h.status_label} />
+              <Chip ragam="netral">{h.golongan_label}</Chip>
             </div>
           }
         />
@@ -208,14 +209,14 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
                     penggunaId={penggunaId}
                     kecil
                     tombolBuka="Hapus"
-                    judul="Hapus pembayaran?"
+                    judul={`Hapus pembayaran ${c.no_bukti}?`}
                     keterangan={
                       <>
                         Pembayaran {c.no_bukti} sebesar <b className="num">{formatRupiah(c.jumlah)}</b> tanggal {tglPendek(c.tanggal)} dihapus. Sisa hutang
                         bertambah lagi.
                       </>
                     }
-                    tombol="Hapus pembayaran"
+                    tombol="Ya, hapus pembayaran"
                     isianTersembunyi={{ id: c.id }}
                   />
                 )}

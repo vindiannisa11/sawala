@@ -21,7 +21,12 @@ export function KartuKeluarSemua() {
         aksi={aksiKeluarSemua}
         tombol="Keluar dari semua perangkat"
         ragamTombol="bahaya"
-        konfirmasi="Keluar dari semua perangkat, termasuk yang ini?"
+        labelProses="Mengeluarkan…"
+        konfirmasi={{
+          judul: "Keluar dari semua perangkat, termasuk yang ini?",
+          isi: "Semua perangkat harus masuk lagi dengan kata sandi.",
+          tombol: "Ya, keluar dari semua",
+        }}
       />
     </Kartu>
   );

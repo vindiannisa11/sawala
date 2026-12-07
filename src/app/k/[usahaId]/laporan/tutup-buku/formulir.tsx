@@ -20,11 +20,11 @@
  *
  * Induk memberi `key={formulir.tanggal}` sehingga isian tanggal mengikuti DTO baru tanpa efek.
  */
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
-import { Lembar } from "@/ui/lembar";
-import { Isian, Pesan, Tombol } from "@/ui/dasar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
+import { Centang, Isian, Pesan, Tombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { DtoTutupBuku } from "@/inti/tampil/laporan/jenis";
@@ -87,6 +87,7 @@ export function FormulirTutup({
   const [menghitung, mulaiHitung] = useTransition();
   const [mengirim, mulaiKirim] = useTransition();
   const [kunci, putar] = useKunciKirim();
+  const idForm = useId();
   const [buka, setBuka] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [jadikan, setJadikan] = useState(true);
@@ -182,7 +183,7 @@ export function FormulirTutup({
           <button
             type="submit"
             disabled={menghitung}
-            className="inline-flex min-h-12 items-center justify-center self-start rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
+            className="inline-flex min-h-12 items-center justify-center self-start rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
           >
             {menghitung ? TEKS_FORMULIR_TUTUP.menghitung : TEKS_FORMULIR_TUTUP.hitung_ulang}
           </button>
@@ -206,7 +207,7 @@ export function FormulirTutup({
 
       {formulir && konfirmasi && teks && (
         <Lembar buka={buka} onTutup={() => setBuka(false)} judul={teks.judul}>
-          <form className="flex flex-col gap-4" onSubmit={kirim}>
+          <form id={idForm} className="flex flex-col gap-4" onSubmit={kirim}>
             <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
             <input type="hidden" name="siklus_id" value={musim.id} />
             <input type="hidden" name="tanggal_tutup" value={formulir.tanggal} />
@@ -235,35 +236,34 @@ export function FormulirTutup({
             <p className="text-sm">{teks.terkunci}</p>
             {teks.gagal_panen && <p className="text-sm font-semibold text-oker-teks">{teks.gagal_panen}</p>}
             {formulir.berjalan_baru && teksJadikan && (
-              <label className="flex min-h-12 items-center gap-3 text-base font-semibold">
-                <input
-                  type="checkbox"
-                  name="berjalan_baru"
-                  value={formulir.berjalan_baru.id}
-                  checked={jadikan}
-                  onChange={(e) => setJadikan(e.target.checked)}
-                  className="h-6 w-6 shrink-0 accent-hijau"
-                />
-                {teksJadikan}
-              </label>
+              <Centang
+                name="berjalan_baru"
+                value={formulir.berjalan_baru.id}
+                checked={jadikan}
+                onChange={(e) => setJadikan(e.target.checked)}
+                judul={teksJadikan}
+              />
             )}
+          </form>
+          <KakiLembar>
             <Tombol
               type="submit"
+              form={idForm}
               disabled={mengirim}
               aria-busy={mengirim}
               className="w-full"
             >
               {mengirim ? TEKS_FORMULIR_TUTUP.menutup : teks.tombol}
             </Tombol>
-          </form>
-          <Tombol
-            type="button"
-            ragam="kedua"
-            onClick={() => setBuka(false)}
-            className="w-full"
-          >
-            {TEKS_FORMULIR_TUTUP.batal}
-          </Tombol>
+            <Tombol
+              type="button"
+              ragam="kedua"
+              onClick={() => setBuka(false)}
+              className="w-full"
+            >
+              {TEKS_FORMULIR_TUTUP.batal}
+            </Tombol>
+          </KakiLembar>
         </Lembar>
       )}
     </div>

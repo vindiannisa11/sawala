@@ -11,13 +11,14 @@
  */
 import { useMemo, useState } from "react";
 import { Lembar } from "@/ui/lembar";
-import { Label, Pilih } from "@/ui/dasar";
+import { Centang, Label, Pilih } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { TransaksiBelumTerkait } from "@/inti/tampil/laporan/aset-jenis";
-import { FormLembar, PesanLembar, type AksiLembar } from "../_lembar/form-lembar";
-import { LembarHapus } from "../_lembar/lembar-hapus";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarAset } from "./form-aset";
 
 type Dasar = { usahaId: string; penggunaId: string };
@@ -56,37 +57,32 @@ export function PanelBelumTerkait({
         <p className="text-sm text-redup">Semua transaksi Alat dan Infrastruktur sudah terkait aset.</p>
       ) : (
         <>
-          <label className="flex min-h-11 items-center gap-2.5 text-sm font-bold">
-            <input
-              type="checkbox"
-              className="size-6 accent-hijau"
-              checked={semua}
-              onChange={(e) => setPilih(e.currentTarget.checked ? new Set(baris.map((b) => b.id)) : new Set())}
-            />
-            Pilih semua ({baris.length})
-          </label>
+          <Centang
+            judul={`Pilih semua (${baris.length})`}
+            checked={semua}
+            onChange={(e) => setPilih(e.currentTarget.checked ? new Set(baris.map((b) => b.id)) : new Set())}
+          />
           <ul className="flex flex-col divide-y divide-garis">
             {baris.map((b) => (
               <li key={b.id}>
-                <label className="flex min-h-14 items-start gap-3 py-2.5 hover:bg-latar sm:-mx-2 sm:px-2">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-6 shrink-0 accent-hijau"
-                    checked={pilih.has(b.id)}
-                    onChange={(e) => ubah(b.id, e.currentTarget.checked)}
-                    aria-label={`Pilih ${b.no_bukti ?? ""} ${b.uraian}`}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="text-base font-bold">{b.uraian}</span>
-                      <span className="num ml-auto text-base font-extrabold">{formatRupiah(b.jumlah)}</span>
-                    </span>
-                    <span className="text-[13px] text-redup">
-                      {b.no_bukti ? `${b.no_bukti} · ` : ""}
-                      {tanggalPendek(b.tanggal)}
-                    </span>
-                  </span>
-                </label>
+                <Centang
+                  ragam="baris"
+                  checked={pilih.has(b.id)}
+                  onChange={(e) => ubah(b.id, e.currentTarget.checked)}
+                  aria-label={`Pilih ${b.no_bukti ?? ""} ${b.uraian}`}
+                  judul={
+                    <>
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-base font-bold">{b.uraian}</span>
+                        <span className="num ml-auto text-base font-extrabold">{formatRupiah(b.jumlah)}</span>
+                      </span>
+                      <span className="text-[13px] font-normal text-redup">
+                        {b.no_bukti ? `${b.no_bukti}, ` : ""}
+                        {tanggalPendek(b.tanggal)}
+                      </span>
+                    </>
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -148,7 +144,7 @@ function LembarTambahkan({
           setPesan(null);
           setBuka(true);
         }}
-        className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60"
       >
         Tambahkan ke aset …
       </button>
@@ -200,9 +196,10 @@ export function TombolLepas({ usahaId, penggunaId, aksi, transaksiId, label }: D
       penggunaId={penggunaId}
       kecil
       tombolBuka="Lepas"
-      judul="Lepas dari aset"
-      keterangan={<p>{label} tidak lagi dihitung dalam nilai perolehan aset ini. Transaksinya sendiri tidak berubah.</p>}
-      tombol="Lepas"
+      judul={`Lepas ${label} dari aset?`}
+      keterangan={<p>Transaksi ini tidak lagi dihitung dalam nilai perolehan aset. Transaksinya sendiri tidak berubah dan bisa ditautkan lagi.</p>}
+      tombol="Ya, lepas dari aset"
+      labelProses="Melepas…"
       isianTersembunyi={{ aset_id: "", transaksi_id: transaksiId }}
     />
   );

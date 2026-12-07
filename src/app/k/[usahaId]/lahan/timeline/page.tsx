@@ -7,7 +7,7 @@ import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { PESAN_TERKUNCI } from "@/inti/catat/bersama/kunci-musim";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, Kartu, Pesan } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, Pesan } from "@/ui/dasar";
 import { PitaFase } from "@/ui/grafik/pita-fase";
 import { MeterKebutuhanBahan } from "@/ui/grafik/meter-daftar";
 import { bolehTanamanKx, masukanTanaman, muatOpsiTimeline, muatSidikTimeline, potongTimeline } from "@/modul/tanaman/tampil";
@@ -50,7 +50,7 @@ function satu(v: string | string[] | undefined): string {
  *   mengikat pita, kolom/kepala tanggal, pewarnaan baris, dan kartu berikutnya (ux W-12).
  * - Urutan DOM (375 px): judul → pemilih musim → tab → pesan terkunci → kartu Kegiatan berikutnya → kartu Umur → pita
  *   fase (pemilih lahan) → baris (daftar per HST) → kebutuhan bahan → fase dan umur panen → jenis kerja. Laptop: tabel
- *   10 kolom + kolom samping 360 px.
+ *   10 kolom selebar penuh; kartu samping di bawahnya, tiga kolom dari lg (§3.4).
  */
 export default async function HalamanTimeline({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Cari }) {
   const { usahaId } = await params;
@@ -226,7 +226,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
         </dl>
         {p.bawaan && (
           <p className="text-sm text-redup">
-            <Chip ragam="redup">{TEKS_BAWAAN}</Chip> Sebagian nilai memakai bawaan karena parameter tanam musim ini belum diisi.
+            <Chip ragam="netral">{TEKS_BAWAAN}</Chip> Sebagian nilai memakai bawaan karena parameter tanam musim ini belum diisi.
           </p>
         )}
         {dto.href.fase && (
@@ -247,7 +247,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
                   <span className="font-semibold">{j.nama}</span>
                   <span className="flex items-center gap-2 text-sm text-redup">
                     {j.cara_label}
-                    {j.patokan_kosong && <Chip ragam="perhatian">patokan belum diisi</Chip>}
+                    {j.patokan_kosong && <ChipStatus nada="perhatian" label="patokan belum diisi" />}
                   </span>
                 </li>
               ))}

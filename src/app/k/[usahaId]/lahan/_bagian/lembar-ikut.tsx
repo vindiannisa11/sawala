@@ -26,7 +26,9 @@ import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka } from "@/inti/angka";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
+import { Centang } from "@/ui/dasar";
 
 export type LahanIkut = {
   unit_id: string;
@@ -135,24 +137,26 @@ export function PenyediaIkut({
           <fieldset className="flex flex-col gap-1">
             <legend className="sr-only">{`${labelUnit} aktif`}</legend>
             {lahan.map((l) => (
-              <label key={l.unit_id} className="flex min-h-11 items-center gap-3 rounded-xl px-1 text-base hover:bg-latar">
-                <input
-                  type="checkbox"
-                  name="unit_ids"
-                  value={l.unit_id}
-                  checked={pilih.has(l.unit_id)}
-                  onChange={(e) => {
-                    const baru = new Set(pilih);
-                    if (e.target.checked) baru.add(l.unit_id);
-                    else baru.delete(l.unit_id);
-                    setPilih(baru);
-                  }}
-                  className="h-6 w-6 shrink-0 accent-hijau"
-                />
-                <span className="font-bold">{l.kode}</span>
-                <span className="num text-sm text-redup">{l.luas_m2 != null ? `${formatAngka(l.luas_m2, 0)} ${satuanUkuran}` : "Luas belum diisi"}</span>
-                {l.bertanggal && <span className="ml-auto text-xs font-semibold text-redup">{`ditanam ${tanggalPendek(l.bertanggal)}`}</span>}
-              </label>
+              <Centang
+                key={l.unit_id}
+                ragam="baris"
+                name="unit_ids"
+                value={l.unit_id}
+                checked={pilih.has(l.unit_id)}
+                onChange={(e) => {
+                  const baru = new Set(pilih);
+                  if (e.target.checked) baru.add(l.unit_id);
+                  else baru.delete(l.unit_id);
+                  setPilih(baru);
+                }}
+                judul={
+                  <span className="flex flex-wrap items-baseline gap-x-3">
+                    <span className="font-bold">{l.kode}</span>
+                    <span className="num text-sm font-normal text-redup">{l.luas_m2 != null ? `${formatAngka(l.luas_m2, 0)} ${satuanUkuran}` : "Luas belum diisi"}</span>
+                    {l.bertanggal && <span className="ml-auto text-xs font-semibold text-redup">{`ditanam ${tanggalPendek(l.bertanggal)}`}</span>}
+                  </span>
+                }
+              />
             ))}
             {tetap.map((t) => (
               <p key={t.unit_id} className="flex min-h-11 items-center gap-3 px-1 text-base text-redup">
@@ -163,10 +167,9 @@ export function PenyediaIkut({
             ))}
           </fieldset>
           {keluarBertanggal.length > 0 && (
-            <label className="flex items-start gap-2.5 rounded-xl border-2 border-rangka bg-oker-muda px-3 py-2.5 text-sm font-semibold text-oker-teks">
-              <input type="checkbox" name="yakin" required className="h-6 w-6 shrink-0 accent-hijau" />
-              <span>{`Yakin, keluarkan ${keluarBertanggal.map((l) => l.kode).join(", ")} dari musim ini walau sudah punya tanggal tanam.`}</span>
-            </label>
+            <div className="rounded-xl border-2 border-rangka bg-oker-muda px-3 text-oker-teks">
+              <Centang className="py-2" name="yakin" required judul={`Yakin, keluarkan ${keluarBertanggal.map((l) => l.kode).join(", ")} dari musim ini walau sudah punya tanggal tanam.`} />
+            </div>
           )}
           <p className="text-sm font-bold" role="status">
             {banyak === 0
@@ -198,7 +201,7 @@ export function TombolIkut({
   const gaya =
     gayaTombol === "tautan"
       ? "inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline"
-      : `inline-flex min-h-11 items-center justify-center rounded-[14px] border-2 px-4 text-base font-bold ${
+      : `inline-flex min-h-11 items-center justify-center rounded-tombol border-2 px-4 text-base font-bold ${
           gayaTombol === "utama" ? "border-rangka bg-hijau shadow-tombol text-white hover:bg-hijau-tua" : "border-rangka bg-white text-tinta hover:bg-latar"
         }`;
   return (

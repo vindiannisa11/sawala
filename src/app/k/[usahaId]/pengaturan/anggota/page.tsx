@@ -86,7 +86,12 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                       className="flex flex-col gap-2"
                       tombol="Keluarkan"
                       ragamTombol="bahaya"
-                      konfirmasi={`Keluarkan ${a.nama} dari ${kx.usaha.nama}? Ia tidak bisa lagi membuka kebun ini.`}
+                      labelProses="Mengeluarkan…"
+                      konfirmasi={{
+                        judul: `Keluarkan ${a.nama} dari ${kx.usaha.nama}?`,
+                        isi: "Ia tidak bisa lagi membuka kebun ini.",
+                        tombol: `Ya, keluarkan ${a.nama}`,
+                      }}
                     >
                       <input type="hidden" name="id" value={a.id} />
                     </FormAksi>
@@ -121,7 +126,12 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                   className="flex flex-col gap-2"
                   tombol="Cabut"
                   ragamTombol="bahaya"
-                  konfirmasi="Cabut undangan ini? Tautannya tidak bisa dipakai lagi."
+                  labelProses="Mencabut…"
+                  konfirmasi={{
+                    judul: `Cabut undangan ${u.nama_usulan || "ini"}?`,
+                    isi: "Tautannya tidak bisa dipakai lagi. Buat undangan baru bila masih perlu.",
+                    tombol: "Ya, cabut undangan",
+                  }}
                 >
                   <input type="hidden" name="id" value={u.id} />
                 </FormAksi>
@@ -151,7 +161,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                   name="setelan"
                   value={s.kode}
                   aria-pressed={setelanAktif === s.kode}
-                  className={`flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-[14px] border-2 px-4 py-2 text-left text-base font-bold ${
+                  className={`flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-tombol border-2 px-4 py-2 text-left text-base font-bold ${
                     setelanAktif === s.kode ? "border-rangka bg-hijau text-white shadow-tombol" : "border-rangka bg-white text-tinta hover:bg-latar"
                   }`}
                 >

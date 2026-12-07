@@ -12,11 +12,11 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Chip, GAYA_ISIAN, Isian, Label, Pesan, TautanTombol, Tombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TEKS_PANJANG, Isian, Label, Pesan, TautanTombol, Tombol } from "@/ui/dasar";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { PesanLembar } from "../../../buku/_lembar/form-lembar";
-import { FormTL, TombolBatal, type AksiTL } from "../../../lahan/timeline/form-tl";
+import { PesanLembar } from "@/ui/pesan-lembar";
+import { FormTL, type AksiTL } from "../../../lahan/timeline/form-tl";
 import type { TemplatRingkas } from "./muat";
 
 export type IsiAwalDto = {
@@ -31,10 +31,9 @@ export type IsiAwalDto = {
 
 export type AksiDaftarTemplat = { simpan: AksiTL; arsip: AksiTL; hapus: AksiTL; gandakan: AksiTL; isiAwal: AksiTL };
 
-const GAYA_TEKS_PANJANG = `${GAYA_ISIAN} py-3 leading-snug`;
 
 /** Tombol pembuka + Lembar berformulir. */
-function LembarAksi({
+function LembarAksiTemplat({
   tombolBuka,
   gayaBuka = "kedua",
   judul,
@@ -84,10 +83,12 @@ function LembarAksi({
             setBuka(false);
             onPesan(p);
           }}
-          kaki={(sedang) => (
+          kaki={(sedang, f) => (
             <div className="flex gap-2">
-              <TombolBatal onClick={() => setBuka(false)} autoFocus={ragam === "bahaya"} />
-              <Tombol ragam={ragam} disabled={sedang} aria-busy={sedang} className="flex-1">
+              <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} autoFocus={ragam === "bahaya"} className="flex-1">
+                Batal
+              </Tombol>
+              <Tombol form={f} ragam={ragam} disabled={sedang} aria-busy={sedang} className="flex-1">
                 {sedang ? "Menyimpan…" : tombol}
               </Tombol>
             </div>
@@ -167,24 +168,24 @@ export function DaftarTemplat({
         </div>
         <span className="flex shrink-0 flex-wrap gap-1">
           {t.bawaan && <Chip ragam="netral">Bawaan</Chip>}
-          {t.diarsipkan && <Chip ragam="redup">Arsip</Chip>}
+          {t.diarsipkan && <ChipStatus nada="netral" label="Arsip" />}
         </span>
       </div>
       {t.keterangan && <p className="line-clamp-2 text-sm">{t.keterangan}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <TautanTombol href={hrefUbah[t.id]}>Ubah</TautanTombol>
-        <LembarAksi {...umum} tombolBuka="Gandakan" judul={`Gandakan ${t.nama}`} tombol="Gandakan" aksi={aksi.gandakan} isian={{ id: t.id }}>
+        <LembarAksiTemplat {...umum} tombolBuka="Gandakan" judul={`Gandakan ${t.nama}`} tombol="Gandakan" aksi={aksi.gandakan} isian={{ id: t.id }}>
           <Label judul="Nama templat baru" bantuan={`Kosong: "${t.nama} (salinan)".`}>
             <Isian name="nama" maxLength={PANJANG_TIMELINE.nama_templat} autoComplete="off" />
           </Label>
-        </LembarAksi>
+        </LembarAksiTemplat>
         <TombolLangsung {...umum} label={t.diarsipkan ? "Pulihkan" : "Arsipkan"} aksi={aksi.arsip} isian={t.diarsipkan ? { id: t.id } : { id: t.id, diarsipkan: "on" }} />
-        <LembarAksi {...umum} gayaBuka="tautan" tombolBuka="Hapus" judul={`Hapus templat ${t.nama}?`} tombol="Hapus templat" ragam="bahaya" aksi={aksi.hapus} isian={{ id: t.id }}>
+        <LembarAksiTemplat {...umum} gayaBuka="tautan" tombolBuka="Hapus" judul={`Hapus templat ${t.nama}?`} tombol="Hapus templat" ragam="bahaya" aksi={aksi.hapus} isian={{ id: t.id }}>
           <p className="text-base">
             {formatAngka(t.banyak_baris, 0)} baris dan {formatAngka(t.banyak_fase, 0)} fase templat ini ikut dihapus. Timeline musim yang pernah memakai templat ini tidak berubah.
             Arsipkan saja bila templat masih ingin disimpan.
           </p>
-        </LembarAksi>
+        </LembarAksiTemplat>
       </div>
     </li>
   );
@@ -193,7 +194,7 @@ export function DaftarTemplat({
     <div className="flex flex-col gap-4">
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
       <div className="flex flex-wrap gap-2">
-        <LembarAksi {...umum} gayaBuka="utama" tombolBuka="Templat baru (kosong)" judul="Templat baru" tombol="Buat templat" aksi={aksi.simpan}>
+        <LembarAksiTemplat {...umum} gayaBuka="utama" tombolBuka="Templat baru (kosong)" judul="Templat baru" tombol="Buat templat" aksi={aksi.simpan}>
           <Label judul="Nama templat" wajib>
             <Isian name="nama" required minLength={2} maxLength={PANJANG_TIMELINE.nama_templat} autoComplete="off" />
           </Label>
@@ -203,9 +204,9 @@ export function DaftarTemplat({
           <Label judul="Keterangan" bantuan="Tampil di pratinjau setiap kali templat ini dipakai.">
             <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} className={GAYA_TEKS_PANJANG} />
           </Label>
-        </LembarAksi>
+        </LembarAksiTemplat>
         {isiAwal && (
-          <LembarAksi
+          <LembarAksiTemplat
             {...umum}
             tombolBuka={`Tambahkan isi awal ${isiAwal.nama}`}
             judul={`Tambahkan isi awal ${isiAwal.nama}`}
@@ -225,7 +226,7 @@ export function DaftarTemplat({
                 {formatAngka(isiAwal.bahan_tak_cocok.length, 0)} bahan tidak ada di daftar bahan kebun ini, jadi barisnya dibuat tanpa bahan: {isiAwal.bahan_tak_cocok.join(", ")}.
               </Pesan>
             )}
-          </LembarAksi>
+          </LembarAksiTemplat>
         )}
       </div>
       {aktif.length === 0 ? <p className="text-base text-redup">{kosong}</p> : <ul className="grid gap-3 lg:grid-cols-2">{aktif.map(kartu)}</ul>}

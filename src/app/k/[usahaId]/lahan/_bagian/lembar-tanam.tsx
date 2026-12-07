@@ -20,7 +20,8 @@ import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { hariLalu, tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka } from "@/inti/angka";
 import { TEKS_CATATAN_TERLIHAT } from "@/modul/tanaman/tampil/teks";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 type N = number | null;
 
@@ -120,7 +121,7 @@ export function LembarTanam({
             setPesan(null);
             setBuka(true);
           }}
-          className={`inline-flex min-h-11 items-center justify-center rounded-[14px] border-2 px-4 text-base font-bold ${
+          className={`inline-flex min-h-11 items-center justify-center rounded-tombol border-2 px-4 text-base font-bold ${
             gayaTombol === "utama" ? "border-rangka bg-hijau shadow-tombol text-white hover:bg-hijau-tua" : "border-rangka bg-white text-tinta hover:bg-latar"
           }`}
         >

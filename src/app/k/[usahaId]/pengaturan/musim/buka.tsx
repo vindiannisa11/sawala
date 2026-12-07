@@ -15,7 +15,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lembar } from "@/ui/lembar";
-import { Isian, Label } from "@/ui/dasar";
+import { Centang, Isian, Label } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import {
   TEKS_BUKA_PERSIAPAN,
@@ -25,7 +25,8 @@ import {
   teksBukaJudul,
   teksJadikanBerjalanBuka,
 } from "@/inti/catat/musim/teks";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 export type MusimBuka = {
   id: string;
@@ -78,7 +79,7 @@ export function LembarBukaMusim({
           setJadikan(jadikanBawaan);
           setBuka(true);
         }}
-        className={`inline-flex min-h-12 items-center justify-center rounded-[14px] px-4 text-base font-bold ${
+        className={`inline-flex min-h-12 items-center justify-center rounded-tombol px-4 text-base font-bold ${
           mode === "buka" ? "border-2 border-rangka bg-hijau text-white shadow-tombol hover:bg-hijau-tua" : "border-2 border-rangka bg-white text-tinta hover:bg-latar"
         }`}
       >
@@ -96,6 +97,15 @@ export function LembarBukaMusim({
         judul={mode === "buka" ? teksBukaJudul(musim.nama, tanggal || null) : `${TEKS_TOMBOL_BUKA.ubah} ${musim.nama}`}
       >
         <FormLembar
+          kakiSesudah={
+            <button
+              type="button"
+              onClick={() => setBuka(false)}
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-tombol border-2 border-rangka bg-white text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"
+            >
+              Batal
+            </button>
+          }
           key={kunci}
           aksi={aksi}
           usahaId={usahaId}
@@ -122,19 +132,9 @@ export function LembarBukaMusim({
             </p>
           )}
           {tampilJadikan && (
-            <label className="flex min-h-11 items-center gap-3 text-base font-semibold">
-              <input type="checkbox" className="h-6 w-6 shrink-0 accent-hijau" checked={jadikan} onChange={(e) => setJadikan(e.target.checked)} />
-              {teksJadikanBerjalanBuka(musim.nama)}
-            </label>
+            <Centang judul={teksJadikanBerjalanBuka(musim.nama)} checked={jadikan} onChange={(e) => setJadikan(e.target.checked)} />
           )}
         </FormLembar>
-        <button
-          type="button"
-          onClick={() => setBuka(false)}
-          className="inline-flex min-h-14 w-full items-center justify-center rounded-[14px] border-2 border-rangka bg-white text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12"
-        >
-          Batal
-        </button>
       </Lembar>
     </div>
   );

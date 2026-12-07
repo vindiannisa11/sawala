@@ -134,7 +134,7 @@ export function PeluruImpas({
             <li
               key={b.unit_id}
               data-baris-peluru=""
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[10px] px-2 py-2 hover:bg-latar focus-within:bg-latar"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-dalam px-2 py-2 hover:bg-latar focus-within:bg-latar"
             >
               <span className="min-w-0 text-sm font-bold">{b.kode}</span>
               <span className="justify-self-end">{bawah ? <ChipStatus nada="perhatian" label={TEKS_DI_BAWAH_IMPAS} /> : null}</span>

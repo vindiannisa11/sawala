@@ -312,8 +312,11 @@ describe("Stok", () => {
     expect(html).toContain(`oleh ${NAMA_PERAN.pengelola}`);
     expect(html).not.toContain(NAMA_PENGGUNA);
     expect(html).not.toContain(TEKS_TOMBOL);
-    // Data simulasi tanpa bahan stok: keping dan jalur diperiksa di sumber (ringkasan, keping baris, jalur, isian).
+    // Data simulasi tanpa bahan stok: keping dan jalur diperiksa di sumber. Keping status (ringkasan, baris) lewat
+    // `ChipStatus`, yang selalu memasang data-cetak-warna (§4.4); jalur dan isiannya ditulis di halaman.
     const sumber = readFileSync(join(import.meta.dirname, "..", "..", "src", "app", "k", "[usahaId]", "stok", "page.tsx"), "utf8");
-    expect(sumber.match(/data-cetak-warna=""/g)?.length).toBe(4);
+    expect(sumber.match(/<ChipStatus /g)?.length).toBe(2);
+    expect(sumber.match(/data-cetak-warna=""/g)?.length).toBe(2);
+    expect(readFileSync(join(import.meta.dirname, "..", "..", "src", "ui", "dasar.tsx"), "utf8")).toMatch(/export function ChipStatus[\s\S]*?<span\s+data-cetak-warna=""/);
   });
 });

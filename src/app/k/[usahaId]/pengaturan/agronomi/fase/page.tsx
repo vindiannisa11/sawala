@@ -46,7 +46,7 @@ function BarisFaseTampil({ f, no, dto, aksi }: { f: FaseDto; no: number; dto: Dt
           <span className="break-words text-base font-bold">{f.nama}</span>
           <span className="flex flex-wrap items-center gap-1.5 text-sm text-redup">
             <span>{teksMulai(f, dto)}</span>
-            {f.tanda_panen && dto.umur.bawaan && <Chip ragam="redup">{TEKS_BAWAAN}</Chip>}
+            {f.tanda_panen && dto.umur.bawaan && <Chip ragam="netral">{TEKS_BAWAAN}</Chip>}
             {f.tanda_panen && <Chip ragam="ok">Fase panen</Chip>}
             {f.tanda_rambut && <Chip ragam="info">Rambut keluar</Chip>}
             {f.dipakai > 0 && <Chip ragam="netral">{`Dipakai ${formatAngka(f.dipakai, 0)} baris timeline`}</Chip>}

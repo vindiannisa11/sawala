@@ -3,7 +3,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chip, GAYA_ISIAN, Kartu } from "@/ui/dasar";
+import { ChipStatus, GAYA_ISIAN, Kartu } from "@/ui/dasar";
 import { tanggalSah } from "@/inti/waktu";
 import type { StatusSorotan } from "@/inti/hitung/jenis";
 import { LABEL_TAB_BUKU, PESAN_TAB_TERTUTUP, type TabBuku } from "./akses";
@@ -31,10 +31,6 @@ export function KartuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: string 
   );
 }
 
-/** Keterangan "baca saja" untuk Pengelola. */
-export function KeteranganBaca({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-2.5 text-sm font-semibold text-info-teks">{children}</p>;
-}
 
 /** Ubin angka besar (prototipe kartu angka). */
 export function Ubin({ judul, nilai, keterangan, ragam }: { judul: ReactNode; nilai: ReactNode; keterangan?: ReactNode; ragam?: "galat" | "perhatian" }) {
@@ -47,56 +43,11 @@ export function Ubin({ judul, nilai, keterangan, ragam }: { judul: ReactNode; ni
   );
 }
 
+/** Sorotan Buku: `StatusSorotan` sudah sebagian dari `Nada`, jadi langsung `ChipStatus` (§4.4). */
 export function ChipSorotan({ status, label }: { status: StatusSorotan; label: string }) {
-  const ragam = status === "kritis" ? "galat" : status === "perhatian" ? "perhatian" : status === "ok" ? "ok" : "info";
-  return <Chip ragam={ragam}>{label}</Chip>;
+  return <ChipStatus nada={status} label={label} />;
 }
 
-/** Navigasi halaman (prev/next) yang mempertahankan saringan di alamat. */
-export function NavHalaman({ dasar, query, halaman, banyakHalaman }: { dasar: string; query: Record<string, string>; halaman: number; banyakHalaman: number }) {
-  if (banyakHalaman <= 1) return null;
-  const ke = (h: number) => {
-    const q = new URLSearchParams(query);
-    if (h > 1) q.set("halaman", String(h));
-    else q.delete("halaman");
-    const s = q.toString();
-    return s ? `${dasar}?${s}` : dasar;
-  };
-  return (
-    <nav aria-label="Halaman" className="flex items-center justify-between gap-2 text-sm font-bold">
-      {halaman > 1 ? (
-        <Link href={ke(halaman - 1)} className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-tinta no-underline hover:bg-latar">
-          ‹ Sebelumnya
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className="text-redup">
-        Halaman {halaman} dari {banyakHalaman}
-      </span>
-      {halaman < banyakHalaman ? (
-        <Link href={ke(halaman + 1)} className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-4 text-tinta no-underline hover:bg-latar">
-          Berikutnya ›
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
-  );
-}
-
-/** Ikon gembok: baris terkunci karena musimnya sudah ditutup bukunya (§3.3). */
-export function IkonKunci() {
-  return (
-    <span title="Musim sudah ditutup bukunya" className="inline-flex items-center text-redup">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="5" y="11" width="14" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-      </svg>
-      <span className="sr-only">Terkunci</span>
-    </span>
-  );
-}
 
 /** Saringan pilihan pada formulir GET (nilai kosong = semua). */
 export function Saring({ nama, judul, nilai, opsi, semua = "Semua" }: { nama: string; judul: string; nilai: string; opsi: { id: string; label: string }[]; semua?: string }) {

@@ -6,8 +6,8 @@
  * - HP: kartu "Saat ini" (hutang bagi hasil besar, saldo rugi, saldo piutang, Catat pembayaran) → satu kartu per musim
  *   (yang ditutup menurut tanggal tutup, lalu yang terbuka sebagai "Sementara") → jumlah musim ditutup → riwayat
  *   pembayaran.
- * - Laptop: kolom kanan 380 px berisi "Saat ini" dan riwayat; kolom kiri satu tabel musim (musim sebagai baris). Urutan
- *   DOM tetap urutan HP; penempatan kolom lewat grid.
+ * - Laptop: baris atas dua kolom "Saat ini" dan riwayat; di bawahnya tabel musim (musim sebagai baris) selebar penuh
+ *   (DESIGN-SYSTEM §3.4, tabel 7 kolom lebih). Urutan DOM tetap urutan HP; penempatan lewat grid.
  * - Cetak (Tahap 6 D-23, kritik ux W-5): kartu musim HP yang dicetak (`print:flex`, kartu `cetak-utuh`), tabel laptop
  *   tetap `print:hidden` (11 kolom ±1.100 px tidak muat A4 tegak). Grid jatuh ke satu kolom saat dicetak.
  */
@@ -59,12 +59,12 @@ export function TampilanBagiHasil({
   const adaDitutup = musim.some((m) => m.ditutup);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start print:flex print:flex-col">
-      <div className="lg:col-start-2 lg:row-start-1">
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:flex print:flex-col">
+      <div className="lg:col-start-1 lg:row-start-1">
         <KartuSaatIni dto={dto} tombolBayar={tombolBayar} />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:row-start-2">
         <div className="flex flex-col gap-4 lg:hidden print:flex">
           {musim.map((m) => (
             <KartuMusimBagiHasil key={m.siklus_id} m={m} />
@@ -74,7 +74,7 @@ export function TampilanBagiHasil({
         <div className="hidden lg:block print:hidden">{musim.length > 0 && <TabelMusim dto={dto} musim={musim} />}</div>
       </div>
 
-      <div className="lg:col-start-2 lg:row-start-2">
+      <div className="lg:col-start-2 lg:row-start-1">
         <KartuRiwayat baris={dto.pembayaran} aksiBaris={aksiBaris} />
       </div>
     </div>

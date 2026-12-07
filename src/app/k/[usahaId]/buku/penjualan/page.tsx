@@ -7,10 +7,12 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { IkonKunci, KartuTertutup, KeteranganBaca, satuParam, tglPendek } from "../_tampil";
+import { KartuTertutup, satuParam, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
+import { IkonKunci } from "@/ui/ikon";
 
 export const metadata: Metadata = { title: "Buku · Penjualan" };
 
@@ -107,7 +109,7 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
             judul={
               <span className="flex flex-wrap items-center gap-2">
                 {g.musim.nama}
-                {g.musim.ditutup && <Chip ragam="redup">Ditutup</Chip>}
+                {g.musim.ditutup && <ChipStatus nada="netral" label="Ditutup" />}
               </span>
             }
             aksi={
@@ -160,7 +162,7 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                               {p.pembeli ? ` · ${p.pembeli}` : ""}
                             </span>
                           </span>
-                          {belumLengkap.has(p.id) && <Chip ragam="perhatian">Belum lengkap</Chip>}
+                          {belumLengkap.has(p.id) && <ChipStatus nada="perhatian" label="Belum lengkap" />}
                           {terkunci && <IkonKunci />}
                           <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(bersih)}</span>
                           <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline">

@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import type { AkunSitus, JejakSitus, RingkasanSitus, UndanganPemodalTerbuka } from "@/inti/akses";
 import { saatCetakWib, tanggalWib } from "@/inti/waktu";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu, TautanTombol } from "@/ui/dasar";
 import { AksiAkun, AksiUndanganPemodal, FormUndangPemodal } from "./form";
 import type { KartuCadangan } from "./cadangan";
 
@@ -74,7 +74,7 @@ export function KartuRingkasanSitus({ r }: { r: RingkasanSitus }) {
             <li key={k.usaha_id} className="flex flex-col gap-0.5 py-2.5">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-bold">{k.nama}</span>
-                {k.diarsipkan && <Chip ragam="redup">Diarsipkan</Chip>}
+                {k.diarsipkan && <ChipStatus nada="netral" label="Diarsipkan" />}
               </span>
               <span className="text-sm text-redup">
                 {k.pemodal.length ? `Pemodal: ${k.pemodal.join(", ")}` : "Tanpa Pemodal aktif"} · {k.jumlah_pengelola} Pengelola · dibuat {tanggalDariIso(k.dibuat_pada)}
@@ -120,7 +120,7 @@ export function KartuCadanganTerakhir({ c }: { c: KartuCadangan }) {
       {c.jenis === "penyedia" && <p className="text-base">Cadangan dikelola penyedia basis data (lihat PASANG §7).</p>}
       {c.jenis === "belum" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Chip ragam="galat">Belum ada cadangan</Chip>
+          <ChipStatus nada="kritis" label="Belum ada cadangan" />
           <span className="text-sm text-redup">Jalankan npm run cadangan, lalu jadwalkan setiap malam (PASANG §7).</span>
         </div>
       )}
@@ -128,9 +128,9 @@ export function KartuCadanganTerakhir({ c }: { c: KartuCadangan }) {
       {c.jenis === "ada" && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-bold">{c.dibuat_wib}</span>
-          {c.gagal && <Chip ragam="galat">Pemeriksaan cadangan gagal</Chip>}
-          {c.basi && <Chip ragam="galat">Lebih dari 36 jam</Chip>}
-          {!c.gagal && !c.basi && <Chip ragam="ok">Baru</Chip>}
+          {c.gagal && <ChipStatus nada="kritis" label="Pemeriksaan cadangan gagal" />}
+          {c.basi && <ChipStatus nada="kritis" label="Lebih dari 36 jam" />}
+          {!c.gagal && !c.basi && <ChipStatus nada="ok" label="Baru" />}
         </div>
       )}
     </Kartu>
@@ -199,7 +199,7 @@ export function IsiAkunAdmin({
               <span className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-bold">{a.nama}</span>
                 {a.admin_situs && <Chip ragam="info">Admin</Chip>}
-                {!a.aktif && <Chip ragam="galat">Nonaktif</Chip>}
+                {!a.aktif && <ChipStatus nada="kritis" label="Nonaktif" />}
               </span>
               <span className="text-sm text-redup">{a.pengenal}</span>
               <span className="text-sm text-redup">{teksKeanggotaan(a)}</span>

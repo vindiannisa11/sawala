@@ -10,11 +10,13 @@ import { tambahHari } from "@/inti/hitung/bantu";
 import { tanggalWib } from "@/inti/waktu";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { isianHutangSisa } from "@/inti/catat/hutang/hutang";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
-import { IkonBuka } from "@/ui/ikon";
+import { Chip, ChipStatus, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { IkonBuka, IkonKunci } from "@/ui/ikon";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksesBuku } from "../akses";
-import { IkonKunci, KartuTertutup, KeteranganBaca, NavHalaman, Saring, satuParam, tglPendek } from "../_tampil";
+import { KartuTertutup, Saring, satuParam, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
+import { NavHalaman } from "@/ui/nav-halaman";
 import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
 import { LembarHutang, type AwalHutang } from "../hutang/lembar-hutang";
 import { aksiSimpanHutang } from "../hutang/aksi";
@@ -320,13 +322,13 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
                     </div>
                     {adaTanda && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {t.kategori && <Chip ragam="redup">{t.kategori}</Chip>}
+                        {t.kategori && <Chip ragam="netral">{t.kategori}</Chip>}
                         {t.status !== "lunas" && (
-                          <Chip ragam={t.status === "kasbon" || t.status === "belum_bayar" || t.status === "dp" ? "perhatian" : "info"}>{t.status_label}</Chip>
+                          <ChipStatus nada={t.status === "kasbon" || t.status === "belum_bayar" || t.status === "dp" ? "perhatian" : "info"} label={t.status_label} />
                         )}
                         {t.kas_pemodal && <Chip ragam="info">{t.sumber_label}</Chip>}
                         {t.terkunci && <IkonKunci />}
-                        {t.diperiksa && <Chip ragam="ok">✓ Diperiksa</Chip>}
+                        {t.diperiksa && <ChipStatus nada="ok" label="Diperiksa" />}
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-redup">
@@ -338,7 +340,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
                     </div>
                     {t.dp_tanpa_hutang && (
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        <Chip ragam="perhatian">DP tanpa hutang</Chip>
+                        <ChipStatus nada="perhatian" label="DP tanpa hutang" />
                         {sisa && opsiHutang && (
                           <LembarHutang
                             aksi={aksiSimpanHutang.bind(null, usahaId)}

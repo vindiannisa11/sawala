@@ -1,12 +1,17 @@
 "use client";
 /**
- * Tombol + lembar konfirmasi untuk tindakan yang menghapus (Batalkan kiriman terakhir, Hapus hutang, Hapus pembayaran).
- * Lembar menyebut apa yang dihapus dan jumlahnya sebelum Simpan (alur S12 "Batalkan kiriman terakhir").
+ * Tombol + lembar konfirmasi untuk tindakan yang menghapus lewat Server Action (Batalkan kiriman terakhir, Hapus hutang,
+ * Hapus pembayaran, Lepas dari aset). Anatomi §6.2: judul berupa pertanyaan yang menyebut objeknya, badan menyebut
+ * nilai dan akibatnya, kaki `Batal` (kiri, fokus awal) dan tombol bahaya (kanan) berlabel kata kerja dan objek
+ * (*Ya, hapus hutang*); saat mengirim berlabel *Menghapus…*. Untuk konfirmasi yang bukan Server Action lembar, pakai
+ * `useKonfirmasi` (`./konfirmasi`).
  */
-import { useState, type ReactNode } from "react";
-import { Lembar } from "@/ui/lembar";
-import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { FormLembar, PesanLembar, type AksiLembar } from "./form-lembar";
+import { useRef, useState, type ReactNode } from "react";
+import { Lembar } from "./lembar";
+import { useKunciKirim } from "./draf/isian-kirim";
+import { FormLembar, type AksiLembar } from "./form-lembar";
+import { PesanLembar } from "./pesan-lembar";
+import { gayaTombol } from "./dasar";
 
 export function LembarHapus({
   aksi,
@@ -16,6 +21,7 @@ export function LembarHapus({
   judul,
   keterangan,
   tombol,
+  labelProses = "Menghapus…",
   isianTersembunyi,
   kecil,
 }: {
@@ -23,9 +29,12 @@ export function LembarHapus({
   usahaId: string;
   penggunaId: string;
   tombolBuka: ReactNode;
+  /** Pertanyaan yang menyebut objeknya: "Hapus hutang Toko Tani Jaya?" */
   judul: ReactNode;
   keterangan: ReactNode;
+  /** Kata kerja dan objek: "Ya, hapus hutang". */
   tombol: ReactNode;
+  labelProses?: ReactNode;
   isianTersembunyi: Record<string, string>;
   /** Tombol buka berupa tautan teks kecil (di baris daftar). */
   kecil?: boolean;
@@ -33,6 +42,7 @@ export function LembarHapus({
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
   const [pesan, setPesan] = useState<string | null>(null);
+  const refBatal = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button
@@ -42,16 +52,12 @@ export function LembarHapus({
           setPesan(null);
           setBuka(true);
         }}
-        className={
-          kecil
-            ? "min-h-11 px-2 text-sm font-bold text-merah underline"
-            : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-merah hover:bg-merah-muda sm:min-h-12"
-        }
+        className={kecil ? "min-h-11 px-2 text-sm font-bold text-merah underline" : gayaTombol({ ragam: "bahaya" })}
       >
         {tombolBuka}
       </button>
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
-      <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul}>
+      <Lembar buka={buka} onTutup={() => setBuka(false)} judul={judul} fokusAwal={refBatal}>
         <FormLembar
           key={kunci}
           aksi={aksi}
@@ -60,6 +66,9 @@ export function LembarHapus({
           kunci={kunci}
           ragamTombol="bahaya"
           tombol={tombol}
+          labelProses={labelProses}
+          batal={() => setBuka(false)}
+          refBatal={refBatal}
           onOk={(p) => {
             setBuka(false);
             setPesan(p);

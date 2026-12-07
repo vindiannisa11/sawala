@@ -10,10 +10,12 @@ import { ambilModul } from "@/inti/kontrak/modul";
 import { uraiAtribut } from "@/inti/catat/kegiatan/kegiatan";
 import { unitDicakupTutup } from "@/inti/catat/tutup/periksa";
 import { lahanDalamCakupan } from "@/inti/catat/bersama/kunci-kegiatan";
-import { Chip, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_ISIAN, Kartu, PilLahan, TautanTombol, Tombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, KeteranganBaca, NavHalaman, Saring, Ubin, satuParam, tglPendek } from "../_tampil";
+import { KartuTertutup, Saring, Ubin, satuParam, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
+import { NavHalaman } from "@/ui/nav-halaman";
 
 export const metadata: Metadata = { title: "Buku · Kegiatan" };
 
@@ -196,8 +198,8 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
                       <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? "—") : "Kegiatan"}</span>
-                      <Chip ragam="redup">{k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"}</Chip>
-                      {k.status === "rencana" && <Chip ragam="info">Rencana</Chip>}
+                      <PilLahan kode={k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"} />
+                      {k.status === "rencana" && <ChipStatus nada="info" label="Rencana" />}
                       {umur && n != null && n >= 0 && (
                         <span className="text-xs font-bold text-redup">
                           {n} {umur.singkat}

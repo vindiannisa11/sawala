@@ -13,7 +13,7 @@ import { potongLaporanKebutuhan } from "@/inti/tampil/laporan/kebutuhan";
 import { NAMA_LAPORAN } from "@/inti/tampil/laporan/nama";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
-import { Chip } from "@/ui/dasar";
+import { ChipStatus } from "@/ui/dasar";
 import { GrafikKebutuhanDana } from "../../_dashboard/grafik-kebutuhan";
 import { propsKirimDashboard } from "../../_dashboard/judul";
 import { aksiKirimDana } from "../../buku/dana/aksi";
@@ -65,7 +65,7 @@ export default async function LaporanKebutuhanDana({ params }: { params: Promise
       <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.kebutuhan_dana} cetak />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start print:grid-cols-1">
         <GrafikKebutuhanDana data={g} id={null} adaRencana={g.ada_rencana} adaHutang={g.ada_hutang} />
-        {!kosong && <Rincian dto={dto} hariIni={hariIni} tombolKirim={kirim ? <LembarKirimDana {...kirim} /> : null} />}
+        {!kosong && <RincianKebutuhan dto={dto} hariIni={hariIni} tombolKirim={kirim ? <LembarKirimDana {...kirim} /> : null} />}
       </div>
     </>
   );
@@ -103,7 +103,7 @@ function DaftarNilai({ baris, kosong }: { baris: readonly { nama: string; nilai:
   );
 }
 
-function Rincian({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutuhan; hariIni: string; tombolKirim: ReactNode }) {
+function RincianKebutuhan({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutuhan; hariIni: string; tombolKirim: ReactNode }) {
   const dn1 = nilaiSuku(dto, "DN-1");
   const dn2 = nilaiSuku(dto, "DN-2");
   const dn3 = nilaiSuku(dto, "DN-3");
@@ -126,7 +126,7 @@ function Rincian({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutuhan; hari
                     Jatuh tempo {tanggalPendek(h.jatuh_tempo)}
                     {h.jatuh_tempo < hariIni && (
                       <span className="ml-1.5 align-middle">
-                        <Chip ragam="perhatian">Lewat</Chip>
+                        <ChipStatus nada="perhatian" label="Lewat" />
                       </span>
                     )}
                   </span>

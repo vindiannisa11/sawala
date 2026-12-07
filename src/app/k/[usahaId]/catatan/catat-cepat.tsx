@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { Tombol } from "@/ui/dasar";
-import { GAYA_TANDA, Ikon, IkonPanah, type KodeTanda, type NamaIkon } from "@/ui/ikon";
+import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
+import { NADA_TANDA, type KodeTanda, type NamaIkon } from "@/ui/ikon";
 import { Lembar } from "@/ui/lembar";
 
 type PilihanCatat = {
@@ -50,26 +50,11 @@ export function TombolCatatCepat({ usahaId, bolehPenjualan }: { usahaId: string;
         + Catat
       </Tombol>
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul="Catat baru">
-        <ul className="-mx-2 flex flex-col divide-y divide-garis">
+        <DaftarMenu bingkai={false}>
           {pilihan.map((p) => (
-            <li key={p.href}>
-              <Link
-                href={p.href}
-                onClick={() => setBuka(false)}
-                className="flex min-h-[72px] items-center gap-3 rounded-xl px-2 py-3 no-underline hover:bg-latar"
-              >
-                <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl ${GAYA_TANDA[p.tanda]}`}>
-                  <Ikon nama={p.ikon} ukuran={20} />
-                </span>
-                <span className="flex min-w-0 grow flex-col gap-0.5">
-                  <span className="text-base font-extrabold text-tinta">{p.judul}</span>
-                  <span className="text-[13px] leading-snug text-redup">{p.keterangan}</span>
-                </span>
-                <IkonPanah />
-              </Link>
-            </li>
+            <BarisMenu key={p.href} rapat judul={p.judul} ringkas={p.keterangan} href={p.href} ikon={p.ikon} nada={NADA_TANDA[p.tanda]} onClick={() => setBuka(false)} />
           ))}
-        </ul>
+        </DaftarMenu>
       </Lembar>
     </>
   );

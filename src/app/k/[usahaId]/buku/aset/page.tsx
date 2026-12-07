@@ -6,22 +6,23 @@ import { potongAset } from "@/inti/tampil/laporan/aset";
 import { muatAset } from "@/inti/tampil/laporan/aset-muat";
 import type { BarisAset, DtoAset, KepingAset } from "@/inti/tampil/laporan/aset-jenis";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { Chip, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, KeteranganBaca, Ubin, tglPendek } from "../_tampil";
-import { LembarHapus } from "../_lembar/lembar-hapus";
-import type { AksiLembar } from "../_lembar/form-lembar";
+import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KeteranganBaca } from "@/ui/dasar";
+import { LembarHapus } from "@/ui/lembar-hapus";
+import type { AksiLembar } from "@/ui/form-lembar";
 import { LembarAset } from "./form-aset";
 import { PanelBelumTerkait, TombolLepas } from "./tautkan";
 import { aksiBuatAset, aksiHapusAset, aksiTautkanAset, aksiUbahAset } from "./aksi";
 
 export const metadata: Metadata = { title: "Buku · Aset" };
 
-const KEPING: Record<KepingAset, { label: string; ragam: "perhatian" | "redup" }> = {
-  tanpa_transaksi: { label: "Belum ada transaksi tertaut", ragam: "perhatian" },
-  umur_kosong: { label: "Umur pakai kosong", ragam: "perhatian" },
-  habis: { label: "Habis disusutkan", ragam: "redup" },
+const KEPING: Record<KepingAset, { label: string; nada: "perhatian" | "netral" }> = {
+  tanpa_transaksi: { label: "Belum ada transaksi tertaut", nada: "perhatian" },
+  umur_kosong: { label: "Umur pakai kosong", nada: "perhatian" },
+  habis: { label: "Habis disusutkan", nada: "netral" },
 };
 
 /**
@@ -154,9 +155,7 @@ function KartuAset({
       {b.keping.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {b.keping.map((k) => (
-            <Chip key={k} ragam={KEPING[k].ragam}>
-              {KEPING[k].label}
-            </Chip>
+            <ChipStatus key={k} nada={KEPING[k].nada} label={KEPING[k].label} />
           ))}
         </div>
       )}
@@ -232,7 +231,7 @@ function KartuAset({
               tombolBuka="Hapus"
               judul={`Hapus aset ${b.nama}?`}
               keterangan="Aset ini belum punya transaksi tertaut. Penghapusan tetap tercatat di Riwayat perubahan."
-              tombol="Hapus aset"
+              tombol="Ya, hapus aset"
               isianTersembunyi={{ id: b.id }}
             />
           )}

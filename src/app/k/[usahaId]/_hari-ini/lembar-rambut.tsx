@@ -6,10 +6,11 @@
  * lembar mengatakannya. Kunci kiriman dibuat saat lembar dibuka dan diputar hanya sesudah berhasil (`useKirimLembar`).
  * Isian: siklus_id dan unit_id tersembunyi, satu tanggal (bawaan hari ini; paling awal sehari sesudah tanggal tanam).
  */
+import { useId } from "react";
 import { useOffline } from "next/offline";
 import type { Tanggal } from "@/inti/hitung/jenis";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { Isian, Label, Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
@@ -28,6 +29,7 @@ type Props = {
 export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut }: Props) {
   const luring = useOffline();
   const { setPesan } = useHariIni();
+  const idForm = useId();
   const l = useKirimLembar(aksi, (h) => {
     if (h.hasil.ulang) {
       setPesan("Keluar rambut ini sudah dicatat sebelumnya.");
@@ -42,12 +44,13 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
       <button
         type="button"
         onClick={l.buka}
-        className="min-h-11 rounded-[14px] border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta"
+        className="min-h-11 rounded-tombol border-2 border-rangka bg-white px-3.5 text-base font-bold text-tinta"
       >
         Catat keluar rambut
       </button>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul={`Keluar rambut lahan ${kode}`}>
         <form
+          id={idForm}
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
@@ -61,15 +64,17 @@ export function TombolRambut({ usahaId, penggunaId, hariIni, aksi, kode, rambut 
           <Label judul="Tanggal keluar rambut" bantuan="Perkiraan panen dihitung ulang dari tanggal ini.">
             <Isian type="date" name="tanggal_keluar_rambut" required defaultValue={hariIni} min={rambut.min ?? undefined} max={hariIni} />
           </Label>
-          {l.galat && (
-            <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
-              {l.galat}
-            </p>
-          )}
-          {luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Butuh sinyal. Catatan ini tidak disimpan di ponsel; coba lagi begitu sinyal kembali.</p>}
-          <Tombol type="submit" disabled={l.sedang || luring}>
-            {l.sedang ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
-          </Tombol>
+          <KakiLembar>
+            {l.galat && (
+              <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
+                {l.galat}
+              </p>
+            )}
+            {luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Butuh sinyal. Catatan ini tidak disimpan di ponsel; coba lagi begitu sinyal kembali.</p>}
+            <Tombol type="submit" form={idForm} disabled={l.sedang || luring}>
+              {l.sedang ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
+            </Tombol>
+          </KakiLembar>
         </form>
       </Lembar>
     </>

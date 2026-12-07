@@ -11,14 +11,15 @@
 import { useState, type ReactNode } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import { useSiarPesanHalaman } from "./pesan-halaman";
 
 const GAYA_BUKA = {
   utama:
-    "inline-flex min-h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
   kedua:
-    "inline-flex min-h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-white px-5 text-[17px] font-bold text-tinta hover:bg-latar sm:min-h-12 disabled:cursor-not-allowed disabled:opacity-60",
   tautan: "min-h-11 px-2 text-base font-bold text-hijau underline disabled:opacity-50",
   bahaya: "min-h-11 px-2 text-base font-bold text-merah underline disabled:opacity-50",
 } as const;

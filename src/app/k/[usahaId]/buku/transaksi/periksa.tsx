@@ -59,7 +59,7 @@ function FormTanda({
         disabled={sedang}
         aria-busy={sedang}
         aria-label={judulAria}
-        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[14px] px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 ${gaya}`}
+        className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-tombol px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60 ${gaya}`}
       >
         {sedang ? labelSedang : label}
       </button>

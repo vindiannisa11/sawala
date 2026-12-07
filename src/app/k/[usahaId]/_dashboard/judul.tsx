@@ -20,7 +20,7 @@ import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
 import { TautanTombol } from "@/ui/dasar";
 import { Ikon } from "@/ui/ikon";
-import type { AksiLembar } from "../buku/_lembar/form-lembar";
+import type { AksiLembar } from "@/ui/form-lembar";
 
 /** Kunci props `LembarKirimDana` yang boleh menyeberang dari dashboard (kritik ux S-2, bocor S-5). */
 export const KUNCI_PROPS_KIRIM = ["aksi", "usahaId", "penggunaId", "saran", "pratinjau", "ringkas"] as const;

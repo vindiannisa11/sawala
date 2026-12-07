@@ -1,4 +1,4 @@
-import { GAYA_TANDA, IkonPanah, IkonTanda } from "@/ui/ikon";
+import { GAYA_TANDA, IkonKunci, IkonPanah, IkonTanda } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { bolehKx } from "@/inti/akses";
@@ -53,7 +53,7 @@ export default async function HalamanCatatan({
       <DaftarDraf usahaId={kx.usaha_id} penggunaId={kx.pengguna.id} judul="Belum terkirim / Ditolak" />
 
       <div className="flex flex-col gap-2.5">
-        <nav aria-label="Saring tanggal" className="flex gap-1 rounded-[14px] border-2 border-rangka bg-white p-1">
+        <nav aria-label="Saring tanggal" className="flex gap-1 rounded-tombol border-2 border-rangka bg-white p-1">
           {(["hari", "7", "30", "semua"] as const).map((t) => (
             <Segmen key={t} href={alamatCatatan(dasar, saring, { tgl: t })} aktif={saring.tgl === t}>
               {LABEL_TANGGAL[t]}
@@ -229,9 +229,7 @@ function BarisEntri({ e }: { e: EntriCatatan }) {
           <span className="flex flex-wrap items-center gap-2 pt-0.5">
             {e.oleh && <span className="text-[13px] font-semibold text-redup">oleh {e.oleh}</span>}
             {e.terkunci && (
-              <span className="inline-flex items-center gap-1 text-[13px] font-bold text-redup" title="Musim ini sudah ditutup bukunya">
-                <IkonGembok /> Terkunci
-              </span>
+              <IkonKunci label="Terkunci" />
             )}
             {e.diperiksa && <span className="text-[13px] font-bold text-hijau-teks">Diperiksa ✓</span>}
           </span>
@@ -256,21 +254,12 @@ function BarisEntri({ e }: { e: EntriCatatan }) {
   );
 }
 
-function IkonGembok() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 018 0v4" />
-    </svg>
-  );
-}
-
 function Segmen({ href, aktif, children }: { href: string; aktif: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-current={aktif ? "true" : undefined}
-      className={`flex min-h-11 flex-1 items-center justify-center rounded-[10px] px-1 text-center text-sm leading-tight no-underline sm:text-base ${aktif ? "bg-tinta font-extrabold text-white" : "font-semibold text-tinta hover:bg-latar"}`}
+      className={`flex min-h-11 flex-1 items-center justify-center rounded-dalam px-1 text-center text-sm leading-tight no-underline sm:text-base ${aktif ? "bg-tinta font-extrabold text-white" : "font-semibold text-tinta hover:bg-latar"}`}
     >
       {children}
     </Link>
@@ -315,7 +304,7 @@ function Rentang({ dasar, saring }: { dasar: string; saring: SaringCatatan }) {
           <input type="date" name="sampai" defaultValue={saring.sampai ?? ""} className={GAYA_ISIAN} />
         </label>
       </div>
-      <Tombol type="submit" ukuran="padat" className="min-h-12">
+      <Tombol type="submit">
         Terapkan
       </Tombol>
     </form>

@@ -9,10 +9,10 @@
  * "terbuka" dan pulau ini lepas. ok → kunci diputar dan pindah ke `?musim={id}&batal=1`; galat → tampil di sini dan
  * `router.refresh()`. Kunci tidak diputar saat lembar dibuka.
  */
-import { useState, useTransition, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { Pesan, Tombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
@@ -45,6 +45,7 @@ export function BatalTutupBuku({
   const router = useRouter();
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
+  const idForm = useId();
   const [mengirim, mulai] = useTransition();
   const [galat, setGalat] = useState<string | null>(null);
 
@@ -86,7 +87,7 @@ export function BatalTutupBuku({
       </Tombol>
       {galat && <Pesan ragam="galat">{galat}</Pesan>}
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={`${TEKS_BATAL_TUTUP.tombol} ${musim}?`}>
-        <form className="flex flex-col gap-4" onSubmit={kirim}>
+        <form id={idForm} className="flex flex-col gap-4" onSubmit={kirim}>
           <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
           <input type="hidden" name="tutup_buku_id" value={tutupBukuId} />
           <p className="text-base">{TEKS_BATAL_TUTUP.isi}</p>
@@ -107,8 +108,11 @@ export function BatalTutupBuku({
               )}
             </div>
           )}
+        </form>
+        <KakiLembar>
           <Tombol
             type="submit"
+            form={idForm}
             ragam="bahaya"
             disabled={mengirim}
             aria-busy={mengirim}
@@ -116,15 +120,15 @@ export function BatalTutupBuku({
           >
             {mengirim ? "Membatalkan…" : TEKS_BATAL_TUTUP.ya}
           </Tombol>
-        </form>
-        <Tombol
-          type="button"
-          ragam="kedua"
-          onClick={() => setBuka(false)}
-          className="w-full"
-        >
-          Batal
-        </Tombol>
+          <Tombol
+            type="button"
+            ragam="kedua"
+            onClick={() => setBuka(false)}
+            className="w-full"
+          >
+            Batal
+          </Tombol>
+        </KakiLembar>
       </Lembar>
     </div>
   );

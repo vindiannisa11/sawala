@@ -12,14 +12,11 @@ import {
   aksiUbahAktifAkun,
   aksiUndangPemodal,
 } from "./aksi";
-import { Isian, Label, Pesan } from "@/ui/dasar";
+import { Isian, Label, Pesan, Tombol } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
 import { KotakTautan } from "@/ui/salin";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
-
-/** Tombol kedua setinggi Tombol dasar (56px di HP, 48px di layar lebar) agar sebaris dengan TombolKirim di sebelahnya. */
-const GAYA_TOMBOL_KEDUA = "inline-flex min-h-14 items-center justify-center self-start rounded-[14px] border-2 border-rangka bg-white px-5 text-[17px] font-bold sm:min-h-12";
 
 export function FormUndangPemodal() {
   const [hasil, kirim] = useActionState(aksiUndangPemodal, null);
@@ -97,15 +94,18 @@ export function AksiUndanganPemodal({ id, nama }: { id: string; nama: string }) 
             ) : null
           }
         />
-        <button type="button" className={`${GAYA_TOMBOL_KEDUA} text-merah hover:bg-merah-muda`} onClick={() => setCabut(true)}>
+        <Tombol type="button" ragam="bahaya" className="self-start" onClick={() => setCabut(true)}>
           Cabut
-        </button>
+        </Tombol>
       </div>
       <Lembar buka={cabut} onTutup={() => setCabut(false)} judul="Cabut undangan?">
         <p className="text-base">
           Tautan untuk <strong>{nama}</strong> tidak bisa dipakai lagi. Bila masih perlu, buat undangan baru.
         </p>
-        <FormKunci aksi={aksiCabutUndanganPemodal} isian={{ id }} tombol="Cabut undangan" ragam="bahaya" />
+        {/* Formulir konfirmasi hanya berisi isian tersembunyi dan tombol: seluruhnya di kaki lembar. */}
+        <KakiLembar>
+          <FormKunci aksi={aksiCabutUndanganPemodal} isian={{ id }} tombol="Cabut undangan" ragam="bahaya" />
+        </KakiLembar>
       </Lembar>
     </div>
   );
@@ -116,9 +116,9 @@ export function AksiAkun({ id, nama, aktif, diriSendiri }: { id: string; nama: s
   const [buka, setBuka] = useState(false);
   return (
     <>
-      <button type="button" className={`${GAYA_TOMBOL_KEDUA} text-tinta hover:bg-latar`} onClick={() => setBuka(true)}>
+      <Tombol type="button" ragam="kedua" className="self-start" onClick={() => setBuka(true)}>
         Atur akun
-      </button>
+      </Tombol>
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={nama}>
         {diriSendiri ? (
           <p className="text-base">Ini akun Anda. Ganti kata sandi dan keluar dari semua perangkat lewat halaman Akun saya.</p>

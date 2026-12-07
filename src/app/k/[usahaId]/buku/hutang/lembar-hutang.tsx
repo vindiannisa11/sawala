@@ -9,7 +9,8 @@ import { IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
 import { Isian, Label, Pilih } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { FormLembar, PesanLembar, type AksiLembar } from "../_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 export type Opsi = { id: string; label: string };
 
@@ -70,7 +71,7 @@ export function LembarHutang({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-hijau-teks underline"
-            : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
+            : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
         }
       >
         {tombolBuka}

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { hitungKini } from "../../../_server/hitung";
 import { potongStok, type BarisStok } from "@/inti/tampil/stok";
 import { formatAngka } from "@/inti/angka";
-import { GAYA_STATUS } from "./gaya";
-import { Kartu, JudulHalaman } from "@/ui/dasar";
+import { NADA_STATUS_STOK } from "./gaya";
+import { ChipStatus, Kartu, JudulHalaman } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import { saatCetakWib } from "@/inti/waktu";
 import { KopCetak } from "../laporan/_bagian/kop-cetak";
@@ -33,9 +33,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
         {stok.ringkas.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {stok.ringkas.map((r) => (
-              <span key={r.status} data-cetak-warna="" className={`inline-flex min-h-7 items-center rounded-full border-2 border-rangka px-3 text-[13px] font-bold ${GAYA_STATUS[r.status]}`}>
-                {r.banyak} {r.label.toLowerCase()}
-              </span>
+              <ChipStatus key={r.status} nada={NADA_STATUS_STOK[r.status]} label={`${r.banyak} ${r.label.toLowerCase()}`} />
             ))}
           </div>
         ) : (
@@ -62,7 +60,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
           <ul className="flex flex-col">
             {stok.bahan.map((b) => (
               <li key={b.id} className="border-t border-garis first:border-t-0">
-                <BarisBahan b={b} href={`/k/${usahaId}/stok/${b.id}`} />
+                <BarisStokBahan b={b} href={`/k/${usahaId}/stok/${b.id}`} />
               </li>
             ))}
           </ul>
@@ -72,7 +70,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
   );
 }
 
-function BarisBahan({ b, href }: { b: BarisStok; href: string }) {
+function BarisStokBahan({ b, href }: { b: BarisStok; href: string }) {
   return (
     <Link href={href} className="flex min-h-14 flex-col gap-2 py-3 text-tinta no-underline">
       <span className="flex items-center gap-3">
@@ -89,8 +87,8 @@ function BarisBahan({ b, href }: { b: BarisStok; href: string }) {
           <span className={`num whitespace-nowrap text-[17px] font-extrabold ${b.sisa < 0 ? "text-merah" : ""}`}>
             {formatAngka(b.sisa)} {b.satuan}
           </span>
-          <span data-cetak-warna="" className={`whitespace-nowrap rounded-full border-2 border-rangka px-2.5 py-0.5 text-[13px] font-bold ${GAYA_STATUS[b.status]}`}>
-            {b.label}
+          <span className="whitespace-nowrap">
+            <ChipStatus nada={NADA_STATUS_STOK[b.status]} label={b.label} />
           </span>
         </span>
         <IkonPanah />

@@ -13,7 +13,8 @@ import { useState } from "react";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { Isian, Label } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import type { DtoParameter, KolomParameter } from "./_bagian/jenis";
 
 type Dto = Pick<DtoParameter, "nilai" | "petunjuk" | "satuan_umur" | "ada_baris"> & { siklus_id: string };
@@ -35,7 +36,7 @@ function Daftar({ dto, k, judul, contoh }: { dto: Dto; k: KolomParameter; judul:
   );
 }
 
-export function FormParameter({ aksi, usahaId, penggunaId, dto }: { aksi: AksiLembar; usahaId: string; penggunaId: string; dto: Dto }) {
+export function FormParameterAgronomi({ aksi, usahaId, penggunaId, dto }: { aksi: AksiLembar; usahaId: string; penggunaId: string; dto: Dto }) {
   const [kunci, putar] = useKunciKirim();
   const [pesan, setPesan] = useState<string | null>(null);
   const u = dto.satuan_umur;

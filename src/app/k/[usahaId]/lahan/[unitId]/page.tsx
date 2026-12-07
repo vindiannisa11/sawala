@@ -192,7 +192,7 @@ export default async function HalamanKartuLahan({
             {dto.kelayakan && musim && <PernyataanKelayakan f={dto.kelayakan} namaMusim={musim.nama} />}
             {dto.perkiraan && musim && <TabelPerkiraan r={dto.perkiraan} namaMusim={musim.nama} />}
             {dto.per_musim && dto.per_musim.length > 0 && <PerMusim daftar={dto.per_musim} />}
-            {dto.kartu && <GrafikKartu g={dto.kartu} kode={u.kode} />}
+            {dto.kartu && <GrafikKartuLahan g={dto.kartu} kode={u.kode} />}
           </div>
         )}
       </div>
@@ -304,7 +304,7 @@ function PerMusim({ daftar }: { daftar: NonNullable<DtoKartuLahan["per_musim"]> 
 }
 
 /** G (PL-28 sampai PL-31, N): grafik + satu tabel lengkap sebagai kembarannya (ux W-10). */
-function GrafikKartu({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>; kode: string }) {
+function GrafikKartuLahan({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>; kode: string }) {
   const belum = teksPosBelumDiketahui(g.pos_belum_diketahui);
   const tabel = (
     <div className="flex flex-col gap-1.5">

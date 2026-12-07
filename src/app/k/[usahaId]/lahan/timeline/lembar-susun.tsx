@@ -6,18 +6,18 @@
  *
  * Kelompok Baru / Diperbarui / Tetap / Tidak lagi di timeline / Belum bisa disusun. Per baris: bahan · Σ dosis per
  * 1.000 m² · kuantitas per lahan · sub kategori (+ "Terapkan ke semua") · harga (saran) · AG-3 sebelum → sesudah.
- * Kaki: selisih total. Menutup lembar (atau berhasil) mengganti URL tanpa `susun` (`router.replace`, tanpa gulir).
+ * Kaki (slot kaki tetap `Lembar`, lewat `FormTL`): selisih total dan tombol. Menutup lembar (atau berhasil) mengganti URL tanpa `susun` (`router.replace`, tanpa gulir).
  * Sidik basi ditolak perintah; tombol "Muat ulang pratinjau" memanggil `router.refresh()`.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { GAYA_ISIAN, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, GAYA_ISIAN, Label, Pilih, Pesan, Tombol } from "@/ui/dasar";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { Id } from "@/inti/hitung/jenis";
 import { URUTAN_KELOMPOK_SUSUN, type BarisSusun, type KelompokSusun, type LahanSusun, type PratinjauSusun } from "@/modul/tanaman/catat/susun-pratinjau";
-import { FormTL, TombolBatal, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "./form-tl";
 import { hitungSusun, labelSusun, sebelumSusun, sesudahSusun, teksHapusSusun, type IsianSusun } from "./bantu";
 
 /** Bentuk `DtoSusunPos` (`M/catat/susun-muat.ts`, hanya server); diulang di sini agar klien tidak menyentuh berkas itu. */
@@ -111,12 +111,20 @@ export function LembarSusun({
       {dto.kosong ? (
         <>
           <p className="text-base">{TEKS_KOSONG[dto.kosong]}</p>
-          <TombolBatal onClick={tutup}>Tutup</TombolBatal>
+          <KakiLembar>
+            <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
+              Tutup
+            </Tombol>
+          </KakiLembar>
         </>
       ) : dto.baris.length === 0 ? (
         <>
           <p className="text-base">Timeline musim ini belum memakai bahan berdosis. Tidak ada pos yang bisa disusun.</p>
-          <TombolBatal onClick={tutup}>Tutup</TombolBatal>
+          <KakiLembar>
+            <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
+              Tutup
+            </Tombol>
+          </KakiLembar>
         </>
       ) : (
         <FormTL
@@ -135,8 +143,8 @@ export function LembarSusun({
             onPesan(pesan);
             router.replace(hrefTutup, { scroll: false });
           }}
-          kaki={(sedang) => (
-            <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-garis bg-kartu px-5 pt-3">
+          kaki={(sedang, f) => (
+            <div className="flex flex-col gap-2">
               <p className="num text-sm font-semibold">
                 Anggaran musim: {formatRupiah(sebelum)} → {formatRupiah(sesudah)} ({selisih >= 0 ? "+" : "−"}
                 {formatRupiah(Math.abs(selisih))})
@@ -149,8 +157,11 @@ export function LembarSusun({
                 </Tombol>
               )}
               <div className="flex gap-2">
-                <TombolBatal onClick={tutup} />
+                <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
+                  Batal
+                </Tombol>
                 <Tombol
+                  form={f}
                   ragam={n.hapus > 0 ? "bahaya" : "utama"}
                   disabled={sedang || n.baru + n.perbarui + n.hapus === 0}
                   aria-busy={sedang}
@@ -284,10 +295,7 @@ export function LembarSusun({
                           </div>
                         )}
                         {k === "tidak_lagi" && (
-                          <label className="flex min-h-11 items-center gap-2.5 text-base">
-                            <input type="checkbox" name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} className="h-6 w-6 shrink-0 accent-hijau" />
-                            <span>Simpan pos ini (tidak dihapus)</span>
-                          </label>
+                          <Centang name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} judul="Simpan pos ini (tidak dihapus)" />
                         )}
                         <span className="num text-sm font-semibold">
                           Jumlah: {rp(sebelumSusun(b, x, t))} → {rp(sesudahSusun(b, x, t))}

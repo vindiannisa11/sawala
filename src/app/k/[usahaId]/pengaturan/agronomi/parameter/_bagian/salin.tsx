@@ -8,7 +8,7 @@
  * "Periksa lagi: …" tetap tampil. Pembungkus memakai `contents` saat kartu tidak ditampilkan.
  */
 import { PilihanTombol } from "@/ui/pilihan";
-import type { AksiLembar } from "../../../../buku/_lembar/form-lembar";
+import type { AksiLembar } from "@/ui/form-lembar";
 import { LembarAksi } from "./lembar-aksi";
 import type { SalinDto } from "./jenis";
 

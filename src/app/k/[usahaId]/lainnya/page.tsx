@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { bolehKx } from "@/inti/akses";
 import { hitungKini } from "../../../_server/hitung";
 import { aksiKeluar } from "../../../masuk/aksi";
@@ -10,20 +9,13 @@ import { daftarLaporan } from "@/inti/tampil/laporan/gerbang";
 import { hrefIndeksLaporan } from "@/inti/tampil/laporan/tujuan";
 import { formatRupiah } from "@/inti/angka";
 import { Kartu, JudulHalaman, TautanTombol, Tombol } from "@/ui/dasar";
+import { BarisMenu, DaftarMenu } from "@/ui/baris-menu";
+import type { NadaKotak, NamaIkon } from "@/ui/ikon";
 import { PetunjukPasang } from "./pasang";
 
 export const metadata: Metadata = { title: "Lainnya" };
 
-type Butir = { judul: string; rinci: string; href: string; ikon: string };
-
-/** Ikon garis sederhana (jalur SVG 24×24), sama dengan prototipe. */
-const IKON = {
-  kasbon: "M3 7h18v12H3zM3 11h18M16 15h2",
-  jual: "M3 6h18l-2 12H5zM8 6V4h8v2M9 11h6",
-  dana: "M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H7",
-  hutang: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
-  laporan: "M5 20V10M12 20V4M19 20v-7",
-};
+type Butir = { judul: string; rinci: string; href: string; ikon: NamaIkon; nada: NadaKotak };
 
 /**
  * Lainnya (RANCANGAN §7.2; rancangan Tahap 2 §5): kasbon pribadi, penjualan (bila diizinkan), dana operasional, hutang,
@@ -51,36 +43,33 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
   const masukan = tautanMasukan();
 
   const butir: Butir[] = [
-    { judul: "Kasbon pribadi", rinci: teksSaldoPiutang(piutang), href: `${dasar}/lainnya/kasbon`, ikon: IKON.kasbon },
+    { judul: "Kasbon pribadi", rinci: teksSaldoPiutang(piutang), href: `${dasar}/lainnya/kasbon`, ikon: "kasbon", nada: "oker" },
   ];
   if (bolehKx(kx, "catat_penjualan")) {
-    butir.push({ judul: "Catat penjualan", rinci: "Hasil panen yang dijual: berat, harga, dan pembeli", href: `${dasar}/catatan/penjualan`, ikon: IKON.jual });
+    butir.push({ judul: "Catat penjualan", rinci: "Hasil panen yang dijual: berat, harga, dan pembeli", href: `${dasar}/catatan/penjualan`, ikon: "penjualan", nada: "netral" });
   }
   butir.push(
     {
       judul: "Dana operasional",
-      rinci: `${teksDana} · riwayat kiriman${pemodal ? "" : " (lihat saja)"}`,
+      rinci: `${teksDana}, riwayat kiriman${pemodal ? "" : " (lihat saja)"}`,
       href: `${dasar}/buku/dana`,
-      ikon: IKON.dana,
+      ikon: "dana",
+      nada: "hijau",
     },
-    { judul: "Hutang", rinci: `Hutang kebun dan pembayarannya${pemodal ? "" : " (lihat saja)"}`, href: `${dasar}/buku/hutang`, ikon: IKON.hutang },
+    { judul: "Hutang", rinci: `Hutang kebun dan pembayarannya${pemodal ? "" : " (lihat saja)"}`, href: `${dasar}/buku/hutang`, ikon: "hutang", nada: "info" },
   );
   if (bolehLaporan) {
-    butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: hrefIndeksLaporan(dasar), ikon: IKON.laporan });
+    butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: hrefIndeksLaporan(dasar), ikon: "laporan", nada: "hijau" });
   }
 
   return (
     <>
       <JudulHalaman judul="Lainnya" />
-      <section aria-label="Menu lainnya" className="flex flex-col rounded-kartu border-2 border-rangka bg-kartu py-1">
-        <ul className="flex flex-col">
-          {butir.map((b) => (
-            <li key={b.judul} className="border-t border-garis first:border-t-0">
-              <BarisMenu b={b} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <DaftarMenu label="Menu lainnya">
+        {butir.map((b) => (
+          <BarisMenu key={b.judul} judul={b.judul} ringkas={b.rinci} href={b.href} ikon={b.ikon} nada={b.nada} />
+        ))}
+      </DaftarMenu>
       <PetunjukPasang />
       <Kartu judul="Akun">
         <p className="text-base">
@@ -106,21 +95,3 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
   );
 }
 
-function BarisMenu({ b }: { b: Butir }) {
-  return (
-    <Link href={b.href} className="flex min-h-[72px] items-center gap-3 px-4 py-3 no-underline">
-      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border-2 border-rangka bg-hijau-muda text-hijau-teks">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d={b.ikon} />
-        </svg>
-      </span>
-      <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className="text-base font-extrabold text-tinta">{b.judul}</span>
-        <span className="text-[13px] leading-snug text-redup">{b.rinci}</span>
-      </span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none text-tinta">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </Link>
-  );
-}

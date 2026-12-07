@@ -8,19 +8,18 @@
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
-import { Centang, Chip, GAYA_ISIAN, Isian, Kartu, Label, Tombol } from "@/ui/dasar";
+import { Centang, Chip, GAYA_TEKS_PANJANG, Isian, Kartu, Label, Tombol } from "@/ui/dasar";
 import { IsianDesimal } from "@/ui/angka";
 import { formatAngka } from "@/inti/angka";
 import { HST_MULAI_MAKS, PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { PesanLembar } from "../../../../buku/_lembar/form-lembar";
-import { FormTL, TombolBatal, type AksiTL } from "../../../../lahan/timeline/form-tl";
+import { PesanLembar } from "@/ui/pesan-lembar";
+import { FormTL, type AksiTL } from "../../../../lahan/timeline/form-tl";
 import { LembarBaris, teksDesimal, type BarisIsian } from "../../../../lahan/timeline/lembar-baris";
 import { judulKelompok, kelompokHst, teksDosis, type LabelUmur } from "../../../../lahan/timeline/bantu";
 import type { BarisTemplatDto, DtoTemplat, FaseTemplatDto } from "../muat";
 
 export type AksiPenyunting = { simpan: AksiTL; simpanBaris: AksiTL; hapusBaris: AksiTL; simpanFase: AksiTL; hapusFase: AksiTL };
 
-const GAYA_TEKS_PANJANG = `${GAYA_ISIAN} py-3 leading-snug`;
 
 function isianDariTemplat(b: BarisTemplatDto): BarisIsian {
   return {
@@ -99,7 +98,7 @@ function BlokTemplat({ t, umur, aksi, usahaId, penggunaId, onPesan }: { t: DtoTe
 }
 
 /** Lembar tambah/ubah fase templat (+ hapus dengan konfirmasi bila tidak dipakai). */
-function LembarFase({
+function LembarFaseTemplat({
   buka,
   sesi,
   fase,
@@ -140,10 +139,12 @@ function LembarFase({
           onPesan(p);
           onTutup();
         }}
-        kaki={(sedang) => (
+        kaki={(sedang, f) => (
           <div className="flex gap-2">
-            <TombolBatal onClick={onTutup} />
-            <Tombol disabled={sedang} aria-busy={sedang} className="flex-1">
+            <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
+              Batal
+            </Tombol>
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="flex-1">
               {sedang ? "Menyimpan…" : "Simpan fase"}
             </Tombol>
           </div>
@@ -182,9 +183,12 @@ function LembarFase({
                 onPesan(p);
                 onTutup();
               }}
+              kakiDiTempat
               kaki={(sedang) => (
                 <div className="flex gap-2">
-                  <TombolBatal onClick={() => setYakin(null)} autoFocus />
+                  <Tombol type="button" ragam="kedua" onClick={() => setYakin(null)} autoFocus className="flex-1">
+                    Batal
+                  </Tombol>
                   <Tombol ragam="bahaya" disabled={sedang} className="flex-1">
                     {sedang ? "Menyimpan…" : "Hapus"}
                   </Tombol>
@@ -215,7 +219,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-base font-bold text-tinta hover:bg-latar"
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-base font-bold text-tinta hover:bg-latar"
     >
       Ubah
     </button>
@@ -224,7 +228,8 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
   return (
     <div className="flex flex-col gap-4">
       <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      {/* Tabel 8 kolom di baris lebar penuh (§3.4); fase dan data templat di bawahnya, dua kolom dari lg. */}
+      <div className="flex flex-col gap-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold leading-tight">Baris templat ({formatAngka(t.baris.length, 0)})</h2>
@@ -291,7 +296,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
             </>
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
           <Kartu
             judul="Fase templat"
             aksi={
@@ -340,7 +345,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
         onTutup={() => setLb((s) => ({ ...s, buka: false }))}
         onPesan={setPesan}
       />
-      <LembarFase
+      <LembarFaseTemplat
         buka={lf.buka}
         sesi={lf.sesi}
         fase={faseTarget}

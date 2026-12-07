@@ -5,8 +5,8 @@
  */
 import Link from "next/link";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Chip } from "@/ui/dasar";
-import { TEKS_STATUS_CATAT } from "../_hari-ini/tampilan";
+import { Chip, ChipStatus, PilLahan } from "@/ui/dasar";
+import { ChipStatusCatat } from "../_hari-ini/tampilan";
 import type { DtoJadwal, EntriJadwalDto } from "@/modul/tanaman/tampil/jenis";
 import { teksBelanjaKosong, teksKebutuhanBelumDiketahui, teksPerkiraanBelanja } from "@/modul/tanaman/tampil/teks";
 
@@ -33,14 +33,6 @@ export function rinciEntri(e: EntriJadwalDto, l: LabelJadwal): string[] {
   return r;
 }
 
-function PilKode({ kode }: { kode: string }) {
-  return (
-    <span className="flex h-7 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-hijau-muda px-2 text-[13px] font-extrabold text-hijau-teks">
-      {kode || "?"}
-    </span>
-  );
-}
-
 /** Satu hari jadwal: judul hari, tanda Hari ini/Besok, daftar entri dengan tombol Catat. */
 export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; label: LabelJadwal }) {
   const hariIni = hari.tanda === "hari_ini";
@@ -56,14 +48,14 @@ export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; l
       <ul className="flex flex-col divide-y divide-garis">
         {hari.entri.map((e) => (
           <li key={`${e.timeline_id}-${e.unit_id}`} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
-            <PilKode kode={e.kode} />
+            <PilLahan kode={e.kode || "?"} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-base font-bold break-words">{e.kegiatan || "Kegiatan timeline"}</span>
               <span className="text-sm text-redup break-words">{rinciEntri(e, label).join(" · ")}</span>
               {/* Tahap 6 D-27: chip status catat; tautan ke kegiatan hanya bila penonton boleh mengubahnya. */}
               {e.status_catat && (
                 <span className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <Chip ragam={e.status_catat === "selesai" ? "ok" : "info"}>{TEKS_STATUS_CATAT[e.status_catat]}</Chip>
+                  <ChipStatusCatat status={e.status_catat} />
                   {e.href_kegiatan && (
                     <Link href={e.href_kegiatan} className={`${TAUTAN} text-sm print:hidden`}>
                       Lihat catatan ›
@@ -77,8 +69,8 @@ export function HariJadwal({ hari, label }: { hari: DtoJadwal["hari"][number]; l
                 href={e.href_catat}
                 className={
                   hariIni
-                    ? "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white no-underline shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none print:hidden"
-                    : "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-extrabold text-tinta no-underline hover:bg-latar print:hidden"
+                    ? "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white no-underline shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none print:hidden"
+                    : "inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-extrabold text-tinta no-underline hover:bg-latar print:hidden"
                 }
               >
                 Catat
@@ -159,7 +151,7 @@ export function DaftarBelanja({
                           {b.nama}
                           {b.satuan && <span className="font-normal text-redup"> ({b.satuan})</span>}
                         </span>
-                        {!diketahui ? null : b.kurang > 0 ? <Chip ragam="perhatian">Kurang</Chip> : b.butuh > 0 ? <Chip ragam="ok">Cukup</Chip> : null}
+                        {!diketahui ? null : b.kurang > 0 ? <ChipStatus nada="perhatian" label="Kurang" /> : b.butuh > 0 ? <ChipStatus nada="ok" label="Cukup" /> : null}
                         {b.belum_diketahui > 0 && <span className="text-xs text-oker-teks">{teksKebutuhanBelumDiketahui(b.belum_diketahui)}</span>}
                         {b.href_belanja && diketahui && b.kurang > 0 && (
                           <Link href={b.href_belanja} className={`${TAUTAN} text-sm print:hidden`}>

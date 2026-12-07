@@ -8,6 +8,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useFormDraf } from "../draf/form-draf";
 import { GalatFoto, kecilkanFoto, PESAN_FOTO_GAGAL, SISI_NOTA } from "./kecilkan";
+import { TombolHapusBaris } from "../dasar";
 
 export function PilihFoto({
   judul = "Foto",
@@ -76,18 +77,15 @@ export function PilihFoto({
       </div>
       {keterangan && <p className="text-[13px] text-redup">{keterangan}</p>}
       {foto.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-4 pt-3 pr-3">
           {foto.map((b, i) => (
             <li key={i} className="relative">
               <Pratinjau blob={b} alt={`${judul} ${i + 1}`} />
-              <button
-                type="button"
+              <TombolHapusBaris
                 onClick={() => setFoto(foto.filter((_, j) => j !== i))}
-                aria-label={`Hapus ${judul.toLowerCase()} ${i + 1}`}
-                className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-rangka bg-white text-base font-bold text-merah"
-              >
-                ×
-              </button>
+                label={`Hapus ${judul.toLowerCase()} ${i + 1}`}
+                className="absolute -right-3 -top-3"
+              />
             </li>
           ))}
         </ul>

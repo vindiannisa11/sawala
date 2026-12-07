@@ -4,6 +4,7 @@ import { daftar, namaAnggotaPernah, riwayatUsaha } from "@/inti/akses";
 import { siklus, unit } from "@/inti/skema";
 import { konteksKini } from "../../../../_server/sesi";
 import { Chip, JudulHalaman, Kartu, Label, Pilih, Tombol } from "@/ui/dasar";
+import type { Nada } from "@/inti/tampil/dashboard/jenis";
 import { LABEL_AKSI, LABEL_TABEL, labelTabel, ringkasRiwayat } from "./ringkas";
 
 export const metadata: Metadata = { title: "Riwayat perubahan" };
@@ -17,7 +18,7 @@ function waktu(iso: string) {
   return Number.isNaN(d.getTime()) ? "—" : FORMAT_WAKTU.format(d);
 }
 
-const RAGAM_AKSI: Record<string, "ok" | "info" | "galat" | "perhatian"> = { buat: "ok", ubah: "info", hapus: "galat", pulihkan: "perhatian" };
+const RAGAM_AKSI: Record<string, Nada> = { buat: "ok", ubah: "info", hapus: "kritis", pulihkan: "perhatian" };
 
 const PILIHAN_TABEL = Object.entries(LABEL_TABEL).sort((a, b) => a[1].localeCompare(b[1], "id"));
 
@@ -112,7 +113,7 @@ export default async function HalamanRiwayat({
                     </span>
                     <span className="text-base font-bold md:text-sm md:font-semibold">{labelTabel(r.tabel)}</span>
                     <span>
-                      <Chip ragam={RAGAM_AKSI[r.aksi] ?? "redup"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
+                      <Chip ragam={RAGAM_AKSI[r.aksi] ?? "netral"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
                     </span>
                     <span className="min-w-0 break-words text-tinta">
                       {ringkas.length ? (

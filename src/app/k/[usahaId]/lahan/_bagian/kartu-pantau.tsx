@@ -11,7 +11,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, ChipStatus } from "@/ui/dasar";
+import { Chip, ChipStatus, PilLahan } from "@/ui/dasar";
 import type { PantauDto } from "@/modul/tanaman/tampil/jenis";
 import { TEKS_BAWAAN, TEKS_BELUM_TANGGAL_TANAM, teksFase } from "@/modul/tanaman/tampil/teks";
 
@@ -56,7 +56,7 @@ export function KepalaPantau({
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        {judul === "pil" && <span className="rounded-full border-2 border-rangka bg-hijau-muda px-3 py-1 text-sm font-extrabold text-hijau-teks">{p.kode}</span>}
+        {judul === "pil" && <PilLahan kode={p.kode} />}
         <span className="text-sm text-redup">{teksLuas(p, satuanUkuran)}</span>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -66,7 +66,7 @@ export function KepalaPantau({
           !p.tanggal_tanam && <span className="text-base font-extrabold text-tinta">{TEKS_BELUM_TANGGAL_TANAM}</span>
         )}
         {fase && p.fase.kode !== "belum_ada_tanggal_tanam" && <Chip ragam="ok">{fase}</Chip>}
-        {bawaan && p.hst != null && <Chip ragam="redup">{TEKS_BAWAAN}</Chip>}
+        {bawaan && p.hst != null && <Chip ragam="netral">{TEKS_BAWAAN}</Chip>}
       </div>
       <ul className="flex flex-col gap-1 text-base">
         {p.tanggal_tanam && (

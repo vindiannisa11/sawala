@@ -8,7 +8,7 @@ import { Lembar } from "@/ui/lembar";
 import { Isian, Label, Tombol } from "@/ui/dasar";
 import { formatAngka } from "@/inti/angka";
 import { PANJANG_TIMELINE } from "@/modul/tanaman/catat/skema-timeline";
-import { FormTL, TombolBatal, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "./form-tl";
 
 export function LembarSimpanTemplat({
   buka,
@@ -43,10 +43,12 @@ export function LembarSimpanTemplat({
           onPesan(pesan);
           onTutup();
         }}
-        kaki={(sedang) => (
+        kaki={(sedang, f) => (
           <div className="flex gap-2">
-            <TombolBatal onClick={onTutup} />
-            <Tombol disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
+            <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
+              Batal
+            </Tombol>
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
               {sedang ? "Menyimpan…" : "Simpan templat"}
             </Tombol>
           </div>

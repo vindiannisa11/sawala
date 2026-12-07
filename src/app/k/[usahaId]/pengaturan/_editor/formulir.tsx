@@ -5,8 +5,9 @@
  */
 import { useActionState, useId, type FormEvent } from "react";
 import Link from "next/link";
-import { GAYA_ISIAN, Pesan, Chip, Tombol } from "@/ui/dasar";
+import { Centang, GAYA_ISIAN, Pesan, ChipStatus, Tombol } from "@/ui/dasar";
 import { TombolKirim, type HasilAksi } from "@/ui/form-aksi";
+import { useKonfirmasiKirim } from "@/ui/konfirmasi";
 import { IsianKirim, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 import type { KolomTampil, NilaiAwal } from "./jenis";
 
@@ -20,7 +21,7 @@ const LEBAR: Record<KolomTampil["jenis"], string> = {
   centang: "flex-[0_1_auto]",
 };
 
-function Isian({ k, nilai, tampilBantuan }: { k: KolomTampil; nilai: string | boolean; tampilBantuan: boolean }) {
+function IsianKolom({ k, nilai, tampilBantuan }: { k: KolomTampil; nilai: string | boolean; tampilBantuan: boolean }) {
   const kelas = `flex min-w-0 flex-col gap-1 ${k.lebar ? "flex-[3_1_16rem]" : LEBAR[k.jenis]}`;
   const bantuan = tampilBantuan && k.bantuan ? <span className="text-[13px] text-redup">{k.bantuan}</span> : null;
   // `key` mengikuti nilai awal agar isian dipasang ulang saat nilai awalnya berubah (setelah simpan atau galat).
@@ -29,10 +30,7 @@ function Isian({ k, nilai, tampilBantuan }: { k: KolomTampil; nilai: string | bo
   if (k.jenis === "centang") {
     return (
       <div className={kelas}>
-        <label className="flex min-h-11 items-center gap-2.5 text-base font-semibold">
-          <input key={kunci} type="checkbox" name={k.kunci} defaultChecked={nilai === true} className="h-6 w-6 shrink-0 accent-hijau" />
-          <span>{k.label}</span>
-        </label>
+        <Centang key={kunci} name={k.kunci} defaultChecked={nilai === true} judul={k.label} />
         {bantuan}
       </div>
     );
@@ -128,7 +126,7 @@ export function FormTambah({
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <div className="flex flex-wrap items-start gap-3">
         {kolom.map((k) => (
-          <Isian key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan />
+          <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan />
         ))}
       </div>
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
@@ -162,17 +160,30 @@ export function BarisDaftar({
   const [hasilHapus, kirimHapus, menghapus] = useActionState(aksiHapus, null);
   const idHapus = useId();
   const nilai = nilaiIsian(kolom, awal, hasil);
+  const simpan = useKonfirmasiKirim();
+  const hapus = useKonfirmasiKirim();
 
+  /** Kolom ber-`konfirmasiBilaBerubah` yang nilainya diubah: semua akibatnya disebut dalam satu lembar. */
   function periksaKirim(e: FormEvent<HTMLFormElement>) {
+    const akibat: string[] = [];
     for (const k of kolom) {
       if (!k.konfirmasiBilaBerubah) continue;
       const el = e.currentTarget.elements.namedItem(k.kunci);
       if (!(el instanceof HTMLSelectElement || el instanceof HTMLInputElement)) continue;
-      if (el.value !== String(awal[k.kunci] ?? "") && !window.confirm(k.konfirmasiBilaBerubah)) {
-        e.preventDefault();
-        return;
-      }
+      if (el.value !== String(awal[k.kunci] ?? "")) akibat.push(k.konfirmasiBilaBerubah);
     }
+    simpan.saatKirim(
+      e,
+      akibat.length
+        ? {
+            judul: `Simpan perubahan ${nama || "baris ini"}?`,
+            isi: akibat.length === 1 ? akibat[0] : <ul className="flex list-disc flex-col gap-1 pl-5">{akibat.map((a) => <li key={a}>{a}</li>)}</ul>,
+            tombol: "Ya, simpan",
+            labelProses: "Menyimpan…",
+            ragam: "utama",
+          }
+        : null,
+    );
   }
 
   return (
@@ -180,7 +191,7 @@ export function BarisDaftar({
       <form action={kirim} onSubmit={periksaKirim} className="flex flex-col gap-2" aria-label={`Ubah ${nama}`}>
         <div className="flex flex-wrap items-start gap-3">
           {kolom.map((k) => (
-            <Isian key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan={false} />
+            <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} tampilBantuan={false} />
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +199,7 @@ export function BarisDaftar({
           <Tombol ragam="bahaya" form={idHapus} disabled={menghapus}>
             {menghapus ? "Menghapus…" : "Hapus"}
           </Tombol>
-          {nonaktif && <Chip ragam="redup">Nonaktif</Chip>}
+          {nonaktif && <ChipStatus nada="netral" label="Nonaktif" />}
           {hasil?.ok && hasil.pesan && (
             <span role="status" className="text-sm font-semibold text-hijau-teks">
               {hasil.pesan}
@@ -200,11 +211,17 @@ export function BarisDaftar({
       <form
         id={idHapus}
         action={kirimHapus}
-        onSubmit={(e) => {
-          if (!window.confirm(`Hapus ${nama || "baris ini"}?`)) e.preventDefault();
-        }}
+        onSubmit={(e) =>
+          hapus.saatKirim(e, {
+            judul: `Hapus ${nama || "baris ini"}?`,
+            isi: "Butir ini dihapus dari daftar.",
+            tombol: "Ya, hapus",
+          })
+        }
         hidden
       />
+      {simpan.lembar}
+      {hapus.lembar}
       {hasilHapus?.galat && <Pesan ragam="galat">{hasilHapus.galat}</Pesan>}
     </li>
   );

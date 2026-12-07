@@ -74,7 +74,7 @@ export function MuatLanjut({
           href={href}
           replace
           scroll={false}
-          className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-5 text-base font-bold text-tinta no-underline hover:bg-latar"
+          className="inline-flex min-h-12 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-5 text-base font-bold text-tinta no-underline hover:bg-latar"
         >
           {label}
         </Link>

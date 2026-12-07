@@ -20,7 +20,7 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianDesimal, IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pesan, Pilih } from "@/ui/dasar";
+import { Centang, Isian, Label, Pesan, Pilih } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { formatAngka } from "@/inti/angka";
 import {
@@ -34,7 +34,8 @@ import {
   type CaraPembulatan,
   type DtoPosAnggaran,
 } from "@/inti/tampil/laporan/anggaran-pos-jenis";
-import { FormLembar, PesanLembar, type AksiLembar } from "../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 const URUT_CARA: readonly CaraKuantitas[] = ["per_ukuran", "per_unit", "total", "lumpsum"];
 const URUT_PEMBULATAN: readonly CaraPembulatan[] = ["atas_per_unit", "bulat_total"];
@@ -104,7 +105,7 @@ export function LembarPos({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-hijau underline disabled:opacity-50"
-            : "inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-12"
+            : "inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-12"
         }
       >
         {tombolBuka}
@@ -307,20 +308,18 @@ function BarisLahan({ u, i }: { u: LahanPerUnit; i: number }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] items-start gap-3 rounded-xl border border-garis bg-latar p-3">
       <input type="hidden" name={`lahan.${i}.unit_id`} value={u.unit_id} />
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-bold">
-        <input
-          type="checkbox"
-          name={`lahan.${i}.berlaku`}
-          value="ya"
-          checked={berlaku}
-          onChange={(e) => setBerlaku(e.target.checked)}
-          className="h-6 w-6 shrink-0 accent-hijau"
-        />
-        <span>
-          {u.kode}
-          {!u.aktif && <span className="block text-[13px] font-semibold text-redup">nonaktif</span>}
-        </span>
-      </label>
+      <Centang
+        name={`lahan.${i}.berlaku`}
+        value="ya"
+        checked={berlaku}
+        onChange={(e) => setBerlaku(e.target.checked)}
+        judul={
+          <>
+            <span className="font-bold">{u.kode}</span>
+            {!u.aktif && <span className="block text-[13px] font-semibold text-redup">nonaktif</span>}
+          </>
+        }
+      />
       <IsianDesimal
         name={`lahan.${i}.kuantitas`}
         judul="Kuantitas"

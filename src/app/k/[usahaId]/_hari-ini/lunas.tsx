@@ -5,11 +5,12 @@
  * dicatat. Bila upah akhirnya lebih besar, kekurangannya dicatat sebagai belanja baru.
  */
 import Link from "next/link";
+import { useId } from "react";
 import { useOffline } from "next/offline";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { KasbonHariIni } from "@/inti/tampil/hari-ini";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
 import { Tombol } from "@/ui/dasar";
 import type { AksiLembar } from "./jenis";
@@ -32,17 +33,19 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
   const satuan = k.satuan ?? satuanHok ?? null;
   const luring = useOffline();
   const { setPesan } = useHariIni();
+  const idForm = useId();
   const l = useKirimLembar(aksi, (h) => {
     setPesan(h.hasil.ulang ? "Kasbon ini sudah ditandai lunas sebelumnya." : `Kasbon upah ${formatRupiah(k.nilai)} ditandai lunas.`);
   });
 
   return (
     <>
-      <button type="button" onClick={l.buka} className="min-h-12 rounded-[14px] border-2 border-rangka bg-white px-4 text-base font-bold text-tinta">
+      <button type="button" onClick={l.buka} className="min-h-12 rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta">
         Tandai lunas
       </button>
       <Lembar buka={l.terbuka} onTutup={l.tutup} judul="Tandai kasbon upah lunas">
         <form
+          id={idForm}
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
@@ -72,15 +75,17 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
             </Link>
             .
           </p>
-          {l.galat && (
-            <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
-              {l.galat}
-            </p>
-          )}
-          {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
-          <Tombol type="submit" disabled={l.sedang}>
-            {l.sedang ? "Menyimpan…" : "Tandai lunas"}
-          </Tombol>
+          <KakiLembar>
+            {l.galat && (
+              <p role="alert" className="rounded-xl border-2 border-rangka bg-merah-muda px-3.5 py-3 text-base font-semibold text-merah">
+                {l.galat}
+              </p>
+            )}
+            {l.sedang && luring && <p className="rounded-xl border-2 border-rangka bg-oker-muda px-3.5 py-3 text-base font-semibold text-oker-teks">Tidak ada sinyal. Disimpan otomatis begitu sinyal kembali.</p>}
+            <Tombol type="submit" form={idForm} disabled={l.sedang}>
+              {l.sedang ? "Menyimpan…" : "Tandai lunas"}
+            </Tombol>
+          </KakiLembar>
         </form>
       </Lembar>
     </>

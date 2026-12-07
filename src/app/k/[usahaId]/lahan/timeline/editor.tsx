@@ -13,12 +13,12 @@
  * `ubah_timeline`: baca saja (tanpa tombol Ubah, Naik/Turun, centang).
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
+import { Centang, JudulHalaman, Kartu, Pesan, Tombol } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { formatAngka } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { BarisTimelineDto, DtoTimeline } from "@/modul/tanaman/tampil/jenis";
-import { PesanLembar } from "../../buku/_lembar/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import type { AksiTL } from "./form-tl";
 import {
   angka,
@@ -284,11 +284,17 @@ export function EditorTimeline({
           <section key={`${k.dari_rambut ? "r" : k.dari_umur ? "u" : "h"}${k.hst ?? "tanpa"}`} className="rounded-kartu border-2 border-rangka bg-kartu">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-garis px-4 py-2">
               {geser && bisaPilih.length > 0 ? (
-                <label className="flex min-h-11 flex-1 items-center gap-2.5">
-                  <input type="checkbox" checked={semua} onChange={(e) => ganti(bisaPilih, e.target.checked)} className="h-6 w-6 accent-hijau" />
-                  <span className="num text-sm font-extrabold">{judul}</span>
-                  <span className="sr-only">Semua baris {k.hst} {umur.singkat}</span>
-                </label>
+                <Centang
+                  className="flex-1"
+                  checked={semua}
+                  onChange={(e) => ganti(bisaPilih, e.target.checked)}
+                  judul={
+                    <>
+                      <span className="num text-sm font-extrabold">{judul}</span>
+                      <span className="sr-only">Semua baris {k.hst} {umur.singkat}</span>
+                    </>
+                  }
+                />
               ) : (
                 <h3 className="num flex-1 text-sm font-extrabold">{judul}</h3>
               )}
@@ -320,7 +326,7 @@ export function EditorTimeline({
                     <button
                       type="button"
                       onClick={() => bukaBaris(b.id)}
-                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
                       aria-label={`Ubah ${b.kegiatan}`}
                     >
                       Ubah
@@ -404,7 +410,7 @@ export function EditorTimeline({
                       <button
                         type="button"
                         onClick={() => bukaBaris(b.id)}
-                        className="inline-flex min-h-11 items-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
+                        className="inline-flex min-h-11 items-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar"
                         aria-label={`Ubah ${b.kegiatan}`}
                       >
                         Ubah
@@ -459,7 +465,8 @@ export function EditorTimeline({
         <>
           {aksiKepala}
           {sebelum}
-          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          {/* Tabel 10 kolom di baris lebar penuh (§3.4); kartu samping di bawahnya, tiga kolom dari lg. */}
+          <div className="flex flex-col gap-4">
             <div className="flex min-w-0 flex-col gap-3">
               <h2 className="text-base font-extrabold">Baris timeline</h2>
               {geser && (
@@ -492,7 +499,7 @@ export function EditorTimeline({
                 />
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-4">{samping}</div>
+            <div className="grid gap-4 lg:grid-cols-3 lg:items-start">{samping}</div>
           </div>
         </>
       )}

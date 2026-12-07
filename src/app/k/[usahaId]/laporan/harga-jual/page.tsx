@@ -10,6 +10,7 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { Kartu } from "@/ui/dasar";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
+import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 
 export const metadata: Metadata = { title: "Laporan · Riwayat harga jual" };
 
@@ -115,53 +116,47 @@ function KartuMusim({ m }: { m: MusimHarga }) {
   );
 }
 
-const SEL = "whitespace-nowrap px-2 py-1.5";
-const SEL_ANGKA = `${SEL} num text-right`;
-
 function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
   return (
     <Kartu judul="Harga jual per musim" keterangan="Rupiah per kg. Musim tanpa penjualan tidak ditampilkan.">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Riwayat harga jual per musim (Rp per kg)</caption>
-          <thead>
-            <tr className="border-b-2 border-rangka text-left">
-              <th scope="col" className={`${SEL} sticky left-0 bg-kartu font-bold`}>
-                Musim
+      <Tabel judul="Riwayat harga jual per musim (Rp per kg)">
+        <thead>
+          <tr className={TR_KEPALA}>
+            <th scope="col" className={`${SEL_PADAT} ${KOLOM_LENGKET} whitespace-nowrap`}>
+              Musim
+            </th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Berat (kg)</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Rata-rata</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Terendah</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Tertinggi</th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>Bersih/kg</th>
+            <th scope="col" className={`${SEL_PADAT} print:hidden`}>
+              <span className="sr-only">Tautan</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {musim.map((m) => (
+            <tr key={m.siklus_id} className={TR_BARIS}>
+              <th scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} whitespace-nowrap`}>
+                {m.nama}
               </th>
-              <th scope="col" className={`${SEL} text-right font-bold`}>Berat (kg)</th>
-              <th scope="col" className={`${SEL} text-right font-bold`}>Rata-rata</th>
-              <th scope="col" className={`${SEL} text-right font-bold`}>Terendah</th>
-              <th scope="col" className={`${SEL} text-right font-bold`}>Tertinggi</th>
-              <th scope="col" className={`${SEL} text-right font-bold`}>Bersih/kg</th>
-              <th scope="col" className={`${SEL} font-bold print:hidden`}>
-                <span className="sr-only">Tautan</span>
-              </th>
+              <td className={SEL_ANGKA_PADAT}>{formatAngka(m.berat_kg)}</td>
+              <td className={`${SEL_ANGKA_PADAT} font-bold`}>{formatRupiah(m.rata_rata)}</td>
+              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.terendah)}</td>
+              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.tertinggi)}</td>
+              <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.bersih_per_kg)}</td>
+              <td className={`${SEL_PADAT} whitespace-nowrap print:hidden`}>
+                {m.href && (
+                  <Link href={m.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
+                    Lihat penjualan ›
+                  </Link>
+                )}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {musim.map((m) => (
-              <tr key={m.siklus_id} className="border-b border-garis/60">
-                <th scope="row" className={`${SEL} sticky left-0 bg-kartu text-left font-semibold`}>
-                  {m.nama}
-                </th>
-                <td className={SEL_ANGKA}>{formatAngka(m.berat_kg)}</td>
-                <td className={`${SEL_ANGKA} font-bold`}>{formatRupiah(m.rata_rata)}</td>
-                <td className={SEL_ANGKA}>{formatRupiah(m.terendah)}</td>
-                <td className={SEL_ANGKA}>{formatRupiah(m.tertinggi)}</td>
-                <td className={SEL_ANGKA}>{formatRupiah(m.bersih_per_kg)}</td>
-                <td className={`${SEL} print:hidden`}>
-                  {m.href && (
-                    <Link href={m.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
-                      Lihat penjualan ›
-                    </Link>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Tabel>
     </Kartu>
   );
 }

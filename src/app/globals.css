@@ -50,6 +50,10 @@
   --color-fase-7: #0b3310;
   --color-fokus: #3f6fb5;
   --radius-kartu: 16px;
+  /* Tombol biasa, NavHalaman, kartu radio, wadah Segmen (§2.5). */
+  --radius-tombol: 14px;
+  /* Butir di dalam wadah 14px berpadding 4px (butir Segmen, NavKebun atas) dan baris hover di kartu. */
+  --radius-dalam: 10px;
   --shadow-tombol: 0 3px 0 var(--color-rangka);
   --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }

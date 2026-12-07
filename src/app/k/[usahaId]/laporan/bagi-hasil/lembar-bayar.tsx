@@ -17,10 +17,11 @@ import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { Isian, Label, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import { formatRupiah } from "@/inti/angka";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { Id, Tanggal } from "@/inti/hitung/jenis";
-import { FormLembar, type AksiLembar } from "../../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 
 export type PilihanBayar = { siklus_id: Id; nama: string; sisa_bulat: number; tanggal_min: Tanggal };
 export type PembayaranAwal = { id: Id; siklus_id: Id; tanggal: Tanggal; jumlah: number; catatan: string | null };
@@ -43,7 +44,7 @@ export function teksMelebihiSisa(sisa: number): string {
   return `Melebihi sisa bagi hasil musim ini (${formatRupiah(sisa)}). Uang muka bagi hasil dicatat sebagai kasbon pribadi.`;
 }
 
-export function LembarBayar({
+export function LembarBayarBagiHasil({
   aksi,
   usahaId,
   penggunaId,
@@ -113,7 +114,7 @@ export function LembarBayar({
         className={
           kecil
             ? "min-h-11 px-2 text-sm font-bold text-hijau underline"
-            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-[14px] border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
+            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
         }
       >
         {ubah ? TEKS_LEMBAR_BAYAR.ubah : TEKS_LEMBAR_BAYAR.catat}
@@ -121,6 +122,11 @@ export function LembarBayar({
       {pesan && <PesanBayar pesan={pesan} hrefNeraca={hrefNeraca ?? null} onTutup={() => setPesan(null)} />}
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={ubah ? TEKS_LEMBAR_BAYAR.judul_ubah : TEKS_LEMBAR_BAYAR.judul_catat}>
         <FormLembar
+          kakiSesudah={
+            <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="w-full">
+              {TEKS_LEMBAR_BAYAR.batal}
+            </Tombol>
+          }
           key={kunci}
           aksi={aksi}
           usahaId={usahaId}
@@ -186,9 +192,6 @@ export function LembarBayar({
             <Isian name="catatan" maxLength={500} autoComplete="off" defaultValue={awal?.catatan ?? ""} />
           </Label>
         </FormLembar>
-        <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="w-full">
-          {TEKS_LEMBAR_BAYAR.batal}
-        </Tombol>
       </Lembar>
     </div>
   );
@@ -196,27 +199,18 @@ export function LembarBayar({
 
 /** Pesan sesudah berhasil, dengan tautan Neraca (kriteria selesai Tahap 4: neraca tetap seimbang). */
 function PesanBayar({ pesan, hrefNeraca, onTutup }: { pesan: string; hrefNeraca: string | null; onTutup: () => void }) {
-  const ada = pesan.includes("Periksa lagi:");
   return (
-    <div
-      role="status"
-      className={`flex items-start gap-3 rounded-xl border-2 border-rangka px-3.5 py-3 text-base font-semibold ${ada ? "bg-oker-muda text-oker-teks" : "bg-hijau-muda text-hijau-teks"}`}
-    >
-      <p className="flex-1">
-        {pesan}
-        {hrefNeraca && (
-          <>
-            {" "}
-            {/* Temuan walkthrough S-6: "›" tidak boleh terpisah sendirian di baris baru. */}
-            <Link href={hrefNeraca} className="whitespace-nowrap underline">
-              {TEKS_LEMBAR_BAYAR.lihat_neraca}
-            </Link>
-          </>
-        )}
-      </p>
-      <button type="button" onClick={onTutup} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-xl text-xl font-bold">
-        ×
-      </button>
-    </div>
+    <PesanLembar
+      pesan={pesan}
+      onTutup={onTutup}
+      tambahan={
+        hrefNeraca && (
+          // Temuan walkthrough S-6: "›" tidak boleh terpisah sendirian di baris baru.
+          <Link href={hrefNeraca} className="whitespace-nowrap underline">
+            {TEKS_LEMBAR_BAYAR.lihat_neraca}
+          </Link>
+        )
+      }
+    />
   );
 }

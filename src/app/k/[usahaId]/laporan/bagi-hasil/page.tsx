@@ -12,11 +12,11 @@ import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import type { BarisPembayaran } from "@/inti/tampil/laporan/jenis";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { hitungKini } from "../../../../_server/hitung";
-import { LembarHapus } from "../../buku/_lembar/lembar-hapus";
+import { LembarHapus } from "@/ui/lembar-hapus";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { aksiCatatBayarBagiHasil, aksiHapusBayarBagiHasil, aksiUbahBayarBagiHasil } from "./aksi";
-import { LembarBayar, type PilihanBayar } from "./lembar-bayar";
+import { LembarBayarBagiHasil, type PilihanBayar } from "./lembar-bayar";
 import { TampilanBagiHasil, judulBagiHasil } from "./tampil";
 
 export const metadata: Metadata = { title: "Laporan · Bagi hasil" };
@@ -62,7 +62,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
     const aksiHapus = aksiHapusBayarBagiHasil.bind(null, usahaId);
     const umum = { usahaId: kx.usaha_id, penggunaId: kx.pengguna.id, hariIni, hrefNeraca };
     tombolBayar = (
-      <LembarBayar
+      <LembarBayarBagiHasil
         {...umum}
         aksi={aksiCatat}
         pilihan={dto.bayar.pilihan}
@@ -83,7 +83,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
       return (
         <>
           {siklus_id && pilihan.length > 0 && (
-            <LembarBayar
+            <LembarBayarBagiHasil
               {...umum}
               aksi={aksiUbah}
               pilihan={pilihan}
@@ -97,14 +97,14 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
             usahaId={kx.usaha_id}
             penggunaId={kx.pengguna.id}
             tombolBuka="Hapus"
-            judul="Hapus pembayaran bagi hasil?"
+            judul={`Hapus pembayaran bagi hasil ${formatRupiah(b.jumlah)}?`}
             keterangan={
               <>
                 Pembayaran <b className="num">{formatRupiah(b.jumlah)}</b> tanggal {tanggalPendek(b.tanggal)} untuk {b.musim} dihapus. Hutang bagi
                 hasil musim itu kembali bertambah. Pembayaran yang dihapus tetap tercatat di Riwayat perubahan.
               </>
             }
-            tombol={`Hapus pembayaran ${formatRupiah(b.jumlah)}`}
+            tombol="Ya, hapus pembayaran"
             isianTersembunyi={{ id: b.id }}
             kecil
           />

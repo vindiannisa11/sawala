@@ -27,6 +27,7 @@
 import type { ReactNode } from "react";
 import type { Id, Tanggal } from "@/inti/hitung/jenis";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
+import { PilLahan } from "../dasar";
 import { GrafikKosong } from "./kosong";
 import { Legenda, type ButirLegenda } from "./legenda";
 import {
@@ -501,13 +502,7 @@ export function LiniMasa({
           {lajur.map((l) => (
             <li key={l.unit_id} className="flex min-w-0 flex-col gap-1">
               <p className="flex flex-wrap items-center gap-1.5 text-sm">
-                <span
-                  className={`inline-flex h-6 min-w-8 items-center justify-center rounded-full border-2 border-rangka px-2 text-xs font-extrabold ${
-                    l.tanggal_tanam ? "bg-hijau-muda text-hijau-teks" : "bg-netral-muda text-netral-teks"
-                  }`}
-                >
-                  {l.kode}
-                </span>
+                <PilLahan kode={l.kode} />
                 {l.tanggal_tanam && (l.hst != null || l.fase_kini) && (
                   <span className="font-semibold text-redup">
                     {l.hst != null ? ` · ${angkaSumbu(l.hst)} ${satuan}` : ""}

@@ -12,12 +12,12 @@
  * `sidik_lama` dari DTO (dihitung server) dikirim balik; timeline yang berubah sejak dibuka ditolak perintah.
  */
 import { useId, useState } from "react";
-import { Lembar } from "@/ui/lembar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { Pesan, Tombol } from "@/ui/dasar";
 import { formatAngka } from "@/inti/angka";
 import type { BarisTimelineDto, PratinjauSalinDto } from "@/modul/tanaman/tampil/jenis";
-import { FormTL, TombolBatal, type AksiTL } from "./form-tl";
+import { FormTL, type AksiTL } from "./form-tl";
 import { judulGanti, kalimatPratinjau, teksTambahGanda, type LabelUmur } from "./bantu";
 
 const TAMPIL_HAPUS = 5;
@@ -98,7 +98,11 @@ export function LembarSumber({
       {sumber.length === 0 ? (
         <>
           <p className="text-base">{kosongSumber}</p>
-          <TombolBatal onClick={tutup}>Tutup</TombolBatal>
+          <KakiLembar>
+            <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
+              Tutup
+            </Tombol>
+          </KakiLembar>
         </>
       ) : !cara || !s ? (
         <div className="flex flex-col gap-4">
@@ -107,7 +111,7 @@ export function LembarSumber({
             {sumber.map((x) => (
               <label key={x.id} className="cursor-pointer">
                 <input type="radio" name={namaRadio} value={x.id} checked={pilih === x.id} onChange={() => setPilih(x.id)} className="peer sr-only" />
-                <span className="flex min-h-12 flex-col justify-center rounded-[14px] border-2 border-rangka bg-white px-4 py-2 peer-checked:bg-hijau-muda peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
+                <span className="flex min-h-12 flex-col justify-center rounded-tombol border-2 border-rangka bg-white px-4 py-2 peer-checked:bg-hijau-muda peer-checked:shadow-tombol peer-focus-visible:ring-[3px] peer-focus-visible:ring-fokus">
                   <span className="text-base font-bold">{x.nama}</span>
                   <span className="text-xs text-redup">{formatAngka(x.banyak, 0)} baris</span>
                 </span>
@@ -116,19 +120,23 @@ export function LembarSumber({
           </fieldset>
           {pratinjau}
           {s && n > 0 && <Pesan ragam="perhatian">Timeline {musim.nama} sudah punya {formatAngka(n, 0)} baris.</Pesan>}
-          <div className="flex flex-col gap-2">
-            {s && n > 0 && (
-              <Tombol type="button" ragam="bahaya" onClick={() => setCara("ganti")} className="min-h-12 w-full">
-                Ganti {formatAngka(n, 0)} baris dengan {formatAngka(s.banyak, 0)} baris ini
+          <KakiLembar>
+            <div className="flex flex-col gap-2">
+              {s && n > 0 && (
+                <Tombol type="button" ragam="bahaya" onClick={() => setCara("ganti")} className="min-h-12 w-full">
+                  Ganti {formatAngka(n, 0)} baris dengan {formatAngka(s.banyak, 0)} baris ini
+                </Tombol>
+              )}
+              {s && (
+                <Tombol type="button" ragam={n > 0 ? "kedua" : "utama"} onClick={() => setCara("tambah")} className="min-h-12 w-full">
+                  {n > 0 ? "Tambahkan di bawah" : `Isi timeline dengan ${formatAngka(s.banyak, 0)} baris`}
+                </Tombol>
+              )}
+              <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
+                Batal
               </Tombol>
-            )}
-            {s && (
-              <Tombol type="button" ragam={n > 0 ? "kedua" : "utama"} onClick={() => setCara("tambah")} className="min-h-12 w-full">
-                {n > 0 ? "Tambahkan di bawah" : `Isi timeline dengan ${formatAngka(s.banyak, 0)} baris`}
-              </Tombol>
-            )}
-            <TombolBatal onClick={tutup} />
-          </div>
+            </div>
+          </KakiLembar>
         </div>
       ) : (
         <FormTL
@@ -143,10 +151,12 @@ export function LembarSumber({
             onPesan(pesan);
             onTutup();
           }}
-          kaki={(sedang) => (
+          kaki={(sedang, f) => (
             <div className="flex gap-2">
-              <TombolBatal onClick={() => setCara(null)} autoFocus />
-              <Tombol ragam={cara === "ganti" ? "bahaya" : "utama"} disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
+              <Tombol type="button" ragam="kedua" onClick={() => setCara(null)} autoFocus className="flex-1">
+                Batal
+              </Tombol>
+              <Tombol form={f} ragam={cara === "ganti" ? "bahaya" : "utama"} disabled={sedang} aria-busy={sedang} className="min-h-12 flex-1">
                 {sedang ? "Menyimpan…" : cara === "ganti" ? `Ganti ${formatAngka(n, 0)} baris` : `Tambahkan ${formatAngka(s.banyak, 0)} baris`}
               </Tombol>
             </div>

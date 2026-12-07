@@ -20,6 +20,7 @@ import { FormDraf, useFormDraf } from "@/ui/draf/form-draf";
 import { nilaiAwalDraf } from "@/ui/draf/rekaman";
 import type { AksiKirim } from "@/ui/draf/kirim";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
+import { useKonfirmasi } from "@/ui/konfirmasi";
 import { PilihFoto } from "@/ui/foto/pilih-foto";
 import { FotoLampiran } from "@/ui/foto/foto-lampiran";
 import { SISI_KEGIATAN } from "@/ui/foto/kecilkan";
@@ -27,8 +28,8 @@ import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { Penghitung } from "@/ui/penghitung";
 import { IsianDesimal } from "@/ui/angka";
 import { BarSimpan } from "@/ui/bar-simpan";
-import { Lembar } from "@/ui/lembar";
-import { GAYA_ISIAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { KakiLembar, Lembar } from "@/ui/lembar";
+import { Centang, GAYA_ISIAN, Isian, Label, Pesan, Tombol, TombolHapusBaris, TombolTambahBaru } from "@/ui/dasar";
 import { useTujuanKembali } from "@/ui/jejak-asal";
 import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
@@ -50,8 +51,6 @@ type Tambahan = { jenis: ButirOpsi[]; bahan: ButirBahan[]; pilihan: Record<strin
 
 const KARTU = "flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
 const JUDUL_KARTU = "text-lg font-extrabold leading-tight";
-const TOMBOL_TAMBAH =
-  "inline-flex min-h-12 items-center justify-center self-start rounded-xl border-2 border-dashed border-rangka bg-white px-3.5 text-base font-bold text-hijau-teks hover:bg-latar disabled:opacity-50";
 
 /** Porsi HOK: ½ · 1 · 2 · lainnya. Nilai dikirim dengan koma desimal ("0,5"), sama dengan urai server. */
 const OPSI_PORSI: OpsiTombol[] = [
@@ -219,7 +218,7 @@ export function FormKegiatan({
               <p className="text-base font-bold">Ada pekerja harian. Catat upahnya sekarang?</p>
               <Link
                 href={`${dasar}/catatan/belanja?upah=${encodeURIComponent(t.kegiatan_id)}`}
-                className="inline-flex min-h-14 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-4 text-[17px] font-bold text-white no-underline shadow-tombol hover:bg-hijau-tua sm:min-h-12"
+                className="inline-flex min-h-14 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-4 text-[17px] font-bold text-white no-underline shadow-tombol hover:bg-hijau-tua sm:min-h-12"
               >
                 Catat upahnya
               </Link>
@@ -428,9 +427,9 @@ function IsiKegiatan({
               kosong="Belum ada jenis kegiatan."
               tambahan={
                 opsi.bolehTambah ? (
-                  <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "jenis_kegiatan" })}>
+                  <TombolTambahBaru disabled={luring} onClick={() => onTambah({ jenis: "jenis_kegiatan" })}>
                     + Jenis kegiatan baru
-                  </button>
+                  </TombolTambahBaru>
                 ) : undefined
               }
             />
@@ -571,15 +570,15 @@ function IsiKegiatan({
                   </div>
                 )}
                 {opsi.bolehTambah && (
-                  <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={() => onTambah({ jenis: "bahan" })}>
+                  <TombolTambahBaru disabled={luring} onClick={() => onTambah({ jenis: "bahan" })}>
                     + Bahan baru
-                  </button>
+                  </TombolTambahBaru>
                 )}
               </div>
             )}
-            <button type="button" className={TOMBOL_TAMBAH} onClick={() => setPilihBahan((x) => !x)}>
+            <TombolTambahBaru onClick={() => setPilihBahan((x) => !x)}>
               {pilihBahan ? "Tutup daftar bahan" : "+ Tambah bahan dipakai"}
-            </button>
+            </TombolTambahBaru>
             {opsi.bolehTambah && luring && <p className="text-[13px] text-redup">Menambah daftar baru butuh sinyal.</p>}
           </section>
 
@@ -652,17 +651,14 @@ function IsiKegiatan({
                           className={`h-20 w-20 rounded-xl border-2 border-rangka ${dihapus ? "opacity-30" : ""}`}
                           tautan={false}
                         />
-                        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                          <input
-                            type="checkbox"
-                            name="hapus_foto"
-                            value={f.id}
-                            checked={dihapus}
-                            onChange={(e) => setHapusFoto((xs) => (e.target.checked ? [...xs, f.id] : xs.filter((x) => x !== f.id)))}
-                            className="h-5 w-5 accent-merah"
-                          />
-                          Hapus
-                        </label>
+                        <Centang
+                          judul="Hapus"
+                          aria-label={`Hapus foto kegiatan ${i + 1}`}
+                          name="hapus_foto"
+                          value={f.id}
+                          checked={dihapus}
+                          onChange={(e) => setHapusFoto((xs) => (e.target.checked ? [...xs, f.id] : xs.filter((x) => x !== f.id)))}
+                        />
                       </li>
                     );
                   })}
@@ -713,14 +709,7 @@ function BarisBahan({
       <input type="hidden" name={`bahan.${indeks}.bahan_id`} value={baris.bahan_id} />
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 break-words text-base font-extrabold">{nama}</span>
-        <button
-          type="button"
-          onClick={onHapus}
-          aria-label={`Hapus ${nama}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl font-bold text-tinta hover:bg-merah-muda"
-        >
-          ×
-        </button>
+        <TombolHapusBaris onClick={onHapus} label={`Hapus ${nama}`} />
       </div>
       <div className="flex items-center gap-2">
         <label htmlFor={id} className="text-sm font-semibold text-redup">
@@ -771,9 +760,9 @@ function IsianAtribut({
       onPilih={onPilih}
       tambahan={
         bolehTambah ? (
-          <button type="button" className={TOMBOL_TAMBAH} disabled={luring} onClick={onTambah}>
+          <TombolTambahBaru disabled={luring} onClick={onTambah}>
             + {grup.label} baru
-          </button>
+          </TombolTambahBaru>
         ) : undefined
       }
     />
@@ -844,6 +833,7 @@ function IsiLembarTambah({
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
+  const idForm = useId();
   const [mengirim, setMengirim] = useState(false);
   const [satuanId, setSatuanId] = useState("");
   const namaRef = useRef<HTMLInputElement>(null);
@@ -886,7 +876,7 @@ function IsiLembarTambah({
   }
 
   return (
-    <form onSubmit={kirim} className="flex flex-col gap-4">
+    <form id={idForm} onSubmit={kirim} className="flex flex-col gap-4">
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <input type="hidden" name="jenis" value={sasaran.jenis} />
       {sasaran.jenis === "pilihan" && <input type="hidden" name="daftar" value={sasaran.daftar} />}
@@ -905,12 +895,14 @@ function IsiLembarTambah({
           kosong="Belum ada satuan. Pemodal perlu menambah satuan di Pengaturan."
         />
       )}
-      {galat && (
-        <Pesan ragam="galat">{galat}</Pesan>
-      )}
-      <Tombol disabled={mengirim || luring} className="min-h-12">
-        {mengirim ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
-      </Tombol>
+      <KakiLembar>
+        <div className="flex flex-col gap-2">
+          {galat && <Pesan ragam="galat">{galat}</Pesan>}
+          <Tombol form={idForm} disabled={mengirim || luring} className="min-h-12">
+            {mengirim ? "Menyimpan…" : luring ? "Butuh sinyal" : "Simpan"}
+          </Tombol>
+        </div>
+      </KakiLembar>
     </form>
   );
 }
@@ -940,36 +932,39 @@ export function TombolHapusKegiatan({
   const luring = useOffline();
   const [kunci] = useKunciKirim();
   const [galat, setGalat] = useState<string | null>(null);
-  const [mengirim, setMengirim] = useState(false);
+  const konfirmasi = useKonfirmasi();
   const bawaan = kembaliBawaan ?? (peranPengelola ? `/k/${usahaId}/catatan` : `/k/${usahaId}/buku/kegiatan`);
   const tujuan = useTujuanKembali({ usahaId, bawaan, kembaliQuery, peranPengelola });
 
-  async function hapus() {
-    if (mengirim) return;
-    if (luring) {
-      setGalat("Tidak ada sinyal. Menghapus catatan butuh sinyal.");
-      return;
-    }
-    if (!window.confirm("Hapus catatan kegiatan ini? Bahan dipakai dan fotonya ikut dihapus.")) return;
+  async function hapus(): Promise<string | null> {
     const fd = new FormData();
     fd.set("kunci_kirim", kunci);
     fd.set("pengguna_draf", penggunaId);
     fd.set("usaha_draf", usahaId);
     fd.set("id", kegiatanId);
-    setMengirim(true);
-    setGalat(null);
     try {
       const h = await aksi(fd);
-      if (!h.ok) {
-        setGalat(h.galat);
-        return;
-      }
+      if (!h.ok) return h.galat;
       router.replace(tujuan.href);
+      return null;
     } catch {
-      setGalat("Gagal terhubung ke server. Coba lagi saat ada sinyal.");
-    } finally {
-      setMengirim(false);
+      return "Gagal terhubung ke server. Coba lagi saat ada sinyal.";
     }
+  }
+
+  function minta() {
+    if (konfirmasi.sedang) return;
+    if (luring) {
+      setGalat("Tidak ada sinyal. Menghapus catatan butuh sinyal.");
+      return;
+    }
+    setGalat(null);
+    konfirmasi.minta({
+      judul: "Hapus catatan kegiatan ini?",
+      isi: "Bahan yang dipakai dan fotonya ikut dihapus.",
+      tombol: "Ya, hapus catatan",
+      onYa: hapus,
+    });
   }
 
   return (
@@ -977,9 +972,10 @@ export function TombolHapusKegiatan({
       {galat && (
         <Pesan ragam="galat">{galat}</Pesan>
       )}
-      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={mengirim} onClick={hapus}>
-        {mengirim ? "Menghapus…" : "Hapus catatan ini"}
+      <Tombol type="button" ragam="bahaya" className="min-h-12" disabled={konfirmasi.sedang} onClick={minta}>
+        Hapus catatan ini
       </Tombol>
+      {konfirmasi.lembar}
     </div>
   );
 }

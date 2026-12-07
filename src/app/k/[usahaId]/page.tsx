@@ -24,12 +24,12 @@ import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
 import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
+import { PilLahan } from "@/ui/dasar";
 import {
   BagianJatah,
   DaftarEntri,
   HeroDana,
   KartuPanelModul,
-  PilLahan,
   SpandukBelumSiap,
   TombolCatat,
 } from "./_hari-ini/tampilan";
@@ -179,7 +179,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                     className="flex flex-col gap-2.5 border-t border-garis pt-3.5"
                   >
                     <div className="flex items-start gap-2.5">
-                      <PilLahan kode={r.lahan} />
+                      <PilLahan kode={r.lahan ?? "Umum"} />
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-base font-extrabold">
                           {r.judul}

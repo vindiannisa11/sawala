@@ -25,13 +25,13 @@ import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { bawaanJadikanBerjalan } from "@/inti/catat/musim/musim";
 import { TEKS_TOMBOL_BUKA } from "@/inti/catat/musim/teks";
 import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
-import { Chip, Kartu } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu } from "@/ui/dasar";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksiBukaMusim } from "./aksi";
 import { LembarBukaMusim } from "./buka";
 
 const LABEL_STATUS = { rencana: "Rencana", terbuka: "Terbuka", ditutup: "Ditutup" } as const;
-const RAGAM_STATUS = { rencana: "redup", terbuka: "ok", ditutup: "netral" } as const;
+const NADA_STATUS = { rencana: "netral", terbuka: "ok", ditutup: "netral" } as const;
 
 export async function StatusMusim({ usahaId }: { usahaId: string }) {
   const kx = await konteksKini(usahaId);
@@ -79,10 +79,10 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-extrabold">{s.nama}</span>
-                      <Chip ragam={RAGAM_STATUS[status]}>{LABEL_STATUS[status]}</Chip>
-                      {persiapan && <Chip ragam="redup">Persiapan</Chip>}
+                      <ChipStatus nada={NADA_STATUS[status]} label={LABEL_STATUS[status]} />
+                      {persiapan && <ChipStatus nada="netral" label="Persiapan" />}
                       {s.id === berjalan && <Chip ragam="info">Musim berjalan</Chip>}
-                      {s.gagal_panen && <Chip ragam="perhatian">Gagal panen</Chip>}
+                      {s.gagal_panen && <ChipStatus nada="perhatian" label="Gagal panen" />}
                     </div>
                     <p className="text-sm text-redup">
                       {namaTahun.get(s.tahun_usaha_id) ?? "Tahun usaha"}

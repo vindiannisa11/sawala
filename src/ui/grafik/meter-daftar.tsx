@@ -92,7 +92,7 @@ export function MeterDaftar({
             <li
               key={b.kunci}
               data-baris-meter=""
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[10px] px-2 py-2 hover:bg-latar focus-within:bg-latar"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-dalam px-2 py-2 hover:bg-latar focus-within:bg-latar"
             >
               <span className="min-w-0 break-words text-sm font-bold">{b.nama}</span>
               <span className="justify-self-end">{b.chip ? <ChipStatus nada={b.chip.nada} label={b.chip.label} /> : null}</span>

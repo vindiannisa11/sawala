@@ -1,10 +1,14 @@
 import type { StatusStok } from "@/inti/hitung";
+import type { Nada } from "@/inti/tampil/dashboard/jenis";
 
-/** Warna keping status stok (ST-4), sama dengan prototipe yang disetujui. */
-export const GAYA_STATUS: Record<StatusStok, string> = {
-  aman: "bg-hijau-muda text-hijau-teks",
-  menipis: "bg-kuning text-tinta",
-  minus: "bg-merah-muda text-merah",
-  isi_kemasan_kosong: "bg-oker-muda text-oker-teks",
-  belum_dibeli: "bg-netral-muda text-netral-teks",
+/**
+ * Nada keping status stok (ST-4; §4.4): dirender lewat `ChipStatus`, tidak pernah keping tulisan tangan.
+ * `isi_kemasan_kosong` ikut `perhatian` (kuning): oker pucat hanya untuk pesan dan spanduk (§2.4).
+ */
+export const NADA_STATUS_STOK: Record<StatusStok, Nada> = {
+  aman: "ok",
+  menipis: "perhatian",
+  minus: "kritis",
+  isi_kemasan_kosong: "perhatian",
+  belum_dibeli: "netral",
 };

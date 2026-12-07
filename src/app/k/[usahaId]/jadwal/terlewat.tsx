@@ -13,19 +13,20 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { GAYA_ISIAN } from "@/ui/dasar";
+import { GAYA_ISIAN, PilLahan } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { DiabaikanDto, TerlewatDto } from "@/modul/tanaman/tampil/jenis";
-import { FormLembar, PesanLembar, type AksiLembar } from "../buku/_lembar/form-lembar";
+import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 
 const KARTU = "flex min-w-0 flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5";
 const TOMBOL_UTAMA =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none no-underline";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-hijau px-3.5 text-sm font-extrabold text-white shadow-tombol transition-transform hover:bg-hijau-tua active:translate-y-[2px] active:shadow-none no-underline";
 const TOMBOL =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar";
+  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-3 text-sm font-bold text-tinta hover:bg-latar";
 
 /** Batas panjang alasan (sama dengan perintah `abaikanJadwal`). */
 const PANJANG_ALASAN = 200;
@@ -80,9 +81,7 @@ export function BagianTerlewat({
             <ul className="flex flex-col divide-y divide-garis">
               {terlewat.map((t) => (
                 <li key={`${t.timeline_id}-${t.unit_id}`} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
-                  <span className="flex h-7 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-oker-muda px-2 text-[13px] font-extrabold text-oker-teks">
-                    {t.kode || "?"}
-                  </span>
+                  <PilLahan kode={t.kode || "?"} ragam="perhatian" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-base font-bold break-words">{t.kegiatan || "Kegiatan timeline"}</span>
                     <span className="text-sm text-redup">{tanggalPendek(t.tanggal)}</span>

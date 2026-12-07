@@ -6,6 +6,7 @@
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { TautanTombol, Tombol } from "@/ui/dasar";
+import { PesanLembar } from "@/ui/pesan-lembar";
 import type { TawaranUpahHariIni } from "./jenis";
 
 type NilaiHariIni = {
@@ -34,15 +35,7 @@ export function PenyediaHariIni({ children }: { children: ReactNode }) {
 /** Pesan hasil simpan dari lembar (hijau, bisa ditutup). */
 export function PesanHariIni() {
   const { pesan, setPesan } = useHariIni();
-  if (!pesan) return null;
-  return (
-    <div role="status" aria-live="polite" className="flex items-start gap-3 rounded-kartu border-2 border-rangka bg-hijau-muda px-4 py-3 text-base font-bold text-hijau-teks">
-      <span className="flex-1">{pesan}</span>
-      <button type="button" onClick={() => setPesan(null)} aria-label="Tutup pesan" className="-my-2 -mr-2 min-h-11 min-w-11 rounded-xl text-xl font-bold">
-        ×
-      </button>
-    </div>
-  );
+  return <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />;
 }
 
 /** Kartu "Catat upahnya sekarang?" (prototipe Hari ini; RANCANGAN §7.2). */
