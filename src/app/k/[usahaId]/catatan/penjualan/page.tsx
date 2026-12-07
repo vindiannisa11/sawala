@@ -57,7 +57,7 @@ export default async function HalamanCatatPenjualan({
       <FormPenjualan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
-        adaNavBawah={kx.peran === "pengelola"}
+        peranPengelola={kx.peran === "pengelola"}
         opsi={opsi}
         kunciDraf={draf}
         kembaliBawaan={kembaliBawaan}

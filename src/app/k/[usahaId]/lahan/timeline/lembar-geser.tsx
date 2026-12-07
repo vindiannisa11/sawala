@@ -9,7 +9,8 @@
  * - Baris yang kini jatuh di fase lain: peringatan (fasenya tidak berubah).
  * - Baris tanpa HST tidak digeser (perintah melewatinya dengan peringatan).
  *
- * Bilah memakai gaya `BarSimpan` (di atas menu bawah Pengelola). Kunci kirim diputar hanya sesudah berhasil.
+ * Bilah memakai gaya `BarSimpan`: di bawah `lg` di atas menu bawah, dari `lg` di dasar layar (posisi menurut lebar layar,
+ * bukan peran, DESIGN-SYSTEM §5.2). Kunci kirim diputar hanya sesudah berhasil.
  */
 import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
@@ -30,7 +31,6 @@ export function LembarGeser({
   lahan,
   fase,
   umur,
-  diAtasNav,
   aksi,
   usahaId,
   penggunaId,
@@ -43,7 +43,6 @@ export function LembarGeser({
   lahan: { unit_id: string; kode: string } | null;
   fase: DtoTimeline["fase"];
   umur: LabelUmur;
-  diAtasNav: boolean;
   aksi: AksiTL;
   usahaId: string;
   penggunaId: string;
@@ -62,9 +61,7 @@ export function LembarGeser({
   return (
     <>
       <div
-        className={`sticky z-[5] -mx-4 border-t-2 border-rangka bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border-2 ${
-          diAtasNav ? "bottom-[calc(4rem+env(safe-area-inset-bottom))]" : "bottom-[env(safe-area-inset-bottom)]"
-        }`}
+        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[5] -mx-4 border-t-2 border-rangka bg-latar/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-kartu sm:border-2 lg:bottom-[env(safe-area-inset-bottom)]"
       >
         <div className="mb-2 text-sm font-semibold text-redup">{n === 0 ? "Pilih baris yang akan digeser." : `${formatAngka(n, 0)} baris dipilih.`}</div>
         <div className="flex gap-2">

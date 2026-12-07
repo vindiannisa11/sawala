@@ -5,7 +5,7 @@
  * Susunan mengikuti prototipe Pengelola (390 px): pilihan Kebun/Pribadi, kartu "Untuk apa" (tanggal, kategori,
  * sub kategori, bahan stok), kartu "Berapa" (rincian dan jumlah dibayar), kartu "Dibebankan dan dibayar" (lahan,
  * musim, dibayar ke, status, sumber dana, foto nota), kartu "Uraian dan catatan", lalu bar simpan yang menempel di
- * atas menu bawah.
+ * dasar layar, di bawah lg di atas menu bawah (DESIGN-SYSTEM §5.2).
  *
  * - Semua tombol pilihan berasal dari data kebun (props `opsi`); perilaku dari `kategori.peran`, `sub.jenis`, dan
  *   `satuan.hok`, tidak pernah dari nama (alur C8). Hanya enum skema (status, sumber dana) yang berlabel tetap.
@@ -750,7 +750,6 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
       )}
 
       <BarSimpan
-        diAtasNav={opsi.peran === "pengelola"}
         keterangan={ringkasBar}
         aksiLain={
           !ubah && !pribadi ? (

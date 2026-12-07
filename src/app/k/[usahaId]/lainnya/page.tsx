@@ -22,7 +22,7 @@ type Butir = { judul: string; rinci: string; href: string; ikon: NamaIkon; nada:
  * dan, bila diizinkan Pemodal, laporan. Angka yang tampil hanya angka yang selalu boleh dilihat Pengelola (§3.3): saldo
  * piutang (KA-7) dan sisa dana operasional (KA-6).
  *
- * Halaman modul Tanaman (Lahan, Timeline, Jadwal, Pustaka) diakses langsung dari tab Jadwal di menu bawah sehingga
+ * Halaman modul Tanaman (Lahan, Timeline, Jadwal, Pustaka) diakses langsung dari tab Jadwal di menu utama sehingga
  * tidak digandakan di sini. Teks tidak menyebut nama isi awal (T-SCAN memindai folder ini).
  *
  * Baris Laporan (rancangan Tahap 4 §6.4, D-3): tampil bila ada laporan yang halamannya terbuka bagi penonton

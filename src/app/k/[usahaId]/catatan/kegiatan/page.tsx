@@ -64,7 +64,7 @@ export default async function HalamanCatatKegiatan({
       <FormKegiatan
         usahaId={usahaId}
         penggunaId={kx.pengguna.id}
-        adaNavBawah={kx.peran === "pengelola"}
+        peranPengelola={kx.peran === "pengelola"}
         opsi={opsi}
         isianAwal={isianAwal}
         kunciDraf={draf}

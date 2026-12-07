@@ -76,7 +76,6 @@ export function EditorTimeline({
   teksKosongTemplat,
   teksKosong,
   umur,
-  diAtasNav,
   susun,
   hrefTutupSusun,
   aksi,
@@ -107,7 +106,6 @@ export function EditorTimeline({
   /** Kalimat keadaan kosong (dirender server sesuai peran), atau null. */
   teksKosong: ReactNode;
   umur: LabelUmur;
-  diAtasNav: boolean;
   susun: DtoSusun | null;
   hrefTutupSusun: string;
   aksi: AksiTimeline;
@@ -482,7 +480,6 @@ export function EditorTimeline({
                   lahan={kodeTerpilih && lahanTerpilih ? { unit_id: lahanTerpilih, kode: kodeTerpilih } : null}
                   fase={fase}
                   umur={umur}
-                  diAtasNav={diAtasNav}
                   aksi={aksi.geser}
                   usahaId={usahaId}
                   penggunaId={penggunaId}

@@ -3,7 +3,7 @@
  * Kerangka kebun, Lainnya, Catat cepat, dan Menu Pengaturan:
  *
  * - Menu (layout + nav): Pemodal mendapat "{istilah.unit_jamak}" bertaut ke `/lahan` (menyala juga di `/jadwal` dan
- *   `/pustaka`); Pengelola mendapat Jadwal di menu bawah yang tetap menyala di `/jadwal`, `/lahan`, `/lahan/timeline`,
+ *   `/pustaka`); Pengelola mendapat Jadwal di menu utama yang tetap menyala di `/jadwal`, `/lahan`, `/lahan/timeline`,
  *   dan `/pustaka`; Lainnya menyala di `/buku` dan `/laporan`. Nama pengguna di kepala bertaut ke `/akun?dari=...`.
  *   Kebun bermodul lain tidak mendapat butir modul Tanaman. Tidak ada "segera" atau "Tahap 5" di HTML kedua peran.
  * - Lainnya: menampilkan Kasbon pribadi, Dana operasional, Hutang (serta tautan akun dengan `?dari=`), tanpa
@@ -38,6 +38,7 @@ import TataLetakKebun from "@/app/k/[usahaId]/layout";
 import Lainnya from "@/app/k/[usahaId]/lainnya/page";
 import { TombolCatatCepat } from "@/app/k/[usahaId]/catatan/catat-cepat";
 import { MenuPengaturan } from "@/app/k/[usahaId]/pengaturan/menu";
+import { BarSimpan } from "@/ui/bar-simpan";
 
 let u: Awaited<ReturnType<typeof dbUji>>;
 let k: Awaited<ReturnType<typeof siapkanKebunKosong>>;
@@ -95,6 +96,27 @@ describe("menu kebun (layout + nav)", () => {
       expect(menyala(nav, `${dasar()}/lainnya`), jalur).toBe(true);
       expect(menyala(nav, `${dasar()}/jadwal`), jalur).toBe(false);
     }
+  });
+
+  it("kedua peran: menu utama di topbar dari lg dan menu bawah hanya di bawah lg (keputusan P-2, DESIGN-SYSTEM §3.2)", async () => {
+    for (const kx of [k.kxPemodal, k.kxPengelola]) {
+      const html = await kerangka(kx, dasar());
+      const navs = html.match(/<nav [^>]*aria-label="Menu utama"[^>]*>/g) ?? [];
+      expect(navs, kx.peran).toHaveLength(2);
+      const kelas = (tag: string) => tag.match(/class="([^"]*)"/)?.[1].split(/\s+/) ?? [];
+      const atas = navs.map(kelas).find((c) => !c.includes("fixed"));
+      const bawah = navs.map(kelas).find((c) => c.includes("fixed"));
+      expect(atas, kx.peran).toEqual(expect.arrayContaining(["hidden", "lg:flex"]));
+      expect(bawah, kx.peran).toEqual(expect.arrayContaining(["lg:hidden", "print:hidden"]));
+      expect(html, kx.peran).toMatch(/<main class="[^"]*\blg:pb-10\b/);
+      expect(html.match(/<header[\s\S]*?<\/header>/)?.[0], kx.peran).toContain('aria-label="Menu utama"');
+    }
+  });
+
+  it("BarSimpan: posisi menurut lebar layar, di atas menu bawah di bawah lg dan di dasar layar dari lg (§5.2)", () => {
+    const html = renderToStaticMarkup(h(BarSimpan, { children: "Simpan" }));
+    const bar = html.match(/<div class="(fixed [^"]*)"/)?.[1].split(/\s+/) ?? [];
+    expect(bar).toEqual(expect.arrayContaining(["bottom-[calc(4rem+env(safe-area-inset-bottom))]", "lg:bottom-0", "print:hidden"]));
   });
 
   it("nama pengguna di kepala bertaut ke /akun?dari=... untuk kedua peran", async () => {

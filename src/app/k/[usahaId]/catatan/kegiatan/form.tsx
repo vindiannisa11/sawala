@@ -126,7 +126,7 @@ function labelButir(b: ButirOpsi, teksLabel: string = b.nama): string {
 export function FormKegiatan({
   usahaId,
   penggunaId,
-  adaNavBawah,
+  peranPengelola,
   opsi: opsiServer,
   awal,
   isianAwal,
@@ -138,8 +138,8 @@ export function FormKegiatan({
 }: {
   usahaId: string;
   penggunaId: string;
-  /** true untuk Pengelola (bar simpan di atas menu bawah). */
-  adaNavBawah: boolean;
+  /** true untuk Pengelola: menentukan tujuan kembali sesudah simpan (Catatan, bukan Buku). */
+  peranPengelola: boolean;
   opsi: OpsiKegiatan;
   /** Catatan yang diubah; kosong untuk catatan baru. */
   awal?: AwalKegiatan | null;
@@ -171,12 +171,12 @@ export function FormKegiatan({
   const fotoLama = awal?.foto.length ?? 0;
   const fotoMaks = Math.max(0, 3 - (fotoLama - fotoDihapus));
   const dasar = `/k/${usahaId}`;
-  const bawaan = kembaliBawaan ?? (awal ? (adaNavBawah ? `${dasar}/catatan` : `${dasar}/buku/kegiatan`) : dasar);
+  const bawaan = kembaliBawaan ?? (awal ? (peranPengelola ? `${dasar}/catatan` : `${dasar}/buku/kegiatan`) : dasar);
   const tujuan = useTujuanKembali({
     usahaId,
     bawaan,
     kembaliQuery,
-    peranPengelola: adaNavBawah,
+    peranPengelola,
     modeBaru: !awal,
   });
 
@@ -230,7 +230,6 @@ export function FormKegiatan({
           isianAwal={awal ? null : (isianAwal ?? null)}
           terakhir={terakhir}
           usahaId={usahaId}
-          adaNavBawah={adaNavBawah}
           onTambah={setSasaran}
           terimaBaruRef={terimaBaruRef}
           onFotoDihapus={setFotoDihapus}
@@ -265,7 +264,6 @@ function IsiKegiatan({
   isianAwal,
   terakhir,
   usahaId,
-  adaNavBawah,
   onTambah,
   terimaBaruRef,
   onFotoDihapus,
@@ -275,7 +273,6 @@ function IsiKegiatan({
   isianAwal: IsianAwalKegiatan | null;
   terakhir: Record<string, unknown> | null;
   usahaId: string;
-  adaNavBawah: boolean;
   onTambah: (s: Sasaran) => void;
   terimaBaruRef: RefObject<((s: Sasaran, id: string) => void) | null>;
   onFotoDihapus: (n: number) => void;
@@ -667,7 +664,7 @@ function IsiKegiatan({
         </div>
       </div>
 
-      <BarSimpan diAtasNav={adaNavBawah}>{labelSimpan}</BarSimpan>
+      <BarSimpan>{labelSimpan}</BarSimpan>
     </>
   );
 }

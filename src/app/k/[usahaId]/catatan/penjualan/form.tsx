@@ -47,7 +47,7 @@ function labelButir(b: ButirOpsi): string {
 export function FormPenjualan({
   usahaId,
   penggunaId,
-  adaNavBawah,
+  peranPengelola,
   opsi,
   awal,
   kunciDraf,
@@ -58,8 +58,8 @@ export function FormPenjualan({
 }: {
   usahaId: string;
   penggunaId: string;
-  /** true untuk Pengelola (bar simpan di atas menu bawah). */
-  adaNavBawah: boolean;
+  /** true untuk Pengelola: menentukan tujuan kembali sesudah simpan (Catatan, bukan Buku). */
+  peranPengelola: boolean;
   opsi: OpsiPenjualan;
   /** Penjualan yang diubah; kosong untuk catatan baru. */
   awal?: AwalPenjualan | null;
@@ -76,12 +76,12 @@ export function FormPenjualan({
   const [terakhir, setTerakhir] = useState<Record<string, unknown> | null>(null);
   const dasar = `/k/${usahaId}`;
   const bawaan =
-    kembaliBawaan ?? (awal ? (adaNavBawah ? `${dasar}/catatan` : `${dasar}/buku/penjualan`) : adaNavBawah ? `${dasar}/lainnya` : `${dasar}/buku/penjualan`);
+    kembaliBawaan ?? (awal ? (peranPengelola ? `${dasar}/catatan` : `${dasar}/buku/penjualan`) : peranPengelola ? `${dasar}/lainnya` : `${dasar}/buku/penjualan`);
   const tujuan = useTujuanKembali({
     usahaId,
     bawaan,
     kembaliQuery,
-    peranPengelola: adaNavBawah,
+    peranPengelola,
     modeBaru: !awal,
   });
   const bentuk = opsi.bentuk ? [...opsi.bentuk, ...bentukBaru.filter((b) => !opsi.bentuk!.some((x) => x.id === b.id))] : null;
@@ -121,7 +121,6 @@ export function FormPenjualan({
           opsi={opsiGabung}
           awal={awal ?? null}
           terakhir={terakhir}
-          adaNavBawah={adaNavBawah}
           onTambah={() => setBukaTambah(true)}
           terimaBaruRef={terimaBaruRef}
         />
@@ -150,14 +149,12 @@ function IsiPenjualan({
   opsi,
   awal,
   terakhir,
-  adaNavBawah,
   onTambah,
   terimaBaruRef,
 }: {
   opsi: OpsiPenjualan;
   awal: AwalPenjualan | null;
   terakhir: Record<string, unknown> | null;
-  adaNavBawah: boolean;
   onTambah: () => void;
   terimaBaruRef: RefObject<((id: string) => void) | null>;
 }) {
@@ -292,7 +289,7 @@ function IsiPenjualan({
         </div>
       </div>
 
-      <BarSimpan diAtasNav={adaNavBawah} nonaktif={potonganLebih} keterangan={`Penerimaan bersih ${formatRupiah(penerimaan_bersih)}`}>
+      <BarSimpan nonaktif={potonganLebih} keterangan={`Penerimaan bersih ${formatRupiah(penerimaan_bersih)}`}>
         {labelSimpan}
       </BarSimpan>
     </>

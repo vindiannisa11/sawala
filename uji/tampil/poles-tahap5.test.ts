@@ -117,7 +117,7 @@ describe("S-6: Catat kegiatan dari jadwal", () => {
       h(FormKegiatan, {
         usahaId: "u1",
         penggunaId: "p1",
-        adaNavBawah: true,
+        peranPengelola: true,
         opsi,
         isianAwal: { unit_id: "A", tanggal: "2026-12-02", status: "selesai", uraian: "Siram Alfa", bahan: [], jenis_kegiatan_id: jenis },
         aksi: stub,

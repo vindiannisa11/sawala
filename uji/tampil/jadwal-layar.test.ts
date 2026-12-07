@@ -389,7 +389,7 @@ describe("formulir Catat kegiatan: isian rujukan_modul (Tahap 6 W-4)", () => {
   const stub = async () => null as any;
   const isianAwal = { unit_id: "A", tanggal: HARI_INI_ACUAN, status: "selesai" as const, uraian: "Siram", bahan: [], jenis_kegiatan_id: "k1", rujukan_modul: "t1" };
   const render = (o: Record<string, unknown>) =>
-    renderToStaticMarkup(createElement(FormKegiatan, { usahaId: "u1", penggunaId: "p1", adaNavBawah: true, opsi, aksi: stub, aksiTambah: stub, ...o } as any));
+    renderToStaticMarkup(createElement(FormKegiatan, { usahaId: "u1", penggunaId: "p1", peranPengelola: true, opsi, aksi: stub, aksiTambah: stub, ...o } as any));
   const ISIAN = /<input type="hidden" name="rujukan_modul" value="t1"\/>/;
 
   it("catatan baru dari jadwal: isian tersembunyi rujukan_modul = baris itu", () => {

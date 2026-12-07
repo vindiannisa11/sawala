@@ -442,7 +442,6 @@ describe("pembantu layar (urutan D-9, kelompok HST, Naik/Turun, geser, pratinjau
         lahan: { unit_id: "L", kode: "L9" },
         fase,
         umur: { singkat: "HST", belum: "HST belum diketahui" },
-        diAtasNav: true,
         aksi: stub,
         usahaId: "u",
         penggunaId: "p",

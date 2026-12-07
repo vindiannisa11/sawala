@@ -303,7 +303,6 @@ export default async function HalamanTimeline({ params, searchParams }: { params
       teksKosongTemplat={kosongTemplat(peran)}
       teksKosong={dto.boleh.ubah ? null : "Belum ada baris timeline untuk musim ini."}
       umur={umur}
-      diAtasNav={kx.peran === "pengelola"}
       susun={susun}
       hrefTutupSusun={hrefTimeline(dasar, musim.id, { lahan: lahanQ })}
       aksi={{
