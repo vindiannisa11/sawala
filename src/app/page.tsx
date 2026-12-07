@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { usahaSaya, bolehBuatUsaha, tampilkanPengenal } from "@/inti/akses";
 import { db, wajibMasuk } from "./_server/sesi";
-import { HalamanSempit, Kartu, TautanTombol, Chip } from "@/ui/dasar";
+import { HalamanSempit, Kartu, TautanTombol, Tombol, Chip } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import Link from "next/link";
 import { aksiKeluar } from "./masuk/aksi";
@@ -26,26 +26,33 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
   return (
     <HalamanSempit judul={`Halo, ${p.nama}`} keterangan={keterangan}>
       {akunBaru && <KartuAkunSiap pengenal={tampilkanPengenal(p.pengenal_masuk)} />}
-      <div className="flex flex-col gap-3">
-        {kebun.map((k) => (
-          <Link key={k.id} href={`/k/${k.id}`} className="flex min-h-14 items-center gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 text-tinta no-underline hover:bg-latar">
-            <span className="flex min-w-0 grow flex-col gap-0.5">
-              <span className="flex items-center justify-between gap-2">
-                <span className="min-w-0 break-words text-lg font-extrabold leading-tight">{k.nama}</span>
-                <Chip ragam={k.peran === "pemodal" ? "ok" : "info"}>{k.peran === "pemodal" ? "Pemodal" : "Pengelola"}</Chip>
-              </span>
-              {k.lokasi && <span className="text-sm text-redup">{k.lokasi}</span>}
-            </span>
-            <IkonPanah />
-          </Link>
-        ))}
-        {!kebun.length && !bolehBuat && (
-          <Kartu>
-            <p className="text-base">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari HP ini.</p>
-          </Kartu>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
+      {kebun.length > 0 && (
+        <Kartu>
+          {/* Baris tautan (§4.6): seluruh baris membuka kebun, diakhiri IkonPanah. */}
+          <ul className="flex flex-col divide-y divide-garis">
+            {kebun.map((k) => (
+              <li key={k.id}>
+                <Link href={`/k/${k.id}`} className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:px-2">
+                  <span className="flex min-w-0 grow flex-col gap-0.5">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 break-words text-base font-extrabold leading-tight">{k.nama}</span>
+                      <Chip ragam={k.peran === "pemodal" ? "ok" : "info"}>{k.peran === "pemodal" ? "Pemodal" : "Pengelola"}</Chip>
+                    </span>
+                    {k.lokasi && <span className="text-sm text-redup">{k.lokasi}</span>}
+                  </span>
+                  <IkonPanah />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Kartu>
+      )}
+      {!kebun.length && !bolehBuat && (
+        <Kartu>
+          <p className="text-base">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari HP ini.</p>
+        </Kartu>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
         {bolehBuat && (
           <TautanTombol href="/kebun/baru" ragam="utama">
             {kebun.length ? "Buat kebun baru" : "Buat kebun pertama"}
@@ -54,7 +61,9 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <TautanTombol href="/akun">Akun saya</TautanTombol>
         {p.admin_situs && <TautanTombol href="/admin">Admin situs</TautanTombol>}
         <form action={aksiKeluar}>
-          <button className="min-h-11 rounded-xl px-4 text-base font-bold text-redup underline">Keluar</button>
+          <Tombol ragam="teks" className="px-2">
+            Keluar
+          </Tombol>
         </form>
       </div>
     </HalamanSempit>

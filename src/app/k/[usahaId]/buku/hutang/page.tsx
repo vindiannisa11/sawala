@@ -7,7 +7,7 @@ import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, Ubin, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
 import { LembarHutang } from "./lembar-hutang";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Hutang" };
 export default async function BukuHutang({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).hutang) return <KartuTertutup tab="hutang" usahaId={usahaId} />;
+  if (!aksesBuku(kx).hutang) return <KartuBukuTertutup tab="hutang" usahaId={usahaId} />;
   const t = potongHutang(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
   const d = `/k/${usahaId}/buku/hutang`;
   const lebihBayar = t.hutang.reduce((s, h) => s + h.kelebihan_bayar, 0);

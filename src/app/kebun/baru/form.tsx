@@ -1,7 +1,8 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { aksiBuatKebun } from "./aksi";
-import { GAYA_BUTIR_PESAN, Isian, Label, Pesan, TautanTombol } from "@/ui/dasar";
+import { GAYA_BUTIR_PESAN, Isian, Kartu, Label, Pesan, TautanTombol } from "@/ui/dasar";
+import { KartuRadio } from "@/ui/pilihan";
 import { TombolKirim } from "@/ui/form-aksi";
 import { IsianKunci, useKunciSesudahOk } from "@/ui/draf/isian-kirim";
 
@@ -15,12 +16,27 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
     ...pilihan,
     { kode: "kosong", nama: "Mulai kosong", keterangan: "Tanpa kategori, bahan, dan daftar pilihan. Semua diisi sendiri." },
   ];
-  const terpilih = hasil?.nilai?.isi_awal ?? semua[0].kode;
+  // Isi awal dipulihkan dari hasil galat (`aksiBuatKebun` mengembalikan `nilai.isi_awal`), seperti nama dan lokasi lewat
+  // `defaultValue`. Tanpa JS: render server memakai nilai awal ini. Dengan JS: React mengatur ulang formulir sesudah aksi
+  // (radio kembali ke `checked` saat dipasang), jadi kelompok radio dipasang ulang lewat `putaran` agar DOM sama dengan state.
+  const pulihkan = (h: typeof hasil) => {
+    const k = h?.galat ? h.nilai?.isi_awal : undefined;
+    return k && semua.some((s) => s.kode === k) ? k : semua[0].kode;
+  };
+  const [terpilih, setTerpilih] = useState(() => pulihkan(hasil));
+  const [hasilLalu, setHasilLalu] = useState(hasil);
+  const [putaran, setPutaran] = useState(0);
+  if (hasil !== hasilLalu) {
+    setHasilLalu(hasil);
+    setTerpilih(pulihkan(hasil));
+    setPutaran((n) => n + 1);
+  }
   // Kebun sudah dibuat dengan peringatan isi awal (rancangan Tahap 6 §3.2): formulir disembunyikan agar tidak terkirim
   // lagi dengan kunci baru (kebun kedua).
   if (hasil?.ok && hasil.nilai?.id) return <PeringatanKebunBaru usahaId={hasil.nilai.id} peringatan={(hasil.nilai.peringatan ?? "").split("\n").filter(Boolean)} />;
   return (
-    <form action={kirim} className="flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+    <Kartu>
+    <form action={kirim} noValidate className="flex flex-col gap-4">
       <IsianKunci kunci={kunci} />
       <Label judul="Nama kebun" wajib>
         <Isian name="nama" required minLength={2} maxLength={80} defaultValue={hasil?.nilai?.nama} placeholder="Kebun Sawah Utara" />
@@ -28,29 +44,24 @@ export function FormKebunBaru({ pilihan }: { pilihan: PilihanIsi[] }) {
       <Label judul="Lokasi" bantuan="Boleh dikosongkan.">
         <Isian name="lokasi" maxLength={120} defaultValue={hasil?.nilai?.lokasi} placeholder="Desa, kecamatan" />
       </Label>
-      <fieldset className="flex flex-col gap-2">
+      <fieldset key={putaran} className="flex flex-col gap-2">
         <legend className="mb-1.5 text-base font-bold">Isi awal</legend>
         <p className="text-sm text-redup">Daftar pilihan yang langsung tersedia. Sesudah kebun dibuat, semuanya bisa diubah, ditambah, atau dinonaktifkan.</p>
         {semua.map((s) => (
-          <label key={s.kode} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-tombol border-2 border-rangka bg-white p-3 has-[:checked]:bg-hijau-muda has-[:checked]:shadow-tombol">
-            <input type="radio" name="isi_awal" value={s.kode} defaultChecked={s.kode === terpilih} className="mt-0.5 h-6 w-6 shrink-0 accent-hijau" />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-base font-bold">{s.nama}</span>
-              <span className="text-sm text-redup">{s.keterangan}</span>
-            </span>
-          </label>
+          <KartuRadio key={s.kode} name="isi_awal" value={s.kode} checked={s.kode === terpilih} onPilih={setTerpilih} judul={s.nama} keterangan={s.keterangan} />
         ))}
       </fieldset>
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
-      <TombolKirim>Buat kebun</TombolKirim>
+      <TombolKirim labelProses="Membuat kebun…">Buat kebun</TombolKirim>
     </form>
+    </Kartu>
   );
 }
 
 /** Kebun sudah dibuat; peringatan isi awal ditampilkan sekali sebelum lanjut (catatan-akun §2.5). */
 export function PeringatanKebunBaru({ usahaId, peringatan }: { usahaId: string; peringatan: string[] }) {
   return (
-    <div className="flex flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+    <Kartu>
       <Pesan ragam="ok">Kebun sudah dibuat. Anda menjadi Pemodalnya.</Pesan>
       <Pesan ragam="perhatian" judul="Sebagian isi awal tidak tersalin">
         <ul className={GAYA_BUTIR_PESAN}>
@@ -65,6 +76,6 @@ export function PeringatanKebunBaru({ usahaId, peringatan }: { usahaId: string; 
           Lanjut ke kebun
         </TautanTombol>
       </div>
-    </div>
+    </Kartu>
   );
 }

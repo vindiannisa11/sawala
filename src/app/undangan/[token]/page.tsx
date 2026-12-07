@@ -3,33 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { infoUndanganUntuk, tampilkanPengenal, SANDI_MIN, type InfoUndangan } from "@/inti/akses";
 import { db, penggunaKini } from "../../_server/sesi";
-import { HalamanSempit, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, HalamanSempit, Kartu, Tombol } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiGabung, aksiKeluarKeUndangan, aksiTerimaPemodalAkunAda } from "./aksi";
 import { FormDaftar } from "./form";
 import { tokenSah, labelPeran } from "../token";
 import { pesanTautanTidakSah } from "../pesan-tautan";
+import { HalamanTautanTidakBerlaku } from "../tautan-tidak-berlaku";
 
 // Token ada di alamat halaman: jangan pernah dikirim lewat header Referer.
 export const metadata: Metadata = { title: "Undangan", referrer: "no-referrer" };
-
-/** Kartu tautan tidak berlaku per `kode` (rancangan Tahap 6 D-11). Tanpa nama kebun (kritik aman AB-17). */
-function TautanTidakBerlaku({ info, jenis }: { info: Extract<InfoUndangan, { sah: false }>; jenis: "undangan" | "atur_ulang" }) {
-  const m = pesanTautanTidakSah(info.kode, info.alasan, jenis);
-  return (
-    <HalamanSempit judul={m.judul}>
-      <Kartu>
-        <p className="text-base">{m.isi}</p>
-        <p className="text-sm text-redup">{m.saran}</p>
-        {m.tombolMasuk && (
-          <div>
-            <TautanTombol href="/masuk">Ke halaman Masuk</TautanTombol>
-          </div>
-        )}
-      </Kartu>
-    </HalamanSempit>
-  );
-}
 
 export default async function HalamanUndangan({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -43,7 +26,8 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
       if (info.jenis === "anggota_usaha" && info.usaha_id) redirect(`/k/${encodeURIComponent(info.usaha_id)}`);
       redirect("/?pilih");
     }
-    return <TautanTidakBerlaku info={info} jenis="undangan" />;
+    // Pesan per `kode` (rancangan Tahap 6 D-11). Tanpa nama kebun (kritik aman AB-17).
+    return <HalamanTautanTidakBerlaku pesan={pesanTautanTidakSah(info.kode, info.alasan, "undangan")} />;
   }
 
   if (info.jenis === "atur_ulang_sandi") redirect(`/atur-ulang/${token}`);
@@ -54,7 +38,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
   const formKeluar = (teksTombol: string) => (
     <form action={aksiKeluarKeUndangan}>
       <input type="hidden" name="token" value={token} />
-      <button className="min-h-11 rounded-xl px-1 text-base font-bold text-redup underline">{teksTombol}</button>
+      <Tombol ragam="teks">{teksTombol}</Tombol>
     </form>
   );
 
@@ -65,10 +49,10 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
           <p className="text-base">
             Anda sedang masuk sebagai <strong>{p.nama}</strong> ({tampilkanPengenal(p.pengenal_masuk)}).
           </p>
-          <FormAksi aksi={aksiGabung} tombol={`Gabung sebagai ${peran}`}>
+          <FormAksi aksi={aksiGabung} noValidate tombol={`Gabung sebagai ${peran}`} labelProses="Bergabung…">
             <input type="hidden" name="token" value={token} />
           </FormAksi>
-          <div className="flex flex-wrap items-center gap-x-2 text-base text-redup">
+          <div className="flex flex-wrap items-center gap-x-2 text-sm text-redup">
             <span>Bukan Anda?</span>
             {formKeluar("Keluar")}
           </div>
@@ -85,7 +69,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
           <p className="text-base">
             Anda sedang masuk sebagai <strong>{p.nama}</strong> ({tampilkanPengenal(p.pengenal_masuk)}).
           </p>
-          <FormAksi aksi={aksiTerimaPemodalAkunAda} tombol="Pakai akun ini dan buat kebun">
+          <FormAksi aksi={aksiTerimaPemodalAkunAda} noValidate tombol="Pakai akun ini dan buat kebun">
             <input type="hidden" name="token" value={token} />
           </FormAksi>
           <p className="text-sm text-redup">Keanggotaan Anda di kebun lain tidak berubah.</p>
@@ -96,7 +80,7 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
             <input type="hidden" name="token" value={token} />
             <Tombol ragam="kedua">Keluar dan buat akun baru</Tombol>
           </form>
-          <Link href="/?pilih" className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau underline">
+          <Link href="/?pilih" className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
             Kembali ke beranda
           </Link>
         </Kartu>
@@ -115,11 +99,9 @@ export default async function HalamanUndangan({ params }: { params: Promise<{ to
       }
     >
       <FormDaftar token={token} namaUsulan={info.nama_usulan ?? ""} sandiMin={SANDI_MIN} tombol={pemodalBaru ? "Buat akun" : "Buat akun dan gabung"} />
-      <p className="text-base">
-        <Link href={`/masuk?lanjut=${encodeURIComponent(`/undangan/${token}`)}`} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
-          Sudah punya akun? Masuk dulu
-        </Link>
-      </p>
+      <Link href={`/masuk?lanjut=${encodeURIComponent(`/undangan/${token}`)}`} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
+        Sudah punya akun? Masuk dulu
+      </Link>
     </HalamanSempit>
   );
 }

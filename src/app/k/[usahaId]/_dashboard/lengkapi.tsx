@@ -17,7 +17,7 @@ import Link from "next/link";
 import { formatAngka } from "@/inti/angka";
 import type { ButirLengkapi, DtoLengkapi, KodeButirLengkapi } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
-import { Chip, ChipStatus } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 
 const ID_LENGKAPI = "lengkapi" satisfies JangkarDashboard;
@@ -87,7 +87,7 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
       )}
       {b.catatan && <p className="text-[13px] text-redup">{b.catatan}</p>}
       {b.href_semua && (
-        <Link href={b.href_semua} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks no-underline hover:underline">
+        <Link href={b.href_semua} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
           {b.contoh.length > 0 && b.banyak > 1 ? `Lihat semua (${formatAngka(b.banyak, 0)}) ›` : "Buka untuk memperbaiki ›"}
         </Link>
       )}
@@ -159,7 +159,7 @@ export function DaftarLengkapi({ data, usahaId, lengkap = false }: { data: DtoLe
 
       {!lengkap && !kosong && (
         <div className="border-t border-garis pt-1.5">
-          <Link href={`/k/${usahaId}/lengkapi`} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={`/k/${usahaId}/lengkapi`} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
             Buka daftar lengkap ›
           </Link>
         </div>

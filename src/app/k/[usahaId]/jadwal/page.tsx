@@ -10,7 +10,7 @@ import * as A from "@/inti/akses";
 import { kegiatan } from "@/inti/skema";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
 import { saatCetakWib } from "@/inti/waktu";
-import { JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, JudulHalaman, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { TombolCetak } from "@/ui/cetak";
 import { HARI_JADWAL, HARI_TERLEWAT } from "@/modul/tanaman/hitung/jadwal";
 import { bolehTanamanKx, masukanTanaman, potongJadwal } from "@/modul/tanaman/tampil";
@@ -26,7 +26,6 @@ export const metadata: Metadata = { title: "Jadwal" };
 const KEPING_AKTIF = "border-rangka bg-tinta font-bold text-white";
 const KEPING = "border-rangka bg-white font-semibold text-tinta hover:bg-latar";
 /** Tautan lanjut (§4.9): `text-sm`, `min-h-11`, tanpa garis bawah, diakhiri `›`. */
-const TAUTAN_LANJUT = "inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline";
 
 const satu = (v: string | string[] | undefined) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
 
@@ -206,11 +205,11 @@ export default async function HalamanJadwal({
                 // Tautan lanjut di kaki kartu (§4.9), tidak berdiri sendiri di luar kartu.
                 pemodal || adaJadwalAtauBelanja ? (
                   <>
-                    <Link href={dto.href_timeline} className={TAUTAN_LANJUT}>
+                    <Link href={dto.href_timeline} className={GAYA_TAUTAN_LANJUT}>
                       Timeline lengkap ›
                     </Link>
                     {pemodal && (
-                      <Link href={dto.href_stok} className={TAUTAN_LANJUT}>
+                      <Link href={dto.href_stok} className={GAYA_TAUTAN_LANJUT}>
                         Stok ›
                       </Link>
                     )}

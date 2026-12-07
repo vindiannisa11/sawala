@@ -14,7 +14,7 @@ import { Chip, ChipStatus, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
 import { IkonKunci, IkonPanah } from "@/ui/ikon";
 import { konteksKini } from "../../../../_server/sesi";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, PanelSaring, Saring, SaringTanggal, TautanSaring, satuParam, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, PanelSaring, Saring, SaringTanggal, TautanSaring, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { NavHalaman } from "@/ui/nav-halaman";
 import { opsiGolongan, opsiLahan, opsiTahunUsaha } from "../_opsi";
@@ -42,7 +42,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
   const { usahaId } = await params;
   const kx = await konteksKini(usahaId);
   const mode = aksesBuku(kx).transaksi;
-  if (!mode) return <KartuTertutup tab="transaksi" usahaId={usahaId} />;
+  if (!mode) return <KartuBukuTertutup tab="transaksi" usahaId={usahaId} />;
   const penuh = mode === "penuh";
   const sp = await searchParams;
   const hariIni = tanggalWib();

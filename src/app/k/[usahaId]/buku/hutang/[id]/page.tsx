@@ -10,7 +10,7 @@ import { Chip, ChipStatus, Kartu, KepalaSubHalaman, Kosong } from "@/ui/dasar";
 import { Rincian } from "@/ui/rincian";
 import { hitungKini } from "../../../../../_server/hitung";
 import { aksesBuku } from "../../akses";
-import { KartuTertutup, Ubin, tglPendek } from "../../_tampil";
+import { KartuBukuTertutup, Ubin, tglPendek } from "../../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { opsiGolongan, opsiLahan, opsiMusim, opsiSubKategori, opsiSumberDana, opsiTahunUsaha } from "../../_opsi";
 import { LembarHapus } from "@/ui/lembar-hapus";
@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Detail hutang" };
 export default async function DetailHutang({ params }: { params: Promise<{ usahaId: string; id: string }> }) {
   const { usahaId, id } = await params;
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).hutang) return <KartuTertutup tab="hutang" usahaId={usahaId} />;
+  if (!aksesBuku(kx).hutang) return <KartuBukuTertutup tab="hutang" usahaId={usahaId} />;
   const baris = await A.ambil(kx, tabelHutang, id);
   if (!baris) notFound();
   const cicilan = await A.daftar(kx, transaksi, { saring: eq(transaksi.hutang_id, id) });

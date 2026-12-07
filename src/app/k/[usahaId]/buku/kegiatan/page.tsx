@@ -14,7 +14,7 @@ import { ChipStatus, Kartu, Kosong, PilLahan, TautanTombol } from "@/ui/dasar";
 import { IkonPanah } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, PanelSaring, Saring, SaringTanggal, TautanSaring, Ubin, satuParam, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, PanelSaring, Saring, SaringTanggal, TautanSaring, Ubin, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { NavHalaman } from "@/ui/nav-halaman";
 
@@ -36,7 +36,7 @@ const LABEL_STATUS: Record<(typeof STATUS_KEGIATAN)[number], string> = { selesai
 export default async function BukuKegiatan({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Cari }) {
   const { usahaId } = await params;
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).kegiatan) return <KartuTertutup tab="kegiatan" usahaId={usahaId} />;
+  if (!aksesBuku(kx).kegiatan) return <KartuBukuTertutup tab="kegiatan" usahaId={usahaId} />;
   const sp = await searchParams;
   const d = `/k/${usahaId}`;
 

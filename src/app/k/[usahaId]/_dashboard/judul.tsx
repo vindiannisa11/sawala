@@ -18,7 +18,7 @@ import type { TampilDana } from "@/inti/tampil/dana";
 import type { DtoDashboard } from "@/inti/tampil/dashboard/jenis";
 import { hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { teksCukupHari } from "@/inti/tampil/teks-umum";
-import { TautanTombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, TautanTombol } from "@/ui/dasar";
 import { Ikon } from "@/ui/ikon";
 import type { AksiLembar } from "@/ui/form-lembar";
 
@@ -82,7 +82,7 @@ export function JudulDashboard({
           )}
           {/* Tahap 4 §6.5 no. 15: saldo rugi (gerbang L, sama dengan halaman Bagi hasil) menaut ke Laporan › Bagi hasil. */}
           {musim.saldo_rugi_dibawa != null && musim.saldo_rugi_dibawa > 0 && (
-            <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+            <Link href={hrefLaporan(`/k/${usahaId}`, "bagi_hasil") ?? `/k/${usahaId}/laporan`} className={GAYA_TAUTAN_LANJUT}>
               <span>
                 Saldo rugi dibawa <b className="num">{formatRupiah(musim.saldo_rugi_dibawa)}</b> ›
               </span>

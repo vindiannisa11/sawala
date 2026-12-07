@@ -10,7 +10,7 @@ export default function GalatGlobal({ error, retry }: { error: unknown; retry?: 
   return (
     <html lang="id">
       <body style={{ fontFamily: "system-ui, sans-serif", margin: 0, padding: "32px 16px", color: "#11150f", background: "#f3f4ee" }}>
-        <title>Terjadi kesalahan · Sawala</title>
+        <title>Terjadi kesalahan, Sawala</title>
         <main style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 12 }}>
           <h1 style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.2, margin: 0 }}>Terjadi kesalahan</h1>
           <p style={{ fontSize: 16, margin: 0 }}>Sawala tidak bisa ditampilkan. Coba lagi sebentar. Catatan yang belum terkirim tetap tersimpan di HP.</p>

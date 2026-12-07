@@ -3,6 +3,7 @@ import { tampilkanPengenal, bacaJejakSaya, usahaSaya, bolehBuatUsaha, SANDI_MIN 
 import { db, jalurLokal, wajibMasuk } from "../_server/sesi";
 import { tautanMasukan } from "../_server/masukan";
 import { HalamanSempit, Kartu, Label, TautanTombol } from "@/ui/dasar";
+import { Rincian } from "@/ui/rincian";
 import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
 import { aksiGantiSandi } from "./aksi";
@@ -33,19 +34,16 @@ export default async function HalamanAkun({ searchParams }: { searchParams: Prom
   return (
     <HalamanSempit judul="Akun saya">
       <Kartu judul="Data akun">
-        <dl className="flex flex-col gap-2 text-base">
-          <div className="flex flex-col">
-            <dt className="text-sm text-redup">Nama</dt>
-            <dd className="font-bold">{p.nama}</dd>
-          </div>
-          <div className="flex flex-col">
-            <dt className="text-sm text-redup">Email atau nomor HP untuk masuk</dt>
-            <dd className="font-bold break-all">{tampilkanPengenal(p.pengenal_masuk)}</dd>
-          </div>
-        </dl>
+        <Rincian
+          bentuk="bertumpuk"
+          butir={[
+            { label: "Nama", nilai: p.nama },
+            { label: "Email atau nomor HP untuk masuk", nilai: <span className="break-all">{tampilkanPengenal(p.pengenal_masuk)}</span> },
+          ]}
+        />
       </Kartu>
       <Kartu judul="Ganti kata sandi" keterangan="Perangkat lain yang masih masuk dengan akun ini akan dikeluarkan.">
-        <FormAksi aksi={aksiGantiSandi} tombol="Simpan kata sandi baru">
+        <FormAksi aksi={aksiGantiSandi} noValidate tombol="Simpan kata sandi baru">
           <Label judul="Kata sandi lama" wajib>
             <IsianSandi name="lama" autoComplete="current-password" required maxLength={200} />
           </Label>

@@ -87,11 +87,13 @@ describe("pesan tautan tidak berlaku", () => {
 // Perbaikan tinjauan Tahap 6 (temuan 17; cacat lama yang dipindah Tahap 6): setiap tautan di halaman undangan punya target
 // sentuh 44 px (dibuka di HP dari WhatsApp).
 describe("halaman undangan: target sentuh tautan", () => {
-  it("setiap <Link> memakai min-h-11", async () => {
+  it("setiap <Link> memakai min-h-11 (langsung atau lewat GAYA_TAUTAN_MANDIRI)", async () => {
     const fs = await import("node:fs");
+    const { GAYA_TAUTAN_MANDIRI } = await import("@/ui/dasar");
+    expect(GAYA_TAUTAN_MANDIRI).toContain("min-h-11");
     const sumber = fs.readFileSync("src/app/undangan/[token]/page.tsx", "utf8");
     const tautan = [...sumber.matchAll(/<Link\b[^>]*>/g)].map((m) => m[0]);
     expect(tautan.length).toBeGreaterThanOrEqual(2);
-    for (const t of tautan) expect(t).toContain("min-h-11");
+    for (const t of tautan) expect(t.includes("min-h-11") || t.includes("GAYA_TAUTAN_MANDIRI")).toBe(true);
   });
 });

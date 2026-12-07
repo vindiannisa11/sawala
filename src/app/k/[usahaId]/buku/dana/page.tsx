@@ -7,7 +7,7 @@ import { Chip, ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { ChipSorotan, KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { ChipSorotan, KartuBukuTertutup, Ubin, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { LembarHapus } from "@/ui/lembar-hapus";
 import { LembarKirimDana } from "./lembar-kirim";
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Dana operasional" };
 export default async function BukuDana({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const { kx, hariIni, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).dana) return <KartuTertutup tab="dana" usahaId={usahaId} />;
+  if (!aksesBuku(kx).dana) return <KartuBukuTertutup tab="dana" usahaId={usahaId} />;
   const t = potongDana(hasil, hariIni, { bolehKelola: bolehKx(kx, "kelola_dana_hutang") });
   const aksiKirim = aksiKirimDana.bind(null, usahaId);
   const aksiHapus = aksiHapusDana.bind(null, usahaId);

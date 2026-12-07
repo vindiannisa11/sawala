@@ -2,7 +2,7 @@
  * Bagian halaman Akun (rancangan Tahap 6 §5.1 `/akun`, D-21, D-24; keputusan kritik §2 S-9: 10 jejak milik sendiri).
  * Komponen server; data sudah berupa DTO kecil (tanpa hasil mesin, tanpa id akun lain).
  */
-import { Kartu } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Kartu, Kosong } from "@/ui/dasar";
 import { FormAksi } from "@/ui/form-aksi";
 import { saatCetakWib } from "@/inti/waktu";
 import type { JenisJejak } from "@/inti/skema/akun";
@@ -36,7 +36,7 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
   return (
     <Kartu judul="Aktivitas masuk terakhir" keterangan="Bila ada yang tidak Anda kenal, ganti kata sandi lalu keluar dari semua perangkat.">
       {baris.length === 0 ? (
-        <p className="text-base text-redup">Belum ada aktivitas tercatat.</p>
+        <Kosong ikon="riwayat">Belum ada aktivitas tercatat.</Kosong>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {baris.map((b) => (
@@ -44,7 +44,7 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
               <span className="text-base font-bold">{NAMA_JEJAK[b.jenis]}</span>
               <span className="text-sm text-redup">
                 {saatCetakWib(new Date(b.waktu_ms))}
-                {b.ip_ringkas ? ` · jaringan ${b.ip_ringkas}` : ""}
+                {b.ip_ringkas ? `, jaringan ${b.ip_ringkas}` : ""}
               </span>
             </li>
           ))}
@@ -58,7 +58,7 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
 export function TautanMasukan({ href }: { href: string | null }) {
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-base font-bold text-hijau underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className={GAYA_TAUTAN_MANDIRI}>
       Kirim masukan ke admin
     </a>
   );

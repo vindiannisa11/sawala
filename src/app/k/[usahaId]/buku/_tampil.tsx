@@ -3,7 +3,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChipStatus, GAYA_ISIAN, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_ISIAN, GAYA_TAUTAN_MANDIRI, KartuTertutup, TautanTombol, Tombol } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { tanggalSah } from "@/inti/waktu";
 import type { StatusSorotan } from "@/inti/hitung/jenis";
@@ -18,15 +18,12 @@ export function tglPendek(nilai: string | null | undefined): string {
   return `${d} ${BULAN_PENDEK[m - 1]} ${y}`;
 }
 
-/** Kartu untuk Pengelola yang membuka tab Buku yang tertutup baginya (§6.0). */
-export function KartuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: string }) {
+/** Kartu untuk Pengelola yang membuka tab Buku yang tertutup baginya (§6.0, §4.10). */
+export function KartuBukuTertutup({ tab, usahaId }: { tab: TabBuku; usahaId: string }) {
   return (
-    <Kartu judul={`${LABEL_TAB_BUKU[tab]} belum terbuka untuk Anda`}>
-      <p className="text-base">{PESAN_TAB_TERTUTUP[tab]}</p>
-      <Link href={`/k/${usahaId}/catatan`} className="inline-flex min-h-11 items-center self-start font-bold text-hijau-teks underline underline-offset-2">
-        Buka Catatan
-      </Link>
-    </Kartu>
+    <KartuTertutup judul={`${LABEL_TAB_BUKU[tab]} belum terbuka untuk Anda`} tautan={{ href: `/k/${usahaId}/catatan`, label: "Buka Catatan" }}>
+      {PESAN_TAB_TERTUTUP[tab]}
+    </KartuTertutup>
   );
 }
 
@@ -146,7 +143,7 @@ export function SaringTanggal({ nama, judul, nilai }: { nama: string; judul: str
 /** Tautan mandiri di baris aksi panel saringan (§4.9). */
 export function TautanSaring({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline underline-offset-2">
+    <Link href={href} className={`${GAYA_TAUTAN_MANDIRI} px-2`}>
       {children}
     </Link>
   );

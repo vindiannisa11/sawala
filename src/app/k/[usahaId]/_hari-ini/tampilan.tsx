@@ -4,7 +4,7 @@
  * tombol tinggi ≥ 48 px.
  */
 import { GAYA_TANDA, Ikon, IkonPanah, IkonTanda } from "@/ui/ikon";
-import { Chip, ChipStatus, Kosong, Pesan, PilLahan, TautanTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, Kosong, Pesan, PilLahan, TautanTombol } from "@/ui/dasar";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatAngka, formatRupiah } from "@/inti/angka";
@@ -84,7 +84,7 @@ export function HeroDana({
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-[13px] font-semibold text-redup">{judul}</h2>
             {hrefRincian && (
-              <Link href={hrefRincian} className="-my-2.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+              <Link href={hrefRincian} className={`${GAYA_TAUTAN_LANJUT} -my-2.5`}>
                 Rincian dana ›
               </Link>
             )}
@@ -199,7 +199,7 @@ export function KartuPanelModul({
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h2 className="text-lg font-extrabold leading-tight">{panel.judul}</h2>
         {tautanJadwal && (
-          <Link href={tautanJadwal.href} className="-my-2 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={tautanJadwal.href} className={`${GAYA_TAUTAN_LANJUT} -my-2`}>
             {tautanJadwal.teks}
           </Link>
         )}
@@ -324,7 +324,7 @@ export function DaftarEntri({
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-extrabold leading-tight">Entri hari ini</h2>
         {dasar && entri.length > 0 && (
-          <Link href={`${dasar}/catatan?tgl=hari`} className="-my-2.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={`${dasar}/catatan?tgl=hari`} className={`${GAYA_TAUTAN_LANJUT} -my-2.5`}>
             {sisa > 0 ? `Semua (${entri.length}) ›` : "Lihat di Catatan ›"}
           </Link>
         )}

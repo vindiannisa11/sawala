@@ -9,7 +9,7 @@ import { NAMA_LAPORAN, TEKS_KOSONG } from "@/inti/tampil/laporan/nama";
 import { potongTenagaKerja } from "@/inti/tampil/laporan/tenaga-kerja";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Kartu, Kosong, TautanTombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
 import { SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { GrafikPeringkat, type ButirPeringkat } from "@/ui/grafik/peringkat";
 import { KepalaLaporan } from "../_bagian/kepala";
@@ -124,7 +124,7 @@ function BarisAngka({ label, nilai, href, teksTautan }: { label: ReactNode; nila
         <span className="num shrink-0 text-right font-bold">{nilai}</span>
       </div>
       {href && teksTautan && (
-        <Link href={href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks underline underline-offset-2">
+        <Link href={href} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
           {teksTautan}
         </Link>
       )}

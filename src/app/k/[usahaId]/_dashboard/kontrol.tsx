@@ -9,7 +9,7 @@ import Link from "next/link";
 import type { KontrolDash } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
 import { nadaKontrol } from "@/inti/tampil/dashboard/teks";
-import { ChipStatus } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_LANJUT } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 
 const ID_KONTROL = "kontrol" satisfies JangkarDashboard;
@@ -24,7 +24,7 @@ function BarisKontrol({ k }: { k: KontrolDash }) {
         </span>
         {k.keterangan && <span className="text-[13px] leading-snug text-redup">{k.keterangan}</span>}
         {k.href && (
-          <Link href={k.href} className="-my-1.5 inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={k.href} className={`${GAYA_TAUTAN_LANJUT} -my-1.5 self-start`}>
             Lihat datanya ›
           </Link>
         )}

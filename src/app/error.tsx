@@ -4,7 +4,7 @@
  * kode laporan untuk dicocokkan dengan log server.
  */
 import Link from "next/link";
-import { Kartu, Tombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Kartu, Tombol } from "@/ui/dasar";
 import { kodeGalat } from "./kode-galat";
 
 export default function Galat({ error, retry }: { error: unknown; retry?: () => void }) {
@@ -20,7 +20,7 @@ export default function Galat({ error, retry }: { error: unknown; retry?: () => 
               Coba lagi
             </Tombol>
           )}
-          <Link href="/" className="inline-flex min-h-11 items-center px-1 text-base font-bold text-hijau underline">
+          <Link href="/" className={GAYA_TAUTAN_MANDIRI}>
             Ke beranda
           </Link>
         </div>

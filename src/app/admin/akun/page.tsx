@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { bacaJejakSitus, daftarAkunSitus, BATAS_JEJAK_SITUS } from "@/inti/akses";
-import { TautanTombol } from "@/ui/dasar";
 import { db, wajibMasuk } from "../../_server/sesi";
 import { HalamanAdmin, IsiAkunAdmin } from "../tampil";
 
-export const metadata: Metadata = { title: "Akun · Admin situs", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Akun di situs", referrer: "no-referrer" };
 
 /**
  * Akun di situs (rancangan Tahap 6 D-8, D-12, §5.2 `/admin/akun`; kritik ux S-2; keputusan kritik §2 S-9). Bukan admin:
@@ -21,11 +20,8 @@ export default async function HalamanAkunAdmin({ searchParams }: { searchParams:
   const terpilih = diminta && akun.some((a) => a.id === diminta) ? diminta : null;
   const jejak = terpilih ? await bacaJejakSitus(d, p, { pengguna_id: terpilih, batas: BATAS_JEJAK_SITUS }) : [];
   return (
-    <HalamanAdmin judul="Akun" keterangan="Semua akun di situs ini. Isi kebun tidak ditampilkan.">
+    <HalamanAdmin judul="Akun" keterangan="Semua akun di situs ini. Isi kebun tidak ditampilkan." kembali={{ href: "/admin", label: "Kembali ke Admin situs" }}>
       <IsiAkunAdmin akun={akun} adminId={p.id} terpilih={terpilih} jejak={jejak} />
-      <div>
-        <TautanTombol href="/admin">‹ Admin situs</TautanTombol>
-      </div>
     </HalamanAdmin>
   );
 }

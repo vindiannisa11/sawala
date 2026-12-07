@@ -24,7 +24,7 @@ import { TombolJatah } from "./_hari-ini/jatah";
 import { TombolSelesai } from "./_hari-ini/selesai";
 import { TombolLunas } from "./_hari-ini/lunas";
 import { PerluPerhatian } from "./_hari-ini/perhatian";
-import { Chip, Pesan, PilLahan } from "@/ui/dasar";
+import { Chip, GAYA_TAUTAN_LANJUT, Pesan, PilLahan } from "@/ui/dasar";
 import {
   BagianJatah,
   DaftarEntri,
@@ -219,7 +219,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
                   <div className="border-t border-garis pt-1">
                     <Link
                       href={`${u}/catatan`}
-                      className="inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline"
+                      className={GAYA_TAUTAN_LANJUT}
                     >
                       {dto.rencana_lain} rencana lainnya di Catatan ›
                     </Link>

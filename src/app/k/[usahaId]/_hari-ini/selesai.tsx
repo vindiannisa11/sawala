@@ -20,7 +20,7 @@ import { KakiLembar, Lembar } from "@/ui/lembar";
 import { IsianDesimal } from "@/ui/angka";
 import { Penghitung } from "@/ui/penghitung";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pesan, Tombol, TombolHapusBaris } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Tombol, TombolHapusBaris } from "@/ui/dasar";
 import type { AksiLembar, TawaranUpahHariIni } from "./jenis";
 import { useKirimLembar } from "./kirim-lembar";
 import { useHariIni } from "./penyedia";
@@ -128,7 +128,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
             ))}
           </fieldset>
 
-          <Link href={r.href_ubah} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks underline underline-offset-2">
+          <Link href={r.href_ubah} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
             Ubah lengkap
           </Link>
           <KakiLembar>

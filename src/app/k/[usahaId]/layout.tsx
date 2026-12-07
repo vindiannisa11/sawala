@@ -10,6 +10,7 @@ import { aksiBelanja } from "./catatan/belanja/aksi";
 import { aksiPenjualan } from "./catatan/penjualan/aksi";
 import { aksiJatah } from "./_hari-ini/aksi";
 import { ambilModul } from "@/inti/kontrak/modul";
+import { Merek } from "@/ui/dasar";
 
 /**
  * Kerangka kebun. Pemodal: topbar (Dashboard · Buku · Laporan · Lahan · Pengaturan).
@@ -71,9 +72,7 @@ export default async function TataLetakKebun({ children, params }: { children: R
       <header className="sticky top-0 z-20 border-b-2 border-rangka bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex min-h-14 w-full max-w-[1280px] items-stretch gap-x-6 px-4 sm:min-h-16 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/?pilih" className="text-[21px] font-extrabold tracking-tight text-hijau no-underline">
-              Sawala
-            </Link>
+            <Merek href="/?pilih" />
             <span className="h-6 w-0.5 shrink-0 bg-rangka" aria-hidden />
             <span className="truncate text-sm font-bold">{kx.usaha.nama}</span>
           </div>

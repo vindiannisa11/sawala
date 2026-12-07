@@ -10,9 +10,24 @@ function gabung(...k: (string | false | null | undefined)[]) {
   return k.filter(Boolean).join(" ");
 }
 
-export function Kartu({ judul, keterangan, aksi, children, className }: { judul?: ReactNode; keterangan?: ReactNode; aksi?: ReactNode; children?: ReactNode; className?: string }) {
+export function Kartu({
+  judul,
+  keterangan,
+  aksi,
+  children,
+  className,
+  id,
+}: {
+  judul?: ReactNode;
+  keterangan?: ReactNode;
+  aksi?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  /** Sasaran tautan lompat (`#akun-…`). */
+  id?: string;
+}) {
   return (
-    <section className={gabung("rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5 flex flex-col gap-3", className)}>
+    <section id={id} className={gabung("rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5 flex flex-col gap-3", className)}>
       {(judul || aksi) && (
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col gap-0.5">
@@ -408,12 +423,28 @@ export function ChipStatus({ nada, label, lebarMin }: { nada: Nada; label: React
   );
 }
 
+/**
+ * Merek *Sawala* (§3.1): satu rupa di topbar kebun, `HalamanSempit`, `HalamanAdmin`, dan `public/luring.html` (yang
+ * menyalin nilainya di CSS sebarisnya). Dengan `href` menjadi tautan ke pemilih kebun.
+ */
+export const GAYA_MEREK = "text-[22px] font-extrabold leading-tight tracking-tight text-hijau no-underline";
+
+export function Merek({ href, className }: { href?: string; className?: string }) {
+  if (href)
+    return (
+      <Link href={href} className={gabung(GAYA_MEREK, className)}>
+        Sawala
+      </Link>
+    );
+  return <span className={gabung(GAYA_MEREK, className)}>Sawala</span>;
+}
+
 /** Halaman sempit di tengah untuk masuk, undangan, dan atur ulang. */
 export function HalamanSempit({ judul, keterangan, children }: { judul: ReactNode; keterangan?: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-10">
       <div className="flex flex-col gap-1">
-        <span className="text-lg font-extrabold text-hijau-tua">Sawala</span>
+        <Merek className="self-start" />
         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
         {keterangan && <p className="text-base text-redup">{keterangan}</p>}
       </div>
@@ -465,6 +496,21 @@ export function KepalaSubHalaman({
         {aksi}
       </div>
     </div>
+  );
+}
+
+/**
+ * Keadaan tertutup tanpa izin (§4.10): judul *{Halaman} belum terbuka untuk Anda*, satu kalimat, satu tautan mandiri.
+ * Tanpa angka apa pun. Satu komponen untuk Buku (`KartuBukuTertutup`) dan Laporan (`KartuLaporanTertutup`).
+ */
+export function KartuTertutup({ judul, children, tautan }: { judul: ReactNode; children: ReactNode; tautan: { href: string; label: ReactNode } }) {
+  return (
+    <Kartu judul={judul}>
+      <p className="text-base">{children}</p>
+      <Link href={tautan.href} className={gabung(GAYA_TAUTAN_MANDIRI, "self-start")}>
+        {tautan.label}
+      </Link>
+    </Kartu>
   );
 }
 

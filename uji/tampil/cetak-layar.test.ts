@@ -288,7 +288,8 @@ describe("kerangka tidak dicetak", () => {
     const html = renderToStaticMarkup(
       h(TabelGrafik, { caption: "Uji", kolom: [{ judul: "Nama" }, { judul: "Nilai", angka: true }], baris: [{ kunci: "a", sel: ["Satu", "1"] }] }),
     );
-    expect(html).toMatch(/<summary data-cetak-sembunyi=""[^>]*>Lihat sebagai tabel<\/summary>/);
+    // Lipatan sekunder §4.9: teks lalu `IkonBuka` di kanan, rupa redup (bukan tautan hijau).
+    expect(html).toMatch(/<summary data-cetak-sembunyi="" class="[^"]*text-redup[^"]*">Lihat sebagai tabel<svg[^]*?<\/summary>/);
     expect(html).toMatch(/<th scope="col" class="[^"]*print:whitespace-normal">Nama/);
     expect(html).toMatch(/<th scope="row" class="[^"]*print:whitespace-normal">Satu/);
   });

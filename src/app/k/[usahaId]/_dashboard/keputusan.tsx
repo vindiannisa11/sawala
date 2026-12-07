@@ -12,7 +12,7 @@ import Link from "next/link";
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
 import type { DtoProyeksiDashboard } from "@/modul/tanaman/tampil/jenis";
-import { Chip, ChipStatus } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT } from "@/ui/dasar";
 
 function KartuProyeksiLaba({ proyeksi }: { proyeksi: NonNullable<DtoProyeksiDashboard> }) {
   const { laba } = proyeksi;
@@ -47,7 +47,7 @@ function KartuProyeksiLaba({ proyeksi }: { proyeksi: NonNullable<DtoProyeksiDash
         )}
       </div>
       <div className="mt-auto border-t border-garis pt-2">
-        <Link href={proyeksi.href} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+        <Link href={proyeksi.href} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
           Lihat kelayakan ›
         </Link>
       </div>

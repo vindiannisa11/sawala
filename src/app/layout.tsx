@@ -4,7 +4,7 @@ import "@fontsource-variable/archivo";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Sawala", template: "%s · Sawala" },
+  title: { default: "Sawala", template: "%s, Sawala" },
   description: "Pembukuan usaha tani bagi hasil antara Pemodal dan Pengelola.",
   // iOS: buka sebagai aplikasi dari layar utama (Tahap 2 §6.3). Manifest dan apple-icon ditambahkan otomatis.
   appleWebApp: { capable: true, title: "Sawala", statusBarStyle: "default" },

@@ -8,6 +8,7 @@
  * pindah baris.
  */
 import type { ReactNode } from "react";
+import { IkonBuka } from "../ikon";
 
 export type KolomTabel = { judul: string; angka?: boolean };
 export type BarisTabel = { kunci: string; sel: ReactNode[] };
@@ -26,9 +27,15 @@ export function TabelGrafik({
 }) {
   const rata = (i: number) => (kolom[i]?.angka ? "num text-right" : "text-left");
   return (
-    <details className="border-t border-garis pt-1 text-sm">
-      <summary data-cetak-sembunyi="" className="-my-1.5 inline-flex min-h-11 cursor-pointer list-none items-center font-bold text-hijau-teks hover:underline">
+    <details className="group/tabel border-t border-garis pt-1 text-sm">
+      {/* Lipatan sekunder (§4.9): `list-none`, penanda bawaan disembunyikan, `IkonBuka` di kanan. Grup bernama agar panah
+          tidak ikut berputar saat kartu lipat pembungkusnya (`wadah.tsx`) terbuka. */}
+      <summary
+        data-cetak-sembunyi=""
+        className="-my-1.5 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-redup [&::-webkit-details-marker]:hidden"
+      >
         Lihat sebagai tabel
+        <IkonBuka className="flex-none text-redup transition-transform group-open/tabel:rotate-180" />
       </summary>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">

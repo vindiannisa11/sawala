@@ -19,7 +19,7 @@ import { startTransition, useActionState, useCallback, useEffect, useRef, useSta
 import { formatAngka, formatRupiah } from "@/inti/angka";
 import type { EntriDash, PanelEntri } from "@/inti/tampil/dashboard/jenis";
 import type { JangkarDashboard } from "@/inti/tampil/dashboard/nama";
-import { Chip, ChipStatus, GAYA_RAGAM_PESAN, Pesan, TeksGalat, TombolIkon, gayaTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_RAGAM_PESAN, GAYA_TAUTAN_LANJUT, Pesan, TeksGalat, TombolIkon, gayaTombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import type { HasilAksi } from "@/ui/form-aksi";
 import { GAYA_TANDA, IkonTanda } from "@/ui/ikon";
@@ -227,7 +227,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-garis pt-2">
         <p className="text-[13px] text-redup">Entri yang diubah sesudah diperiksa muncul lagi di sini.</p>
         {entri.banyak > 0 && (
-          <Link href={entri.href_semua} className="-my-1.5 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline">
+          <Link href={entri.href_semua} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
             Lihat semua ({formatAngka(entri.banyak, 0)}) ›
           </Link>
         )}

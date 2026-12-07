@@ -7,6 +7,8 @@
  *   dikembalikan server (`hasil.nilai`) atau menampilkan hasil aksi (tautan undangan).
  * - `pengirim` memasang kolom kiriman (`kunci_kirim`, `pengguna_draf`, `usaha_draf`) dengan kunci yang diputar sesudah
  *   hasil `ok` baru (`useKunciSesudahOk`): kiriman ulang tidak menulis dua kali.
+ * - `kunciKirim` memasang `kunci_kirim` saja (`IsianKunci`) untuk formulir di luar kebun (Buat kebun, Admin), diputar
+ *   dengan aturan yang sama.
  * - `aksiLain` (mis. *Kembalikan ke bawaan*, §5.8 butir 5) dirender sebaris di samping tombol kirim.
  * - `sesudahTombol(hasil)`: isi hasil aksi di bawah tombol kirim (mis. tautan undangan sekali tampil dan pesannya).
  * - `rataKiri`: tombol kirim rata kiri, tidak selebar formulir (formulir pengaturan, §5.8 butir 2).
@@ -17,7 +19,7 @@
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Pesan, Tombol, type UkuranTombol } from "./dasar";
-import { IsianKirim, useKunciSesudahOk } from "./draf/isian-kirim";
+import { IsianKirim, IsianKunci, useKunciSesudahOk } from "./draf/isian-kirim";
 import { useKonfirmasiKirim, type OpsiKonfirmasi } from "./konfirmasi";
 
 export type HasilAksi = { ok?: boolean; galat?: string; pesan?: string; nilai?: Record<string, string> } | null;
@@ -33,6 +35,7 @@ export function FormAksi({
   labelProses,
   sembunyikanPesanOk,
   pengirim,
+  kunciKirim = false,
   aksiLain,
   rataKiri = false,
   noValidate = false,
@@ -52,6 +55,8 @@ export function FormAksi({
   sembunyikanPesanOk?: boolean;
   /** Kebun dan akun pengirim: kolom kiriman idempoten untuk aksi yang membuat baris baru. */
   pengirim?: { usahaId: string; penggunaId: string };
+  /** Hanya `kunci_kirim` (di luar kebun): kiriman ulang tidak menulis dua kali. */
+  kunciKirim?: boolean;
   /** Tombol lain sebaris di samping tombol kirim. */
   aksiLain?: ReactNode;
   rataKiri?: boolean;
@@ -82,6 +87,7 @@ export function FormAksi({
   return (
     <form action={kirim} noValidate={noValidate} className={className ?? "flex flex-col gap-4"} onSubmit={(e) => saatKirim(e, konfirmasi ?? null)}>
       {pengirim && <IsianKirim kunci={kunci} usahaId={pengirim.usahaId} penggunaId={pengirim.penggunaId} />}
+      {kunciKirim && !pengirim && <IsianKunci kunci={kunci} />}
       {typeof children === "function" ? children(hasil) : children}
       {hasil?.galat && <Pesan ragam="galat">{hasil.galat}</Pesan>}
       {!sembunyikanPesanOk && hasil?.pesan && <Pesan ragam="ok">{hasil.pesan}</Pesan>}

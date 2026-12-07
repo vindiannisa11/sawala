@@ -32,6 +32,7 @@ import { hrefAnggaran, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import Link from "next/link";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { JANGKAR_LINI_MASA } from "@/inti/tampil/dashboard/nama";
+import { GAYA_TAUTAN_LANJUT } from "@/ui/dasar";
 import { LiniMasa } from "@/ui/grafik/pita-fase";
 import { bolehTanamanKx, masukanTanaman, potongKartuProyeksi, potongLiniMasa } from "@/modul/tanaman/tampil";
 import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
@@ -84,7 +85,7 @@ export async function DashboardPemodal({ usahaId }: { usahaId: string }) {
   const modul = ambilModul(kx.usaha.modul);
   const liniMasa = kx.usaha.modul === "tanaman" ? potongLiniMasa(masukanTanaman(hasil), penonton, bolehTanamanKx(kx), hariIni) : null;
   const adaKananAtas = proyeksi != null || dto.entri != null;
-  const TAUTAN_LANJUT = "-my-1 inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline";
+  const TAUTAN_LANJUT = `${GAYA_TAUTAN_LANJUT} -my-1`;
 
   return (
     <div className="flex flex-col gap-4">

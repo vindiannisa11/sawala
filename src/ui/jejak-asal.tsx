@@ -38,11 +38,11 @@ export function labelTujuanKembali(
   const jalur = href.split("?")[0].split("#")[0];
   const sisa = jalur.startsWith(awalan) ? jalur.slice(awalan.length) : "";
   if (sisa === "" || sisa === "/") {
-    if (modeBaru) return peranPengelola ? "Selesai · Ke Hari ini" : "Selesai · Ke Dashboard";
+    if (modeBaru) return peranPengelola ? "Selesai, kembali ke Hari ini" : "Selesai, kembali ke Dashboard";
     return peranPengelola ? "Kembali ke Hari ini" : "Kembali ke Dashboard";
   }
-  if (sisa.startsWith("/buku")) return modeBaru ? "Selesai · Ke Buku" : "Kembali ke Buku";
-  if (sisa.startsWith("/catatan")) return modeBaru ? "Selesai · Ke Catatan" : "Kembali ke Catatan";
+  if (sisa.startsWith("/buku")) return modeBaru ? "Selesai, kembali ke Buku" : "Kembali ke Buku";
+  if (sisa.startsWith("/catatan")) return modeBaru ? "Selesai, kembali ke Catatan" : "Kembali ke Catatan";
   if (sisa.startsWith("/stok")) return "Kembali ke Stok";
   if (sisa.startsWith("/jadwal")) return "Kembali ke Jadwal";
   if (sisa.startsWith("/lahan")) return "Kembali ke Lahan";

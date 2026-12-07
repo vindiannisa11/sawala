@@ -383,7 +383,7 @@ describe("panel modul (Tanaman, K-12/K-15)", () => {
       {
         unit_id: "u1",
         uraian: "Kegiatan dari timeline",
-        keterangan: "kebutuhan bahan 2,5 · 3 HOK",
+        keterangan: "kebutuhan bahan 2,5; 3 HOK",
         href_catat: `/catatan/kegiatan?dari=jadwal&baris=t&lahan=u1&tanggal=${HARI}`,
         status_catat: null,
       },
@@ -446,7 +446,7 @@ describe("panel Tanaman Tahap 5 (JP)", () => {
       {
         unit_id: "u1",
         uraian: NAMA.kegiatan,
-        keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan} · ${NAMA.kerja} · 1,5 ${NAMA.hok}`,
+        keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan}; ${NAMA.kerja}; 1,5 ${NAMA.hok}`,
         href_catat: `/catatan/kegiatan?dari=jadwal&baris=t1&lahan=u1&tanggal=${HARI}`,
         status_catat: null,
       },

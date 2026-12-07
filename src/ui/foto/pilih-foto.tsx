@@ -63,7 +63,7 @@ export function PilihFoto({
 
   const penuh = foto.length >= maks;
   const gayaTombol =
-    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta disabled:opacity-50";
+    "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-rangka bg-white px-4 text-base font-bold text-tinta disabled:opacity-60";
 
   return (
     <div className="flex flex-col gap-2" role="group" aria-labelledby={idJudul}>

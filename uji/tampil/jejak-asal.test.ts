@@ -18,12 +18,12 @@ describe("jejak-asal (navigasi kembali Catatan)", () => {
 
   it("memberi label kembali yang sesuai asal dan peran", () => {
     expect(labelTujuanKembali("u1", "/k/u1/buku/transaksi?dari=", false, false)).toBe("Kembali ke Buku");
-    expect(labelTujuanKembali("u1", "/k/u1/buku/kegiatan", false, true)).toBe("Selesai · Ke Buku");
+    expect(labelTujuanKembali("u1", "/k/u1/buku/kegiatan", false, true)).toBe("Selesai, kembali ke Buku");
     expect(labelTujuanKembali("u1", "/k/u1/catatan?tgl=hari", true, false)).toBe("Kembali ke Catatan");
     expect(labelTujuanKembali("u1", "/k/u1", false, false)).toBe("Kembali ke Dashboard");
     expect(labelTujuanKembali("u1", "/k/u1", true, false)).toBe("Kembali ke Hari ini");
-    expect(labelTujuanKembali("u1", "/k/u1", false, true)).toBe("Selesai · Ke Dashboard");
-    expect(labelTujuanKembali("u1", "/k/u1", true, true)).toBe("Selesai · Ke Hari ini");
+    expect(labelTujuanKembali("u1", "/k/u1", false, true)).toBe("Selesai, kembali ke Dashboard");
+    expect(labelTujuanKembali("u1", "/k/u1", true, true)).toBe("Selesai, kembali ke Hari ini");
     expect(labelTujuanKembali("u1", "/k/u1/stok/b1", true, false)).toBe("Kembali ke Stok");
   });
 });

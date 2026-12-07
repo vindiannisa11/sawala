@@ -11,7 +11,7 @@ import { IkonBuka } from "@/ui/ikon";
 import { Rincian } from "@/ui/rincian";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, Ubin, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, Ubin, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { LembarHapus } from "@/ui/lembar-hapus";
 import type { AksiLembar } from "@/ui/form-lembar";
@@ -41,9 +41,9 @@ const KEPING: Record<KepingAset, { label: string; nada: "perhatian" | "netral" }
 export default async function BukuAset({ params }: { params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const { kx, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).aset) return <KartuTertutup tab="aset" usahaId={usahaId} />;
+  if (!aksesBuku(kx).aset) return <KartuBukuTertutup tab="aset" usahaId={usahaId} />;
   const t = potongAset(penontonDari(kx), hasil, await muatAset(kx));
-  if (!t) return <KartuTertutup tab="aset" usahaId={usahaId} />;
+  if (!t) return <KartuBukuTertutup tab="aset" usahaId={usahaId} />;
 
   const dasar = { usahaId, penggunaId: kx.pengguna.id };
   const aksi = {

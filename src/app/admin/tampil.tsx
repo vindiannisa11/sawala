@@ -10,19 +10,31 @@ import type { ReactNode } from "react";
 import type { AkunSitus, JejakSitus, RingkasanSitus, UndanganPemodalTerbuka } from "@/inti/akses";
 import { saatCetakWib, tanggalWib } from "@/inti/waktu";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { Chip, ChipStatus, Kartu, TautanTombol } from "@/ui/dasar";
+import { Chip, ChipStatus, GAYA_TAUTAN_MANDIRI, Kartu, KepalaSubHalaman, Kosong, Merek, TautanTombol } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 import { AksiAkun, AksiUndanganPemodal, FormUndangPemodal } from "./form";
 import type { KartuCadangan } from "./cadangan";
 
-/** Pembungkus admin: sempit di HP, dua kolom di laptop (HalamanSempit terlalu sempit untuk dua kolom). */
-export function HalamanAdmin({ judul, keterangan, children }: { judul: string; keterangan?: string; children: ReactNode }) {
+/**
+ * Pembungkus admin: sempit di HP, dua kolom di laptop (HalamanSempit terlalu sempit untuk dua kolom). Sub-halaman
+ * (`kembali`) memakai `KepalaSubHalaman` dengan tombol kembali di atas (§3.3 butir 6, gap A11).
+ */
+export function HalamanAdmin({
+  judul,
+  keterangan,
+  kembali,
+  children,
+}: {
+  judul: string;
+  keterangan?: string;
+  kembali?: { href: string; label: string };
+  children: ReactNode;
+}) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-10 lg:max-w-5xl">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link href="/?pilih" className="text-lg font-extrabold text-hijau no-underline hover:underline">
-            Sawala
-          </Link>
+          <Merek href="/?pilih" />
           <nav aria-label="Navigasi admin" className="flex flex-wrap items-center gap-1">
             <Link
               href="/?pilih"
@@ -38,17 +50,27 @@ export function HalamanAdmin({ judul, keterangan, children }: { judul: string; k
             </Link>
           </nav>
         </div>
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
-        {keterangan && <p className="text-base text-redup">{keterangan}</p>}
+        {kembali ? (
+          <div className="mt-2 flex flex-col gap-1">
+            <KepalaSubHalaman kembali={kembali.href} labelKembali={kembali.label} judul={judul} />
+            {keterangan && <p className="text-base text-redup">{keterangan}</p>}
+          </div>
+        ) : (
+          <>
+            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{judul}</h1>
+            {keterangan && <p className="text-base text-redup">{keterangan}</p>}
+          </>
+        )}
       </div>
       {children}
     </main>
   );
 }
 
+/** Butir hitungan situs: kotak sisipan (prinsip 2) di dalam kartu Ringkasan. */
 function Ubin({ label, nilai }: { label: string; nilai: number }) {
   return (
-    <div className="flex flex-col rounded-xl bg-latar p-3">
+    <div className="flex flex-col rounded-xl border border-garis bg-latar p-3">
       <span className="num text-2xl font-extrabold">{nilai}</span>
       <span className="text-[13px] text-redup">{label}</span>
     </div>
@@ -77,7 +99,7 @@ export function KartuRingkasanSitus({ r }: { r: RingkasanSitus }) {
                 {k.diarsipkan && <ChipStatus nada="netral" label="Diarsipkan" />}
               </span>
               <span className="text-sm text-redup">
-                {k.pemodal.length ? `Pemodal: ${k.pemodal.join(", ")}` : "Tanpa Pemodal aktif"} · {k.jumlah_pengelola} Pengelola · dibuat {tanggalDariIso(k.dibuat_pada)}
+                {k.pemodal.length ? `Pemodal: ${k.pemodal.join(", ")}` : "Tanpa Pemodal aktif"}. {k.jumlah_pengelola} Pengelola, dibuat {tanggalDariIso(k.dibuat_pada)}.
               </span>
             </li>
           ))}
@@ -91,7 +113,7 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
   return (
     <Kartu judul="Undangan belum dipakai" keterangan="Undangan Pemodal baru yang masih berlaku. Tautan yang hilang bisa diganti tanpa membuat undangan kedua.">
       {daftar.length === 0 ? (
-        <p className="text-base text-redup">Tidak ada undangan yang menunggu.</p>
+        <Kosong ikon="anggota">Tidak ada undangan yang menunggu.</Kosong>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {daftar.map((u) => {
@@ -101,7 +123,7 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
                 <div className="flex flex-col">
                   <span className="text-base font-bold">{nama}</span>
                   <span className="text-sm text-redup">
-                    Berlaku sampai {saatCetakWib(new Date(u.kedaluwarsa))} · dibuat oleh {u.pembuat}
+                    Berlaku sampai {saatCetakWib(new Date(u.kedaluwarsa))}, dibuat oleh {u.pembuat}
                   </span>
                 </div>
                 <AksiUndanganPemodal id={u.id} nama={nama} />
@@ -156,7 +178,7 @@ export function IsiAdmin({ ringkasan, undangan, cadangan }: { ringkasan: Ringkas
         <KartuCadanganTerakhir c={cadangan} />
       </div>
       <div data-kartu="akun" className="flex flex-wrap gap-2 lg:col-span-2">
-        <TautanTombol href="/admin/akun">Akun ›</TautanTombol>
+        <TautanTombol href="/admin/akun">Kelola akun</TautanTombol>
         <TautanTombol href="/?pilih">Kembali ke daftar kebun</TautanTombol>
       </div>
     </div>
@@ -175,7 +197,7 @@ const LABEL_JEJAK: Record<JejakSitus["jenis"], string> = {
 };
 
 function teksKeanggotaan(a: AkunSitus): string {
-  return `Pemodal di ${a.n_pemodal} kebun · Pengelola di ${a.n_pengelola}`;
+  return `Pemodal di ${a.n_pemodal} kebun, Pengelola di ${a.n_pengelola} kebun`;
 }
 
 /** Isi /admin/akun: satu kartu per akun; jejak 20 baris terakhir untuk akun terpilih saja, di `<details>` tertutup. */
@@ -193,32 +215,35 @@ export function IsiAkunAdmin({
   return (
     <div className="flex flex-col gap-3">
       {akun.map((a) => (
-        <section key={a.id} id={`akun-${a.id}`} className="flex flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex flex-col">
+        <Kartu key={a.id} id={`akun-${a.id}`} judul={a.nama} aksi={<AksiAkun id={a.id} nama={a.nama} aktif={a.aktif} diriSendiri={a.id === adminId} />}>
+          <div className="flex flex-col gap-1">
+            {(a.admin_situs || !a.aktif) && (
               <span className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-bold">{a.nama}</span>
                 {a.admin_situs && <Chip ragam="info">Admin</Chip>}
                 {!a.aktif && <ChipStatus nada="kritis" label="Nonaktif" />}
               </span>
-              <span className="text-sm text-redup">{a.pengenal}</span>
-              <span className="text-sm text-redup">{teksKeanggotaan(a)}</span>
-            </div>
-            <AksiAkun id={a.id} nama={a.nama} aktif={a.aktif} diriSendiri={a.id === adminId} />
+            )}
+            <span className="break-all text-sm text-redup">{a.pengenal}</span>
+            <span className="text-sm text-redup">{teksKeanggotaan(a)}</span>
           </div>
           {terpilih === a.id ? (
-            <details className="text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 text-base font-bold">Aktivitas akun terakhir ({jejak.length})</summary>
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-hijau-teks [&::-webkit-details-marker]:hidden">
+                Aktivitas akun terakhir ({jejak.length})
+                <IkonBuka />
+              </summary>
               {jejak.length === 0 ? (
-                <p className="text-redup">Belum ada aktivitas tercatat.</p>
+                <Kosong ikon="riwayat" padat>
+                  Belum ada aktivitas tercatat.
+                </Kosong>
               ) : (
-                <ul className="flex flex-col divide-y divide-garis">
+                <ul className="flex flex-col divide-y divide-garis rounded-xl border border-garis bg-latar px-3 text-sm">
                   {jejak.map((j) => (
-                    <li key={j.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                      <span>{LABEL_JEJAK[j.jenis] ?? j.jenis}</span>
+                    <li key={j.id} className="flex flex-wrap justify-between gap-x-2 py-1.5">
+                      <span className="font-semibold">{LABEL_JEJAK[j.jenis] ?? j.jenis}</span>
                       <span className="text-redup">
                         {saatCetakWib(new Date(j.waktu_ms))}
-                        {j.ip_ringkas ? ` · ${j.ip_ringkas}` : ""}
+                        {j.ip_ringkas ? `, jaringan ${j.ip_ringkas}` : ""}
                       </span>
                     </li>
                   ))}
@@ -226,11 +251,11 @@ export function IsiAkunAdmin({
               )}
             </details>
           ) : (
-            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className="inline-flex min-h-11 items-center self-start text-base font-bold text-hijau underline">
+            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
               Lihat aktivitas akun
             </Link>
           )}
-        </section>
+        </Kartu>
       ))}
     </div>
   );

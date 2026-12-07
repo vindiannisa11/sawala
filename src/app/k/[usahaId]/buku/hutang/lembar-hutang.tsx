@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Lembar } from "@/ui/lembar";
 import { IsianRupiah } from "@/ui/angka";
 import { PilihanTombol } from "@/ui/pilihan";
-import { Isian, Label, Pilih, Tombol } from "@/ui/dasar";
+import { GAYA_TAUTAN_MANDIRI, Isian, Label, Pilih, Tombol } from "@/ui/dasar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "@/ui/form-lembar";
 import { PesanLembar } from "@/ui/pesan-lembar";
@@ -71,7 +71,7 @@ export function LembarHutang({
   return (
     <>
       {kecil ? (
-        <button type="button" onClick={bukaLembar} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-hijau-teks underline underline-offset-2">
+        <button type="button" onClick={bukaLembar} className={`${GAYA_TAUTAN_MANDIRI} px-2`}>
           {tombolBuka}
         </button>
       ) : (

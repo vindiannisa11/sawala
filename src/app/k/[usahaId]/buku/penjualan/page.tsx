@@ -7,10 +7,10 @@ import { formatAngka, formatRupiah } from "@/inti/angka";
 import { penerimaanPenjualan } from "@/inti/hitung/indeks";
 import { alasanTerkunci, muatKonteksKunci } from "@/inti/catat/bersama/kunci-musim";
 import { bolehUbahEntri } from "@/inti/catat/bersama/syarat";
-import { ChipStatus, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_MANDIRI, Kartu, Kosong, TautanTombol } from "@/ui/dasar";
 import { hitungKini } from "../../../../_server/hitung";
 import { aksesBuku } from "../akses";
-import { KartuTertutup, PanelSaring, Saring, satuParam, tglPendek } from "../_tampil";
+import { KartuBukuTertutup, PanelSaring, Saring, satuParam, tglPendek } from "../_tampil";
 import { KeteranganBaca } from "@/ui/dasar";
 import { IkonKunci } from "@/ui/ikon";
 
@@ -27,7 +27,7 @@ type Cari = Promise<Record<string, string | string[] | undefined>>;
 export default async function BukuPenjualan({ params, searchParams }: { params: Promise<{ usahaId: string }>; searchParams: Cari }) {
   const { usahaId } = await params;
   const { kx, hasil } = await hitungKini(usahaId);
-  if (!aksesBuku(kx).penjualan) return <KartuTertutup tab="penjualan" usahaId={usahaId} />;
+  if (!aksesBuku(kx).penjualan) return <KartuBukuTertutup tab="penjualan" usahaId={usahaId} />;
   const sp = await searchParams;
   const pilihMusim = satuParam(sp.musim);
   const d = `/k/${usahaId}`;
@@ -155,7 +155,7 @@ export default async function BukuPenjualan({ params, searchParams }: { params: 
                           {belumLengkap.has(p.id) && <ChipStatus nada="perhatian" label="Belum lengkap" />}
                           {terkunci && <IkonKunci />}
                           <span className="num ml-auto text-base font-extrabold sm:ml-0">{formatRupiah(bersih)}</span>
-                          <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className="inline-flex min-h-11 items-center px-1 text-sm font-bold text-hijau-teks underline underline-offset-2">
+                          <Link href={`${d}/catatan/penjualan/${p.id}?${qKembali}`} className={`${GAYA_TAUTAN_MANDIRI} px-1`}>
                             {bolehUbah ? "Ubah" : "Lihat"}
                           </Link>
                         </li>
