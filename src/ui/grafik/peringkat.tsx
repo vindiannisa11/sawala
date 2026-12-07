@@ -115,7 +115,7 @@ export function GrafikPeringkat({
             <span className="num self-center whitespace-nowrap text-right text-sm">
               <span className="font-bold">{teksNilai(b.nilai, desimal)}</span>
               <span className="sr-only"> {satuan}</span>
-              {denganPorsi && <span className="text-redup"> · {teksPorsi(b.porsi)}</span>}
+              {denganPorsi && <span className="text-redup"> ({teksPorsi(b.porsi)})</span>}
             </span>
             {/* Jalur batang selebar penuh di baris sendiri: satu skala piksel di setiap baris, apa pun panjang angkanya. */}
             <div aria-hidden="true" className="relative col-span-2 h-2.5 border-l border-grafik-sumbu">

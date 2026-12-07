@@ -75,7 +75,7 @@ describe("indeks", () => {
     expect(html).toContain('href="/k/u1/stok"');
     expect(html).not.toContain("Tahap 5");
     expect(html).not.toContain('aria-disabled="true"');
-    expect(html).toContain("Total aset Rp 48.318.004 · seimbang");
+    expect(html).toContain("Total aset Rp 48.318.004, seimbang");
     for (const s of ["tutup-buku", "laba", "bagi-hasil", "neraca", "anggaran", "kebutuhan-dana", "tenaga-kerja", "harga-jual", "kelayakan"]) {
       expect(html).toContain(`href="/k/u1/laporan/${s}"`);
     }
@@ -156,12 +156,14 @@ describe("halaman Pemodal (workbook)", () => {
       pasang(kx("pemodal"), hasil);
       const html = await render(Neraca);
       // Porsi tidak pernah di dalam <a> (tidak ikut bergaris bawah).
-      expect(html).not.toMatch(/<a [^>]*>[^<]*<span[^>]*>·/);
-      // Selalu ada spasi sebelum "·" (label teks atau </a>), tidak menempel "muka· 0%".
-      expect(html).not.toMatch(/[^\s>]<span class="whitespace-nowrap text-xs font-semibold text-redup">·/);
-      expect(html).toMatch(/ <span class="whitespace-nowrap text-xs font-semibold text-redup">· /);
+      // Porsi ditulis dalam kurung "(persen)" (DS S1: tanpa pemisah titik tengah).
+      expect(html).not.toContain("·");
+      expect(html).not.toMatch(/<a [^>]*>[^<]*<span[^>]*>\(/);
+      // Selalu ada spasi sebelum porsi (label teks atau </a>), tidak menempel "muka(0%)".
+      expect(html).not.toMatch(/[^\s>]<span class="num whitespace-nowrap text-xs font-semibold text-redup">\(/);
+      expect(html).toMatch(/ <span class="num whitespace-nowrap text-xs font-semibold text-redup">\(/);
       // Tanpa tanda hubung ASCII pada persen.
-      expect(html).not.toMatch(/· -\d/);
+      expect(html).not.toMatch(/\(-\d/);
       expect(html).not.toMatch(/\(NR-\d/);
     }
   });

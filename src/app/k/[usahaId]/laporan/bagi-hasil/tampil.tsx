@@ -7,7 +7,8 @@
  *   (yang ditutup menurut tanggal tutup, lalu yang terbuka sebagai "Sementara") → jumlah musim ditutup → riwayat
  *   pembayaran.
  * - Laptop: baris atas dua kolom "Saat ini" dan riwayat; di bawahnya tabel musim (musim sebagai baris) selebar penuh
- *   (DESIGN-SYSTEM §3.4, tabel 7 kolom lebih). Urutan DOM tetap urutan HP; penempatan lewat grid.
+ *   (DESIGN-SYSTEM §3.4, tabel 7 kolom lebih: sel padat, kolom musim lengket, tepi kanan memudar selama masih ada kolom
+ *   di kanan lewat `Tabel lebar`). Urutan DOM tetap urutan HP; penempatan lewat grid.
  * - Cetak (Tahap 6 D-23, kritik ux W-5): kartu musim HP yang dicetak (`print:flex`, kartu `cetak-utuh`), tabel laptop
  *   tetap `print:hidden` (11 kolom ±1.100 px tidak muat A4 tegak). Grid jatuh ke satu kolom saat dicetak.
  */
@@ -15,7 +16,8 @@ import type { ReactNode } from "react";
 import type { BarisPembayaran, DtoBagiHasil, MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
 import { NAMA_BAYAR, NAMA_BH } from "@/inti/tampil/laporan/nama";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { KartuMusimBagiHasil, keteranganMusimBagiHasil } from "./kartu-musim";
 
@@ -86,13 +88,13 @@ function KartuSaatIni({ dto, tombolBayar }: { dto: DtoBagiHasil; tombolBayar?: R
     <Kartu judul={TEKS_BAGI_HASIL.saat_ini}>
       <div className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-redup">{NAMA_BAYAR.hutang_bagi_hasil}</span>
-        <span className="break-words text-[28px] font-extrabold leading-none">{rupiahBertanda(dto.kini.hutang_bagi_hasil)}</span>
+        <span className="num break-words text-[28px] font-extrabold leading-none">{rupiahBertanda(dto.kini.hutang_bagi_hasil)}</span>
       </div>
       <div className="flex flex-col">
         <BarisPernyataan label={NAMA_BAYAR.saldo_rugi} nilai={dto.kini.saldo_rugi} redup={dto.kini.saldo_rugi === 0} />
         <BarisPernyataan label={NAMA_BAYAR.saldo_piutang} nilai={dto.kini.saldo_piutang} redup={dto.kini.saldo_piutang === 0} />
       </div>
-      {dto.kosong ? <p className="text-sm text-redup">{dto.kosong}</p> : tombolBayar}
+      {dto.kosong ? <Kosong ikon="bagi-hasil">{dto.kosong}</Kosong> : tombolBayar}
     </Kartu>
   );
 }
@@ -147,65 +149,61 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
     null,
     null,
   ];
-  const kelasSel = "px-3 py-2 text-right num whitespace-nowrap";
   return (
     <Kartu judul={TEKS_BAGI_HASIL.per_musim}>
-      <div className="overflow-x-auto">
-        <table className="min-w-full border-collapse text-sm">
-          <caption className="sr-only">Bagi hasil per musim</caption>
-          <thead>
-            <tr className="border-b-2 border-rangka">
-              <th scope="col" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
-                {TEKS_BAGI_HASIL.musim}
+      <Tabel judul="Bagi hasil per musim" lebar>
+        <thead>
+          <tr className={TR_KEPALA}>
+            <th scope="col" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-40 align-bottom`}>
+              {TEKS_BAGI_HASIL.musim}
+            </th>
+            {kolom.map((k) => (
+              <th key={k.judul} scope="col" className={`${SEL_ANGKA_PADAT} align-bottom`}>
+                {k.judul}
+              </th>
+            ))}
+            <th scope="col" className={`${SEL_PADAT} align-bottom`}>
+              {TEKS_BAGI_HASIL.keterangan}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {musim.map((m) => (
+            <tr key={m.siklus_id} className={TR_BARIS}>
+              <th scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} min-w-40`}>
+                <span className="font-extrabold">{m.nama}</span>
+                <span className={SUB_SEL}>{keteranganMusimBagiHasil(m)}</span>
               </th>
               {kolom.map((k) => (
-                <th key={k.judul} scope="col" className="px-3 py-2 text-right align-bottom font-bold">
-                  {k.judul}
-                </th>
-              ))}
-              <th scope="col" className="px-3 py-2 text-left align-bottom font-bold">
-                {TEKS_BAGI_HASIL.keterangan}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {musim.map((m) => (
-              <tr key={m.siklus_id} className="border-b border-garis">
-                <th scope="row" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
-                  <span className="font-extrabold">{m.nama}</span>
-                  <span className="block text-xs font-semibold text-redup">{keteranganMusimBagiHasil(m)}</span>
-                </th>
-                {kolom.map((k) => (
-                  <td key={k.judul} className={kelasSel}>
-                    {sel(k.nilai(m))}
-                  </td>
-                ))}
-                <td className="px-3 py-2">
-                  <span className="flex flex-wrap gap-1">
-                    <ChipStatus nada={m.status.nada} label={m.status.label} />
-                    {m.lunas && <ChipStatus nada="ok" label={NAMA_BAYAR.lunas} />}
-                  </span>
+                <td key={k.judul} className={SEL_ANGKA_PADAT}>
+                  {sel(k.nilai(m))}
                 </td>
-              </tr>
-            ))}
-          </tbody>
-          {musim.some((m) => m.ditutup) && (
-            <tfoot>
-              <tr className="border-t-2 border-rangka font-extrabold">
-                <th scope="row" className="sticky left-0 z-10 min-w-44 bg-kartu px-3 py-2 text-left">
-                  {TEKS_BAGI_HASIL.jumlah_ditutup}
-                </th>
-                {jumlah.map((n, i) => (
-                  <td key={kolom[i].judul} className={kelasSel}>
-                    {n == null ? "" : rupiahBertanda(n)}
-                  </td>
-                ))}
-                <td />
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+              ))}
+              <td className={SEL_PADAT}>
+                <span className="flex flex-wrap gap-1">
+                  {m.ditutup && <ChipStatus nada={m.status.nada} label={m.status.label} />}
+                  {m.lunas && <ChipStatus nada="ok" label={NAMA_BAYAR.lunas} />}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        {musim.some((m) => m.ditutup) && (
+          <tfoot>
+            <tr className={TR_JUMLAH}>
+              <th scope="row" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-40`}>
+                {TEKS_BAGI_HASIL.jumlah_ditutup}
+              </th>
+              {jumlah.map((n, i) => (
+                <td key={kolom[i].judul} className={SEL_ANGKA_PADAT}>
+                  {n == null ? "" : rupiahBertanda(n)}
+                </td>
+              ))}
+              <td />
+            </tr>
+          </tfoot>
+        )}
+      </Tabel>
     </Kartu>
   );
 }
@@ -214,17 +212,17 @@ function KartuRiwayat({ baris, aksiBaris }: { baris: readonly BarisPembayaran[];
   return (
     <Kartu judul={TEKS_BAGI_HASIL.riwayat}>
       {baris.length === 0 ? (
-        <p className="text-sm text-redup">{TEKS_BAGI_HASIL.riwayat_kosong}</p>
+        <Kosong ikon="bagi-hasil">{TEKS_BAGI_HASIL.riwayat_kosong}</Kosong>
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {baris.map((b) => (
             <li key={b.id} className="flex flex-col gap-1 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-base font-bold">{tanggalPendek(b.tanggal)}</span>
+                  <span className="num text-base font-bold">{tanggalPendek(b.tanggal)}</span>
                   <span className="break-words text-xs text-redup">{b.musim}</span>
                 </span>
-                <span className="shrink-0 text-base font-extrabold num">{rupiahBertanda(b.jumlah)}</span>
+                <span className="num shrink-0 text-base font-extrabold">{rupiahBertanda(b.jumlah)}</span>
               </div>
               {b.catatan && <p className="break-words text-sm text-redup">{b.catatan}</p>}
               {aksiBaris && <div className="flex flex-wrap items-center gap-1">{aksiBaris(b)}</div>}

@@ -10,7 +10,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
-import { Pesan } from "@/ui/dasar";
+import { Pesan, Tombol } from "@/ui/dasar";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { TEKS_TOMBOL_GAGAL_PANEN } from "@/inti/tampil/laporan/nama";
 
@@ -64,14 +64,9 @@ export function TombolGagalPanen({
       <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
       <input type="hidden" name="siklus_id" value={siklusId} />
       <input type="hidden" name="gagal_panen" value={nilai ? "tidak" : "ya"} />
-      <button
-        type="submit"
-        disabled={mengirim}
-        aria-busy={mengirim}
-        className="inline-flex min-h-12 items-center justify-center rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
-      >
+      <Tombol ragam="kedua" disabled={mengirim} aria-busy={mengirim}>
         {mengirim ? "Menyimpan…" : nilai ? TEKS_TOMBOL_GAGAL_PANEN.batal : TEKS_TOMBOL_GAGAL_PANEN.tandai}
-      </button>
+      </Tombol>
       {hasil && <Pesan ragam={hasil.ragam}>{hasil.teks}</Pesan>}
     </form>
   );

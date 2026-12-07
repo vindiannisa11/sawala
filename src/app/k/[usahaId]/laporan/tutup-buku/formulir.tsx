@@ -7,9 +7,11 @@
  *    JS, mengganti tanggal menavigasi sesudah jeda 450 ms bila tanggal di dalam batas (`router.replace` dalam
  *    transisi); tanpa JS, tombol "Hitung ulang".
  * 2. Tombol utama "Tutup buku {musim}": mati bila ada butir wajib gagal, sidik kosong, atau selama isian tanggal belum
- *    sama dengan tanggal pratinjau / navigasi masih berjalan ("Menghitung ulang…", ux S-3).
- * 3. Lembar konfirmasi: angka dan kalimat dari DTO `konfirmasi` (angka pratinjau yang di-sidik), daftar saran "!" yang
- *    belum dibereskan, centang "Jadikan {musim} musim berjalan" (ux W-2), lalu [Ya, tutup buku {musim}] [Batal].
+ *    sama dengan tanggal pratinjau / navigasi masih berjalan ("Menghitung ulang…", ux S-3). Label tombol tidak pernah
+ *    diganti alasan: alasannya satu kalimat di bawah tombol (DESIGN-SYSTEM §4.10 *Aksi tidak tersedia*).
+ * 3. Lembar konfirmasi (`LembarKonfirmasi` ragam utama, §6.2): angka dan kalimat dari DTO `konfirmasi` (angka
+ *    pratinjau yang di-sidik) di kotak sisipan, saran "!" yang belum dibereskan sebagai blok perhatian, centang
+ *    "Jadikan {musim} musim berjalan" (ux W-2), lalu kaki [Batal] [Ya, tutup buku {musim}] sebaris.
  *    Isian tersembunyi `tanggal_tutup` dan `sidik` diambil dari DTO `formulir`, bukan dari isian yang sedang diketik.
  *
  * Kiriman memanggil aksi langsung (bukan `useActionState`): sesudah berhasil, `revalidatePath` merender halaman yang
@@ -23,8 +25,9 @@
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HasilAksi } from "@/ui/form-aksi";
-import { KakiLembar, Lembar } from "@/ui/lembar";
-import { Centang, Isian, Pesan, Tombol } from "@/ui/dasar";
+import { LembarKonfirmasi } from "@/ui/konfirmasi";
+import { Centang, GAYA_BUTIR_PESAN, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
+import { BarisNilai } from "@/ui/rincian";
 import { IsianKirim, useKunciKirim } from "@/ui/draf/isian-kirim";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
 import type { DtoTutupBuku } from "@/inti/tampil/laporan/jenis";
@@ -42,9 +45,9 @@ export const TEKS_FORMULIR_TUTUP = {
   hitung_ulang: "Hitung ulang",
   menghitung: "Menghitung ulang…",
   menutup: "Menutup buku…",
-  pilih_tanggal: "Pilih tanggal tutup",
-  batal: "Batal",
-  saran: "Belum dibereskan (tidak menghalangi):",
+  alasan_tanggal: "Pilih tanggal tutup di antara batas di atas.",
+  alasan_wajib: "Bereskan dulu butir pemeriksaan bertanda ✕.",
+  saran: "Belum dibereskan (tidak menghalangi)",
   galat: "Terjadi kesalahan. Coba lagi.",
 } as const;
 
@@ -87,21 +90,22 @@ export function FormulirTutup({
   const [menghitung, mulaiHitung] = useTransition();
   const [mengirim, mulaiKirim] = useTransition();
   const [kunci, putar] = useKunciKirim();
-  const idForm = useId();
+  const refForm = useRef<HTMLFormElement>(null);
   const [buka, setBuka] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [jadikan, setJadikan] = useState(true);
+  const idAlasan = useId();
 
   const tanggalSah = !!formulir && POLA_TANGGAL.test(nilai) && nilai >= formulir.min && nilai <= formulir.max;
   const basi = !formulir || nilai !== formulir.tanggal || menghitung;
   const bisa = boleh && !!formulir?.sidik && !!konfirmasi && !!teks && !basi && !mengirim;
+  // Label proses saja yang menggantikan label tombol (*Menutup buku…*, *Menghitung ulang…*); alasan lain di bawah tombol.
   const labelTombol = mengirim
     ? TEKS_FORMULIR_TUTUP.menutup
-    : formulir && !tanggalSah
-      ? TEKS_FORMULIR_TUTUP.pilih_tanggal
-      : formulir && basi
-        ? TEKS_FORMULIR_TUTUP.menghitung
-        : `Tutup buku ${musim.nama}`;
+    : formulir && tanggalSah && basi
+      ? TEKS_FORMULIR_TUTUP.menghitung
+      : `Tutup buku ${musim.nama}`;
+  const alasan = mengirim || bisa ? null : formulir && !tanggalSah ? TEKS_FORMULIR_TUTUP.alasan_tanggal : !boleh ? TEKS_FORMULIR_TUTUP.alasan_wajib : null;
 
   const hitungUlang = (t: string) => {
     if (!POLA_TANGGAL.test(t)) return;
@@ -164,8 +168,7 @@ export function FormulirTutup({
           }}
         >
           <input type="hidden" name="musim" value={musim.id} />
-          <label className="flex flex-col gap-1.5">
-            <span className="text-base font-bold">{TEKS_FORMULIR_TUTUP.tanggal}</span>
+          <Label judul={TEKS_FORMULIR_TUTUP.tanggal} bantuan={teksBantuanTanggal(formulir.min, formulir.max)}>
             <Isian
               type="date"
               name="tanggal"
@@ -178,15 +181,10 @@ export function FormulirTutup({
                 hitungUlangNanti(e.target.value);
               }}
             />
-            <span className="text-xs text-redup">{teksBantuanTanggal(formulir.min, formulir.max)}</span>
-          </label>
-          <button
-            type="submit"
-            disabled={menghitung}
-            className="inline-flex min-h-12 items-center justify-center self-start rounded-tombol border-2 border-rangka bg-white px-4 text-base font-bold text-tinta hover:bg-latar disabled:opacity-60"
-          >
+          </Label>
+          <Tombol ragam="kedua" ukuran="padat" disabled={menghitung} className="self-start">
             {menghitung ? TEKS_FORMULIR_TUTUP.menghitung : TEKS_FORMULIR_TUTUP.hitung_ulang}
-          </button>
+          </Tombol>
         </form>
       )}
 
@@ -196,45 +194,54 @@ export function FormulirTutup({
         type="button"
         disabled={!bisa}
         aria-busy={menghitung || mengirim}
+        aria-describedby={alasan ? idAlasan : undefined}
         onClick={() => {
           setGalat(null);
           setBuka(true);
         }}
-        className="w-full py-2 text-center"
+        className="w-full"
       >
         {labelTombol}
       </Tombol>
+      {alasan && (
+        <p id={idAlasan} className="-mt-1 text-sm text-redup">
+          {alasan}
+        </p>
+      )}
 
       {formulir && konfirmasi && teks && (
-        <Lembar buka={buka} onTutup={() => setBuka(false)} judul={teks.judul}>
-          <form id={idForm} className="flex flex-col gap-4" onSubmit={kirim}>
+        <LembarKonfirmasi
+          buka={buka}
+          onTutup={() => setBuka(false)}
+          judul={teks.judul}
+          tombol={teks.tombol}
+          labelProses={TEKS_FORMULIR_TUTUP.menutup}
+          ragam="utama"
+          sedang={mengirim}
+          onYa={() => refForm.current?.requestSubmit()}
+        >
+          <form ref={refForm} className="flex flex-col gap-4" onSubmit={kirim}>
             <IsianKirim kunci={kunci} usahaId={usahaId} penggunaId={penggunaId} />
             <input type="hidden" name="siklus_id" value={musim.id} />
             <input type="hidden" name="tanggal_tutup" value={formulir.tanggal} />
             <input type="hidden" name="sidik" value={formulir.sidik} />
-            <div className="flex flex-col rounded-xl bg-latar px-4 py-2">
-              <Baris label={NAMA_BH["BH-3"]} nilai={konfirmasi.laba_musim} />
-              <Baris label={NAMA_BH["BH-4"]} nilai={konfirmasi.bagian_pengelola} />
-              <Baris label={NAMA_BAYAR.piutang_dipotong} nilai={konfirmasi.piutang_dipotong === 0 ? 0 : -konfirmasi.piutang_dipotong} />
-              <Baris label={NAMA_BAYAR.dibayarkan} nilai={konfirmasi.dibayarkan} tebal />
+            <div className="flex flex-col rounded-xl border border-garis bg-latar p-3">
+              <BarisNilai label={NAMA_BH["BH-3"]} nilai={rupiahBertanda(konfirmasi.laba_musim)} />
+              <BarisNilai label={NAMA_BH["BH-4"]} nilai={rupiahBertanda(konfirmasi.bagian_pengelola)} />
+              <BarisNilai label={NAMA_BAYAR.piutang_dipotong} nilai={rupiahBertanda(konfirmasi.piutang_dipotong === 0 ? 0 : -konfirmasi.piutang_dipotong)} />
+              <BarisNilai label={NAMA_BAYAR.dibayarkan} nilai={rupiahBertanda(konfirmasi.dibayarkan)} tingkat="total" />
             </div>
             {saran.length > 0 && (
-              <div className="flex flex-col gap-1 text-sm">
-                <span className="font-bold">{TEKS_FORMULIR_TUTUP.saran}</span>
-                <ul className="flex flex-col gap-1">
+              <Pesan ragam="perhatian" judul={TEKS_FORMULIR_TUTUP.saran}>
+                <ul className={GAYA_BUTIR_PESAN}>
                   {saran.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span aria-hidden className="font-extrabold text-oker-teks">
-                        !
-                      </span>
-                      <span>{s}</span>
-                    </li>
+                    <li key={i}>{s}</li>
                   ))}
                 </ul>
-              </div>
+              </Pesan>
             )}
-            <p className="text-sm">{teks.terkunci}</p>
-            {teks.gagal_panen && <p className="text-sm font-semibold text-oker-teks">{teks.gagal_panen}</p>}
+            <p className="text-base">{teks.terkunci}</p>
+            {teks.gagal_panen && <Pesan ragam="perhatian">{teks.gagal_panen}</Pesan>}
             {formulir.berjalan_baru && teksJadikan && (
               <Centang
                 name="berjalan_baru"
@@ -245,36 +252,8 @@ export function FormulirTutup({
               />
             )}
           </form>
-          <KakiLembar>
-            <Tombol
-              type="submit"
-              form={idForm}
-              disabled={mengirim}
-              aria-busy={mengirim}
-              className="w-full"
-            >
-              {mengirim ? TEKS_FORMULIR_TUTUP.menutup : teks.tombol}
-            </Tombol>
-            <Tombol
-              type="button"
-              ragam="kedua"
-              onClick={() => setBuka(false)}
-              className="w-full"
-            >
-              {TEKS_FORMULIR_TUTUP.batal}
-            </Tombol>
-          </KakiLembar>
-        </Lembar>
+        </LembarKonfirmasi>
       )}
-    </div>
-  );
-}
-
-function Baris({ label, nilai, tebal }: { label: string; nilai: number; tebal?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-3 py-1.5 text-base ${tebal ? "font-extrabold" : ""}`}>
-      <span className="min-w-0 break-words">{label}</span>
-      <span className="shrink-0 num">{rupiahBertanda(nilai)}</span>
     </div>
   );
 }

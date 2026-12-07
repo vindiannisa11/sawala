@@ -156,6 +156,12 @@ export function TautanTombol({ ragam = "kedua", ukuran = "biasa", className, ...
 }
 
 /**
+ * Tautan lanjut (§4.9): diakhiri `›` di teksnya, `text-sm` tebal `hijau-teks`, tanpa garis bawah (muncul saat hover),
+ * sasaran sentuh 44px. Tempatnya di slot `aksi` kepala kartu atau di kaki kartu, tidak berdiri sendiri di luar kartu.
+ */
+export const GAYA_TAUTAN_LANJUT = "inline-flex min-h-11 items-center text-sm font-bold text-hijau-teks no-underline hover:underline";
+
+/**
  * Pesan galat satu isian (§5.5): 13px/600 merah, tepat di bawah isian. `id` dipasang di `aria-describedby` isiannya
  * (prop `idGalat` pada `Isian`/`Pilih`). Kalimatnya menyebut cara memperbaiki, mis. "Isi nama toko tempat membeli."
  */

@@ -1,6 +1,6 @@
 /**
  * Kepala halaman laporan (rancangan Tahap 4 §6.1; prototipe TutupBuku :21-29): tombol kembali bulat 44 px ke indeks
- * Laporan, baris kecil "Laporan · {musim}" (13/600), dan judul (22/800). Komponen server.
+ * Laporan, baris kecil "Laporan, {musim}" (13/600; jejak induk tanpa pemisah, §9), dan judul (22/800). Komponen server.
  *
  * Cetak (rancangan Tahap 6 D-23, §5.2 Print): `cetak` memasang `TombolCetak` dan petunjuk "Header dan footer" di baris
  * sendiri di bawah judul (layar saja, `print:hidden`). Halaman hanya mengisinya di cabang terbuka (DTO tersedia), tidak
@@ -32,12 +32,12 @@ export function KepalaLaporan({
       <Link
         href={`${dasar}/laporan`}
         aria-label="Kembali ke Laporan"
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline print:hidden"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-rangka bg-white text-xl text-tinta no-underline hover:bg-latar print:hidden"
       >
         ‹
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[13px] font-semibold text-redup">{musim ? `Laporan · ${musim}` : "Laporan"}</span>
+        <span className="text-[13px] font-semibold text-redup">{musim ? `Laporan, ${musim}` : "Laporan"}</span>
         <h1 className="break-words text-[22px] font-extrabold leading-tight tracking-tight">{judul}</h1>
       </div>
       {aksi}

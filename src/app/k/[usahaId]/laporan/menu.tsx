@@ -17,9 +17,9 @@
  * Hanya menerima objek polos (label, href, tanda); tidak mengimpor `@/inti/tampil/laporan` (indeks itu mengekspor
  * ulang pemuat server).
  */
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { ButirMenuSamping, GAYA_WADAH_MENU_SAMPING, KelompokMenuSamping } from "@/ui/menu-samping";
 
 export type ButirMenuLaporan = { kunci: string; label: string; href: string | null; tanda: string | null };
 export type KelompokMenuLaporan = { judul: string; butir: ButirMenuLaporan[] };
@@ -40,37 +40,13 @@ export function KerangkaLaporan({ indeks, kelompok, children }: { indeks: string
 
 function MenuLaporan({ kelompok, jalur }: { kelompok: KelompokMenuLaporan[]; jalur: string }) {
   return (
-    <nav aria-label="Menu laporan" className="hidden flex-col gap-4 rounded-kartu border-2 border-rangka bg-white p-3 lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto print:hidden">
+    <nav aria-label="Menu laporan" className={`hidden ${GAYA_WADAH_MENU_SAMPING} lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto print:hidden`}>
       {kelompok.map((k) => (
-        <div key={k.judul} className="flex flex-col gap-0.5">
-          <span className="px-2 text-[13px] font-bold uppercase tracking-wide text-redup">{k.judul}</span>
-          <ul className="flex flex-col gap-0.5">
-            {k.butir.map((b) => {
-              if (!b.href) {
-                return (
-                  <li key={b.kunci}>
-                    <span aria-disabled="true" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-transparent px-2.5 text-base font-semibold text-redup/70">
-                      {b.label}
-                      {b.tanda && <span className="rounded-full border-2 border-rangka bg-latar px-1.5 py-0.5 text-xs font-bold uppercase text-redup">{b.tanda}</span>}
-                    </span>
-                  </li>
-                );
-              }
-              const aktif = diBawah(jalur, b.href);
-              return (
-                <li key={b.kunci}>
-                  <Link
-                    href={b.href}
-                    aria-current={aktif ? "page" : undefined}
-                    className={`flex min-h-11 items-center rounded-xl border-2 px-2.5 text-base no-underline ${aktif ? "border-rangka bg-hijau-muda font-extrabold text-hijau-teks" : "border-transparent font-semibold text-tinta hover:bg-latar"}`}
-                  >
-                    {b.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <KelompokMenuSamping key={k.judul} judul={k.judul}>
+          {k.butir.map((b) => (
+            <ButirMenuSamping key={b.kunci} label={b.label} href={b.href} aktif={!!b.href && diBawah(jalur, b.href)} tanda={b.tanda} />
+          ))}
+        </KelompokMenuSamping>
       ))}
     </nav>
   );

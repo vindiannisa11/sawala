@@ -13,7 +13,8 @@ import { potongLaporanKebutuhan } from "@/inti/tampil/laporan/kebutuhan";
 import { NAMA_LAPORAN } from "@/inti/tampil/laporan/nama";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatRupiah } from "@/inti/angka";
-import { ChipStatus } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { BarisNilai } from "@/ui/rincian";
 import { GrafikKebutuhanDana } from "../../_dashboard/grafik-kebutuhan";
 import { propsKirimDashboard } from "../../_dashboard/judul";
 import { aksiKirimDana } from "../../buku/dana/aksi";
@@ -21,7 +22,7 @@ import { LembarKirimDana } from "../../buku/dana/lembar-kirim";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 
-export const metadata: Metadata = { title: "Laporan · Kebutuhan dana" };
+export const metadata: Metadata = { title: "Kebutuhan dana" };
 
 /**
  * Laporan › Kebutuhan dana (rancangan Tahap 4 §6.3; catatan-layar §4.10; keputusan kritik: akuntansi W-3, ux S-6/S-7).
@@ -76,27 +77,22 @@ function nilaiSuku(dto: DtoLaporanKebutuhan, kode: KodeKebutuhan): { label: stri
   return { label: b?.label ?? kode, nilai: b?.nilai ?? 0 };
 }
 
-/** Satu kartu suku DN: label dan Rupiah di kepala, rincian di bawahnya. */
+/** Satu kartu suku DN: label dan Rupiah di kepala (`Kartu` judul dan slot `aksi`), rincian di bawahnya. */
 function KartuSuku({ judul, nilai, children }: { judul: string; nilai: number; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2 rounded-kartu border-2 border-rangka bg-kartu p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 break-words text-base font-extrabold">{judul}</h2>
-        <span className="shrink-0 text-base font-extrabold">{formatRupiah(Math.abs(nilai))}</span>
-      </div>
+    <Kartu judul={judul} aksi={<span className="num shrink-0 text-lg font-extrabold">{formatRupiah(Math.abs(nilai))}</span>} className="min-w-0">
       {children}
-    </section>
+    </Kartu>
   );
 }
 
 function DaftarNilai({ baris, kosong }: { baris: readonly { nama: string; nilai: number }[]; kosong: string }) {
-  if (baris.length === 0) return <p className="text-sm text-redup">{kosong}</p>;
+  if (baris.length === 0) return <Kosong ikon="dana" padat>{kosong}</Kosong>;
   return (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col divide-y divide-garis">
       {baris.map((b, i) => (
-        <li key={`${i}-${b.nama}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-base first:border-t-0">
-          <span className="min-w-0 break-words">{b.nama}</span>
-          <span className="num shrink-0">{formatRupiah(b.nilai)}</span>
+        <li key={`${i}-${b.nama}`}>
+          <BarisNilai label={b.nama} nilai={formatRupiah(b.nilai)} />
         </li>
       ))}
     </ul>
@@ -113,16 +109,16 @@ function RincianKebutuhan({ dto, hariIni, tombolKirim }: { dto: DtoLaporanKebutu
     <div className="flex min-w-0 flex-col gap-3">
       <KartuSuku judul={dn1.label} nilai={dn1.nilai}>
         {dto.hutang_30.length === 0 ? (
-          <p className="text-sm text-redup">Tidak ada hutang yang jatuh tempo dalam 30 hari.</p>
+          <Kosong ikon="hutang" padat>Tidak ada hutang yang jatuh tempo dalam 30 hari.</Kosong>
         ) : (
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y divide-garis">
             {dto.hutang_30.map((h, i) => (
-              <li key={`${i}-${h.href}`} className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5 text-base first:border-t-0">
+              <li key={`${i}-${h.href}`} className="flex items-baseline justify-between gap-3 py-1.5 text-base">
                 <span className="min-w-0 break-words">
-                  <Link href={h.href} className="inline-flex min-h-11 items-center font-semibold text-hijau underline">
+                  <Link href={h.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
                     {h.pihak || "Hutang"}
                   </Link>
-                  <span className="block text-xs text-redup">
+                  <span className="num block text-xs text-redup">
                     Jatuh tempo {tanggalPendek(h.jatuh_tempo)}
                     {h.jatuh_tempo < hariIni && (
                       <span className="ml-1.5 align-middle">

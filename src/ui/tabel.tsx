@@ -14,6 +14,7 @@
  * ```
  */
 import type { ReactNode } from "react";
+import { WadahGulirTabel } from "./tabel-gulir";
 
 export type Kepadatan = "lapang" | "padat";
 
@@ -71,15 +72,17 @@ export function BelumAda() {
 
 /**
  * Wadah tabel: `div.overflow-x-auto` berisi `<table class="w-full border-collapse text-sm">` dengan `<caption>` khusus
- * pembaca layar. Isi (`thead`, `tbody`, `tfoot`) dari pemanggil dengan kelas di atas.
+ * pembaca layar. Isi (`thead`, `tbody`, `tfoot`) dari pemanggil dengan kelas di atas. `lebar` (tabel yang bisa meluap
+ * di HP: 7 kolom lebih, atau 5 kolom lebih yang belum punya rupa HP, §3.4 butir 2): wadah memudarkan tepi kanan selama
+ * masih ada kolom di kanan (`WadahGulirTabel`). Tabel 4 kolom atau kurang tidak memakainya.
  */
-export function Tabel({ judul, children, className }: { judul: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <div className={className ? `overflow-x-auto ${className}` : "overflow-x-auto"}>
-      <table className="w-full border-collapse text-sm">
-        <caption className="sr-only">{judul}</caption>
-        {children}
-      </table>
-    </div>
+export function Tabel({ judul, children, className, lebar = false }: { judul: ReactNode; children: ReactNode; className?: string; lebar?: boolean }) {
+  const isi = (
+    <table className="w-full border-collapse text-sm">
+      <caption className="sr-only">{judul}</caption>
+      {children}
+    </table>
   );
+  if (lebar) return <WadahGulirTabel className={className}>{isi}</WadahGulirTabel>;
+  return <div className={className ? `overflow-x-auto ${className}` : "overflow-x-auto"}>{isi}</div>;
 }

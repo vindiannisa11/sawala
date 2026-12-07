@@ -654,10 +654,10 @@ describe.skipIf(!status.ada)("(b) aturan Sawala: DTO Laporan sesuai ATURAN-HITUN
     expect(j.belum_ada_penjualan).toBe(true);
   });
 
-  it("indeks: kalimat neraca 'Total aset Rp 48.318.004 · seimbang' (ux W-4) dan baris tutup buku", () => {
+  it("indeks: kalimat neraca 'Total aset Rp 48.318.004, seimbang' (ux W-4) dan baris tutup buku", () => {
     const ix = potongIndeksLaporan(PEMODAL_UJI, hasil, HARI_INI_WORKBOOK);
     const butir = ix.kelompok.flatMap((g) => g.butir);
-    expect(butir.find((b) => b.kode === "neraca")?.ringkas).toBe("Total aset Rp 48.318.004 · seimbang");
+    expect(butir.find((b) => b.kode === "neraca")?.ringkas).toBe("Total aset Rp 48.318.004, seimbang");
     // Butir wajib yang gagal dihitung dengan periksaTutup murni pada T = hariIni (sama dengan pratinjau di bawah).
     const id = pilihMusimTutup(hasil, null)!;
     const pr = pratinjauTutup({ data, hariIni: HARI_INI_WORKBOOK, siklus_id: id, tanggal: HARI_INI_WORKBOOK });

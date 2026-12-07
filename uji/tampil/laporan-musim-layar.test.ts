@@ -221,7 +221,8 @@ describe("Tutup buku musim", () => {
     expect(TEKS_TANPA_CATATAN).not.toContain("✓");
     const html = render(lulus);
     expect(html).toContain(TEKS_TANPA_CATATAN);
-    expect(html).toMatch(new RegExp(`<span aria-hidden="true"[^>]*>✓</span>${TEKS_TANPA_CATATAN}`));
+    // Ikon ✓ = `IkonStatus nada="ok"` (§4.1 KartuPeriksa) di dalam pembungkus aria-hidden, langsung sebelum kalimatnya.
+    expect(html).toMatch(new RegExp(`<span aria-hidden="true"[^>]*><span role="img" aria-label="Sudah:"[^>]*class="[^"]*bg-hijau-muda[^"]*">(?:(?!</span>).)*</span></span>${TEKS_TANPA_CATATAN}`));
     const htmlGagal = render([gagal, ...lulus]);
     expect(htmlGagal).toContain("2 penjualan belum lengkap");
     expect(htmlGagal).not.toContain(TEKS_TANPA_CATATAN);

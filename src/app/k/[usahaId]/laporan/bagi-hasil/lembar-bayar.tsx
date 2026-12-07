@@ -36,7 +36,6 @@ export const TEKS_LEMBAR_BAYAR = {
   tanggal: "Tanggal",
   catatan: "Catatan",
   catatan_bantuan: "Misalnya: transfer BRI",
-  batal: "Batal",
   lihat_neraca: "Lihat neraca ›",
 } as const;
 
@@ -105,28 +104,21 @@ export function LembarBayarBagiHasil({
 
   return (
     <div className={kecil ? "contents" : "flex flex-col items-start gap-2"}>
-      <button
+      <Tombol
         type="button"
+        ragam={kecil ? "teks" : "utama"}
+        className={kecil ? "px-2" : undefined}
         onClick={() => {
           setPesan(null);
           setBuka(true);
         }}
-        className={
-          kecil
-            ? "min-h-11 px-2 text-sm font-bold text-hijau underline"
-            : "inline-flex min-h-14 items-center justify-center gap-2 rounded-tombol border-2 border-rangka bg-hijau px-5 text-[17px] font-bold text-white shadow-tombol hover:bg-hijau-tua sm:min-h-12"
-        }
       >
         {ubah ? TEKS_LEMBAR_BAYAR.ubah : TEKS_LEMBAR_BAYAR.catat}
-      </button>
+      </Tombol>
       {pesan && <PesanBayar pesan={pesan} hrefNeraca={hrefNeraca ?? null} onTutup={() => setPesan(null)} />}
       <Lembar buka={buka} onTutup={() => setBuka(false)} judul={ubah ? TEKS_LEMBAR_BAYAR.judul_ubah : TEKS_LEMBAR_BAYAR.judul_catat}>
         <FormLembar
-          kakiSesudah={
-            <Tombol type="button" ragam="kedua" onClick={() => setBuka(false)} className="w-full">
-              {TEKS_LEMBAR_BAYAR.batal}
-            </Tombol>
-          }
+          batal={() => setBuka(false)}
           key={kunci}
           aksi={aksi}
           usahaId={usahaId}
@@ -153,7 +145,7 @@ export function LembarBayarBagiHasil({
               >
                 {pilihan.map((x) => (
                   <option key={x.siklus_id} value={x.siklus_id}>
-                    {x.nama} · sisa {formatRupiah(x.sisa_bulat)}
+                    {x.nama}, sisa {formatRupiah(x.sisa_bulat)}
                   </option>
                 ))}
               </Pilih>
@@ -163,7 +155,7 @@ export function LembarBayarBagiHasil({
               <input type="hidden" name="siklus_id" value={terpilih.siklus_id} />
               <span className="text-base font-bold">{TEKS_LEMBAR_BAYAR.musim}</span>
               <span className="text-base">
-                {terpilih.nama} · sisa {formatRupiah(ubah ? terpilih.sisa_bulat - awal.jumlah : terpilih.sisa_bulat)}
+                {terpilih.nama}, sisa {formatRupiah(ubah ? terpilih.sisa_bulat - awal.jumlah : terpilih.sisa_bulat)}
               </span>
             </div>
           )}

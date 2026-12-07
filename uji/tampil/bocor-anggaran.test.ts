@@ -195,33 +195,33 @@ describe("layar Laporan › Anggaran (§8.7 LP; W-7; D-23)", () => {
   it("Pemodal, musim terpilih: judul kartu memuat nama musim, kepala tanpa musim, pasangan cetak, tombol cetak", async () => {
     keadaan.kx = kxUji("pemodal");
     const html = await render(kb.id.s1);
-    expect(html).toContain("Per sub kategori · Musim Hujan");
+    expect(html).toContain("Per sub kategori, Musim Hujan");
     expect(html).toContain("Jumlah musim ini");
     expect(html).toContain("Cetak / Simpan PDF");
     // Kepala: "Laporan" saja (kartu AG-4/AG-5 mencakup semua musim).
-    expect(html).not.toContain("Laporan · ");
+    expect(html).not.toContain("Laporan, ");
     // Pemilih: tautan aktif, disembunyikan saat cetak.
     expect(html).toMatch(/<nav[^>]*aria-label="Pilih musim untuk sub kategori"[^>]*class="[^"]*print:hidden/);
     expect(html).toMatch(new RegExp(`<a aria-current="page"[^>]*href="/k/${kb.P.usaha_id}/laporan/anggaran\\?musim=${kb.id.s1}"`));
     // Pasangan cetak: daftar HP print:hidden, tabel laptop print:block (kartu per musim dan per sub).
     expect(html).toMatch(/class="flex flex-col gap-3 lg:hidden print:hidden"/);
-    expect(html.match(/class="hidden overflow-x-auto lg:block print:block"/g)?.length).toBe(1);
+    expect(html.match(/class="overflow-x-auto hidden lg:block print:block"/g)?.length).toBe(1);
     expect(html).toMatch(/\/buku\/transaksi\?sub=[^"]+&amp;musim=/);
   });
 
   it("Pemodal, Semua musim: judul 'Semua musim'; details HP print:hidden, tabel bergolongan print:block", async () => {
     keadaan.kx = kxUji("pemodal");
     const html = await render();
-    expect(html).toContain("Per sub kategori · Semua musim");
-    expect(html).toMatch(/class="flex flex-col lg:hidden print:hidden"/);
-    expect(html).toContain('class="hidden overflow-x-auto lg:block print:block"');
+    expect(html).toContain("Per sub kategori, Semua musim");
+    expect(html).toMatch(/class="flex flex-col divide-y divide-garis lg:hidden print:hidden"/);
+    expect(html).toContain('class="overflow-x-auto hidden lg:block print:block"');
     expect(html).not.toContain("Jumlah musim ini");
   });
 
   it("Pengelola N tanpa T: angka ada, tanpa tautan Buku; Operasional saja: kartu tertutup tanpa tombol cetak", async () => {
     keadaan.kx = kxUji("pengelola", false, true);
     const html = await render(kb.id.s1);
-    expect(html).toContain("Per sub kategori · Musim Hujan");
+    expect(html).toContain("Per sub kategori, Musim Hujan");
     expect(html).toContain("Cetak / Simpan PDF");
     expect(html).not.toContain("/buku/transaksi");
     keadaan.kx = kxUji("pengelola");

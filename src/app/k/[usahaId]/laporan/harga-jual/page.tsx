@@ -7,12 +7,13 @@ import { potongHargaJual } from "@/inti/tampil/laporan/harga-jual";
 import type { DtoHargaJual } from "@/inti/tampil/laporan/jenis";
 import { NAMA_LAPORAN, TEKS_KOSONG } from "@/inti/tampil/laporan/nama";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Kartu } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
+import { BarisNilai } from "@/ui/rincian";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 
-export const metadata: Metadata = { title: "Laporan · Riwayat harga jual" };
+export const metadata: Metadata = { title: "Riwayat harga jual" };
 
 type MusimHarga = DtoHargaJual["musim"][number];
 
@@ -51,7 +52,7 @@ export default async function LaporanHargaJual({ params }: { params: Promise<{ u
       <>
         {kepala}
         <Kartu>
-          <p className="text-base text-redup">{TEKS_KOSONG.harga_jual}</p>
+          <Kosong ikon="harga-jual">{TEKS_KOSONG.harga_jual}</Kosong>
         </Kartu>
       </>
     );
@@ -82,7 +83,7 @@ function rpKg(n: number | null): string {
 
 function TautanPenjualan({ href }: { href: string | null }) {
   return href ? (
-    <Link href={href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks">
+    <Link href={href} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
       Lihat penjualan ›
     </Link>
   ) : null;
@@ -93,24 +94,13 @@ function KartuMusim({ m }: { m: MusimHarga }) {
     <Kartu judul={m.nama}>
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-semibold text-redup">Rata-rata</span>
-        <span className="break-words text-[26px] font-extrabold leading-tight tracking-tight">{rpKg(m.rata_rata)}</span>
+        <span className="num break-words text-[28px] font-extrabold leading-none">{rpKg(m.rata_rata)}</span>
       </div>
-      <dl className="flex flex-col text-base">
-        <div className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5">
-          <dt className="text-redup">Terendah – tertinggi</dt>
-          <dd className="shrink-0 text-right font-bold">
-            {formatRupiah(m.terendah)} – {formatRupiah(m.tertinggi)}
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5">
-          <dt className="text-redup">Bersih per kg</dt>
-          <dd className="shrink-0 text-right font-bold">{rpKg(m.bersih_per_kg)}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-3 border-t border-garis/60 py-1.5">
-          <dt className="text-redup">Berat terjual</dt>
-          <dd className="shrink-0 text-right font-bold">{formatAngka(m.berat_kg)} kg</dd>
-        </div>
-      </dl>
+      <div className="flex flex-col divide-y divide-garis border-t border-garis">
+        <BarisNilai label="Terendah sampai tertinggi" nilai={`${formatRupiah(m.terendah)} – ${formatRupiah(m.tertinggi)}`} />
+        <BarisNilai label="Bersih per kg" nilai={rpKg(m.bersih_per_kg)} />
+        <BarisNilai label="Berat terjual" nilai={`${formatAngka(m.berat_kg)} kg`} />
+      </div>
       <TautanPenjualan href={m.href} />
     </Kartu>
   );
@@ -148,7 +138,7 @@ function TabelHarga({ musim }: { musim: readonly MusimHarga[] }) {
               <td className={SEL_ANGKA_PADAT}>{formatRupiah(m.bersih_per_kg)}</td>
               <td className={`${SEL_PADAT} whitespace-nowrap print:hidden`}>
                 {m.href && (
-                  <Link href={m.href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks">
+                  <Link href={m.href} className={GAYA_TAUTAN_LANJUT}>
                     Lihat penjualan ›
                   </Link>
                 )}

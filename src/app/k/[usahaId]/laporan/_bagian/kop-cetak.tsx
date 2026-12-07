@@ -9,8 +9,8 @@ import { NAMA_PERAN } from "@/inti/tampil/teks-umum";
 export function KopCetak({ namaKebun, peran, saatAwal }: { namaKebun: string; peran: Peran; saatAwal: string }) {
   return (
     <div className="hidden border-b border-garis pb-2 print:block">
-      <p className="text-[13px] font-extrabold">Sawala · {namaKebun}</p>
-      <p className="text-[11px] text-redup">
+      <p className="text-[13px] font-extrabold">Sawala, {namaKebun}</p>
+      <p className="text-xs text-redup">
         Dicetak <span data-jam-cetak="">{saatAwal}</span> oleh {NAMA_PERAN[peran]}
       </p>
     </div>

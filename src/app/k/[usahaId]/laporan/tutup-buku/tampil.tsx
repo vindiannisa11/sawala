@@ -14,6 +14,8 @@
  * Cetak (Tahap 6 D-23): pratinjau/berita acara musim. Grid jatuh ke satu kolom dengan urutan DOM di atas; pemilih
  * musim, tautan tindakan, formulir tutup, gagal panen, dan batal tidak dicetak; `<details>` rugi dibuka saat cetak.
  */
+import type { Nada } from "@/inti/tampil/dashboard/jenis";
+import { IkonStatus } from "@/ui/grafik/ikon-status";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ButirPeriksaDto, DtoTutupBuku } from "@/inti/tampil/laporan/jenis";
@@ -28,16 +30,17 @@ import { pesanTutupBerhasil } from "@/inti/tampil/laporan/teks";
 import { hrefMusimPengaturan } from "@/inti/tampil/laporan/tujuan";
 import { pesanBatalBerhasil } from "@/inti/catat/musim/teks";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_LANJUT, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { IkonBuka } from "@/ui/ikon";
 import { PemilihMusim } from "../_bagian/pemilih-musim";
 import { PernyataanLaba, UbinPanen } from "../laba/pernyataan";
 import { teksBelumDibuka } from "../laba/tampil";
-import { KartuMusimBagiHasil, keteranganMusimBagiHasil } from "../bagi-hasil/kartu-musim";
+import { KartuMusimBagiHasil, keteranganMusimBagiHasil, teksPerlakuanRugi } from "../bagi-hasil/kartu-musim";
 
 // Kalimat halaman ini (permintaan ke P/F0: pindahkan ke `laporan/nama.ts`).
 export const TEKS_TUTUP_BUKU = {
   periksa: "Pemeriksaan sebelum tutup",
-  laba_sementara: "Laba musim (sementara)",
+  laba_sementara: "Laba musim",
   bagi_hasil: "Bagi hasil",
   bila_rugi: "Bila musim ini rugi",
   rugi_ringkas: "Bagaimana rugi dibawa?",
@@ -53,7 +56,7 @@ export const TEKS_TUTUP_BUKU = {
   sr: { wajib_gagal: "Wajib, belum lulus:", saran: "Saran:", lulus: "Sudah:", info: "Info:" },
 } as const;
 
-/** Judul kartu laba: angka yang akan disimpan per T, atau sementara. */
+/** Judul kartu laba: angka yang akan disimpan per T, atau "Laba musim" (status musim hanya di pemilih, §4.10). */
 export function judulLabaTutup(dto: Pick<DtoTutupBuku, "boleh_tutup" | "formulir">): string {
   return dto.boleh_tutup && dto.formulir ? `Angka yang akan disimpan per ${tanggalPendek(dto.formulir.tanggal)}` : TEKS_TUTUP_BUKU.laba_sementara;
 }
@@ -146,14 +149,16 @@ export function TampilanTutupBuku({
           )}
           <div id="h-rugi" className="scroll-mt-20">
             {dto.bila_rugi ? (
-              <section className="flex flex-col gap-2 rounded-kartu border-2 border-dashed border-rangka bg-kartu p-4">
-                <h2 className="text-base font-extrabold">{TEKS_TUTUP_BUKU.bila_rugi}</h2>
-                <p className="text-base">{dto.bila_rugi}</p>
-              </section>
+              <Pesan ragam="info" judul={TEKS_TUTUP_BUKU.bila_rugi} tingkatJudul={2}>
+                <span className="mt-1 block">{dto.bila_rugi}</span>
+              </Pesan>
             ) : (
-              <details className="rounded-kartu border-2 border-rangka bg-kartu px-4 py-3">
-                <summary className="min-h-11 cursor-pointer py-2 text-base font-bold">{TEKS_TUTUP_BUKU.rugi_ringkas}</summary>
-                <p className="pb-2 text-sm text-redup">{TEKS_TUTUP_BUKU.rugi_umum}</p>
+              <details className="group rounded-kartu border-2 border-rangka bg-kartu px-4 sm:px-5">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-lg font-extrabold [&::-webkit-details-marker]:hidden">
+                  {TEKS_TUTUP_BUKU.rugi_ringkas}
+                  <IkonBuka />
+                </summary>
+                <p className="pb-4 text-sm text-redup">{TEKS_TUTUP_BUKU.rugi_umum}</p>
               </details>
             )}
           </div>
@@ -171,19 +176,21 @@ export function TampilanTutupBuku({
   );
 }
 
+/** Keterangan kartu bagi hasil musim terbuka. Kosong bila belum boleh ditutup: `TEKS_ANGKA_SEMENTARA` sudah menjelaskannya. */
 function keteranganBagiTerbuka(dto: DtoTutupBuku): string {
   const m = dto.bagi_hasil;
-  if (!m || !dto.boleh_tutup || !dto.formulir) return "Sementara";
-  const label = m.parameter ? ` · ${m.parameter.perlakuan_rugi_label}` : "";
-  return `Dihitung per ${tanggalPendek(dto.formulir.tanggal)}${label}`;
+  if (!m || !dto.boleh_tutup || !dto.formulir) return "";
+  const label = m.parameter ? ` ${teksPerlakuanRugi(m.parameter.perlakuan_rugi_label)}` : "";
+  return `Dihitung per ${tanggalPendek(dto.formulir.tanggal)}.${label}`;
 }
 
+/** Nada `IkonStatus` per jenis butir periksa (§4.1 KartuPeriksa). */
 const IKON_PERIKSA = {
-  wajib_gagal: { tanda: "✕", kelas: "bg-merah-muda text-merah" },
-  saran: { tanda: "!", kelas: "bg-oker-muda text-oker-teks" },
-  lulus: { tanda: "✓", kelas: "bg-hijau-muda text-hijau-teks" },
-  info: { tanda: "i", kelas: "bg-info-muda text-info-teks" },
-} as const;
+  wajib_gagal: "kritis",
+  saran: "perhatian",
+  lulus: "ok",
+  info: "info",
+} as const satisfies Record<string, Nada>;
 
 function jenisPeriksa(b: ButirPeriksaDto): keyof typeof IKON_PERIKSA {
   if (b.tingkat === "info") return "info";
@@ -208,8 +215,8 @@ function KartuPeriksa({ periksa }: { periksa: readonly ButirPeriksaDto[] }) {
         {/* Hanya bila tidak ada wajib gagal: di bawah ✕ merah kalimat ini terbaca "semua beres". */}
         {gagalWajib.length === 0 && !adaSaran && (
           <li className="flex items-center gap-3 py-2.5 text-base font-semibold text-hijau-teks">
-            <span aria-hidden className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${IKON_PERIKSA.lulus.kelas}`}>
-              {IKON_PERIKSA.lulus.tanda}
+            <span aria-hidden className="flex shrink-0">
+              <IkonStatus nada={IKON_PERIKSA.lulus} label={TEKS_TUTUP_BUKU.sr.lulus} />
             </span>
             {TEKS_TANPA_CATATAN}
           </li>
@@ -224,11 +231,10 @@ function KartuPeriksa({ periksa }: { periksa: readonly ButirPeriksaDto[] }) {
 
 function BarisPeriksa({ b }: { b: ButirPeriksaDto }) {
   const j = jenisPeriksa(b);
-  const ikon = IKON_PERIKSA[j];
   return (
     <li className="flex items-start gap-3 py-2.5">
-      <span aria-hidden className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${ikon.kelas}`}>
-        {ikon.tanda}
+      <span aria-hidden className="flex shrink-0 pt-px">
+        <IkonStatus nada={IKON_PERIKSA[j]} label={TEKS_TUTUP_BUKU.sr[j]} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="break-words text-base font-semibold">
@@ -237,7 +243,7 @@ function BarisPeriksa({ b }: { b: ButirPeriksaDto }) {
         </span>
         {b.ket && <span className="break-words text-sm text-redup">{b.ket}</span>}
         {b.href && (
-          <Link href={b.href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau underline print:hidden">
+          <Link href={b.href} className={`${GAYA_TAUTAN_LANJUT} self-start print:hidden`}>
             {TEKS_TUTUP_BUKU.buka_tautan}
           </Link>
         )}

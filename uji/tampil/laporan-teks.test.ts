@@ -139,7 +139,7 @@ describe("teksPeriksa: setiap kode, cabang lulus dan gagal (kritik ux S-2)", () 
     expect(teksPeriksa(butir("P-1", false), m)).toEqual({ judul: "Musim belum dibuka", ket: "Buka musim di Pengaturan › Tahun usaha dan musim." });
     expect(teksPeriksa(butir("P-2", false, { banyak: 1, ids: ["s1"] }), m).judul).toBe("Musim MT1 belum ditutup");
     expect(teksPeriksa(butir("P-2", false, { banyak: 1, ids: ["x"] }), m).judul).toBe("Musim sebelumnya belum ditutup");
-    expect(teksPeriksa(butir("P-3", true, { nilai: 13_548.8 }), m).judul).toBe("Penjualan sudah dicatat · 13.548,8 kg");
+    expect(teksPeriksa(butir("P-3", true, { nilai: 13_548.8 }), m).judul).toBe("Penjualan sudah dicatat: 13.548,8 kg");
     expect(teksPeriksa(butir("P-3", true, { nilai: 0 }), m).judul).toBe("Ditandai gagal panen");
     expect(teksPeriksa(butir("P-3", false, { nilai: 0 }), m).judul).toBe("Belum ada penjualan");
     expect(teksPeriksa(butir("P-4", false, { banyak: 2 }), m).judul).toBe("2 penjualan belum lengkap (berat atau harga kosong)");
@@ -147,17 +147,17 @@ describe("teksPeriksa: setiap kode, cabang lulus dan gagal (kritik ux S-2)", () 
     expect(teksPeriksa(butir("P-5", false), m)).toEqual({ judul: "Tanggal tutup tidak sah", ket: "Pilih tanggal 15 Des 2026–10 Jan 2027." });
     expect(teksPeriksa(butir("P-5", false), { batas: { min: null, max: "2027-01-10" } }).ket).toBe("Musim belum punya tanggal buka.");
     const p6 = teksPeriksa(butir("P-6", false, { banyak: 3 }), m);
-    expect(p6.judul).toBe("3 kasbon upah masih terbuka · tandai lunas dulu");
+    expect(p6.judul).toBe("3 kasbon upah masih terbuka, tandai lunas dulu");
     expect(p6.ket).toMatch(/Hari ini Pengelola/);
     expect(teksPeriksa(butir("P-7", false, { banyak: 2 }), m).judul).toBe("Ada 2 transaksi bermusim MT2 tanpa sub kategori");
   });
 
   it("saran dan info", () => {
-    expect(teksPeriksa(butir("S-1", true), m).judul).toBe("Kesepuluh kontrol data OK · Neraca seimbang");
-    expect(teksPeriksa(butir("S-1", false, { banyak: 2, nilai: -12_500 }), m).judul).toBe("Kontrol data: 2 belum OK · Neraca selisih −Rp 12.500");
+    expect(teksPeriksa(butir("S-1", true), m).judul).toBe("Kesepuluh kontrol data OK, Neraca seimbang");
+    expect(teksPeriksa(butir("S-1", false, { banyak: 2, nilai: -12_500 }), m).judul).toBe("Kontrol data: 2 belum OK, Neraca selisih −Rp 12.500");
     expect(teksPeriksa(butir("S-1", false, { banyak: 1 }), m).judul).toBe("Kontrol data: 1 belum OK");
     expect(teksPeriksa(butir("S-2", false, { banyak: 4 }), m).judul).toBe("4 entri belum diperiksa");
-    expect(teksPeriksa(butir("S-4", false, { banyak: 2 }), m).judul).toBe("2 data musim ini belum lengkap · angkanya akan beku");
+    expect(teksPeriksa(butir("S-4", false, { banyak: 2 }), m).judul).toBe("2 data musim ini belum lengkap, angkanya akan beku");
     expect(teksPeriksa(butir("S-5", false, { banyak: 1 }), m).judul).toBe("1 kegiatan rencana di rentang musim");
     expect(teksPeriksa(butir("S-6", false, { nilai: 160_000 }), m).judul).toBe("Perkiraan upah belum dicatat Rp 160.000");
     expect(teksPeriksa(butir("S-7", false, { nilai: -300_000 }), m).judul).toBe("Saldo piutang Pengelola negatif −Rp 300.000");
@@ -276,23 +276,23 @@ describe("baris indeks /laporan (§6.2), termasuk data kosong", () => {
     expect(teksIndeksLaba({ laba_usahatani: null, sementara: false })).toBe("Belum ada musim produksi");
     expect(teksIndeksLaba({ laba_usahatani: -9_021_297.54, sementara: true })).toBe("Laba usahatani sementara −Rp 9.021.298");
     expect(teksIndeksLaba({ laba_usahatani: 1_000, sementara: false })).toBe("Laba usahatani Rp 1.000");
-    expect(teksIndeksBagiHasil({ hutang_bagi_hasil: 0, saldo_rugi: 0 })).toBe("Hutang bagi hasil Rp 0 · saldo rugi Rp 0");
-    expect(teksIndeksNeraca({ total_aset: 48_318_003.5, status: "seimbang", selisih: 0 })).toBe("Total aset Rp 48.318.004 · seimbang");
-    expect(teksIndeksNeraca({ total_aset: 1_000, status: "selisih", selisih: -500 })).toBe("Total aset Rp 1.000 · selisih −Rp 500");
-    expect(teksIndeksNeraca({ total_aset: 1_000, status: "selisih", selisih: null })).toBe("Total aset Rp 1.000 · selisih");
+    expect(teksIndeksBagiHasil({ hutang_bagi_hasil: 0, saldo_rugi: 0 })).toBe("Hutang bagi hasil Rp 0, saldo rugi Rp 0");
+    expect(teksIndeksNeraca({ total_aset: 48_318_003.5, status: "seimbang", selisih: 0 })).toBe("Total aset Rp 48.318.004, seimbang");
+    expect(teksIndeksNeraca({ total_aset: 1_000, status: "selisih", selisih: -500 })).toBe("Total aset Rp 1.000, selisih −Rp 500");
+    expect(teksIndeksNeraca({ total_aset: 1_000, status: "selisih", selisih: null })).toBe("Total aset Rp 1.000, selisih");
     expect(teksIndeksNeraca({ total_aset: 0, status: "seimbang", selisih: 0 })).toBe("Belum ada transaksi");
     expect(teksIndeksAnggaran({ rencana: 0, rasio: null, pos_belum_diketahui: 0 })).toBe("Anggaran belum diisi");
-    expect(teksIndeksAnggaran({ rencana: 100, rasio: 0.93, pos_belum_diketahui: 1 })).toBe("93% rencana terpakai · 1 pos belum diketahui");
+    expect(teksIndeksAnggaran({ rencana: 100, rasio: 0.93, pos_belum_diketahui: 1 })).toBe("93% rencana terpakai, 1 pos belum diketahui");
     expect(teksIndeksAnggaran({ rencana: 100, rasio: 0.285, pos_belum_diketahui: 0 })).toBe("29% rencana terpakai");
     expect(teksIndeksKebutuhan(16_839_827.33)).toBe("Perlu disiapkan Rp 16.839.827 dalam 30 hari");
     expect(teksIndeksKebutuhan(0)).toBe("Tidak perlu tambahan dana dalam 30 hari");
-    expect(teksIndeksTenagaKerja({ orang_hok: 90.5, hari_kerja: 17 })).toBe("90,5 Orang-HOK · 17 hari kerja");
+    expect(teksIndeksTenagaKerja({ orang_hok: 90.5, hari_kerja: 17 })).toBe("90,5 Orang-HOK, 17 hari kerja");
     expect(teksIndeksTenagaKerja({ orang_hok: 0, hari_kerja: 0 })).toBe("Belum ada kegiatan tercatat");
     expect(teksIndeksStok(2)).toBe("2 bahan menipis");
     expect(teksIndeksStok(0)).toBe("Tidak ada bahan menipis");
     expect(teksIndeksHargaJual(null)).toBe("Belum ada penjualan");
     expect(teksIndeksHargaJual({ nama: "MT1", rata_rata: null })).toBe("Belum ada penjualan");
-    expect(teksIndeksHargaJual({ nama: "MT1", rata_rata: 3_000 })).toBe("Rata-rata Rp 3.000/kg · MT1");
+    expect(teksIndeksHargaJual({ nama: "MT1", rata_rata: 3_000 })).toBe("Rata-rata Rp 3.000/kg, MT1");
   });
 });
 

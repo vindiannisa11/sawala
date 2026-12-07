@@ -826,7 +826,7 @@ describe("GrafikPeringkat (Tahap 4 §7; TK-9)", () => {
     const urut = ["Olah lahan", "Penyiangan", "Penyemprotan", "Panen"].map((n) => d.indexOf(`>${n}<`));
     expect(urut.every((x, i) => x > 0 && (i === 0 || x > urut[i - 1]))).toBe(true);
     expect(d).toContain(">67,5<");
-    expect(d).toContain(" · 75%");
+    expect(d).toContain(" (75%)");
     expect(d).toContain('<span class="sr-only"> Orang-HOK</span>');
     expect(html).toContain("Olah lahan terbanyak: 67,5 Orang-HOK");
     expect(html).toContain("(75%)");
@@ -903,7 +903,7 @@ describe("GrafikPeringkat (Tahap 4 §7; TK-9)", () => {
     const d = daftar(html);
     expect(d.match(/<li/g)).toHaveLength(2);
     expect(d).not.toContain("data-tanda");
-    expect(d).toContain(" · —");
+    expect(d).toContain(" (—)");
     expect(html).not.toContain("terbanyak");
     expect(html).not.toContain("NaN");
   });
@@ -911,7 +911,7 @@ describe("GrafikPeringkat (Tahap 4 §7; TK-9)", () => {
   it("tanpa porsi: kolom Porsi tidak ada", () => {
     const html = htmlPeringkat([{ kunci: "a", nama: "Lahan A", nilai: 3 }]);
     expect(html).not.toContain("Porsi");
-    expect(html).not.toContain(" · ");
+    expect(html).not.toMatch(/ \((\d|—)/);
   });
 
   it("nol baris: keadaan kosong + tautan opsional, tanpa <ol>, tanpa NaN; id hanya bila diberikan", () => {

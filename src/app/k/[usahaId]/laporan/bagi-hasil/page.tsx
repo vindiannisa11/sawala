@@ -17,9 +17,10 @@ import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { aksiCatatBayarBagiHasil, aksiHapusBayarBagiHasil, aksiUbahBayarBagiHasil } from "./aksi";
 import { LembarBayarBagiHasil, type PilihanBayar } from "./lembar-bayar";
+import { teksPerlakuanRugi } from "./kartu-musim";
 import { TampilanBagiHasil, judulBagiHasil } from "./tampil";
 
-export const metadata: Metadata = { title: "Laporan · Bagi hasil" };
+export const metadata: Metadata = { title: "Bagi hasil" };
 
 type Cari = Promise<Record<string, string | string[] | undefined>>;
 
@@ -117,11 +118,11 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
     <>
       <KepalaLaporan dasar={dasar} judul={judulBagiHasil(dto)} cetak />
       <p className="text-base text-redup">
-        {dto.perlakuan_label}
+        {teksPerlakuanRugi(dto.perlakuan_label)}
         {pemodal && (
           <span className="print:hidden">
-            {" · "}
-            <Link href={`${dasar}/pengaturan/parameter`} className="font-semibold text-hijau underline">
+            {" "}
+            <Link href={`${dasar}/pengaturan/parameter`} className="font-bold text-hijau-teks underline underline-offset-2">
               Ubah di Pengaturan › Parameter
             </Link>
           </span>

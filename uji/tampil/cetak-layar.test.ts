@@ -138,7 +138,7 @@ describe("primitif terpasang", () => {
   it("KopCetak: hidden print:block, nama kebun, label peran, data-jam-cetak", () => {
     const html = renderToStaticMarkup(h(KopCetak, { namaKebun: "Kebun Cetak", peran: "pengelola", saatAwal: "5 Desember 2026 14.05 WIB" }));
     expect(html).toMatch(/class="hidden [^"]*print:block/);
-    expect(html).toContain("Sawala · Kebun Cetak");
+    expect(html).toContain("Sawala, Kebun Cetak");
     expect(html).toContain(NAMA_PERAN.pengelola);
     expect(html).toContain("data-jam-cetak");
     expect(html).toContain("5 Desember 2026 14.05 WIB");
@@ -148,7 +148,7 @@ describe("primitif terpasang", () => {
     keadaan.kx = kx("pengelola", { L: true });
     keadaan.jalur = "/k/u1/laporan/laba";
     const html = renderToStaticMarkup(await LayoutLaporan({ children: null, params }));
-    expect(html).toContain("Sawala · Kebun Cetak");
+    expect(html).toContain("Sawala, Kebun Cetak");
     expect(html).toContain(`oleh ${NAMA_PERAN.pengelola}`);
     expect(html).toContain("data-jam-cetak");
     expect(html).not.toContain(NAMA_PENGGUNA);
@@ -308,7 +308,7 @@ describe("Stok", () => {
   it("kop cetak terpasang bersama tombol cetak (§8 butir 4); keping status dan jalur sisa mempertahankan warna", async () => {
     keadaan.jalur = "/k/u1/stok";
     const html = await halaman(Stok, kx("pengelola"));
-    expect(html).toContain("Sawala · Kebun Cetak");
+    expect(html).toContain("Sawala, Kebun Cetak");
     expect(html).toContain(`oleh ${NAMA_PERAN.pengelola}`);
     expect(html).not.toContain(NAMA_PENGGUNA);
     expect(html).toContain(TEKS_TOMBOL);

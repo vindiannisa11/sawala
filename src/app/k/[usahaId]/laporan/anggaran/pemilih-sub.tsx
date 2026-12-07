@@ -26,7 +26,7 @@ export function PemilihMusimSub({ pilihan }: { pilihan: readonly PilihanMusimSub
               scroll={false}
               aria-current={m.terpilih ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-bold no-underline ${
-                m.terpilih ? "border-rangka bg-hijau shadow-tombol text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
+                m.terpilih ? "border-rangka bg-tinta text-white" : "border-rangka bg-white text-tinta hover:bg-latar"
               }`}
             >
               {m.nama}

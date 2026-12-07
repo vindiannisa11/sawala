@@ -17,7 +17,7 @@ import { FormulirTutup } from "./formulir";
 import { TombolGagalPanen } from "./gagal-panen";
 import { TampilanTutupBuku } from "./tampil";
 
-export const metadata: Metadata = { title: "Laporan · Tutup buku musim" };
+export const metadata: Metadata = { title: "Tutup buku musim" };
 
 type Cari = Promise<Record<string, string | string[] | undefined>>;
 

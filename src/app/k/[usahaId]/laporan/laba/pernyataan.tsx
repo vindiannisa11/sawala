@@ -55,12 +55,25 @@ export function BarisLaba({ musim }: { musim: MusimLaba }) {
   );
 }
 
-/** Kartu pernyataan laba musim (judul bawaan "Laba musim", sama dengan prototipe). */
-export function PernyataanLaba({ musim, judul = "Laba musim", keterangan, aksi }: { musim: MusimLaba; judul?: ReactNode; keterangan?: ReactNode; aksi?: ReactNode }) {
+/** Kartu pernyataan laba musim (judul bawaan "Laba musim", sama dengan prototipe). `kaki`: tautan lanjut (§4.9). */
+export function PernyataanLaba({
+  musim,
+  judul = "Laba musim",
+  keterangan,
+  aksi,
+  kaki,
+}: {
+  musim: MusimLaba;
+  judul?: ReactNode;
+  keterangan?: ReactNode;
+  aksi?: ReactNode;
+  kaki?: ReactNode;
+}) {
   return (
     <Kartu judul={judul} keterangan={keterangan} aksi={aksi}>
       <BarisLaba musim={musim} />
       {musim.catatan_potong && <p className="text-xs text-redup">{musim.catatan_potong}</p>}
+      {kaki}
     </Kartu>
   );
 }
@@ -88,8 +101,8 @@ export function UbinPanen({ musim }: { musim: Pick<MusimLaba, "panen_kg" | "biay
 function Ubin({ judul, nilai }: { judul: string; nilai: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5">
-      <span className="text-xs font-bold text-redup">{judul}</span>
-      <span className="break-words text-[17px] font-extrabold leading-tight sm:text-[19px]">{nilai}</span>
+      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
+      <span className="num break-words text-xl font-extrabold leading-tight tracking-tight sm:text-[22px]">{nilai}</span>
     </div>
   );
 }

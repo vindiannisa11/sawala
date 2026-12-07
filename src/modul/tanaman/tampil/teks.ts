@@ -63,19 +63,19 @@ export const PERINGATAN_BARIS = {
   patokan_kosong: "Patokan tenaga jenis kerja belum diisi; kebutuhan tenaga kerja belum bisa dihitung.",
 } as const;
 
-/** "Proyeksi laba {Rp} · titik impas {x} ton/ha" (indeks Laporan, N). */
+/** "Proyeksi laba {Rp}, titik impas {x} ton/ha" (indeks Laporan, N). */
 export function teksRingkasKelayakan(laba: number, impasTonHa: number | null): string {
-  const impas = impasTonHa == null ? "" : ` · titik impas ${formatAngka(impasTonHa, 2)} ton/ha`;
+  const impas = impasTonHa == null ? "" : `, titik impas ${formatAngka(impasTonHa, 2)} ton/ha`;
   return `Proyeksi laba ${rupiahBertanda(laba)}${impas}`;
 }
 
 export const TEKS_RINGKAS_TANPA_LAHAN = "Belum ada lahan yang ikut musim";
 export const TEKS_RINGKAS_TANPA_PRODUKTIVITAS = "Produktivitas belum diisi";
 
-/** Porsi bagi hasil: "Pengelola 40% · Pemodal 60%". */
+/** Porsi bagi hasil: "Pengelola 40%, Pemodal 60%". */
 export function teksPorsiBagi(porsiPengelola: number): string {
   const a = Math.round(porsiPengelola * 1000) / 10;
-  return `Pengelola ${formatAngka(a, 1)}% · Pemodal ${formatAngka(100 - a, 1)}%`;
+  return `Pengelola ${formatAngka(a, 1)}%, Pemodal ${formatAngka(100 - a, 1)}%`;
 }
 
 /** Dasar pembagian per musim: "Musim Hujan, biaya Umum dibagi ke lahan yang ikut musim." */

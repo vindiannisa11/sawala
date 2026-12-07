@@ -9,7 +9,7 @@ import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { TampilanLaba } from "./tampil";
 
-export const metadata: Metadata = { title: "Laporan · Laba per musim" };
+export const metadata: Metadata = { title: "Laba per musim" };
 
 type Cari = Promise<Record<string, string | string[] | undefined>>;
 

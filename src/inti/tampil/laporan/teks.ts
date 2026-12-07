@@ -113,7 +113,7 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
     case "P-3":
       if (!b.lulus) return { judul: "Belum ada penjualan", ket: "Catat penjualan, atau tandai gagal panen bila memang tidak ada panen." };
       return aman(b.nilai) > 0
-        ? { judul: `Penjualan sudah dicatat · ${formatAngka(aman(b.nilai))} kg`, ket: null }
+        ? { judul: `Penjualan sudah dicatat: ${formatAngka(aman(b.nilai))} kg`, ket: null }
         : { judul: "Ditandai gagal panen", ket: "Penerimaan musim ini dihitung Rp 0." };
     case "P-4":
       return b.lulus
@@ -130,7 +130,7 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
     case "P-6":
       return b.lulus
         ? { judul: "Tidak ada kasbon upah yang masih terbuka", ket: null }
-        : { judul: `${n} kasbon upah masih terbuka · tandai lunas dulu`, ket: `${TEKS_P6_CARA_LUNAS}.` };
+        : { judul: `${n} kasbon upah masih terbuka, tandai lunas dulu`, ket: `${TEKS_P6_CARA_LUNAS}.` };
     case "P-7":
       return b.lulus
         ? { judul: "Semua transaksi musim ini punya sub kategori", ket: null }
@@ -139,9 +139,9 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
             ket: "Sesudah ditutup, transaksi itu terkunci dan selisihnya menetap di neraca.",
           };
     case "S-1": {
-      if (b.lulus) return { judul: "Kesepuluh kontrol data OK · Neraca seimbang", ket: null };
+      if (b.lulus) return { judul: "Kesepuluh kontrol data OK, Neraca seimbang", ket: null };
       const bagian = [n > 0 ? `Kontrol data: ${n} belum OK` : null, b.nilai != null ? `Neraca selisih ${rupiahBertanda(b.nilai)}` : null];
-      return { judul: bagian.filter(Boolean).join(" · ") || "Kontrol data perlu diperiksa", ket: null };
+      return { judul: bagian.filter(Boolean).join(", ") || "Kontrol data perlu diperiksa", ket: null };
     }
     case "S-2":
       return b.lulus
@@ -162,7 +162,7 @@ export function teksPeriksa(b: ButirPeriksa, m: MasukanTeksPeriksa = {}): { judu
     case "S-4":
       return b.lulus
         ? { judul: "Data musim ini lengkap", ket: null }
-        : { judul: `${n} data musim ini belum lengkap · angkanya akan beku`, ket: "Lengkapi di Lengkapi data sebelum menutup." };
+        : { judul: `${n} data musim ini belum lengkap, angkanya akan beku`, ket: "Lengkapi di Lengkapi data sebelum menutup." };
     case "S-5":
       return b.lulus
         ? { judul: "Tidak ada kegiatan rencana di rentang musim", ket: null }
@@ -296,20 +296,20 @@ export function teksIndeksLaba(m: { laba_usahatani: number | null; sementara: bo
 }
 
 export function teksIndeksBagiHasil(m: { hutang_bagi_hasil: number; saldo_rugi: number }): string {
-  return `Hutang bagi hasil ${rupiahBertanda(aman(m.hutang_bagi_hasil))} · saldo rugi ${formatRupiah(aman(m.saldo_rugi))}`;
+  return `Hutang bagi hasil ${rupiahBertanda(aman(m.hutang_bagi_hasil))}, saldo rugi ${formatRupiah(aman(m.saldo_rugi))}`;
 }
 
 /** `selisih` null bila tergerbang (pasiva N∧L): hanya kata "selisih". */
 export function teksIndeksNeraca(m: { total_aset: number; status: StatusNeraca; selisih: number | null }): string {
   if (aman(m.total_aset) === 0 && m.status === "seimbang") return "Belum ada transaksi";
   const status = m.status === "seimbang" ? "seimbang" : m.selisih == null ? "selisih" : `selisih ${rupiahBertanda(m.selisih)}`;
-  return `Total aset ${rupiahBertanda(aman(m.total_aset))} · ${status}`;
+  return `Total aset ${rupiahBertanda(aman(m.total_aset))}, ${status}`;
 }
 
 export function teksIndeksAnggaran(m: { rencana: number; rasio: number | null; pos_belum_diketahui: number }): string {
   if (!(aman(m.rencana) > 0) || m.rasio == null) return TEKS_KOSONG.anggaran.replace(/\.$/, "");
   const n = aman(m.pos_belum_diketahui);
-  return `${teksPersen(m.rasio)} rencana terpakai${n > 0 ? ` · ${n} pos belum diketahui` : ""}`;
+  return `${teksPersen(m.rasio)} rencana terpakai${n > 0 ? `, ${n} pos belum diketahui` : ""}`;
 }
 
 /** Kartu "Lima sub kategori paling melebihi rencana" bila daftarnya kosong (temuan walkthrough Tahap 6 W-2). */
@@ -334,7 +334,7 @@ export function teksIndeksKebutuhan(perlu: number): string {
 
 export function teksIndeksTenagaKerja(m: { orang_hok: number; hari_kerja: number }): string {
   if (!(aman(m.orang_hok) > 0)) return TEKS_KOSONG.tenaga_kerja.replace(/\.$/, "");
-  return `${formatAngka(aman(m.orang_hok))} Orang-HOK · ${aman(m.hari_kerja)} hari kerja`;
+  return `${formatAngka(aman(m.orang_hok))} Orang-HOK, ${aman(m.hari_kerja)} hari kerja`;
 }
 
 export function teksIndeksStok(menipis: number): string {
@@ -344,5 +344,5 @@ export function teksIndeksStok(menipis: number): string {
 
 export function teksIndeksHargaJual(terakhir: { nama: string; rata_rata: number | null } | null): string {
   if (!terakhir || terakhir.rata_rata == null) return "Belum ada penjualan";
-  return `Rata-rata ${formatRupiah(terakhir.rata_rata)}/kg · ${terakhir.nama}`;
+  return `Rata-rata ${formatRupiah(terakhir.rata_rata)}/kg, ${terakhir.nama}`;
 }

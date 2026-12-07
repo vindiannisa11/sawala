@@ -39,7 +39,7 @@ export function BarisPernyataan({
       <span className="min-w-0 break-words">
         {href ? (
           // Target sentuh ≥ 44 px di HP (baris bertumpuk; ketukan tidak boleh mengenai baris tetangga).
-          <Link href={href} className="inline-flex min-h-11 items-center text-hijau underline">
+          <Link href={href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
             {label}
           </Link>
         ) : (

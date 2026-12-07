@@ -9,12 +9,12 @@ import { bolehTanaman, masukanTanaman, potongKelayakan } from "@/modul/tanaman/t
 import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
 import { judulIsiProyeksi, kosongLahanIkut, kosongTanpaMusim, teksDasarKelayakan, type PeranTeks } from "@/modul/tanaman/tampil/teks";
 import { formatRupiah } from "@/inti/angka";
-import { Kartu } from "@/ui/dasar";
+import { GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { HeroProyeksi, KartuKelayakan, KartuProyeksi, TabelSensitivitas, type GerbangKelayakan } from "./tampil";
 
-export const metadata: Metadata = { title: "Laporan · Kelayakan dan proyeksi" };
+export const metadata: Metadata = { title: "Kelayakan dan proyeksi" };
 
 /**
  * Laporan › Kelayakan dan proyeksi (rancangan Tahap 5 §6.1, §6.2, §7.5, D-1, D-19, D-25).
@@ -23,7 +23,8 @@ export const metadata: Metadata = { title: "Laporan · Kelayakan dan proyeksi" }
  *   inti); tanpa N → kartu tertutup tanpa angka. Elemen di dalamnya bergerbang `GERBANG_TANAMAN` lewat proyektor.
  * - Mesin hitung sekali (`hitungKini`), `masukanTanaman(hasil)` sekali, lalu `potongKelayakan`. Halaman ini tidak punya
  *   isian; tidak ada komponen klien. Hanya bagian DTO yang diteruskan ke komponen tampil.
- * - Urutan DOM (HP): kepala → kalimat dasar → hero Proyeksi laba → Kelayakan → Proyeksi → Sensitivitas → tautan ubah.
+ * - Urutan DOM (HP): kepala → kalimat dasar → hero Proyeksi laba (tautan ubah di kakinya, §4.9) → Kelayakan → Proyeksi
+ *   → Sensitivitas.
  *   Laptop: dua kolom (kiri hero + pernyataan, kanan tabel sensitivitas).
  * - Kosong: tanpa musim berjalan; tanpa lahan ikut (tanpa tabel); masukan proyeksi kosong (hero meminta isian, PR
  *   disamarkan proyektor); harga acuan kosong (KL-4/5 "—").
@@ -59,7 +60,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
   // Tombol cetak hanya bila ada isi (Tahap 6 D-23); tanpa musim berjalan hanya ada satu kalimat.
   const kepala = <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.kelayakan} musim={dto.musim?.nama ?? null} cetak={dto.kosong !== "tanpa_musim" && !!dto.musim} />;
   const ubah = dto.href_ubah ? (
-    <Link href={dto.href_ubah} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
+    <Link href={dto.href_ubah} className={`${GAYA_TAUTAN_LANJUT} self-start print:hidden`}>
       Ubah produktivitas dan harga ›
     </Link>
   ) : null;
@@ -69,7 +70,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
       <>
         {kepala}
         <Kartu>
-          <p className="text-base text-redup">{kosongTanpaMusim(peran)}</p>
+          <Kosong ikon="kelayakan">{kosongTanpaMusim(peran)}</Kosong>
         </Kartu>
       </>
     );
@@ -89,11 +90,13 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
               Biaya yang sudah direncanakan: <b className="num">{formatRupiah(dto.rencana_biaya)}</b>
             </p>
           )}
-          <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
-            Buka halaman Lahan ›
-          </Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link href={hrefLahan(dasar, dto.musim.id)} className={`${GAYA_TAUTAN_LANJUT} print:hidden`}>
+              Buka halaman Lahan ›
+            </Link>
+            {ubah}
+          </div>
         </Kartu>
-        {ubah}
       </>
     );
   }
@@ -119,7 +122,7 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
           <Kartu>
             <p className="text-base">{pesan}</p>
-            <Link href={hrefLahan(dasar, dto.musim.id)} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks print:hidden">
+            <Link href={hrefLahan(dasar, dto.musim.id)} className={`${GAYA_TAUTAN_LANJUT} self-start print:hidden`}>
               Buka halaman Lahan ›
             </Link>
           </Kartu>
@@ -137,13 +140,12 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
       {dasarTeks}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-4">
-          <HeroProyeksi dto={dto} judulIsi={judulIsiProyeksi(peran)} petunjukIsi={petunjukIsi} />
+          <HeroProyeksi dto={dto} judulIsi={judulIsiProyeksi(peran)} petunjukIsi={petunjukIsi} kaki={ubah} />
           <KartuKelayakan dto={dto} g={g} hrefLahan={hrefLahan(dasar, dto.musim.id)} />
           <KartuProyeksi dto={dto} g={g} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {dto.sensitivitas && <TabelSensitivitas s={dto.sensitivitas} potensi={dto.potensi} />}
-          {ubah}
         </div>
       </div>
     </>

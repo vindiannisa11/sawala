@@ -9,12 +9,13 @@ import { NAMA_LAPORAN, TEKS_KOSONG } from "@/inti/tampil/laporan/nama";
 import { potongTenagaKerja } from "@/inti/tampil/laporan/tenaga-kerja";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { formatAngka, formatRupiah } from "@/inti/angka";
-import { Kartu, TautanTombol } from "@/ui/dasar";
+import { Kartu, Kosong, TautanTombol } from "@/ui/dasar";
+import { SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_NIHIL, SEL_PADAT, TR_BARIS, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { GrafikPeringkat, type ButirPeringkat } from "@/ui/grafik/peringkat";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 
-export const metadata: Metadata = { title: "Laporan · Tenaga kerja" };
+export const metadata: Metadata = { title: "Tenaga kerja" };
 
 /**
  * Laporan › Tenaga kerja (rancangan Tahap 4 §6.3, §7, D-3; catatan-layar §4.9; keputusan kritik: ux S-5, S-6).
@@ -52,10 +53,16 @@ export default async function LaporanTenagaKerja({ params }: { params: Promise<{
       <KepalaLaporan dasar={dasar} judul={NAMA_LAPORAN.tenaga_kerja} cetak={!kosong || !!dto.upah} />
       {kosong ? (
         <Kartu>
-          <p className="text-base text-redup">{TEKS_KOSONG.tenaga_kerja}</p>
-          <TautanTombol href={hrefCatat} ragam="utama" className="self-start print:hidden">
-            Catat kegiatan
-          </TautanTombol>
+          <Kosong
+            ikon="tenaga-kerja"
+            aksi={
+              <TautanTombol href={hrefCatat} ragam="utama" ukuran="padat" className="print:hidden">
+                Catat kegiatan
+              </TautanTombol>
+            }
+          >
+            {TEKS_KOSONG.tenaga_kerja}
+          </Kosong>
         </Kartu>
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -103,7 +110,7 @@ function Ubin({ judul, nilai, keterangan }: { judul: ReactNode; nilai: ReactNode
   return (
     <div className="flex min-w-0 flex-col gap-1 rounded-kartu border-2 border-rangka bg-kartu p-3.5">
       <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
-      <span className="break-words text-[22px] font-extrabold leading-tight sm:text-2xl">{nilai}</span>
+      <span className="num break-words text-xl font-extrabold leading-tight tracking-tight sm:text-[22px]">{nilai}</span>
       {keterangan && <span className="text-xs text-redup">{keterangan}</span>}
     </div>
   );
@@ -111,10 +118,10 @@ function Ubin({ judul, nilai, keterangan }: { judul: ReactNode; nilai: ReactNode
 
 function BarisAngka({ label, nilai, href, teksTautan }: { label: ReactNode; nilai: ReactNode; href?: string; teksTautan?: string }) {
   return (
-    <div className="flex flex-col gap-0.5 border-t border-garis/60 py-2 first:border-t-0 first:pt-0">
+    <div className="flex flex-col gap-0.5 py-2 first:pt-0">
       <div className="flex items-baseline justify-between gap-3 text-base">
         <span className="min-w-0 break-words">{label}</span>
-        <span className="shrink-0 text-right font-bold">{nilai}</span>
+        <span className="num shrink-0 text-right font-bold">{nilai}</span>
       </div>
       {href && teksTautan && (
         <Link href={href} className="inline-flex min-h-11 items-center self-start text-sm font-bold text-hijau-teks underline underline-offset-2">
@@ -128,7 +135,7 @@ function BarisAngka({ label, nilai, href, teksTautan }: { label: ReactNode; nila
 function KartuUpah({ upah, kasbon }: { upah: NonNullable<DtoTenagaKerja["upah"]>; kasbon: DtoTenagaKerja["kasbon"] }) {
   return (
     <Kartu judul="Upah" keterangan="Dari transaksi kategori Tenaga Kerja dan kegiatan pekerja harian.">
-      <div className="flex flex-col">
+      <div className="flex flex-col divide-y divide-garis">
         <BarisAngka label="Upah per Orang-HOK" nilai={upah.per_orang_hok == null ? "—" : formatRupiah(upah.per_orang_hok)} />
         <BarisAngka label="HOK dibayar dalam periode" nilai={`${formatAngka(upah.hok_dalam)} Orang-HOK`} />
         <BarisAngka label="HOK dibayar sebelum periode" nilai={`${formatAngka(upah.hok_sebelum)} Orang-HOK`} />
@@ -155,31 +162,28 @@ function KartuUpah({ upah, kasbon }: { upah: NonNullable<DtoTenagaKerja["upah"]>
 function TabelPerLahan({ baris }: { baris: DtoTenagaKerja["kegiatan"]["per_lahan"] }) {
   return (
     <Kartu judul="Per lahan" className="min-w-0">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <caption className="sr-only">Orang-HOK per lahan</caption>
-          <thead>
-            <tr className="border-b-2 border-rangka">
-              <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-left font-bold">
-                Lahan
+      <Tabel judul="Orang-HOK per lahan">
+        <thead>
+          <tr className={TR_KEPALA}>
+            <th scope="col" className={`${SEL_PADAT} whitespace-nowrap`}>
+              Lahan
+            </th>
+            <th scope="col" className={SEL_ANGKA_PADAT}>
+              Orang-HOK
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {baris.map((b, i) => (
+            <tr key={`${i}-${b.kode}`} className={`${TR_BARIS} ${b.orang_hok === 0 ? SEL_NIHIL : ""}`}>
+              <th scope="row" className={SEL_LABEL_PADAT}>
+                {b.kode}
               </th>
-              <th scope="col" className="whitespace-nowrap px-2 py-1.5 text-right font-bold">
-                Orang-HOK
-              </th>
+              <td className={SEL_ANGKA_PADAT}>{formatAngka(b.orang_hok)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {baris.map((b, i) => (
-              <tr key={`${i}-${b.kode}`} className={`border-b border-garis/60 ${b.orang_hok === 0 ? "text-redup" : ""}`}>
-                <th scope="row" className="px-2 py-1.5 text-left font-semibold">
-                  {b.kode}
-                </th>
-                <td className="num whitespace-nowrap px-2 py-1.5 text-right">{formatAngka(b.orang_hok)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Tabel>
     </Kartu>
   );
 }

@@ -8,12 +8,12 @@ import type { DtoNeraca, KelompokAsetNeraca } from "@/inti/tampil/laporan/jenis"
 import { NAMA_LAPORAN, TEKS_KOSONG, TEKS_TOTAL_ASET, TEKS_TOTAL_PASIVA } from "@/inti/tampil/laporan/nama";
 import { potongNeraca } from "@/inti/tampil/laporan/neraca";
 import { persenBertanda, rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 
-export const metadata: Metadata = { title: "Laporan · Neraca" };
+export const metadata: Metadata = { title: "Neraca" };
 
 /**
  * Laporan › Neraca (rancangan Tahap 4 §6.3, D-4; catatan-layar §4.5; keputusan kritik: akuntansi W-1 no. 3, ux S-6).
@@ -48,7 +48,7 @@ export default async function LaporanNeraca({ params }: { params: Promise<{ usah
       <>
         {kepala}
         <Kartu>
-          <p className="text-base text-redup">{TEKS_KOSONG.neraca}</p>
+          <Kosong ikon="penjualan">{TEKS_KOSONG.neraca}</Kosong>
         </Kartu>
       </>
     );
@@ -62,7 +62,7 @@ export default async function LaporanNeraca({ params }: { params: Promise<{ usah
           <ChipStatus nada={dto.status.nada} label={dto.status.label} />
         </span>
         <span className="text-sm font-semibold text-redup">{TEKS_TOTAL_ASET}</span>
-        <span className="break-words text-[28px] font-extrabold leading-none tracking-tight">{rupiahBertanda(dto.total_aset)}</span>
+        <span className="num break-words text-[28px] font-extrabold leading-none tracking-tight">{rupiahBertanda(dto.total_aset)}</span>
       </div>
       <IsiNeraca dto={dto} dasar={dasar} />
       {dto.pasiva && <p className="text-xs text-redup">{dto.catatan}</p>}
@@ -105,7 +105,7 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
         <Kartu judul="Kewajiban dan ekuitas" className="min-w-0">
           <p className="text-base text-redup">{dto.catatan}</p>
           <p className="text-base print:hidden">
-            <Link href={`${dasar}/laporan`} className="font-bold text-hijau underline">
+            <Link href={`${dasar}/laporan`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
               Laporan lain yang terbuka
             </Link>
           </p>
@@ -116,12 +116,13 @@ function IsiNeraca({ dto, dasar }: { dto: DtoNeraca; dasar: string }) {
 }
 
 /**
- * Porsi kecil di belakang label ("Kas dana operasional · 12%"), dicetak sebagai `ekor` baris: di luar tautan dan
- * didahului spasi; negatif bertanda minus tipografis (walkthrough S-1). null bila porsi tidak ada.
+ * Porsi kecil di belakang label ("Kas dana operasional (12%)"), dicetak sebagai `ekor` baris: di luar tautan dan
+ * didahului spasi, dalam kurung tanpa pemisah (§9); negatif bertanda minus tipografis (walkthrough S-1). null bila
+ * porsi tidak ada.
  */
 function porsiEkor(porsi: number | null): ReactNode {
   if (porsi == null) return null;
-  return <span className="whitespace-nowrap text-xs font-semibold text-redup">·{" "}{persenBertanda(porsi)}</span>;
+  return <span className="num whitespace-nowrap text-xs font-semibold text-redup">({persenBertanda(porsi)})</span>;
 }
 
 function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
@@ -145,13 +146,13 @@ function KelompokAset({ k }: { k: KelompokAsetNeraca }) {
   );
 }
 
-/** Subtotal kelompok: tebal dengan garis tipis di atas (lebih ringan dari TotalPernyataan). `ekor` di luar tautan. */
+/** Subtotal kelompok (rupa `BarisNilai` subtotal, §4.8): tebal dengan garis tipis di atas. `ekor` di luar tautan. */
 function SubtotalBaris({ label, nilai, href, redup, ekor }: { label: ReactNode; nilai: number; href?: string | null; redup?: boolean; ekor?: ReactNode }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 border-t border-garis/60 text-base font-bold ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
+    <div className={`flex items-baseline justify-between gap-3 border-t border-garis text-base font-bold ${href ? "py-0" : "py-1.5"} ${redup ? "text-redup" : ""}`}>
       <span className="min-w-0 break-words">
         {href ? (
-          <Link href={href} className="inline-flex min-h-11 items-center text-hijau underline">
+          <Link href={href} className="inline-flex min-h-11 items-center text-hijau-teks underline underline-offset-2">
             {label}
           </Link>
         ) : (

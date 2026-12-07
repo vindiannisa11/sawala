@@ -16,7 +16,7 @@ export function KartuLaporanTertutup({ halaman, dasar }: { halaman: HalamanLapor
     <Kartu judul={`${judulHalaman(halaman)} belum terbuka untuk Anda`}>
       <p className="text-base">{TEKS_TERTUTUP[halaman]}</p>
       <p className="text-base">
-        <Link href={`${dasar}/laporan`} className="inline-flex min-h-11 items-center font-bold text-hijau underline">
+        <Link href={`${dasar}/laporan`} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
           Kembali ke Laporan
         </Link>
       </p>

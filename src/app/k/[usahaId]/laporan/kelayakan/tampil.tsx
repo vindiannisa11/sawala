@@ -20,7 +20,8 @@ import { persenBertanda, rupiahBertanda } from "@/inti/tampil/teks-umum";
 import { TEKS_KELAYAKAN_TANPA_L } from "@/inti/tampil/laporan/nama";
 import type { DtoKelayakan } from "@/modul/tanaman/tampil/jenis";
 import { TEKS_BAWAAN, TEKS_ISI_PROYEKSI, TEKS_SENSITIVITAS } from "@/modul/tanaman/tampil/teks";
-import { ChipStatus, Kartu } from "@/ui/dasar";
+import { Chip, ChipStatus, Kartu } from "@/ui/dasar";
+import { BarisNilai } from "@/ui/rincian";
 
 /** Satu juta rupiah: satuan sel tabel sensitivitas ("Laba, juta Rp"). */
 const JUTA = 1_000_000;
@@ -61,7 +62,7 @@ function Baris({
     <div className={`flex items-baseline justify-between gap-3 ${href ? "py-0" : "py-1.5"} ${tebal ? "mt-1 border-t-2 border-rangka pt-2 text-base font-extrabold" : "text-base"}`}>
       <span className="min-w-0 break-words">
         {href ? (
-          <Link href={href} className="inline-flex min-h-11 items-center text-hijau underline">
+          <Link href={href} className="inline-flex min-h-11 items-center font-bold text-hijau-teks underline underline-offset-2">
             {label}
           </Link>
         ) : (
@@ -75,16 +76,21 @@ function Baris({
 }
 
 function BarisAnak({ label, nilai }: { label: string; nilai: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1 pl-4 text-xs text-redup">
-      <span className="min-w-0 break-words">{label}</span>
-      <span className="shrink-0 num">{nilai}</span>
-    </div>
-  );
+  return <BarisNilai label={label} nilai={nilai} tingkat="anak" />;
 }
 
-/** Hero Proyeksi laba (PR-4). */
-export function HeroProyeksi({ dto, judulIsi = TEKS_ISI_PROYEKSI, petunjukIsi }: { dto: DtoKelayakan; judulIsi?: string; petunjukIsi: ReactNode }) {
+/** Hero Proyeksi laba (PR-4). `kaki`: tautan lanjut ubah produktivitas dan harga (§4.9, di kaki kartu). */
+export function HeroProyeksi({
+  dto,
+  judulIsi = TEKS_ISI_PROYEKSI,
+  petunjukIsi,
+  kaki,
+}: {
+  dto: DtoKelayakan;
+  judulIsi?: string;
+  petunjukIsi: ReactNode;
+  kaki?: ReactNode;
+}) {
   const pr = dto.proyeksi;
   const laba = pr?.laba ?? null;
   return (
@@ -102,13 +108,14 @@ export function HeroProyeksi({ dto, judulIsi = TEKS_ISI_PROYEKSI, petunjukIsi }:
               <p className="num min-w-0 break-words text-[34px] font-extrabold leading-tight tracking-tight">{rupiahBertanda(laba)}</p>
               {laba < 0 && <ChipStatus nada="perhatian" label="Rugi" />}
             </div>
-            <p className="text-sm text-redup">
+            <p className="num text-sm text-redup">
               Pada {ton(pr!.produktivitas)} × {rpKg(pr!.harga)}
-              {dto.kelayakan ? ` · ${ha(dto.kelayakan.luas_ha)}` : ""}
+              {dto.kelayakan ? `, luas ${ha(dto.kelayakan.luas_ha)}` : ""}
             </p>
           </>
         )}
       </div>
+      {kaki}
     </Kartu>
   );
 }
@@ -165,7 +172,7 @@ export function KartuProyeksi({ dto, g }: { dto: DtoKelayakan; g: GerbangKelayak
               keterangan={
                 [dto.bagian?.porsi_label, pr.saldo_rugi_ditutup != null ? `setelah menutup saldo rugi ${rupiahBertanda(pr.saldo_rugi_ditutup)}` : null]
                   .filter(Boolean)
-                  .join(" · ") || undefined
+                  .join("; ") || undefined
               }
             />
             <Baris label="Bagian Pemodal" nilai={rp(dto.bagian?.pemodal ?? null)} />
@@ -198,14 +205,14 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
       judul="Sensitivitas laba"
       keterangan={TEKS_SENSITIVITAS}
       className="cetak-lebar"
-      aksi={s.bawaan ? <span className="rounded-full border-2 border-rangka bg-latar px-2 py-0.5 text-xs font-bold uppercase text-redup">Daftar {TEKS_BAWAAN}</span> : null}
+      aksi={s.bawaan ? <Chip ragam="netral">Daftar {TEKS_BAWAAN}</Chip> : null}
     >
       <div className="max-w-full overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-right text-xs num">
           <caption className="pb-2 text-left text-xs text-redup">Laba, juta Rp. Baris: produktivitas (ton/ha). Kolom: harga jual (Rp/kg).</caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 w-11 min-w-11 border-b-2 border-rangka bg-kartu px-1 py-1.5 text-left font-bold text-redup">
+              <th scope="col" className="sticky left-0 z-10 w-11 min-w-11 border-b-2 border-rangka bg-kartu px-1 py-1.5 text-left font-bold text-redup">
                 ton/ha
               </th>
               {s.harga.map((h, j) => (
@@ -218,7 +225,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
           <tbody>
             {s.produktivitas.map((p, i) => (
               <tr key={i}>
-                <th scope="row" className="sticky left-0 w-11 min-w-11 border-t border-garis/60 bg-kartu px-1 py-1.5 text-left font-bold">
+                <th scope="row" className="sticky left-0 z-10 w-11 min-w-11 border-t border-garis bg-kartu px-1 py-1.5 text-left font-bold">
                   {formatAngka(p, 2)}
                   {dalamPotensi(p) && <span className="block text-xs font-semibold text-hijau-teks">potensi</span>}
                 </th>
@@ -226,7 +233,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
                   const v = s.laba[i]?.[j];
                   if (v == null || !Number.isFinite(v)) {
                     return (
-                      <td key={j} className="border-t border-garis/60 px-1 py-1.5 text-redup">
+                      <td key={j} className="border-t border-garis px-1 py-1.5 text-redup">
                         —
                       </td>
                     );
@@ -237,7 +244,7 @@ export function TabelSensitivitas({ s, potensi }: { s: NonNullable<DtoKelayakan[
                       key={j}
                       title={rupiahBertanda(v)}
                       aria-current={kini ? "true" : undefined}
-                      className={`border-t border-garis/60 px-1 py-1.5 ${v < 0 ? "text-merah" : ""} ${kini ? "rounded-[6px] border-2 border-rangka bg-hijau-muda font-extrabold" : ""}`}
+                      className={`border-t border-garis px-1 py-1.5 ${v < 0 ? "text-merah" : ""} ${kini ? "rounded-[6px] border-2 border-rangka bg-hijau-muda font-extrabold" : ""}`}
                     >
                       <span aria-hidden>{juta(v)}</span>
                       <span className="sr-only">{rupiahBertanda(v)}</span>

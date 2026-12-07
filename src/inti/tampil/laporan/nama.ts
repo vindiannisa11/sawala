@@ -238,7 +238,8 @@ export const PESAN_UANG_MUKA = "Uang muka bagi hasil dicatat sebagai kasbon prib
 /** Kotak oker "Sesudah ditutup" (kritik ux W-3, menggantikan teks prototipe). */
 export const TEKS_SESUDAH_DITUTUP =
   "Angka di atas disimpan dan tidak berubah lagi. Entri yang dicakup terkunci. Pemodal bisa membatalkan tutup buku musim yang ditutup paling akhir, selama pembayaran bagi hasilnya belum dicatat.";
-export const TEKS_ANGKA_SEMENTARA = "Angka sementara. Angka ini disimpan dan tidak berubah lagi sesudah musim ditutup.";
+/** Musim terbuka di Tutup buku: status *Sementara* sudah ada di pemilih musim (§4.10), kalimat ini tidak mengulangnya. */
+export const TEKS_ANGKA_SEMENTARA = "Angka di bawah masih bisa berubah. Sesudah musim ditutup, angka ini disimpan dan tidak berubah lagi.";
 export const TEKS_CATATAN_PIUTANG =
   "Piutang yang dipotong adalah saldo pada tanggal tutup. Pembayaran tunainya dicatat terpisah di Laporan › Bagi hasil.";
 export const TEKS_GAGAL_PANEN_KONFIRMASI = "Musim ini ditandai gagal panen; penerimaan dihitung Rp 0.";

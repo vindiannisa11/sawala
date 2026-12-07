@@ -8,6 +8,7 @@
  * Ruas yang null (musim belum ditutup, atau pratinjau yang belum boleh) tidak dirender.
  */
 import type { ReactNode } from "react";
+import { LABEL_PARAMETER } from "@/inti/batas-pengaturan";
 import type { MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
 import { NAMA_BAYAR, NAMA_BH, TEKS_PARAMETER_TIDAK_TERSIMPAN } from "@/inti/tampil/laporan/nama";
 import { teksJudulPorsi } from "@/inti/tampil/laporan/teks";
@@ -23,14 +24,22 @@ function kurang(n: number): number {
   return n === 0 ? 0 : -n;
 }
 
-/** "Ditutup 15 Jan 2027 · porsi 40 : 60 · Rugi dibawa…" / "Sementara". */
+/** Musim terbuka: angkanya masih bisa berubah (satu kalimat, tanpa mengulang kata *Sementara*, §4.10). */
+export const TEKS_ANGKA_BERUBAH = "Angka masih bisa berubah sampai musim ditutup.";
+
+/** "Perlakuan rugi: Dibawa ke musim berikutnya." Label perlakuan selalu diberi subjek agar terbaca sebagai kalimat. */
+export function teksPerlakuanRugi(label: string): string {
+  return `${LABEL_PARAMETER.perlakuan_rugi}: ${label}.`;
+}
+
+/** "Ditutup 15 Jan 2027. Porsi saat tutup 40 : 60. Perlakuan rugi: …." / kalimat angka berubah. */
 export function keteranganMusimBagiHasil(m: Pick<MusimBagiHasil, "ditutup" | "tanggal_tutup" | "parameter">): string {
-  if (!m.ditutup) return "Sementara";
+  if (!m.ditutup) return TEKS_ANGKA_BERUBAH;
   const tgl = m.tanggal_tutup ? `Ditutup ${tanggalPendek(m.tanggal_tutup)}` : "Ditutup";
   const param = m.parameter
-    ? `porsi saat tutup ${teksJudulPorsi(m.parameter.porsi_pengelola)} · ${m.parameter.perlakuan_rugi_label}`
-    : TEKS_PARAMETER_TIDAK_TERSIMPAN;
-  return `${tgl} · ${param}`;
+    ? `Porsi saat tutup ${teksJudulPorsi(m.parameter.porsi_pengelola)}. ${teksPerlakuanRugi(m.parameter.perlakuan_rugi_label)}`
+    : `${TEKS_PARAMETER_TIDAK_TERSIMPAN}.`;
+  return `${tgl}. ${param}`;
 }
 
 /** Isi angka bagi hasil satu musim (tanpa kartu). */
@@ -42,8 +51,8 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
       <TotalPernyataan label={NAMA_BAYAR.dasar_bagi} nilai={m.dasar_bagi} />
       {m.bagian_pengelola != null && m.bagian_pemodal != null ? (
         <div className="grid grid-cols-2 gap-2.5 py-3">
-          <UbinBagian judul="Pengelola" nilai={m.bagian_pengelola} ragam="pengelola" />
-          <UbinBagian judul="Pemodal" nilai={m.bagian_pemodal} ragam="pemodal" />
+          <UbinBagian judul="Pengelola" nilai={m.bagian_pengelola} />
+          <UbinBagian judul="Pemodal" nilai={m.bagian_pemodal} />
         </div>
       ) : (
         <p className="py-2 text-sm text-redup">{TEKS_BAGI_SAAT_TUTUP}</p>
@@ -75,7 +84,7 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
 }
 
 /**
- * Kartu satu musim: judul nama musim, keping BH-6, keterangan tanggal tutup dan parameter (D-8). Tidak terbelah di
+ * Kartu satu musim: judul nama musim, keping BH-6 (hanya musim ditutup; musim terbuka cukup kalimat keterangan, §4.10), keterangan tanggal tutup dan parameter (D-8). Tidak terbelah di
  * antara dua halaman cetak (`cetak-utuh`, Tahap 6 ux W-5: Bagi hasil mencetak kartu ini, bukan tabel laptop).
  */
 export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: MusimBagiHasil; judul?: ReactNode; keterangan?: ReactNode; catatan?: ReactNode }) {
@@ -83,7 +92,7 @@ export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: Musi
     <Kartu
       judul={judul ?? m.nama}
       keterangan={keterangan ?? keteranganMusimBagiHasil(m)}
-      aksi={<ChipStatus nada={m.status.nada} label={m.status.label} />}
+      aksi={m.ditutup ? <ChipStatus nada={m.status.nada} label={m.status.label} /> : undefined}
       className="cetak-utuh"
     >
       <IsiBagiHasilMusim m={m} />
@@ -92,12 +101,12 @@ export function KartuMusimBagiHasil({ m, judul, keterangan, catatan }: { m: Musi
   );
 }
 
-/** Ubin bagian (prototipe: Pengelola `hijau-muda`, Pemodal `netral-muda`); Rupiah 13 karakter tidak terpotong di 375 px. */
-function UbinBagian({ judul, nilai, ragam }: { judul: string; nilai: number; ragam: "pengelola" | "pemodal" }) {
+/** Ubin bagian: ringkasan angka berkotak sisipan (§4.8, prinsip 2); Rupiah 13 karakter tidak terpotong di 375 px. */
+function UbinBagian({ judul, nilai }: { judul: string; nilai: number }) {
   return (
-    <div className={`flex min-w-0 flex-col gap-1 rounded-xl p-3 ${ragam === "pengelola" ? "bg-hijau-muda" : "bg-netral-muda"}`}>
-      <span className={`text-xs font-bold ${ragam === "pengelola" ? "text-hijau-teks" : "text-netral-teks"}`}>{judul}</span>
-      <span className="break-words text-[17px] font-extrabold leading-tight sm:text-[19px]">{rupiahBertanda(nilai)}</span>
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-garis bg-latar p-3">
+      <span className="text-xs font-bold uppercase tracking-wide text-redup">{judul}</span>
+      <span className="num break-words text-[17px] font-extrabold leading-tight">{rupiahBertanda(nilai)}</span>
     </div>
   );
 }
