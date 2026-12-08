@@ -492,7 +492,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
         {pribadi && opsiKat.length === 1 ? (
           <input type="hidden" name="_kategori" value={kategoriId} />
         ) : (
-          <PilihanTombol name="_kategori" judul="Kategori" opsi={opsiKat} nilai={kategoriId} onPilih={pilihKategori} kosong="Belum ada kategori. Pemodal mengaturnya di Pengaturan › Daftar." />
+          <PilihanTombol name="_kategori" judul="Kategori" wajib opsi={opsiKat} nilai={kategoriId} onPilih={pilihKategori} kosong="Belum ada kategori. Pemodal mengaturnya di Pengaturan › Daftar." />
         )}
         {kategoriId && (
           <PilihanTombol
@@ -508,19 +508,39 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
         {pribadi && <p className="text-sm text-redup">Belanja pribadi dicatat sebagai kasbon (piutang) Pengelola, dibebankan Umum.</p>}
         {peran === "saprodi" && (
           <div className="flex flex-col gap-2">
-            <PilihanTombol
-              name="bahan_id"
-              judul="Bahan stok"
-              opsi={opsiBahan}
-              nilai={bahanId}
-              onPilih={pilihBahan}
-              bantuan={luring ? "Menambah bahan baru butuh sinyal." : undefined}
-              tambahan={
+            {opsiBahan.length > 10 ? (
+              <div className="flex flex-col gap-2">
+                <LabelIsian nama="bahan_id" judul="Bahan stok" bantuan={luring ? "Menambah bahan baru butuh sinyal." : undefined}>
+                  {(g) => (
+                    <Pilih name="bahan_id" idGalat={g} value={bahanId} onChange={(e) => pilihBahan(e.target.value)}>
+                      <option value="">Bukan bahan stok</option>
+                      {opsi.bahan.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {nama(b)}
+                        </option>
+                      ))}
+                    </Pilih>
+                  )}
+                </LabelIsian>
                 <TombolTambahBaru onClick={() => onTambahBaru("bahan")} disabled={luring}>
                   + Bahan baru
                 </TombolTambahBaru>
-              }
-            />
+              </div>
+            ) : (
+              <PilihanTombol
+                name="bahan_id"
+                judul="Bahan stok"
+                opsi={opsiBahan}
+                nilai={bahanId}
+                onPilih={pilihBahan}
+                bantuan={luring ? "Menambah bahan baru butuh sinyal." : undefined}
+                tambahan={
+                  <TombolTambahBaru onClick={() => onTambahBaru("bahan")} disabled={luring}>
+                    + Bahan baru
+                  </TombolTambahBaru>
+                }
+              />
+            )}
             {bahan && (
               <PilihanTombol
                 name="satuan_beli"
@@ -735,7 +755,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
             </div>
           </div>
         )}
-        <PilihFoto judul={ubah?.foto.length ? "Tambah foto nota" : "Foto nota"} keterangan="Dikecilkan di HP sebelum dikirim." />
+        <PilihFoto judul={ubah?.foto.length ? "Tambah foto nota" : "Foto nota"} keterangan="Dikecilkan di HP sebelum dikirim." tersimpan={ubah?.foto.length ?? 0} />
       </KartuSeksi>
 
       <KartuSeksi judul="Uraian dan catatan">
@@ -765,6 +785,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
       )}
 
       <BarSimpan
+        spacer={!ubah}
         keterangan={ringkasBar}
         aksiLain={
           !ubah && !pribadi ? (

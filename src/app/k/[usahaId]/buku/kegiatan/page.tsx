@@ -189,9 +189,14 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
                     className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-dalam sm:px-2"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
-                        <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? <BelumAda />) : "Kegiatan"}</span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="text-sm font-semibold text-redup">{tglPendek(k.tanggal)}</span>
+                          <span className="text-base font-extrabold">{k.jenis_kegiatan_id ? (namaJenis.get(k.jenis_kegiatan_id) ?? <BelumAda />) : "Kegiatan"}</span>
+                        </div>
+                        {ohok != null && <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <PilLahan kode={k.unit_id ? (kodeLahan.get(k.unit_id) ?? "?") : "Tanpa lahan"} />
                         {k.status === "rencana" && <ChipStatus nada="info" label="Rencana" />}
                         {umur && n != null && n >= 0 && (
@@ -199,7 +204,6 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
                             {n} {umur.singkat}
                           </span>
                         )}
-                        {ohok != null && <span className="num ml-auto text-base font-extrabold">{formatAngka(ohok, 2)} Orang-HOK</span>}
                       </div>
                       {k.uraian && <p className="text-base">{k.uraian}</p>}
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-redup">

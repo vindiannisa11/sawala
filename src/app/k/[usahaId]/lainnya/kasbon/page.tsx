@@ -1,8 +1,6 @@
 import { BelumAda } from "@/ui/tabel";
-import { KartuDaftar } from "@/ui/kartu-daftar";
-import { GAYA_TANDA, IkonPanah, IkonTanda } from "@/ui/ikon";
+import { BarisEntri, KartuDaftar } from "@/ui/kartu-daftar";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { inArray } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { transaksi } from "@/inti/skema";
@@ -98,25 +96,13 @@ function Kelompok({ judul, baris, total, kosong, catatan }: { judul: string; bar
     <KartuDaftar judul={judul} ringkasan={formatRupiah(total)} kosong={baris.length === 0 ? <Kosong ikon="kasbon">{kosong}</Kosong> : undefined} catatan={catatan}>
       {baris.map((b) => (
         <li key={b.id}>
-          <Link href={b.href} className="flex min-h-14 items-start gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2">
-            <span className={`mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-xl ${GAYA_TANDA.PRB}`}>
-              <IkonTanda tanda="PRB" ukuran={20} />
-            </span>
-            <span className="flex min-w-0 grow flex-col gap-0.5">
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 text-base font-extrabold leading-snug">{b.judul}</span>
-                <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">
-                  {b.nilai == null ? (
-                    <BelumAda />
-                  ) : (
-                    formatRupiah(b.nilai)
-                  )}
-                </span>
-              </span>
-              <span className="line-clamp-2 text-[13px] leading-snug text-redup">{[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(", ")}</span>
-            </span>
-            <IkonPanah className="mt-1 flex-none text-redup" />
-          </Link>
+          <BarisEntri
+            href={b.href}
+            tanda="PRB"
+            judul={b.judul}
+            nilai={b.nilai == null ? <BelumAda /> : formatRupiah(b.nilai)}
+            rinci={[tanggalPanjang(b.tanggal), b.no_bukti, b.judul !== b.sub ? b.sub : null, b.catatan].filter(Boolean).join(", ")}
+          />
         </li>
       ))}
     </KartuDaftar>

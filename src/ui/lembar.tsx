@@ -10,7 +10,7 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { TombolIkon } from "./dasar";
+import { rapatkanRp, TombolIkon } from "./dasar";
 
 /** `undefined` = tidak di dalam Lembar (KakiLembar dirender di tempat); `null` = slot kaki belum terpasang. */
 const KonteksKaki = createContext<HTMLElement | null | undefined>(undefined);
@@ -68,7 +68,7 @@ export function Lembar({
     >
       <div className="flex max-h-[85dvh] flex-col overflow-hidden rounded-t-kartu border-2 border-rangka bg-kartu pb-[env(safe-area-inset-bottom)] sm:rounded-kartu">
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-3">
-          <h2 className="text-xl font-extrabold leading-tight">{judul}</h2>
+          <h2 className="text-xl font-extrabold leading-tight">{typeof judul === "string" ? rapatkanRp(judul) : judul}</h2>
           <TombolIkon onClick={onTutup} aria-label="Tutup">
             ×
           </TombolIkon>

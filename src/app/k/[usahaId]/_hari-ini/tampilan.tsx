@@ -3,7 +3,8 @@
  * Gaya dan urutan mengikuti prototipe Hari ini (Main.dc.html, 390 px): kartu putih bergaris, sudut 16 px,
  * tombol tinggi ≥ 48 px.
  */
-import { GAYA_TANDA, Ikon, IkonPanah, IkonTanda } from "@/ui/ikon";
+import { GAYA_TANDA, Ikon, IkonPanah } from "@/ui/ikon";
+import { BarisEntri } from "@/ui/kartu-daftar";
 import { Chip, ChipStatus, GAYA_TAUTAN_LANJUT, Kosong, Pesan, PilLahan, TautanTombol } from "@/ui/dasar";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -334,33 +335,28 @@ export function DaftarEntri({
       ) : (
         <ul className="flex flex-col divide-y divide-garis">
           {tampil.map((e) => {
-            const satuBaris = !e.rinci && !e.nilai_sub;
+            const bagian = e.rinci ? e.rinci.split(", ") : [];
+            const rencana = bagian.includes("rencana");
+            const rinciBersih = bagian.filter((b) => b !== "rencana").join(", ") || null;
+            const keping =
+              e.lahan || e.tanda === "PRB" || rencana ? (
+                <>
+                  {e.lahan && <PilLahan kode={e.lahan} />}
+                  {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
+                  {rencana && <ChipStatus nada="info" label="Rencana" />}
+                </>
+              ) : undefined;
             return (
               <li key={e.id}>
-                <Link
+                <BarisEntri
                   href={e.href}
-                  className={`flex min-h-14 gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`}
-                >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${satuBaris ? "" : "mt-0.5"} ${GAYA_TANDA[e.tanda]}`}>
-                    <IkonTanda tanda={e.tanda} ukuran={20} />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className="text-base font-extrabold leading-snug">{e.judul}</span>
-                      {e.lahan && <PilLahan kode={e.lahan} />}
-                      {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
-                    </span>
-                    {e.rinci && <span className="line-clamp-2 text-[13px] leading-snug text-redup">{e.rinci}</span>}
-                  </span>
-                  {(e.nilai != null || e.hok || e.nilai_sub) && (
-                    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-                      {e.nilai != null && <span className="num whitespace-nowrap text-base font-extrabold leading-snug">{formatRupiah(e.nilai)}</span>}
-                      {e.hok && <span className="num whitespace-nowrap text-base font-extrabold leading-snug">{e.hok}</span>}
-                      {e.nilai_sub && <span className="num whitespace-nowrap text-[13px] font-semibold leading-snug text-redup">{e.nilai_sub}</span>}
-                    </span>
-                  )}
-                  <IkonPanah className={`flex-none text-redup ${satuBaris ? "" : "mt-1"}`} />
-                </Link>
+                  tanda={e.tanda}
+                  judul={e.judul}
+                  nilai={e.nilai != null ? formatRupiah(e.nilai) : e.hok}
+                  nilaiSub={e.nilai_sub}
+                  keping={keping}
+                  rinci={rinciBersih}
+                />
               </li>
             );
           })}

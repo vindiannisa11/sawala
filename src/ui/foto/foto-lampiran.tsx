@@ -16,8 +16,8 @@ export const TEKS_BUKA_BERKAS = "Buka berkas";
 /** Kotak keadaan gagal (murni; diuji lewat renderToStaticMarkup). Ukuran mengikuti `className` foto. */
 export function KotakFotoGagal({ href, className = "" }: { href: string; className?: string }) {
   return (
-    <span data-foto-gagal="" className={`inline-flex flex-col items-center justify-center gap-0.5 bg-latar p-1 text-center ${className}`}>
-      <span className="text-xs leading-tight text-redup">
+    <span data-foto-gagal="" className={`inline-flex min-h-20 min-w-36 flex-col items-center justify-center gap-1 bg-latar px-2.5 py-2 text-center ${className}`}>
+      <span className="text-xs leading-snug text-redup">
         {TEKS_FOTO_GAGAL}
       </span>
       <a href={href} target="_blank" rel="noreferrer" className="text-xs font-bold leading-tight text-hijau-teks underline underline-offset-2">

@@ -1,5 +1,5 @@
-import { KartuDaftar } from "@/ui/kartu-daftar";
-import { GAYA_TANDA, IkonKunci, IkonPanah, IkonTanda } from "@/ui/ikon";
+import { BarisEntri, KartuDaftar } from "@/ui/kartu-daftar";
+import { IkonKunci } from "@/ui/ikon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarisKepingSaring, ButirSegmen, KepingSaring, SakelarTautan, SegmenTautan } from "@/ui/saringan";
@@ -193,53 +193,25 @@ function ringkasHari(entri: EntriCatatan[]): string {
 }
 
 function BarisEntriCatatan({ e }: { e: EntriCatatan }) {
-  const satuBaris = !e.rinci && !e.nilaiSub && !e.terkunci && !e.diperiksa && !e.oleh;
-  const isi = (
-    <>
-      <span className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl ${satuBaris ? "" : "mt-0.5"} ${GAYA_TANDA[e.tanda]}`}>
-        <IkonTanda tanda={e.tanda} ukuran={20} />
-      </span>
-      <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-base font-extrabold leading-snug text-tinta">{e.judul}</span>
-          {e.lahan && <PilLahan kode={e.lahan} />}
-          {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
-          {e.keping.map((k) =>
-            k === KEPING_KAS_PEMODAL ? (
-              <Chip key={k}>{k}</Chip>
-            ) : (
-              <ChipStatus key={k} nada={k === "Rencana" ? "info" : "perhatian"} label={k} />
-            ),
-          )}
-        </span>
-        {e.rinci && <span className="line-clamp-2 text-[13px] leading-snug text-redup">{e.rinci}</span>}
-        {(e.terkunci || e.diperiksa || e.oleh) && (
-          <span className="flex flex-wrap items-center gap-2 pt-0.5">
-            {e.oleh && <span className="text-[13px] font-semibold text-redup">oleh {e.oleh}</span>}
-            {e.terkunci && (
-              <IkonKunci label="Terkunci" />
-            )}
-            {e.diperiksa && <span className="text-[13px] font-bold text-hijau-teks">Diperiksa ✓</span>}
-          </span>
+  const keping =
+    e.lahan || e.tanda === "PRB" || e.keping.length > 0 ? (
+      <>
+        {e.lahan && <PilLahan kode={e.lahan} />}
+        {e.tanda === "PRB" && <Chip ragam="netral">Pribadi</Chip>}
+        {e.keping.map((k) =>
+          k === KEPING_KAS_PEMODAL ? <Chip key={k}>{k}</Chip> : <ChipStatus key={k} nada={k === "Rencana" ? "info" : "perhatian"} label={k} />,
         )}
-      </span>
-      {(e.nilai || e.nilaiSub) && (
-        <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-          {e.nilai && <span className="num whitespace-nowrap text-base font-extrabold leading-snug text-tinta">{e.nilai}</span>}
-          {e.nilaiSub && <span className="num whitespace-nowrap text-[13px] font-semibold leading-snug text-redup">{e.nilaiSub}</span>}
-        </span>
-      )}
-      {e.href && <IkonPanah className={`flex-none text-redup ${satuBaris ? "" : "mt-1"}`} />}
-    </>
-  );
-  const gaya = `flex min-h-14 gap-3 py-3 no-underline hover:bg-latar sm:-mx-2 sm:rounded-xl sm:px-2 ${satuBaris ? "items-center" : "items-start"}`;
-  return e.href ? (
-    <Link href={e.href} className={gaya}>
-      {isi}
-    </Link>
-  ) : (
-    <div className={gaya}>{isi}</div>
-  );
+      </>
+    ) : undefined;
+  const meta =
+    e.terkunci || e.diperiksa || e.oleh ? (
+      <>
+        {e.oleh && <span className="text-[13px] font-semibold text-redup">oleh {e.oleh}</span>}
+        {e.terkunci && <IkonKunci label="Terkunci" />}
+        {e.diperiksa && <span className="text-[13px] font-bold text-hijau-teks">Diperiksa ✓</span>}
+      </>
+    ) : undefined;
+  return <BarisEntri href={e.href} tanda={e.tanda} judul={e.judul} nilai={e.nilai} nilaiSub={e.nilaiSub} keping={keping} rinci={e.rinci} meta={meta} />;
 }
 
 /** Rentang tanggal: formulir GET biasa; saringan lain ikut sebagai isian tersembunyi. */

@@ -10,7 +10,7 @@ function gabung(...k: (string | false | null | undefined)[]) {
   return k.filter(Boolean).join(" ");
 }
 
-const POLA_RP_RAPAT = /([−+]?Rp\s+\d[\d.]*(?:\s*(?:rb|jt))?(?:\/\w+)?)/g;
+const POLA_RP_RAPAT = /([−+]?Rp\s+\d[\d.]*(?:\s*(?:rb|jt))?(?:\/\w+)?|\b[A-Z]{2,}-\d+\b)/g;
 
 /**
  * Membungkus "Rp <angka>" di dalam kalimat polos dengan `.rapat` (`white-space: nowrap`) supaya "Rp" tidak terpisah

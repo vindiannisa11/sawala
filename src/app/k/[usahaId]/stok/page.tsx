@@ -47,7 +47,7 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
           <Kosong ikon="stok">Belum ada bahan stok.</Kosong>
         )}
         <p className="text-[13px] leading-snug text-redup">
-          Sisa = stok awal + dibeli − dipakai (kegiatan selesai). Status membandingkan sisa dengan batas menipis; cukup atau tidaknya untuk kegiatan yang direncanakan ada di{" "}
+          Sisa = stok awal + dibeli − dipakai (kegiatan selesai). Status membandingkan sisa dengan batas menipis, sedangkan batang menunjukkan sisa stok terhadap jumlah yang dibeli. Cek kecukupan rencana di{" "}
           <Link href={`/k/${usahaId}/jadwal`} className="font-bold">
             Jadwal
           </Link>
@@ -91,8 +91,8 @@ function BarisStokBahan({ b, href }: { b: BarisStok; href: string }) {
             {b.nama}
             {!b.aktif && <span className="font-semibold text-redup"> (nonaktif)</span>}
           </span>
-          <span className="text-[13px] text-redup">
-            dibeli {formatAngka(b.dibeli)}, dipakai {formatAngka(b.dipakai)} {b.satuan}
+          <span className="text-[13px] text-redup empty:hidden">
+            {b.dibeli > 0 || b.dipakai > 0 ? `dibeli ${formatAngka(b.dibeli)}, dipakai ${formatAngka(b.dipakai)} ${b.satuan}${b.persen != null ? ` (${b.persen}% tersisa)` : ""}` : null}
           </span>
         </span>
         <span className="flex flex-col items-end gap-1">
@@ -110,7 +110,7 @@ function BarisStokBahan({ b, href }: { b: BarisStok; href: string }) {
         aria-label={b.persen == null ? "Belum ada pembelian tercatat" : `Sisa ${b.persen} persen dari yang dibeli`}
         data-cetak-warna=""
         data-jalur=""
-        className="block h-2.5 overflow-hidden rounded-full bg-grafik-grid"
+        className={`${b.persen == null ? "hidden" : "block"} h-2.5 overflow-hidden rounded-full bg-grafik-grid`}
       >
         <span data-cetak-warna="" className={`block h-full rounded-full ${b.status === "menipis" ? "bg-oker" : "bg-hijau"}`} style={{ width: `${b.persen ?? 0}%` }} />
       </span>

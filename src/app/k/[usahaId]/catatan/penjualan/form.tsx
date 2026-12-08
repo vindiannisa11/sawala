@@ -184,6 +184,7 @@ function IsiPenjualan({
   const [berat, setBerat] = useState<number | null>(() => uraiDesimal(teks(mula.berat_kg) || null));
   const [harga, setHarga] = useState<number | null>(() => uraiRupiah(teks(mula.harga_per_kg) || null));
   const [potongan, setPotongan] = useState<number | null>(() => uraiRupiah(teks(mula.potongan_per_kg) || null));
+  const [disentuh, setDisentuh] = useState(false);
 
   useEffect(() => {
     terimaBaruRef.current = (id) => setBentukId(id);
@@ -256,9 +257,31 @@ function IsiPenjualan({
 
         <div className="flex min-w-0 flex-col gap-4">
           <KartuSeksi judul="Berat dan harga">
-            <IsianDesimal name="berat_kg" judul="Berat" satuan="kg" besar bolehKosong awal={teks(mula.berat_kg)} onNilai={setBerat} placeholder="0" />
+            <IsianDesimal
+              name="berat_kg"
+              judul="Berat"
+              satuan="kg"
+              besar
+              bolehKosong
+              awal={teks(mula.berat_kg)}
+              onNilai={(v) => {
+                setBerat(v);
+                setDisentuh(true);
+              }}
+              placeholder="0"
+            />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <IsianRupiah name="harga_per_kg" judul="Harga per kg" bolehKosong awal={teks(mula.harga_per_kg)} onNilai={setHarga} placeholder="0" />
+              <IsianRupiah
+                name="harga_per_kg"
+                judul="Harga per kg"
+                bolehKosong
+                awal={teks(mula.harga_per_kg)}
+                onNilai={(v) => {
+                  setHarga(v);
+                  setDisentuh(true);
+                }}
+                placeholder="0"
+              />
               <IsianRupiah
                 name="potongan_per_kg"
                 judul="Potongan per kg"
@@ -266,7 +289,7 @@ function IsiPenjualan({
                 awal={teks(mula.potongan_per_kg)}
                 onNilai={setPotongan}
                 placeholder="0"
-                bantuan="Misalnya potongan kadar air atau sortir. Kosong = tanpa potongan."
+                bantuan="Misalnya potongan kadar air atau sortir. Bila kosong, tidak ada potongan."
               />
             </div>
             <div className="flex flex-col gap-1 rounded-xl border border-garis bg-latar p-3" aria-live="polite">
@@ -280,7 +303,11 @@ function IsiPenjualan({
               )}
             </div>
             {potonganLebih && <Pesan ragam="galat">Potongan per kg tidak boleh melebihi harga per kg.</Pesan>}
-            {belumLengkap && <Pesan ragam="perhatian">{belumLengkap.pesan} Tetap bisa disimpan dan dilengkapi nanti.</Pesan>}
+            {belumLengkap && (awal || disentuh || berat != null || harga != null) && (
+              <Pesan ragam="perhatian">
+                Berat atau harga per kg belum diisi. Penjualan dihitung Rp 0 dan musim tidak bisa ditutup sampai dilengkapi. Tetap bisa disimpan dan dilengkapi nanti.
+              </Pesan>
+            )}
           </KartuSeksi>
 
           <KartuSeksi judul="Pembeli dan catatan">
@@ -299,7 +326,7 @@ function IsiPenjualan({
         </div>
       </div>
 
-      <BarSimpan nonaktif={potonganLebih} keterangan={`Penerimaan bersih ${formatRupiah(penerimaan_bersih)}`}>
+      <BarSimpan spacer={!awal} nonaktif={potonganLebih} keterangan={`Penerimaan bersih ${formatRupiah(penerimaan_bersih)}`}>
         {labelSimpan}
       </BarSimpan>
     </>

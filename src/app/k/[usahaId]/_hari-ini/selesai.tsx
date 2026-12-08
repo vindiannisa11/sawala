@@ -17,8 +17,8 @@ import { formatAngka } from "@/inti/angka";
 import type { RencanaHariIni } from "@/inti/tampil/hari-ini";
 import { IsianKirim } from "@/ui/draf/isian-kirim";
 import { KakiLembar, Lembar } from "@/ui/lembar";
-import { IsianDesimal } from "@/ui/angka";
 import { Penghitung } from "@/ui/penghitung";
+import { PilihanPorsiHok } from "@/ui/porsi-hok";
 import { PilihanTombol } from "@/ui/pilihan";
 import { GAYA_TAUTAN_MANDIRI, Isian, Label, Pesan, Tombol } from "@/ui/dasar";
 import { BarisBahan } from "../catatan/kegiatan/baris-bahan";
@@ -41,6 +41,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
   const luring = useOffline();
   const { setPesan, setTawaran } = useHariIni();
   const [bahan, setBahan] = useState(r.bahan);
+  const [pekerja, setPekerja] = useState(r.jumlah_pekerja ?? 0);
   const idForm = useId();
   const l = useKirimLembar(aksi, (h) => {
     const peringatan = h.hasil.peringatan.map((p) => p.pesan).join(" ");
@@ -61,6 +62,7 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
         ragam="kedua"
         onClick={() => {
           setBahan(r.bahan);
+          setPekerja(r.jumlah_pekerja ?? 0);
           l.buka();
         }}
       >
@@ -81,23 +83,29 @@ export function TombolSelesai({ usahaId, penggunaId, hariIni, aksi, rencana: r }
           <Label judul="Tanggal dikerjakan" wajib>
             <Isian type="date" name="tanggal" defaultValue={tanggalAwal} max={hariIni} required />
           </Label>
-          <Penghitung name="jumlah_pekerja" judul="Jumlah pekerja" awal={r.jumlah_pekerja ?? 0} />
-          <PilihanTombol
-            name="pekerja_harian"
-            judul="Pekerja harian (dibayar per HOK)?"
-            awal={r.pekerja_harian ? "1" : "0"}
-            opsi={[
-              { nilai: "1", label: "Ya" },
-              { nilai: "0", label: "Tidak" },
-            ]}
-          />
-          <IsianDesimal
-            name="porsi_hok"
-            judul="Porsi HOK"
-            awal={r.porsi_hok != null ? formatAngka(r.porsi_hok, 3) : ""}
-            bantuan={r.porsi_hok != null ? `Bila kosong, ikut rencana (${formatAngka(r.porsi_hok, 3)}).` : "Bila kosong, 1 HOK per orang."}
-            bolehKosong
-          />
+          <Penghitung name="jumlah_pekerja" judul="Jumlah pekerja" awal={r.jumlah_pekerja ?? 0} onUbah={setPekerja} />
+          {pekerja > 0 ? (
+            <>
+              <PilihanTombol
+                name="pekerja_harian"
+                judul="Pekerja harian?"
+                awal={r.pekerja_harian ? "1" : "0"}
+                opsi={[
+                  { nilai: "1", label: "Ya" },
+                  { nilai: "0", label: "Tidak" },
+                ]}
+              />
+              <PilihanPorsiHok
+                nilaiAwal={r.porsi_hok != null ? formatAngka(r.porsi_hok, 3) : "1"}
+                bantuanPilihan={r.porsi_hok != null ? `Dari rencana: ${formatAngka(r.porsi_hok, 3)} HOK per orang.` : undefined}
+              />
+            </>
+          ) : (
+            <>
+              <input type="hidden" name="pekerja_harian" value="0" />
+              <input type="hidden" name="porsi_hok" value="" />
+            </>
+          )}
 
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1.5 text-base font-bold">Bahan dipakai</legend>

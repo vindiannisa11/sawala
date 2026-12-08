@@ -14,6 +14,7 @@ export function BarSimpan({
   nonaktif,
   form,
   aksiLain,
+  spacer = true,
 }: {
   /** Label tombol simpan; sebut nilainya bila ada hitungan, tanpa pemisah: "Simpan Rp 250.000". */
   children: ReactNode;
@@ -24,10 +25,12 @@ export function BarSimpan({
   form?: string;
   /** Tombol kedua di kiri tombol kirim, `Tombol ragam="kedua"`, misalnya "Simpan dan tambah". */
   aksiLain?: ReactNode;
+  /** Sisipkan ruang penahan di atas bar; matikan saat di bawah formulir masih ada kartu lain bermargin bawah (mis. kartu Hapus). */
+  spacer?: boolean;
 }) {
   return (
     <>
-      <div className="h-20 print:hidden" aria-hidden="true" />
+      {spacer && <div className="h-20 print:hidden" aria-hidden="true" />}
       <div
         className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 border-t-2 border-rangka bg-latar/95 backdrop-blur print:hidden lg:bottom-0 lg:pb-[env(safe-area-inset-bottom)]`}
       >

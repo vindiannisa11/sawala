@@ -26,7 +26,7 @@ import { SISI_KEGIATAN } from "@/ui/foto/kecilkan";
 import { PilihanTombol, type OpsiTombol } from "@/ui/pilihan";
 import { fokusIsian, LabelIsian, PenyediaGalatIsian, type GalatIsian } from "@/ui/galat-isian";
 import { Penghitung } from "@/ui/penghitung";
-import { IsianDesimal } from "@/ui/angka";
+import { PilihanPorsiHok } from "@/ui/porsi-hok";
 import { BarSimpan } from "@/ui/bar-simpan";
 import { KartuSeksi } from "@/ui/kartu-seksi";
 import { KakiLembar, Lembar } from "@/ui/lembar";
@@ -36,7 +36,7 @@ import { formatAngka, uraiDesimal } from "@/inti/angka";
 import { orangHok } from "@/inti/hitung/indeks";
 import { selisihHari } from "@/inti/hitung/bantu";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { MAKS_PEKERJA, PORSI_HOK_LAZIM } from "@/inti/catat/kegiatan/skema";
+import { MAKS_PEKERJA } from "@/inti/catat/kegiatan/skema";
 import { peringatanTanggal } from "@/inti/catat/bersama/peringatan";
 import type { HasilCatat } from "@/inti/catat/bersama/hasil";
 import type { HasilDaftar } from "@/inti/catat/daftar/daftar";
@@ -50,14 +50,6 @@ type AksiHapus = (fd: FormData) => Promise<HasilKirimUmum<HasilCatat>>;
 /** Sasaran lembar Tambah baru. */
 type Sasaran = { jenis: "jenis_kegiatan" } | { jenis: "bahan" } | { jenis: "pilihan"; kunci: string; daftar: string; label: string };
 type Tambahan = { jenis: ButirOpsi[]; bahan: ButirBahan[]; pilihan: Record<string, ButirOpsi[]> };
-
-/** Porsi HOK: ½, 1, 2, atau lainnya. Nilai dikirim dengan koma desimal ("0,5"), sama dengan urai server. */
-const OPSI_PORSI: OpsiTombol[] = [
-  { nilai: "0,5", label: "½" },
-  { nilai: "1", label: "1" },
-  { nilai: "2", label: "2" },
-  { nilai: "lain", label: "Lainnya" },
-];
 
 /** Kunci React baris bahan (stabil selama baris ada; tidak dikirim). */
 let nomorBaris = 0;
@@ -319,17 +311,8 @@ function IsiKegiatan({
     return pekerja > 0 ? "ya" : "tidak";
   });
   const [harianDisentuh, setHarianDisentuh] = useState(() => teks(mula.pekerja_harian) !== "");
-  const [porsiPilih, setPorsiPilih] = useState(() => {
-    const t = teks(mula.porsi_hok);
-    if (t === "") return "1";
-    const n = uraiDesimal(t);
-    if (n === 0.5) return "0,5";
-    if (n === 1) return "1";
-    if (n === 2) return "2";
-    return "lain";
-  });
-  const porsiLainAwal = porsiPilih === "lain" ? teks(mula.porsi_hok) : "";
-  const [porsiLain, setPorsiLain] = useState<number | null>(() => (porsiLainAwal ? uraiDesimal(porsiLainAwal) : null));
+  const porsiAwal = teks(mula.porsi_hok) || "1";
+  const [porsiTeks, setPorsiTeks] = useState(porsiAwal);
   const [status, setStatus] = useState<"selesai" | "rencana">(() => (teks(mula.status) === "rencana" ? "rencana" : "selesai"));
   const [tanggal, setTanggal] = useState(() => teks(mula.tanggal) || opsi.hariIni);
   const [atribut, setAtribut] = useState<Record<string, string>>(() => {
@@ -366,7 +349,7 @@ function IsiKegiatan({
     };
   }, [terimaBaruRef]);
 
-  const porsi = porsiPilih === "lain" ? porsiLain : uraiDesimal(porsiPilih);
+  const porsi = uraiDesimal(porsiTeks);
   const hok = orangHok({ jumlah_pekerja: pekerja, porsi_hok: porsi });
   const lahan = opsi.lahan.find((l) => l.id === unitId) ?? null;
   const selesai = status === "selesai";
@@ -478,51 +461,43 @@ function IsiKegiatan({
                   if (!harianDisentuh) setHarian(n > 0 ? "ya" : "tidak");
                 }}
               />
-              <PilihanTombol
-                name="pekerja_harian"
-                judul="Pekerja harian?"
-                opsi={[
-                  { nilai: "ya", label: "Ya" },
-                  { nilai: "tidak", label: "Tidak" },
-                ]}
-                nilai={harian}
-                onPilih={(v) => {
-                  setHarian(v);
-                  setHarianDisentuh(true);
-                }}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <PilihanTombol name="porsi_pilih" judul="Porsi HOK" opsi={OPSI_PORSI} nilai={porsiPilih} onPilih={setPorsiPilih} />
-              {porsiPilih === "lain" ? (
-                <IsianDesimal
-                  name="porsi_hok"
-                  judul="Porsi HOK lainnya"
-                  awal={porsiLainAwal}
-                  placeholder="Misalnya 1,5"
-                  onNilai={setPorsiLain}
-                  bantuan={porsiLain !== null && porsiLain > PORSI_HOK_LAZIM ? `Lebih dari ${PORSI_HOK_LAZIM}: periksa lagi.` : undefined}
+              {pekerja > 0 && (
+                <PilihanTombol
+                  name="pekerja_harian"
+                  judul="Pekerja harian?"
+                  opsi={[
+                    { nilai: "ya", label: "Ya" },
+                    { nilai: "tidak", label: "Tidak" },
+                  ]}
+                  nilai={harian}
+                  onPilih={(v) => {
+                    setHarian(v);
+                    setHarianDisentuh(true);
+                  }}
                 />
-              ) : (
-                <input type="hidden" name="porsi_hok" value={porsiPilih} />
               )}
-              {/* Ringkasan hitung (§5.7 butir 7). */}
-              <div className="flex flex-col gap-1 rounded-xl border border-garis bg-latar p-3" aria-live="polite">
-                <span className="text-sm font-bold text-redup">Orang-HOK</span>
-                {pekerja > 0 ? (
-                  <>
-                    <span className="num text-2xl font-extrabold">{hok === null ? "Belum bisa dihitung" : formatAngka(hok, 3)}</span>
-                    <span className="num text-[13px] text-redup">
-                      {pekerja} pekerja × {porsi === null ? "?" : formatAngka(porsi, 3)} = {hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK
-                      {harian === "ya" && akanDitawariUpah ? ". Sesudah simpan ditawarkan mencatat upahnya." : ""}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-[13px] text-redup">Tanpa pekerja: dikerjakan sendiri, tidak ada upah.</span>
-                )}
-              </div>
-              {harian === "ya" && pekerja === 0 && (
-                <p className="text-sm font-semibold text-oker-teks">Pekerja harian tanpa jumlah pekerja tidak dihitung HOK.</p>
+            </div>
+            {pekerja > 0 ? (
+              <PilihanPorsiHok nilaiAwal={porsiAwal} onPorsiUbah={setPorsiTeks} />
+            ) : (
+              <>
+                <input type="hidden" name="pekerja_harian" value="tidak" />
+                <input type="hidden" name="porsi_hok" value="" />
+              </>
+            )}
+            {/* Ringkasan hitung (§5.7 butir 7). */}
+            <div className="flex flex-col gap-1 rounded-xl border border-garis bg-latar p-3" aria-live="polite">
+              <span className="text-sm font-bold text-redup">Orang-HOK</span>
+              {pekerja > 0 ? (
+                <>
+                  <span className="num text-2xl font-extrabold">{hok === null ? "Belum bisa dihitung" : formatAngka(hok, 3)}</span>
+                  <span className="num text-[13px] text-redup">
+                    {pekerja} pekerja × {porsi === null ? "?" : formatAngka(porsi, 3)} = {hok === null ? "?" : formatAngka(hok, 3)} Orang-HOK
+                    {harian === "ya" && akanDitawariUpah ? ". Sesudah simpan ditawarkan mencatat upahnya." : ""}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[13px] text-redup">Tanpa pekerja: dikerjakan sendiri, tidak ada upah.</span>
               )}
             </div>
           </KartuSeksi>
@@ -672,12 +647,16 @@ function IsiKegiatan({
                 </ul>
               </div>
             )}
-            <PilihFoto judul="Foto kegiatan" keterangan="Boleh dikosongkan. Paling banyak 3 foto per catatan." />
+            <PilihFoto
+              judul="Foto kegiatan"
+              keterangan="Boleh dikosongkan. Paling banyak 3 foto per catatan."
+              tersimpan={Math.max(0, (awal?.foto.length ?? 0) - hapusFoto.length)}
+            />
           </KartuSeksi>
         </div>
       </div>
 
-      <BarSimpan>{labelSimpan}</BarSimpan>
+      <BarSimpan spacer={!awal}>{labelSimpan}</BarSimpan>
     </>
   );
 }

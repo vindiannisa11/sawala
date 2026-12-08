@@ -60,10 +60,10 @@ export function TombolLunas({ usahaId, penggunaId, aksi, kasbon: k, satuanHok }:
           </div>
           <IsianDesimal
             name="kuantitas"
-            judul={`Banyaknya ${satuan ?? SATUAN_UMUM} akhir`}
+            judul={`Jumlah ${satuan ?? SATUAN_UMUM} saat pelunasan`}
             satuan={satuan ?? undefined}
             placeholder={k.kuantitas != null ? formatAngka(k.kuantitas, 3) : undefined}
-            bantuan="Kosongkan bila tidak berubah."
+            bantuan="Isi hanya bila berubah dari perkiraan awal."
             bolehKosong
           />
           <p className="text-sm text-redup">

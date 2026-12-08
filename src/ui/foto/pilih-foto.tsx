@@ -17,6 +17,7 @@ export function PilihFoto({
   onFoto,
   maks: maksProp,
   sisi: sisiProp,
+  tersimpan = 0,
 }: {
   /** Mis. "Foto nota" atau "Foto kegiatan". */
   judul?: string;
@@ -25,6 +26,8 @@ export function PilihFoto({
   onFoto?: (foto: Blob[]) => void;
   maks?: number;
   sisi?: number;
+  /** Banyaknya foto yang sudah tersimpan di server (pada formulir ubah). */
+  tersimpan?: number;
 }) {
   const fd = useFormDraf();
   const foto = fotoProp ?? fd?.foto ?? [];
@@ -72,7 +75,15 @@ export function PilihFoto({
           {judul}
         </span>
         <span className="text-[13px] font-semibold text-redup">
-          {memproses ? "Memproses foto…" : foto.length ? `${foto.length} foto terlampir` : "Belum ada foto"}
+          {memproses
+            ? "Memproses foto…"
+            : foto.length && tersimpan > 0
+              ? `${tersimpan} tersimpan, +${foto.length} baru`
+              : foto.length
+                ? `${foto.length} foto terlampir`
+                : tersimpan > 0
+                  ? `${tersimpan} foto tersimpan`
+                  : "Belum ada foto"}
         </span>
       </div>
       {keterangan && <p className="text-[13px] text-redup">{keterangan}</p>}
