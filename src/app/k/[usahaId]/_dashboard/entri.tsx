@@ -124,7 +124,7 @@ function BarisEntriDashboard({ e, usahaId, penggunaId, ditandai }: Dasar & { e: 
       </span>
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${e.diperiksa ? "opacity-60" : ""}`}>
         <div className="flex items-baseline justify-between gap-2">
-          <Link href={e.href} className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center text-base font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
+          <Link href={e.href} className={`-my-1 inline-flex min-h-11 min-w-0 items-center text-base font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
             {e.judul}
           </Link>
           {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-base font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}

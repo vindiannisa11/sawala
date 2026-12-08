@@ -84,6 +84,7 @@ export function TombolJatah({ usahaId, penggunaId, aksi, jatah }: Props) {
       <div className="flex flex-col gap-1.5">
         <Tombol
           type="button"
+          ragam={aktif ? "utama" : "kedua"}
           disabled={!aktif}
           onClick={() => {
             setKunciPerbaiki(null);

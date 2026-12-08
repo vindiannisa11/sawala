@@ -69,15 +69,15 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
     <Kartu judul="Langkah persiapan" keterangan="Lengkapi agar pencatatan harian berjalan.">
       <ol className="flex flex-col divide-y divide-garis">
         {langkah.map((l, i) => (
-          <li key={l.kode} className="flex flex-wrap items-center justify-between gap-3 py-3" data-langkah={l.kode}>
-            <div className="flex items-center gap-3">
+          <li key={l.kode} className="flex items-center justify-between gap-3 py-3" data-langkah={l.kode}>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <span
                 aria-hidden="true"
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-rangka text-sm font-extrabold ${l.selesai ? "bg-hijau text-white" : "bg-latar text-redup"}`}
               >
                 {l.selesai ? "✓" : i + 1}
               </span>
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col">
                 <span className="flex flex-wrap items-center gap-2">
                   <Link href={l.href} className="text-base font-bold text-tinta no-underline hover:underline">
                     {l.judul}
@@ -87,7 +87,7 @@ export function KartuLangkahPersiapan({ langkah }: { langkah: readonly Langkah[]
                 <span className="text-sm text-redup">{l.ket}</span>
               </div>
             </div>
-            {l.selesai ? <ChipStatus nada="ok" label="Sudah" /> : <TautanTombol ukuran="padat" ragam={l.kode === berikut ? "utama" : "kedua"} href={l.href}>Atur</TautanTombol>}
+            {l.selesai ? <ChipStatus nada="ok" label="Sudah" /> : <TautanTombol ukuran="padat" ragam={l.kode === berikut ? "utama" : "kedua"} href={l.href} className="shrink-0">Atur</TautanTombol>}
           </li>
         ))}
       </ol>

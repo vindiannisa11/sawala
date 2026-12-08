@@ -28,7 +28,7 @@ import type { AksiDaftar, BarisSunting, KolomTampil, NilaiAwal } from "./jenis";
 const LEBAR: Record<KolomTampil["jenis"], string> = {
   teks: "flex-[2_1_11rem]",
   pilih: "flex-[2_1_11rem]",
-  angka: "flex-[1_1_7rem]",
+  angka: "flex-[1_1_7rem] max-w-[10rem]",
   tanggal: "flex-[1_1_10rem]",
   centang: "flex-[0_1_auto]",
 };
@@ -153,11 +153,25 @@ function FormTambah({
         {(hasil) => {
           const nilai = nilaiIsian(kolom, awal, hasil?.galat ? hasil.nilai : undefined);
           return (
-            <div className="flex flex-wrap items-start gap-3">
-              {kolom.map((k) => (
-                <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} padat />
-              ))}
-            </div>
+            <>
+              <div className="flex flex-wrap items-start gap-3">
+                {kolom
+                  .filter((k) => k.jenis !== "centang")
+                  .map((k) => (
+                    <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} padat />
+                  ))}
+              </div>
+              {/* Kotak centang di baris sendiri di bawah isian, supaya tidak melayang di ujung baris isian. */}
+              {kolom.some((k) => k.jenis === "centang") && (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                  {kolom
+                    .filter((k) => k.jenis === "centang")
+                    .map((k) => (
+                      <IsianKolom key={k.kunci} k={k} nilai={nilai[k.kunci] ?? ""} padat />
+                    ))}
+                </div>
+              )}
+            </>
           );
         }}
       </FormAksi>

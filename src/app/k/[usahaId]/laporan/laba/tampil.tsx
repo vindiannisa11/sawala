@@ -132,6 +132,8 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
       )}
 
       {m && !rencana && (
+        // Kartu kosong tidak mendahului tabel utama di laptop: di sana baris "Bagian biaya umum" sudah menyebut Rp 0.
+        <div className={dto.biaya_umum_per_sub.length === 0 ? "lg:hidden print:hidden" : undefined}>
         <Kartu judul={TEKS_LABA.judul_per_sub} keterangan={m.nama}>
           {dto.biaya_umum_per_sub.length === 0 ? (
             <Kosong ikon="laba">{TEKS_LABA.per_sub_kosong}</Kosong>
@@ -144,6 +146,7 @@ export function TampilanLaba({ dto, dasar, pemodal }: { dto: DtoLaba; dasar: str
           )}
           {dto.biaya_umum_per_sub.some((b) => b.href) && <p className="text-xs text-redup print:hidden">{TEKS_LABA_PER_SUB_TAUTAN}</p>}
         </Kartu>
+        </div>
       )}
 
       <div className="lg:hidden print:hidden">

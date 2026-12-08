@@ -305,8 +305,8 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-redup">
-                      <span>{t.lahan}</span>
-                      <span>{t.musim}</span>
+                      <span>{t.lahan.startsWith("Lahan") ? t.lahan : `Lahan: ${t.lahan}`}</span>
+                      <span>Musim: {t.musim}</span>
                       {t.dibayar_ke && <span>ke {t.dibayar_ke}</span>}
                       {t.pembuat && <span>oleh {t.pembuat}</span>}
                       {!t.jumlah_diketahui && t.nilai != null && <span>(banyaknya × harga)</span>}

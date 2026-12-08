@@ -56,7 +56,8 @@ function nilaiBaru(kolom: KolomDaftar[], rows: Baris[]): NilaiAwal {
 /** Nilai baris sebagai teks untuk ringkasan baris; null bila kosong (tidak ditulis di ringkasan). */
 function teksNilai(k: KolomDaftar, v: unknown, pilihan: Opsi[] | undefined): string | null {
   if (v === null || v === undefined || v === "") return null;
-  if (k.jenis === "centang") return v ? "Ya" : "Tidak";
+  // Centang yang tidak dicentang tidak ditulis: "…: Tidak" di tiap baris hanya mengulang hal yang sama.
+  if (k.jenis === "centang") return v ? "Ya" : null;
   if (k.jenis === "tanggal") return tanggalPanjang(String(v));
   if (k.jenis === "pilih") return pilihan?.find((o) => o.nilai === v)?.label ?? String(v);
   if (k.jenis === "angka") return Number(v).toLocaleString("id-ID");

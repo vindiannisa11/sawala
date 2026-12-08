@@ -265,6 +265,12 @@ export function EditorTimeline({
     <Centang ragam="ikon" judul={`Pilih ${b.kegiatan}`} checked={pilih.has(b.id)} disabled={b.hst == null} onChange={(e) => ganti([b.id], e.target.checked)} />
   );
 
+  // Peringatan yang sama di tiga baris atau lebih ditulis sekali di atas daftar, bukan diulang di tiap baris.
+  const hitungPeringatan = new Map<string, number>();
+  for (const b of tampil) for (const w of b.peringatan) hitungPeringatan.set(w, (hitungPeringatan.get(w) ?? 0) + 1);
+  const peringatanUmum = [...hitungPeringatan].filter(([, n]) => n >= 3);
+  const peringatanBaris = (b: BarisTimelineDto) => b.peringatan.filter((w) => (hitungPeringatan.get(w) ?? 0) < 3);
+
   const daftarHp = (
     <div className="flex flex-col gap-3 lg:hidden">
       {kelompok.map((k) => {
@@ -304,7 +310,7 @@ export function EditorTimeline({
                     </span>
                     {teksBaris(b) && <span className="text-sm">{teksBaris(b)}</span>}
                     {b.fase && b.fase.nama !== faseKepala && <span className="text-xs text-redup">{b.fase.nama}</span>}
-                    {b.peringatan.map((w) => (
+                    {peringatanBaris(b).map((w) => (
                       <span key={w} className="text-xs font-semibold text-oker-teks">
                         {w}
                       </span>
@@ -377,7 +383,7 @@ export function EditorTimeline({
                       <ChipStatus nada="netral" label="Berikutnya" />
                     </span>
                   )}
-                  {b.peringatan.map((w) => (
+                  {peringatanBaris(b).map((w) => (
                     <span key={w} className="block text-xs font-semibold text-oker-teks">
                       {w}
                     </span>
@@ -462,6 +468,11 @@ export function EditorTimeline({
                   <Pesan ragam="info">Centang baris yang akan digeser, lalu ketuk Geser di bawah.</Pesan>
                 </div>
               )}
+              {peringatanUmum.map(([w, n]) => (
+                <Pesan key={w} ragam="perhatian">
+                  {w} Berlaku untuk {n} baris{/belum bisa dihitung/.test(w) ? ", bertanda ? di kolom HOK" : ""}.
+                </Pesan>
+              ))}
               {daftarHp}
               {tabelLaptop}
               {geser && musim && (

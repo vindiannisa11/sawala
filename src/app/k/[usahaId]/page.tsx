@@ -99,9 +99,11 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
           penggunaId={penggunaId}
           perhatian={dto.perhatian}
         />
-        {/* Layar lebar: Sisa dana sejajar tinggi dengan Tanaman + Entri hari ini; tombol Catat selebar 2 kolom di bawahnya.
+        {/* Layar lebar: kolom kiri Sisa dana lalu tombol Catat, kolom kanan Tanaman + Entri hari ini; kartu tidak ditarik
+            sama tinggi supaya tidak ada ruang kosong di dalam kartu dana.
             Di HP urutan tetap: Sisa dana → tombol Catat → Tanaman + Entri hari ini → Rencana/Kasbon. */}
-        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4">
+        <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
           <HeroDana
             dana={dto.dana}
             hrefRincian={`${u}/buku/dana`}
@@ -110,7 +112,7 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
               dibelanjakan: ringkasanDana.dibelanjakan,
               banyakKiriman: ringkasanDana.kiriman.length,
             }}
-            className="order-1 lg:order-none lg:h-full"
+            className="order-1 lg:order-none"
           >
             <BagianJatah
               jatah={dto.jatah}
@@ -124,6 +126,8 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
               }
             />
           </HeroDana>
+          <TombolCatat usahaId={usahaId} className="order-2 lg:order-none" />
+          </div>
 
           <div className="order-3 flex min-w-0 flex-col gap-3.5 lg:order-none lg:gap-4">
             <KartuPanelModul
@@ -157,8 +161,6 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
               className="lg:flex-1"
             />
           </div>
-
-          <TombolCatat usahaId={usahaId} className="order-2 lg:order-none lg:col-span-2" />
 
           <div className="order-4 flex min-w-0 flex-col gap-3.5 empty:hidden lg:order-none lg:col-span-2">
             <KartuTawaranUpah />

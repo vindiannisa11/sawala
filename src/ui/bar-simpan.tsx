@@ -33,9 +33,9 @@ export function BarSimpan({
       >
         <div className="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:px-7">
           {keterangan ? <div className="num min-w-0 text-sm font-semibold text-redup">{keterangan}</div> : <span className="hidden sm:block" />}
-          <div className="flex gap-2 sm:ml-auto sm:justify-end">
+          <div className="flex flex-wrap gap-2 sm:ml-auto sm:justify-end">
             {aksiLain}
-            <Tombol type="submit" form={form} disabled={nonaktif} className="num flex-1 lg:min-w-[240px] lg:flex-none">
+            <Tombol type="submit" form={form} disabled={nonaktif} className="num flex-1 whitespace-nowrap lg:min-w-[240px] lg:flex-none">
               {children}
             </Tombol>
           </div>

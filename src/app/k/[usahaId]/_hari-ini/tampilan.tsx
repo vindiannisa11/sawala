@@ -111,7 +111,7 @@ export function HeroDana({
           </div>
         )}
         {ringkasanWeb && (
-          <div className="hidden lg:grid lg:grid-cols-2 lg:gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-0.5 rounded-xl border border-garis bg-latar p-3">
               <span className="text-xs font-bold uppercase tracking-wide text-redup">
                 Diterima{ringkasanWeb.banyakKiriman > 0 ? ` (${ringkasanWeb.banyakKiriman}×)` : ""}
@@ -266,7 +266,7 @@ export function KartuPanelModul({
                 </div>
                 {/* Tahap 6 W-4: Catat dari jadwal menaut catatan ke baris ini; hilang sesudah tertaut. */}
                 {j.href_catat && (
-                  <TautanTombol href={j.href_catat} ukuran="padat" className="shrink-0">
+                  <TautanTombol href={j.href_catat} ragam={i === 0 ? "utama" : "kedua"} ukuran="padat" className="shrink-0">
                     Catat
                   </TautanTombol>
                 )}
