@@ -1,19 +1,11 @@
 import { konteksKini } from "../../../_server/sesi";
-import { penontonDari } from "@/inti/tampil/dashboard/jenis";
-import { bolehHalaman, daftarLaporan, URUTAN_LAPORAN } from "@/inti/tampil/laporan/gerbang";
-import { KELOMPOK_LAPORAN, NAMA_LAPORAN, URUTAN_KELOMPOK } from "@/inti/tampil/laporan/nama";
-import { hrefIndeksLaporan, hrefLaporan } from "@/inti/tampil/laporan/tujuan";
 import { saatCetakWib } from "@/inti/waktu";
 import { KopCetak } from "./_bagian/kop-cetak";
-import { IKON_LAPORAN } from "./_bagian/ikon";
-import { KerangkaLaporan, type KelompokMenuLaporan } from "./menu";
 
 /**
- * Kerangka Laporan (rancangan Tahap 4 §6.1, D-1, D-3; catatan-layar §2). Menu kiri laptop disusun dari gerbang
- * halaman yang sama dengan indeks (`potongIndeksLaporan`): kosong bila `daftarLaporan` kosong (Pengelola
- * "Operasional saja"), selain itu setiap laporan yang halamannya terbuka, ditambah Stok saprodi (selalu, ke `/stok`)
- * dan Kelayakan dan proyeksi (tautan biasa sejak Tahap 5 D-25, gerbang N). Cukup `konteksKini`; mesin hitung tidak
- * dijalankan di sini.
+ * Kerangka Laporan (DESIGN-SYSTEM §3.3 butir 2). Sub-menu Laporan di tampilan laptop sudah diserap ke sidebar utama
+ * (`TataLetakKebun` lewat `daftarMenuLaporan`), sedangkan di bawah `lg` navigasi memakai halaman indeks `/laporan` dan
+ * tombol kembali di `KepalaLaporan`; karena itu isi halaman Laporan selalu satu kolom tanpa menu samping kedua.
  *
  * Layout tidak melindungi anak: setiap `page.tsx` memeriksa gerbangnya sendiri dan menampilkan kartu tertutup.
  *
@@ -23,22 +15,11 @@ import { KerangkaLaporan, type KelompokMenuLaporan } from "./menu";
 export default async function TataLetakLaporan({ children, params }: { children: React.ReactNode; params: Promise<{ usahaId: string }> }) {
   const { usahaId } = await params;
   const kx = await konteksKini(usahaId);
-  const p = penontonDari(kx);
-  const dasar = `/k/${usahaId}`;
-  const kode = daftarLaporan(p).length === 0 ? [] : URUTAN_LAPORAN.filter((k) => bolehHalaman(p, k));
-  const kelompok: KelompokMenuLaporan[] = URUTAN_KELOMPOK.map((judul) => ({
-    judul,
-    butir: kode
-      .filter((k) => KELOMPOK_LAPORAN[k] === judul)
-      .map((k) => ({ kunci: k, label: NAMA_LAPORAN[k], href: hrefLaporan(dasar, k), tanda: null, ikon: IKON_LAPORAN[k] })),
-  })).filter((g) => g.butir.length > 0);
 
   return (
     <>
       <KopCetak namaKebun={kx.usaha.nama} peran={kx.peran} saatAwal={saatCetakWib()} />
-      <KerangkaLaporan indeks={hrefIndeksLaporan(dasar)} kelompok={kelompok}>
-        {children}
-      </KerangkaLaporan>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </>
   );
 }

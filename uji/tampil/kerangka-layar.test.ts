@@ -35,6 +35,7 @@ vi.mock("next/navigation", () => ({
 import { dbUji } from "../bantu/db";
 import { siapkanKebunKosong } from "../bantu/kebun";
 import TataLetakKebun from "@/app/k/[usahaId]/layout";
+import { NavKebun } from "@/app/k/[usahaId]/nav";
 import Lainnya from "@/app/k/[usahaId]/lainnya/page";
 import { TombolCatatCepat } from "@/app/k/[usahaId]/catatan/catat-cepat";
 import { MenuPengaturan } from "@/app/k/[usahaId]/pengaturan/menu";
@@ -190,7 +191,7 @@ describe("Catatan cepat dan Menu Pengaturan", () => {
     expect(denganJual).toContain("Catat penjualan");
   });
 
-  it("MenuPengaturan: melipat ke <details> di HP dengan nama halaman aktif dan tetap memakai <nav> di layar lebar", () => {
+  it("MenuPengaturan: melipat ke <details> di HP dengan nama halaman aktif tanpa merender menu samping ganda untuk laptop", () => {
     keadaan.jalur = "/k/u1/pengaturan/musim";
     const html = renderToStaticMarkup(
       h(MenuPengaturan, {
@@ -205,9 +206,85 @@ describe("Catatan cepat dan Menu Pengaturan", () => {
         ],
       }),
     );
-    expect(html).toMatch(/<details class="group [^"]*lg:hidden"/);
+    expect(html).toMatch(/<details class="group [^"]*lg:hidden print:hidden"/);
     expect(html).toContain("Menu pengaturan");
     expect(html).toMatch(/<summary[\s\S]*Tahun usaha dan musim[\s\S]*<\/summary>/);
-    expect(html).toMatch(/<nav aria-label="Menu pengaturan" class="hidden [^"]*lg:sticky/);
+    // Hanya satu <nav> di dalam lipatan HP; tidak ada <nav> kedua yang lg:sticky.
+    expect(html.match(/<nav /g)).toHaveLength(1);
+    expect(html).not.toContain("lg:sticky");
+  });
+
+  it("sidebar: butir per peran, sub-menu Laporan dan Pengaturan hanya muncul saat aktif, dan aria-current tunggal", async () => {
+    const d = dasar();
+    // Pemodal di Dashboard: 5 butir utama tanpa sub-menu Laporan/Pengaturan.
+    let html = await kerangka(k.kxPemodal, d);
+    let nav = menu(html);
+    for (const label of ["Dashboard", "Buku", "Laporan", "Lahan", "Pengaturan"]) expect(nav).toContain(`>${label}<`);
+    expect(nav).not.toContain("/laporan/laba");
+    expect(nav).not.toContain("/pengaturan/anggaran");
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+
+    // Pemodal di Laporan › Laba: sub-menu Laporan terbuka, Pengaturan tertutup, hanya Laba yang aria-current="page".
+    html = await kerangka(k.kxPemodal, `${d}/laporan/laba`);
+    nav = menu(html);
+    expect(nav).toContain(`href="${d}/laporan/laba"`);
+    expect(nav).toContain(`href="${d}/laporan/neraca"`);
+    expect(nav).not.toContain(`href="${d}/pengaturan/anggaran"`);
+    expect(menyala(nav, `${d}/laporan/laba`)).toBe(true);
+    expect(menyala(nav, `${d}/laporan`)).toBe(false);
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+
+    // Pemodal di Pengaturan › Anggaran: sub-menu Pengaturan terbuka, Laporan tertutup, hanya Anggaran yang aria-current="page".
+    html = await kerangka(k.kxPemodal, `${d}/pengaturan/anggaran`);
+    nav = menu(html);
+    expect(nav).toContain(`href="${d}/pengaturan/anggaran"`);
+    expect(nav).toContain(`href="${d}/pengaturan/daftar/bentuk-hasil"`);
+    expect(nav).not.toContain(`href="${d}/laporan/laba"`);
+    expect(menyala(nav, `${d}/pengaturan/anggaran`)).toBe(true);
+    expect(menyala(nav, `${d}/pengaturan`)).toBe(false);
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+
+    // Pengelola di Hari ini: 5 butir Pengelola, tanpa sub-menu.
+    html = await kerangka(k.kxPengelola, d);
+    nav = menu(html);
+    for (const label of ["Hari ini", "Catatan", "Stok", "Jadwal", "Lainnya"]) expect(nav).toContain(`>${label}<`);
+    expect(nav).not.toContain("/laporan/laba");
+
+    // Pengelola dengan izin L di /laporan/laba: sub-menu Laporan tersaring di bawah Lainnya; hilang saat di /buku/dana.
+    const pengelolaL = { ...k.kxPengelola, pengaturan: { ...k.kxPengelola.pengaturan, lihat_laba_bagi_hasil: true } };
+    html = await kerangka(pengelolaL, `${d}/laporan/laba`);
+    nav = menu(html);
+    expect(nav).toContain(`href="${d}/laporan/laba"`);
+    expect(nav).toContain(`href="${d}/laporan/bagi-hasil"`);
+    expect(nav).not.toContain(`href="${d}/laporan/neraca"`);
+    expect(nav).not.toContain(`href="${d}/laporan/tutup-buku"`);
+    expect(menyala(nav, `${d}/laporan/laba`)).toBe(true);
+    expect(menyala(nav, `${d}/lainnya`)).toBe(false);
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+
+    html = await kerangka(pengelolaL, `${d}/buku/dana`);
+    nav = menu(html);
+    expect(nav).not.toContain(`href="${d}/laporan/laba"`);
+    expect(menyala(nav, `${d}/lainnya`)).toBe(true);
+  });
+
+  it("NavKebun samping: merender butir sub-menu nonaktif beserta keping tanda", () => {
+    keadaan.jalur = "/k/u1/laporan";
+    const html = renderToStaticMarkup(
+      h(NavKebun, {
+        gaya: "samping",
+        menu: [
+          {
+            label: "Laporan",
+            href: "/k/u1/laporan",
+            ikon: "laporan",
+            sub: [{ judul: "Musim", butir: [{ kunci: "x", label: "Segera hadir", href: null, tanda: "Belum siap" }] }],
+          },
+        ],
+      }),
+    );
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain("Segera hadir");
+    expect(html).toContain("Belum siap");
   });
 });

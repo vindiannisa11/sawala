@@ -18,7 +18,7 @@ import { periksaTutup } from "@/inti/catat/tutup/periksa";
 import type { HasilDashboard } from "@/inti/tampil/dashboard/potong";
 import type { Penonton } from "@/inti/tampil/dashboard/jenis";
 import { dasarUsaha } from "@/inti/tampil/dashboard/tujuan";
-import type { DtoIndeksLaporan, KodeLaporan } from "./jenis";
+import type { DtoIndeksLaporan, KelompokLaporan, KodeLaporan } from "./jenis";
 import { bolehHalaman, bolehLaporan, daftarLaporan, URUTAN_LAPORAN } from "./gerbang";
 import { ambilModul } from "@/inti/kontrak/modul";
 import { KELOMPOK_LAPORAN, NAMA_LAPORAN, TEKS_INDEKS_KELAYAKAN_KOSONG, URUTAN_KELOMPOK } from "./nama";
@@ -101,28 +101,44 @@ function ringkas(p: Penonton, hasil: HasilDashboard, hariIni: Tanggal, kode: Kod
   }
 }
 
+export type ButirSusunanLaporan = { kode: KodeLaporan; label: string; href: string | null; tanda: string | null };
+export type KelompokSusunanLaporan = { judul: KelompokLaporan; butir: ButirSusunanLaporan[] };
+
+/**
+ * Sumber tunggal daftar kelompok dan butir Laporan menurut gerbang `p` (dipakai bersama oleh indeks `/laporan` di HP
+ * dan sub-menu Laporan di sidebar laptop). Kosong bila `daftarLaporan(p)` kosong ("Operasional saja").
+ */
+export function susunKelompokLaporan(p: Penonton): KelompokSusunanLaporan[] {
+  if (daftarLaporan(p).length === 0) return [];
+  const dasar = dasarUsaha(p.usaha_id);
+  const kode = URUTAN_LAPORAN.filter((k) => bolehHalaman(p, k));
+  return URUTAN_KELOMPOK.map((judul) => ({
+    judul,
+    butir: kode
+      .filter((k) => KELOMPOK_LAPORAN[k] === judul)
+      .map((k) => ({ kode: k, label: NAMA_LAPORAN[k], href: hrefLaporan(dasar, k), tanda: null })),
+  })).filter((g) => g.butir.length > 0);
+}
+
 /**
  * Indeks laporan untuk penonton ini. `modul` = kode modul kebun (`kx.usaha.modul`) untuk kait kalimat modul; tanpa
  * kode, baris modul memakai kalimat netral.
  */
 export function potongIndeksLaporan(p: Penonton, hasil: HasilIndeksLaporan, hariIni: Tanggal, modul?: string | null): DtoIndeksLaporan {
-  if (daftarLaporan(p).length === 0) return { kelompok: [] };
-  const dasar = dasarUsaha(p.usaha_id);
-  const kode = URUTAN_LAPORAN.filter((k) => bolehHalaman(p, k));
+  const susunan = susunKelompokLaporan(p);
+  if (susunan.length === 0) return { kelompok: [] };
   // Kait modul hanya untuk penonton yang boleh membuka halaman kelayakan (D-25).
   const kalimatModul = bolehHalaman(p, "kelayakan") ? ringkasModul(p, hasil, hariIni, modul) : {};
   return {
-    kelompok: URUTAN_KELOMPOK.map((judul) => ({
-      judul,
-      butir: kode
-        .filter((k) => KELOMPOK_LAPORAN[k] === judul)
-        .map((k) => ({
-          kode: k,
-          judul: NAMA_LAPORAN[k],
-          ringkas: ringkas(p, hasil, hariIni, k, kalimatModul),
-          href: hrefLaporan(dasar, k),
-          tanda: null,
-        })),
-    })).filter((g) => g.butir.length > 0),
+    kelompok: susunan.map((g) => ({
+      judul: g.judul,
+      butir: g.butir.map((b) => ({
+        kode: b.kode,
+        judul: b.label,
+        ringkas: ringkas(p, hasil, hariIni, b.kode, kalimatModul),
+        href: b.href,
+        tanda: b.tanda,
+      })),
+    })),
   };
 }

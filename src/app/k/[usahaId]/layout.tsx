@@ -10,8 +10,11 @@ import { aksiBelanja } from "./catatan/belanja/aksi";
 import { aksiPenjualan } from "./catatan/penjualan/aksi";
 import { aksiJatah } from "./_hari-ini/aksi";
 import { ambilModul } from "@/inti/kontrak/modul";
+import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { Merek } from "@/ui/dasar";
 import { Ikon } from "@/ui/ikon";
+import { daftarMenuLaporan } from "./laporan/daftar-menu";
+import { daftarMenuPengaturan } from "./pengaturan/daftar-menu";
 
 /**
  * Kerangka kebun. Pemodal: Dashboard, Buku, Laporan, Lahan, Pengaturan. Pengelola: Hari ini, Catatan, Stok, Jadwal,
@@ -41,6 +44,8 @@ export default async function TataLetakKebun({ children, params }: { children: R
   // Halaman Lahan/Timeline/Jadwal/Pustaka milik modul Tanaman (D-1, D-18).
   const tanaman = kx.usaha.modul === "tanaman";
   const unitJamak = ambilModul(kx.usaha.modul)?.istilah.unit_jamak ?? "Lahan";
+  const subLaporan = daftarMenuLaporan(penontonDari(kx));
+  const subPengaturan = pengelola ? undefined : daftarMenuPengaturan(usahaId, kx.usaha.modul);
   const menu: ButirNav[] = pengelola
     ? [
         { label: "Hari ini", href: dasar, ikon: "hari-ini" },
@@ -53,15 +58,17 @@ export default async function TataLetakKebun({ children, params }: { children: R
           ikon: "lainnya",
           href: `${dasar}/lainnya`,
           juga: [`${dasar}/buku`, `${dasar}/laporan`],
+          sub: subLaporan,
+          hanyaSubDi: [`${dasar}/laporan`],
         },
       ]
     : [
         // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
         { label: "Dashboard", href: dasar, ikon: "hari-ini", juga: [`${dasar}/lengkapi`] },
         { label: "Buku", href: `${dasar}/buku`, ikon: "catatan", juga: [`${dasar}/catatan`] },
-        { label: "Laporan", href: `${dasar}/laporan`, ikon: "laporan", juga: [`${dasar}/stok`] },
+        { label: "Laporan", href: `${dasar}/laporan`, ikon: "laporan", juga: [`${dasar}/stok`], sub: subLaporan },
         ...(tanaman ? [{ label: unitJamak, href: `${dasar}/lahan`, ikon: "kegiatan" as const, juga: [`${dasar}/jadwal`, `${dasar}/pustaka`] }] : []),
-        { label: "Pengaturan", href: `${dasar}/pengaturan`, ikon: "pengaturan" },
+        { label: "Pengaturan", href: `${dasar}/pengaturan`, ikon: "pengaturan", sub: subPengaturan },
       ];
   const aksi = {
     kegiatan: aksiKegiatan.bind(null, usahaId),

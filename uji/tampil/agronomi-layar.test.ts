@@ -299,13 +299,14 @@ describe("Jenis kerja dan menu Pengaturan", () => {
     await expect(HalamanDaftar({ params: Promise.resolve({ usahaId: P.usaha_id, daftar: "jenis-kerja" }), searchParams: Promise.resolve({}) } as any)).rejects.toBe(TIDAK_ADA);
   });
 
-  it("kelompok Agronomi hanya untuk kebun tanaman; butir Parameter inti tetap (ux W-11)", async () => {
+  it("kelompok Agronomi hanya untuk kebun tanaman; butir Parameter inti tetap (ux W-11) dan tanpa kolom menu ganda di halaman", async () => {
     sebagai(P);
     const html = renderToStaticMarkup(await TataLetakPengaturan({ children: null, params: params() }));
     const d = `/k/${P.usaha_id}/pengaturan`;
     expect(html).toContain(`href="${d}/parameter"`);
     expect(html).toContain(">Parameter<");
     expect(html).toContain(">Agronomi<");
+    expect(html).not.toContain("256px");
     for (const h of ["parameter", "fase", "jenis-kerja", "templat", "pustaka"]) expect(html).toContain(`href="${d}/agronomi/${h}"`);
     sebagai({ ...P, usaha: { ...P.usaha, modul: null } } as any);
     const lain = renderToStaticMarkup(await TataLetakPengaturan({ children: null, params: params() }));

@@ -158,12 +158,16 @@ describe("primitif terpasang", () => {
     expect(saatCetakWib(new Date("2026-12-05T07:05:00Z"))).toBe("5 Desember 2026 14.05 WIB");
   });
 
-  it("layout Laporan: menu laptop print:hidden dan grid satu kolom saat dicetak", async () => {
+  it("layout Laporan dan sidebar: halaman Laporan satu kolom tanpa menu ganda, sidebar utama print:hidden saat dicetak", async () => {
     keadaan.kx = kx("pemodal");
     keadaan.jalur = "/k/u1/laporan/laba";
     const html = renderToStaticMarkup(await LayoutLaporan({ children: null, params }));
-    expect(html).toMatch(/<nav aria-label="Menu laporan" class="[^"]*print:hidden/);
-    expect(html).toMatch(/class="grid [^"]*print:grid-cols-1/);
+    expect(html).not.toContain('aria-label="Menu laporan"');
+    expect(html).not.toContain("240px");
+    const kerangka = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
+    const aside = kerangka.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(aside).toContain('href="/k/u1/laporan/laba"');
+    expect(aside).toMatch(/^<aside class="[^"]*\bprint:hidden\b/);
   });
 });
 

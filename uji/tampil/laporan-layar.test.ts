@@ -20,6 +20,7 @@ import { bacaWorkbook, andaianSawala } from "../excel/baca";
 import { dataHitungSimulasi, HARI_INI_LANGKAH } from "../bantu/simulasi-dua-musim";
 import Indeks from "@/app/k/[usahaId]/laporan/page";
 import Layout from "@/app/k/[usahaId]/laporan/layout";
+import TataLetakKebun from "@/app/k/[usahaId]/layout";
 import Neraca from "@/app/k/[usahaId]/laporan/neraca/page";
 import Anggaran from "@/app/k/[usahaId]/laporan/anggaran/page";
 import TenagaKerja from "@/app/k/[usahaId]/laporan/tenaga-kerja/page";
@@ -97,30 +98,46 @@ describe("indeks", () => {
   });
 });
 
-describe("layout", () => {
-  it("menu di halaman anak, tidak di indeks; Pengelola tanpa laporan tanpa menu", async () => {
+describe("layout dan sub-menu sidebar", () => {
+  it("LayoutLaporan satu kolom tanpa menu ganda; sub-menu Laporan tampil di sidebar sesuai izin penonton", async () => {
     pasang(kx("pemodal"), hasilWb);
     keadaan.jalur = "/k/u1/laporan/neraca";
-    let html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));
-    expect(html).toContain('aria-label="Menu laporan"');
-    expect(html).toContain('aria-current="page"');
-    expect(html).toContain("lg:grid-cols-[240px_minmax(0,1fr)]");
-    expect(html).toContain('href="/k/u1/laporan/kelayakan"');
-    expect(html).not.toContain("Tahap 5");
-    expect(html).toContain("ISI");
-    keadaan.jalur = "/k/u1/laporan";
-    html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));
-    expect(html).not.toContain("Menu laporan");
+    const html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));
+    expect(html).not.toContain('aria-label="Menu laporan"');
     expect(html).not.toContain("240px");
+    expect(html).toContain("ISI");
+
+    let kerangka = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
+    let aside = kerangka.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(aside).toContain('href="/k/u1/laporan/neraca"');
+    expect(aside).toContain('href="/k/u1/laporan/kelayakan"');
+    expect(aside).not.toContain("Tahap 5");
+    // Hanya sub-butir aktif (/laporan/neraca) yang memiliki aria-current="page" di sidebar.
+    const aktifAside = (aside.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? []);
+    expect(aktifAside).toHaveLength(1);
+    expect(aktifAside[0]).toContain('href="/k/u1/laporan/neraca"');
+
+    // Di luar Laporan, sub-menu Laporan tidak tampil di sidebar.
+    keadaan.jalur = "/k/u1/buku";
+    kerangka = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
+    aside = kerangka.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(aside).not.toContain('href="/k/u1/laporan/neraca"');
+
+    // Pengelola tanpa laporan terbuka: tidak ada sub-menu Laporan.
     pasang(kx("pengelola"), hasilWb);
     keadaan.jalur = "/k/u1/laporan/neraca";
-    html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));
-    expect(html).not.toContain("Menu laporan");
+    kerangka = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
+    aside = kerangka.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(aside).not.toContain("/laporan/tenaga-kerja");
+    expect(aside).not.toContain("/laporan/neraca");
+
+    // Pengelola dengan T saja: hanya melihat sub-menu yang diizinkan (Tenaga kerja & Stok), tanpa Neraca/Kelayakan.
     pasang(kx("pengelola", { T: true }), hasilWb);
-    html = renderToStaticMarkup(await Layout({ children: h("p", null, "ISI"), params }));
-    expect(html).toContain("/laporan/tenaga-kerja");
-    expect(html).not.toContain("/laporan/neraca");
-    expect(html).not.toContain("Kelayakan");
+    kerangka = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
+    aside = kerangka.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+    expect(aside).toContain("/laporan/tenaga-kerja");
+    expect(aside).not.toContain("/laporan/neraca");
+    expect(aside).not.toContain("Kelayakan");
   });
 });
 
