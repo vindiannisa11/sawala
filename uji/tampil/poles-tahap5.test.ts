@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/offline", () => ({ useOffline: () => false }));
 
 import { IsianDesimal, teksGemaDesimal } from "@/ui/angka";
+import { StripTab } from "@/ui/gulir-aktif";
 import { NavKebun } from "@/app/k/[usahaId]/nav";
 import { FormKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/form";
 import type { OpsiKegiatan } from "@/app/k/[usahaId]/catatan/kegiatan/opsi";
@@ -41,34 +42,44 @@ describe("S-4: gema isian desimal", () => {
   });
 });
 
-describe("S-7: nav atas Pemodal", () => {
+describe("S-7: navigasi bergulir dan pudar tepi (sidebar tegak & strip tab mendatar)", () => {
   const menu = [
-    { label: "Dashboard", href: "/k/u1" },
-    { label: "Lahan", href: "/k/u1/lahan" },
-    { label: "Laporan", href: "/k/u1/laporan" },
-    { label: "Pengaturan", href: "/k/u1/pengaturan" },
+    { label: "Dashboard", href: "/k/u1", ikon: "hari-ini" as const },
+    { label: "Lahan", href: "/k/u1/lahan", ikon: "kegiatan" as const },
+    { label: "Laporan", href: "/k/u1/laporan", ikon: "laporan" as const },
+    { label: "Pengaturan", href: "/k/u1/pengaturan", ikon: "pengaturan" as const },
   ];
 
-  it("SSR: struktur sama, butir aktif aria-current, tanpa tanda tepi sebelum diukur", () => {
-    const html = renderToStaticMarkup(h(NavKebun, { menu, gaya: "atas" }));
+  it("SSR sidebar & StripTab: butir aktif aria-current, tanpa tanda tepi sebelum diukur di klien", () => {
+    const html = renderToStaticMarkup(h(NavKebun, { menu, gaya: "samping" }));
     expect(html.match(/<a /g)).toHaveLength(4);
-    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>Laporan<\/a>/);
-    expect(html).not.toContain("data-sisa-kanan");
-    // Kelas tanda tepi hanya menyala lewat atribut data (diatur klien bila masih ada butir di kanan).
-    expect(html).toContain("data-[sisa-kanan]:[mask-image:");
+    expect(html).toMatch(/<a [^>]*aria-current="page"[^>]*>[\s\S]*?Laporan[\s\S]*?<\/a>/);
+    expect(html).not.toContain("data-sisa-bawah");
+    expect(html).toContain("data-[sisa-bawah]:[mask-image:");
+
+    const tab = renderToStaticMarkup(
+      h(StripTab, {
+        label: "Tab budidaya",
+        tab: [
+          { label: "Lahan", href: "/k/u1/lahan", aktif: false },
+          { label: "Jadwal", href: "/k/u1/jadwal", aktif: true },
+        ],
+      }),
+    );
+    expect(tab).not.toContain("data-sisa-kanan");
+    expect(tab).toContain("data-[sisa-kanan]:[mask-image:");
   });
 
-  it("sumber: butir aktif digulir dengan gulirKeAktif (scrollLeft saja), diukur ulang saat gulir dan ubah ukuran", () => {
-    // Sejak Fase 4 nav atas memakai primitif `NavGulir pudar` (satu sumber pudar tepi, §3.3 butir 4); perilakunya
-    // diperiksa di primitif itu.
+  it("sumber: butir aktif digulir tanpa scrollIntoView dan diukur ulang saat gulir serta ubah ukuran", () => {
     const nav = sumber("src/app/k/[usahaId]/nav.tsx");
-    expect(nav).toMatch(/<NavGulir[\s\S]*?kunci=\{jalur\}[\s\S]*?pudar/);
+    expect(nav).toContain("gulirTegakKeAktif(refSamping.current)");
+    expect(nav).toContain("useSisaBawah(refSamping");
     expect(nav).not.toContain("scrollIntoView");
     const s = sumber("src/ui/gulir-aktif.tsx");
     expect(s).toContain("gulirKeAktif(ref.current)");
+    expect(s).toContain("gulirTegakKeAktif(");
     expect(s).toContain('addEventListener("scroll", cek');
     expect(s).toContain('addEventListener("resize", cek)');
-    // Kepala berkas menyebut "bukan `scrollIntoView`"; yang dilarang adalah memanggilnya.
     expect(s).not.toContain(".scrollIntoView(");
   });
 });

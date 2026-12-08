@@ -275,13 +275,14 @@ describe("bentuk cetak per tabel (ux W-5)", () => {
 });
 
 describe("kerangka tidak dicetak", () => {
-  it("layout kebun: kepala dan menu bawah print:hidden, main tanpa padding saat dicetak", async () => {
+  it("layout kebun: kepala, sidebar, dan menu bawah print:hidden, main tanpa padding saat dicetak", async () => {
     keadaan.kx = kx("pengelola");
     keadaan.jalur = "/k/u1";
     const html = renderToStaticMarkup(await TataLetakKebun({ children: null, params }));
     expect(html).toMatch(/<header class="[^"]*print:hidden/);
+    expect(html).toMatch(/<aside class="[^"]*print:hidden/);
     expect(html).toMatch(/<nav aria-label="Menu utama" class="fixed [^"]*print:hidden/);
-    expect(html).toMatch(/<main class="[^"]*print:max-w-none[^"]*print:p-0/);
+    expect(html).toMatch(/<main id="isi-utama"[^>]*class="[^"]*print:max-w-none[^"]*print:p-0/);
   });
 
   it("TabelGrafik: ringkasan 'Lihat sebagai tabel' bertanda data-cetak-sembunyi, kolom label print:whitespace-normal", () => {

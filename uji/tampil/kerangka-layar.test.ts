@@ -98,18 +98,27 @@ describe("menu kebun (layout + nav)", () => {
     }
   });
 
-  it("kedua peran: menu utama di topbar dari lg dan menu bawah hanya di bawah lg (keputusan P-2, DESIGN-SYSTEM §3.2)", async () => {
+  it("kedua peran: sidebar 248 px dari lg, topbar dan menu bawah hanya di bawah lg, serta tautan lewati sebelum isi", async () => {
     for (const kx of [k.kxPemodal, k.kxPengelola]) {
       const html = await kerangka(kx, dasar());
       const navs = html.match(/<nav [^>]*aria-label="Menu utama"[^>]*>/g) ?? [];
       expect(navs, kx.peran).toHaveLength(2);
       const kelas = (tag: string) => tag.match(/class="([^"]*)"/)?.[1].split(/\s+/) ?? [];
-      const atas = navs.map(kelas).find((c) => !c.includes("fixed"));
       const bawah = navs.map(kelas).find((c) => c.includes("fixed"));
-      expect(atas, kx.peran).toEqual(expect.arrayContaining(["hidden", "lg:flex"]));
       expect(bawah, kx.peran).toEqual(expect.arrayContaining(["lg:hidden", "print:hidden"]));
-      expect(html, kx.peran).toMatch(/<main class="[^"]*\blg:pb-10\b/);
-      expect(html.match(/<header[\s\S]*?<\/header>/)?.[0], kx.peran).toContain('aria-label="Menu utama"');
+      expect(html, kx.peran).toMatch(/<header class="[^"]*\blg:hidden\b[^"]*\bprint:hidden\b"/);
+      expect(html.match(/<header[\s\S]*?<\/header>/)?.[0], kx.peran).not.toContain('aria-label="Menu utama"');
+      const aside = html.match(/<aside[\s\S]*?<\/aside>/)?.[0] ?? "";
+      expect(aside, kx.peran).toContain('aria-label="Menu utama"');
+      expect(aside, kx.peran).toContain("lg:w-[248px]");
+      expect(aside, kx.peran).toContain("print:hidden");
+      expect(aside, kx.peran).toContain(kx.usaha.nama);
+      expect(html, kx.peran).toContain('href="#isi-utama"');
+      expect(html, kx.peran).toContain("Lewati ke isi utama");
+      expect(html, kx.peran).toMatch(/<main id="isi-utama"[^>]*class="[^"]*\blg:pb-10\b/);
+      // Urutan fokus DOM: tautan lewati → sidebar → isi utama.
+      expect(html.indexOf('href="#isi-utama"')).toBeLessThan(html.indexOf("<aside"));
+      expect(html.indexOf("<aside")).toBeLessThan(html.indexOf('<main id="isi-utama"'));
     }
   });
 

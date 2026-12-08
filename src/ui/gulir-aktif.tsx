@@ -1,14 +1,13 @@
 "use client";
 /**
- * Baris pemilih yang bergulir mendatar di 375 px (pemilih musim Laporan, tab Buku dan Lahan, keping saringan): butir
- * aktif (`aria-current`) digulir ke dalam layar saat dimuat (walkthrough S-2). Hanya `scrollLeft` wadah itu sendiri yang
- * diubah: halaman tidak bergulir tegak dan fokus tidak berpindah (bukan `scrollIntoView`). Tanpa JS baris tetap
- * berfungsi seperti biasa.
+ * Baris dan daftar navigasi yang bergulir sendiri:
+ * - Mendatar (375 px: pemilih musim Laporan, tab Buku dan Lahan, keping saringan): butir aktif (`aria-current`) digulir
+ *   ke dalam layar saat dimuat (`gulirKeAktif`, hanya `scrollLeft`). Pudar tepi `NavGulir pudar` memakai `useSisaTepi` +
+ *   `KELAS_PUDAR_TEPI` (satu sumber bersama `WadahGulirTabel`). `StripTab` merender strip tab sekunder (Buku, Lahan).
+ * - Tegak (sidebar utama laptop 248 px): butir aktif (`aria-current`) digulir ke dalam wadah (`gulirTegakKeAktif`, hanya
+ *   `scrollTop`), dan tepi bawah memudar (`useSisaBawah` + `KELAS_PUDAR_BAWAH`) selama masih ada butir di bawah.
  *
- * Pudar tepi (§3.3 butir 4): `NavGulir pudar` memasang `data-sisa-kiri`/`data-sisa-kanan` selama masih ada butir di luar
- * layar dan memudarkan tepi itu selebar `3rem` (`mask-image`). `NavKebun` atas memakai `NavGulir pudar` dan
- * `WadahGulirTabel` memakai `useSisaTepi` + `KELAS_PUDAR_TEPI` yang sama (satu sumber). Baris `.gulir-keping` sudah
- * memudar lewat CSS, jadi tidak memakai `pudar`. `StripTab` adalah strip tab sekunder (Buku, Lahan) di atas primitif ini.
+ * Halaman tidak ikut bergulir dan fokus tidak berpindah (bukan `scrollIntoView`). Tanpa JS tetap berfungsi biasa.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -66,6 +65,46 @@ export function useSisaTepi(ref: RefObject<HTMLElement | null>, aktif = true, ku
 /** Atribut data tanda tepi untuk `KELAS_PUDAR_TEPI` (tidak dipasang selama belum ada isi di luar tepi itu). */
 export function atributSisaTepi(sisa: SisaTepi): { "data-sisa-kiri"?: ""; "data-sisa-kanan"?: "" } {
   return { "data-sisa-kiri": sisa.kiri ? "" : undefined, "data-sisa-kanan": sisa.kanan ? "" : undefined };
+}
+
+/** Kelas pudar tepi bawah untuk menu/sidebar tegak: hanya menyala saat `data-sisa-bawah` dipasang klien; tidak dicetak. */
+export const KELAS_PUDAR_BAWAH =
+  "data-[sisa-bawah]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-3rem),transparent)] print:[mask-image:none]";
+
+/** Geser `wadah` tegak agar butir `[aria-current]` terlihat penuh dan tidak tersembunyi di balik pudar tepi bawah. */
+export function gulirTegakKeAktif(wadah: HTMLElement | null): void {
+  const butir = wadah?.querySelector<HTMLElement>("[aria-current]");
+  if (!wadah || !butir) return;
+  const w = wadah.getBoundingClientRect();
+  const b = butir.getBoundingClientRect();
+  if (b.top < w.top + 12) wadah.scrollTop += b.top - w.top - 12;
+  else if (b.bottom > w.bottom - 56) wadah.scrollTop += b.bottom - w.bottom + 56;
+}
+
+/**
+ * Pengukur pudar tepi bawah bersama (sidebar tegak): bernilai `true` selama masih ada isi di bawah tepi wadah `ref`.
+ * Diukur ulang saat digulir, jendela berubah ukuran, ukuran wadah/isi berubah (`ResizeObserver`), atau `kunci` berganti.
+ * Sebelum diukur (SSR) bernilai `false`.
+ */
+export function useSisaBawah(ref: RefObject<HTMLElement | null>, aktif = true, kunci?: unknown): boolean {
+  const [sisa, setSisa] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !aktif) return;
+    const cek = () => setSisa(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    cek();
+    el.addEventListener("scroll", cek, { passive: true });
+    window.addEventListener("resize", cek);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(cek);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", cek);
+      window.removeEventListener("resize", cek);
+      ro?.disconnect();
+    };
+  }, [ref, aktif, kunci]);
+  return sisa;
 }
 
 /**

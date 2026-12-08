@@ -18,7 +18,7 @@ import { Ikon, type NamaIkon } from "./ikon";
 
 export const GAYA_WADAH_MENU_SAMPING = "flex-col gap-4 rounded-kartu border-2 border-rangka bg-kartu p-3";
 
-const GAYA_BUTIR = "flex min-h-11 items-center gap-2.5 rounded-xl border-2 px-2.5 text-base no-underline";
+const GAYA_BUTIR = "flex min-h-11 items-center gap-2.5 rounded-xl border-2 px-2.5 py-1.5 text-base leading-snug no-underline";
 
 export function KelompokMenuSamping({ judul, children }: { judul: ReactNode; children: ReactNode }) {
   return (
@@ -33,9 +33,11 @@ export function ButirMenuSamping({
   label,
   href,
   aktif = false,
+  indukAktif = false,
   tanda,
   ikon,
   onClick,
+  children,
 }: {
   label: ReactNode;
   /** Ikon topik butir (§4.11). */
@@ -43,32 +45,37 @@ export function ButirMenuSamping({
   /** Tanpa `href` butir nonaktif. */
   href?: string | null;
   aktif?: boolean;
+  /** Seksi induk sedang terbuka karena salah satu sub-butirnya aktif (tanpa `aria-current="page"` ganda). */
+  indukAktif?: boolean;
   /** Alasan butir nonaktif, tampil sebagai `Chip netral`. */
   tanda?: ReactNode;
   onClick?: () => void;
+  /** Sub-menu bersarang di bawah butir induk saat seksi aktif. */
+  children?: ReactNode;
 }) {
   if (!href) {
     return (
       <li>
         <span aria-disabled="true" className={`${GAYA_BUTIR} border-transparent font-semibold text-tinta opacity-60`}>
-          {ikon && <Ikon nama={ikon} ukuran={20} className="text-redup" />}
-          {label}
+          {ikon && <Ikon nama={ikon} ukuran={20} className="shrink-0 text-redup" />}
+          <span className="min-w-0 flex-1">{label}</span>
           {tanda != null && <Chip ragam="netral">{tanda}</Chip>}
         </span>
       </li>
     );
   }
+  const gayaStatus = aktif
+    ? "border-rangka bg-tinta font-extrabold text-white"
+    : indukAktif
+      ? "border-garis bg-latar font-extrabold text-tinta hover:bg-latar"
+      : "border-transparent font-semibold text-tinta hover:bg-latar";
   return (
     <li>
-      <Link
-        href={href}
-        aria-current={aktif ? "page" : undefined}
-        onClick={onClick}
-        className={`${GAYA_BUTIR} ${aktif ? "border-rangka bg-tinta font-extrabold text-white" : "border-transparent font-semibold text-tinta hover:bg-latar"}`}
-      >
-        {ikon && <Ikon nama={ikon} ukuran={20} className={aktif ? undefined : "text-redup"} />}
-        {label}
+      <Link href={href} aria-current={aktif ? "page" : undefined} onClick={onClick} className={`${GAYA_BUTIR} ${gayaStatus}`}>
+        {ikon && <Ikon nama={ikon} ukuran={20} className={`shrink-0${aktif ? "" : indukAktif ? " text-tinta" : " text-redup"}`} />}
+        <span className="min-w-0 flex-1">{label}</span>
       </Link>
+      {children}
     </li>
   );
 }
