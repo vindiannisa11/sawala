@@ -100,11 +100,11 @@ export function FormLembar({
         <div className="flex flex-col gap-2">
           {hasil?.galat && !galatIsian && <Pesan ragam="galat">{hasil.galat}</Pesan>}
           {batal ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Tombol ref={refBatal} type="button" ragam="kedua" onClick={batal} className="flex-1">
                 Batal
               </Tombol>
-              <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="flex-1">
+              <Tombol form={id} ragam={ragamTombol} disabled={sedang} aria-busy={sedang} className="flex-1 whitespace-nowrap">
                 {sedang ? labelProses : tombol}
               </Tombol>
             </div>

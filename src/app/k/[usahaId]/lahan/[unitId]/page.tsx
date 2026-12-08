@@ -240,13 +240,18 @@ function PernyataanKelayakan({ f, namaMusim }: { f: NonNullable<DtoKartuLahan["k
 }
 
 /** PL-32 perkiraan biaya akhir musim (N). */
+/** Sel tabel berjudul "(Rp)": angka saja, supaya empat kolom muat di HP. Kosong tetap "—". */
+function angkaRp(n: number | null | undefined): string {
+  return n == null || !Number.isFinite(n) ? "—" : formatAngka(Math.round(n), 0);
+}
+
 function TabelPerkiraan({ r, namaMusim }: { r: NonNullable<DtoKartuLahan["perkiraan"]>; namaMusim: string }) {
   const baris = [
-    ...r.per_sub.map((x, i) => ({ kunci: `s-${i}`, sel: [x.nama, rp(x.rencana), formatRupiah(x.realisasi), formatRupiah(x.perkiraan)] })),
-    { kunci: "bu", sel: ["Perkiraan biaya usahatani", "", "", formatRupiah(r.bu_perkiraan)], tebal: true },
-    { kunci: "persiapan", sel: ["Bagian beban persiapan", "", "", formatRupiah(r.beban_persiapan)] },
-    { kunci: "sewa", sel: ["Bagian sewa lahan", "", "", formatRupiah(r.bagian_sewa)] },
-    { kunci: "akhir", sel: ["Perkiraan biaya akhir musim", "", "", formatRupiah(r.perkiraan_biaya_akhir)], tebal: true },
+    ...r.per_sub.map((x, i) => ({ kunci: `s-${i}`, sel: [x.nama, angkaRp(x.rencana), angkaRp(x.realisasi), angkaRp(x.perkiraan)] })),
+    { kunci: "bu", sel: ["Perkiraan biaya usahatani", "", "", angkaRp(r.bu_perkiraan)], tebal: true },
+    { kunci: "persiapan", sel: ["Bagian beban persiapan", "", "", angkaRp(r.beban_persiapan)] },
+    { kunci: "sewa", sel: ["Bagian sewa lahan", "", "", angkaRp(r.bagian_sewa)] },
+    { kunci: "akhir", sel: ["Perkiraan biaya akhir musim", "", "", angkaRp(r.perkiraan_biaya_akhir)], tebal: true },
   ];
   const belum = teksPosBelumDiketahui(r.pos_belum_diketahui);
   return (
@@ -360,7 +365,7 @@ function GrafikKartuLahan({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>;
       data={g.grafik}
       id={null}
       judul="Rencana dibanding realisasi per sub kategori"
-      keterangan={`Biaya lahan ${kode} (langsung + bagian bersama) dibanding rencana, semua musim. Garis tegak = 100 % rencana.`}
+      keterangan={`Biaya lahan ${kode} (langsung + bagian bersama) dibanding rencana, semua musim. Garis tegak = 100% rencana.`}
       labelBaris="Sub kategori"
       caption={`Rencana dan realisasi ${kode} per sub kategori, semua musim`}
       tabel={tabel}

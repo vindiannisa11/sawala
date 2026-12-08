@@ -40,7 +40,7 @@ export const KELOMPOK_AMBANG: KelompokAmbang[] = [
   },
   {
     kode: "SR-8",
-    judul: "Update harian terakhir",
+    judul: "Catatan harian terakhir",
     keterangan: "Hari sejak catatan kegiatan terakhir. Belum ada catatan sama sekali dihitung PERHATIAN.",
     bidang: [
       { kunci: "update_perhatian_hari", label: "PERHATIAN bila catatan terakhir lebih dari (hari lalu)", bantuan: "0 berarti PERHATIAN bila hari ini belum ada catatan." },

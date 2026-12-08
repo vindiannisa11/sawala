@@ -122,7 +122,7 @@ export const NAMA_CARA: Readonly<Record<CaraKuantitas, string>> = {
   per_ukuran: "Per ukuran",
   per_unit: "Per lahan",
   total: "Total",
-  lumpsum: "Lumpsum",
+  lumpsum: "Jumlah langsung",
 };
 
 /** Keterangan singkat tiap cara (di bawah tombol). */
@@ -130,7 +130,7 @@ export const KETERANGAN_CARA: Readonly<Record<CaraKuantitas, string>> = {
   per_ukuran: "Kebutuhan per 1.000 m² × luas tiap lahan aktif.",
   per_unit: "Kuantitas diisi untuk tiap lahan.",
   total: "Satu kuantitas untuk seluruh kebun.",
-  lumpsum: "Jumlah rupiah langsung.",
+  lumpsum: "Rupiah diisi langsung, tanpa kuantitas dan harga."
 };
 
 export const NAMA_PEMBULATAN: Readonly<Record<CaraPembulatan, string>> = {

@@ -470,7 +470,7 @@ export function EditorTimeline({
               )}
               {peringatanUmum.map(([w, n]) => (
                 <Pesan key={w} ragam="perhatian">
-                  {w} Berlaku untuk {n} baris{/belum bisa dihitung/.test(w) ? ", bertanda ? di kolom HOK" : ""}.
+                  {w} Berlaku untuk {n} baris{/belum bisa dihitung/.test(w) && <span className="hidden lg:inline">, bertanda ? di kolom HOK</span>}.
                 </Pesan>
               ))}
               {daftarHp}

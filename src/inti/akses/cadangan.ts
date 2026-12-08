@@ -360,7 +360,7 @@ export function peringatanLetakCadangan(dbBerkas: string, tujuan: string): strin
   try {
     const devDb = fs.statSync(path.dirname(path.resolve(dbBerkas))).dev;
     const devTujuan = fs.statSync(path.resolve(tujuan)).dev;
-    if (devDb === devTujuan) hasil.push("Folder cadangan berada di disk yang sama dengan data. Salin juga ke disk atau mesin lain (PASANG §7).");
+    if (devDb === devTujuan) hasil.push("Folder cadangan berada di disk yang sama dengan data. Salin juga ke disk atau mesin lain.");
   } catch {
     /* folder belum ada */
   }

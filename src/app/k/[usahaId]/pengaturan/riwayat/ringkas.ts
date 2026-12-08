@@ -88,6 +88,16 @@ export function uraiJson(s: string | null | undefined): Objek | null {
 }
 
 const FORMAT_ANGKA = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 4 });
+const FORMAT_SAAT = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+const POLA_SAAT_ISO = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/** Tanggal atau cap waktu ISO ditulis seperti di layar lain ("5 Des 2026", "5 Des 2026 14.30"), bukan mentah. */
+function tanggalTerbaca(s: string): string | null {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return tanggalPendek(s);
+  if (!POLA_SAAT_ISO.test(s)) return null;
+  const d = new Date(s.includes("T") ? s : s.replace(" ", "T"));
+  return Number.isNaN(d.getTime()) ? null : FORMAT_SAAT.format(d);
+}
 
 function potong(s: string, n = 40) {
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -97,7 +107,7 @@ export function tampilNilai(v: unknown): string {
   if (v === null || v === undefined || v === "") return "kosong";
   if (typeof v === "boolean") return v ? "ya" : "tidak";
   if (typeof v === "number") return FORMAT_ANGKA.format(v);
-  if (typeof v === "string") return potong(v.replace(/_/g, " "));
+  if (typeof v === "string") return tanggalTerbaca(v) ?? potong(v.replace(/_/g, " "));
   try {
     return potong(JSON.stringify(v));
   } catch {

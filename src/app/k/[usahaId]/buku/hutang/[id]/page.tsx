@@ -99,21 +99,24 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
           golongan={opsiGolongan()}
           saranPihak={saranPihak}
         />
-        <LembarHapus
-          aksi={aksiHapusHutang.bind(null, usahaId)}
-          usahaId={usahaId}
-          penggunaId={penggunaId}
-          tombolBuka="Hapus hutang"
-          judul={`Hapus hutang ${h.pihak}?`}
-          keterangan={
-            <>
-              Hutang kepada <b>{h.pihak}</b> sebesar <b className="num">{formatRupiah(h.jumlah_awal)}</b> dihapus dari buku. Hutang yang sudah punya pembayaran
-              tidak bisa dihapus; hapus pembayarannya dulu.
-            </>
-          }
-          tombol="Ya, hapus hutang"
-          isianTersembunyi={{ id }}
-        />
+        {cicilan.length === 0 ? (
+          <LembarHapus
+            aksi={aksiHapusHutang.bind(null, usahaId)}
+            usahaId={usahaId}
+            penggunaId={penggunaId}
+            tombolBuka="Hapus hutang"
+            judul={`Hapus hutang ${h.pihak}?`}
+            keterangan={
+              <>
+                Hutang kepada <b>{h.pihak}</b> sebesar <b className="num">{formatRupiah(h.jumlah_awal)}</b> dihapus dari buku.
+              </>
+            }
+            tombol="Ya, hapus hutang"
+            isianTersembunyi={{ id }}
+          />
+        ) : (
+          <p className="self-center text-sm text-redup">Hutang yang sudah punya pembayaran tidak bisa dihapus. Hapus pembayarannya dulu.</p>
+        )}
       </div>
     );
   }

@@ -136,6 +136,13 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Angka tebal di tengah kalimat: "Rp" tidak boleh terpisah baris dari angkanya. */
+b.num,
+strong.num,
+.rapat {
+  white-space: nowrap;
+}
+
 /*
  * Cetak / Simpan PDF (rancangan Tahap 6 D-23; catatan-cetak §3). Halaman yang sama, tanpa rute cetak. Gerbang data di
  * server, jadi CSS tidak pernah membuka data tersembunyi: TIDAK ada aturan cetak yang memunculkan elemen tersembunyi;

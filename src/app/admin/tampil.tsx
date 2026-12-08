@@ -130,11 +130,11 @@ export function KartuUndanganTerbuka({ daftar }: { daftar: readonly UndanganPemo
 export function KartuCadanganTerakhir({ c }: { c: KartuCadangan }) {
   return (
     <Kartu judul="Cadangan terakhir">
-      {c.jenis === "penyedia" && <p className="text-base">Cadangan dikelola penyedia basis data (lihat PASANG §7).</p>}
+      {c.jenis === "penyedia" && <p className="text-base">Cadangan dikelola penyedia basis data.</p>}
       {c.jenis === "belum" && (
         <div className="flex flex-wrap items-center gap-2">
           <ChipStatus nada="kritis" label="Belum ada cadangan" />
-          <span className="text-sm text-redup">Jalankan npm run cadangan, lalu jadwalkan setiap malam (PASANG §7).</span>
+          <span className="text-sm text-redup">Belum pernah dibuat. Jalankan perintah cadangan di server, lalu jadwalkan setiap malam. Langkahnya ada di panduan pemasangan, bagian Cadangan.</span>
         </div>
       )}
       {c.jenis === "tidak_terbaca" && <p className="text-sm text-redup">Status cadangan tidak terbaca. Periksa folder cadangan di server.</p>}

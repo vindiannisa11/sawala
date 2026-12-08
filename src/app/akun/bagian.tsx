@@ -44,7 +44,7 @@ export function KartuJejak({ baris }: { baris: BarisJejakTampil[] }) {
               <span className="text-base font-bold">{NAMA_JEJAK[b.jenis]}</span>
               <span className="text-sm text-redup">
                 {saatCetakWib(new Date(b.waktu_ms))}
-                {b.ip_ringkas ? `, jaringan ${b.ip_ringkas}` : ""}
+                {b.ip_ringkas ? `, dari jaringan ${b.ip_ringkas.replace(/\.0\/24$/, ".x").replace(/\/48$/, "")}` : ""}
               </span>
             </li>
           ))}

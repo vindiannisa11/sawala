@@ -36,7 +36,11 @@ function kontrol(k: { cocok: boolean; selisih: number } | null, cocok: string, b
  * (§3.4 butir 2): tepi kanan memudar selama masih ada kolom di kanan, jadi kolom yang meluap di 390 px tidak tampak
  * terpotong mentah. Judul tabel tampil sebagai keterangan kecil di atasnya dan menjadi `caption` pembaca layar.
  */
+const RAPAT_HP = "max-sm:px-1 max-sm:text-[13px]";
+
 export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; kolom: string[]; baris: { kunci: string; sel: ReactNode[]; tebal?: boolean }[]; kaki?: ReactNode }) {
+  // Empat kolom lebih: di HP sel dirapatkan supaya kolom terakhir tidak terpotong.
+  const rapat = kolom.length > 3;
   return (
     <div className="flex min-w-0 flex-col">
       <p aria-hidden="true" className="pb-2 text-xs text-redup">
@@ -46,7 +50,7 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
         <thead>
           <tr className={TR_KEPALA}>
             {kolom.map((k, i) => (
-              <th key={`${k}-${i}`} scope="col" className={i === 0 ? `${SEL_PADAT} ${KOLOM_LENGKET} whitespace-nowrap` : SEL_ANGKA_PADAT}>
+              <th key={`${k}-${i}`} scope="col" className={`${i === 0 ? `${SEL_PADAT} ${KOLOM_LENGKET} whitespace-nowrap` : SEL_ANGKA_PADAT} ${rapat ? RAPAT_HP : ""}`}>
                 {k}
               </th>
             ))}
@@ -57,11 +61,11 @@ export function TabelLahan({ caption, kolom, baris, kaki }: { caption: string; k
             <tr key={b.kunci} className={`${TR_BARIS} last:border-b-0 ${b.tebal ? "font-bold" : ""}`}>
               {b.sel.map((s, i) =>
                 i === 0 ? (
-                  <th key={i} scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} min-w-32`}>
+                  <th key={i} scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} ${rapat ? `w-24 max-w-24 sm:w-auto sm:max-w-none sm:min-w-32 ${RAPAT_HP}` : "min-w-32"}`}>
                     {s}
                   </th>
                 ) : (
-                  <td key={i} className={SEL_ANGKA_PADAT}>
+                  <td key={i} className={`${SEL_ANGKA_PADAT} ${rapat ? RAPAT_HP : ""}`}>
                     {nilaiAtauBelumAda(s)}
                   </td>
                 ),

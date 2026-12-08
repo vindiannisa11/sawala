@@ -159,7 +159,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
           <>
             {/* `tanpaKartu` tidak mencetak judul, jadi judul pratinjau ditulis di sini. */}
             <h3 className="text-sm font-bold text-redup">Pratinjau pita fase</h3>
-            <PitaFase tanpaKartu judul="Pratinjau pita fase" data={{ ...pita, hari_ini: null, titik: [] }} satuan={satuan} />
+            <PitaFase tanpaKartu judul="Pratinjau pita fase" data={{ ...pita, hari_ini: null, titik: [] }} satuan={satuan} nomorFase={new Map(ids.map((x, i) => [x, i + 1]))} />
             <ol className="flex flex-col divide-y divide-garis">
               {dto.fase.map((f, i) => (
                 <BarisFaseTampil

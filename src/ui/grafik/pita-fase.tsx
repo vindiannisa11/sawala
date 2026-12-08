@@ -248,6 +248,7 @@ export function PitaFase({
   teksTitik = TEKS_TITIK_KEGIATAN,
   tautanKosong = null,
   tanpaKartu = false,
+  nomorFase,
 }: {
   id?: string | null;
   judul: ReactNode;
@@ -263,6 +264,8 @@ export function PitaFase({
   tautanKosong?: Tautan;
   /** Tanpa kartu: dipasang di dalam kartu lain (pratinjau Pengaturan › Fase). */
   tanpaKartu?: boolean;
+  /** Nomor per fase dari layar (Pengaturan › Fase: sama dengan nomor di daftar fase). Tanpa ini: urutan ruas. */
+  nomorFase?: ReadonlyMap<Id, number>;
 }) {
   const { min, maks, tanda } = data.sumbu;
   const geo = geometriPita(min, maks, data.ruas);
@@ -276,7 +279,7 @@ export function PitaFase({
     );
   }
 
-  const ruas = data.ruas.map((r, i) => ({ ...r, no: i + 1, g: geo.ruas[i] }));
+  const ruas = data.ruas.map((r, i) => ({ ...r, no: nomorFase?.get(r.fase_id) ?? i + 1, g: geo.ruas[i] }));
   const pakaiLabel = labelPitaMuat(ruas.map((r) => ({ nama: r.nama, geometri: r.g })));
   const posHariIni = posisiPada(data.hari_ini, min, maks);
   const teksHariIni = data.hari_ini != null ? `${TEKS_HARI_INI}, ${angkaSumbu(data.hari_ini)} ${satuan}` : TEKS_HARI_INI;

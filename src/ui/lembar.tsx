@@ -64,10 +64,10 @@ export function Lembar({
         // Ketuk di luar isi (latar) menutup lembar.
         if (e.target === ref.current) onTutup();
       }}
-      className="m-0 mt-auto w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md print:hidden"
+      className="m-0 mt-auto w-full max-w-none overflow-visible bg-transparent p-0 backdrop:bg-black/40 sm:m-auto sm:max-w-md print:hidden"
     >
-      <div className="flex max-h-[85dvh] flex-col rounded-t-kartu border-2 border-rangka bg-kartu pb-[env(safe-area-inset-bottom)] sm:rounded-kartu">
-        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+      <div className="flex max-h-[85dvh] flex-col overflow-hidden rounded-t-kartu border-2 border-rangka bg-kartu pb-[env(safe-area-inset-bottom)] sm:rounded-kartu">
+        <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5 pb-3">
           <h2 className="text-xl font-extrabold leading-tight">{judul}</h2>
           <TombolIkon onClick={onTutup} aria-label="Tutup">
             ×
@@ -76,7 +76,7 @@ export function Lembar({
         <KonteksKaki.Provider value={slotKaki}>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-1 pb-5">{children}</div>
         </KonteksKaki.Provider>
-        <div ref={setSlotKaki} className="flex flex-col gap-2 border-t border-garis bg-kartu px-5 pt-3 pb-5 empty:hidden">
+        <div ref={setSlotKaki} className="flex shrink-0 flex-col gap-2 border-t border-garis bg-kartu px-5 pt-3 pb-5 empty:hidden">
           {kaki}
         </div>
       </div>

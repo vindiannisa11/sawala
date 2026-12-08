@@ -52,6 +52,17 @@ export function MenuPengaturan({ kelompok }: { kelompok: Kelompok[] }) {
   const refLaci = useRef<HTMLDetailsElement>(null);
   const [refGulir, sisaBawah] = useSisaBawah();
   const aktif = kelompok.flatMap((k) => k.butir).find((b) => sedangAktif(jalur, b.href));
+  // Butir aktif di dasar menu (Cuaca, Bentuk hasil) digulir ke dalam wadah, supaya tidak tersembunyi di balik pudar
+  // tepi. Hanya `scrollTop` wadah yang diubah; halaman tidak ikut bergulir.
+  useEffect(() => {
+    const wadah = refGulir.current;
+    const butir = wadah?.querySelector<HTMLElement>("[aria-current]");
+    if (!wadah || !butir) return;
+    const w = wadah.getBoundingClientRect();
+    const b = butir.getBoundingClientRect();
+    if (b.top < w.top) wadah.scrollBy({ top: b.top - w.top - 12 });
+    else if (b.bottom > w.bottom - 56) wadah.scrollBy({ top: b.bottom - w.bottom + 56 });
+  }, [jalur, refGulir]);
   const tutupLaci = () => {
     if (refLaci.current) refLaci.current.open = false;
   };

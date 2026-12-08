@@ -96,7 +96,7 @@ export default async function HalamanAnggaran({ params, searchParams }: { params
           }
         />
         <p className="max-w-3xl text-base text-redup">
-          Rencana biaya per musim dan Umum. Jumlah tiap pos dihitung dari kuantitas × harga satuan, kecuali pos lumpsum. Pos yang
+          Rencana biaya per musim dan Umum. Jumlah tiap pos dihitung dari kuantitas × harga satuan, kecuali pos yang jumlahnya diisi langsung. Pos yang
           kuantitas atau harganya belum diisi tercatat belum diketahui.
         </p>
       </div>
@@ -193,7 +193,7 @@ function KartuKelompok({
 }
 
 function teksKuantitas(b: BarisPos): string {
-  if (b.cara === "lumpsum") return "Lumpsum";
+  if (b.cara === "lumpsum") return "Jumlah langsung";
   const q = b.kuantitas_total == null ? "kuantitas belum diisi" : `${formatAngka(b.kuantitas_total, 3)}${b.satuan ? ` ${b.satuan}` : ""}`;
   const h = b.harga_satuan == null ? "harga belum diisi" : formatRupiah(b.harga_satuan);
   return `${q} × ${h}`;

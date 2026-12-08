@@ -192,11 +192,11 @@ export function LembarSumber({
               onTutup();
             }}
             kaki={(sedang, f) => (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
                   Batal
                 </Tombol>
-                <Tombol form={f} ragam={ganti ? "bahaya" : "utama"} disabled={!s || sedang} aria-busy={sedang} className="flex-1">
+                <Tombol form={f} ragam={ganti ? "bahaya" : "utama"} disabled={!s || sedang} aria-busy={sedang} className="flex-1 whitespace-nowrap">
                   {sedang ? (ganti ? "Mengganti…" : "Menyimpan…") : labelKirim}
                 </Tombol>
               </div>

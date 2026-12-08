@@ -127,7 +127,8 @@ function kurungPersen(r: number | null): string {
 function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
   const r = dto.ringkas;
   const m = potongMeter(r.rasio, SKALA_METER);
-  const melebihi = r.status.kode === "melebihi";
+  // Warna meter mengikuti angkanya juga: di atas 100% selalu oker, walau statusnya "rencana belum lengkap".
+  const melebihi = r.status.kode === "melebihi" || (r.rasio != null && r.rasio > 1);
   return (
     <Kartu judul="Ringkasan" aksi={<ChipAnggaran status={r.status} />}>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
@@ -148,7 +149,7 @@ function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
             )}
             <div data-tanda="" className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-tinta" style={{ left: `${100 / SKALA_METER}%` }} />
           </div>
-          <p className="text-xs text-redup">Garis tegak = 100 % rencana; skala sampai 150 %.</p>
+          <p className="text-xs text-redup">Garis tegak = 100% rencana; skala sampai 150%.</p>
         </div>
       )}
       {r.persen_bu != null && <p className="text-sm text-redup">Biaya usahatani {teksPersen(r.persen_bu)} dari rencana Tenaga Kerja, Saprodi, dan Sewa.</p>}

@@ -44,6 +44,8 @@ export const TEKS_LABA = {
   panen: "Panen",
   biaya_pokok: "Biaya pokok per kg",
   keterangan: "Keterangan",
+  catatan_ringkas:
+    "Laba musim adalah laba usahatani dikurangi bagian biaya umum dan penyusutan alat musim itu. Laba bersih kebun adalah jumlah laba usahatani dikurangi biaya umum seluruhnya, jadi tidak selalu sama dengan jumlah laba musim.",
 } as const;
 
 export function teksBelumDibuka(musim: string): string {
@@ -171,6 +173,7 @@ function RingkasKebun({ total }: { total: DtoLaba["total"] }) {
         keterangan={total.biaya_umum_belum_bermusim > 0.5 ? `${TEKS_LABA.belum_bermusim}: ${rupiahBertanda(total.biaya_umum_belum_bermusim)}` : undefined}
       />
       <TotalPernyataan label={TEKS_LABA.laba_bersih} nilai={total.laba_bersih_kebun} />
+      <p className="pt-2 text-[13px] leading-snug text-redup print:hidden">{TEKS_LABA.catatan_ringkas}</p>
     </div>
   );
 }

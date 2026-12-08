@@ -498,7 +498,7 @@ describe("GrafikAnggaranKategori (AG-6, AG-7)", () => {
     const bawaan = renderToStaticMarkup(createElement(GrafikAnggaranKategori, { data: ANGGARAN, ...TEKS_GRAFIK_ANGGARAN, tabel: undefined }));
     expect(bawaan).toBe(tanpa);
     expect(tanpa).toContain(">Realisasi dibanding rencana, per kategori<");
-    expect(tanpa).toContain("Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.");
+    expect(tanpa).toContain("Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100% rencana.");
     expect(tanpa).toContain(">Realisasi dibanding rencana per kategori (Rp)<");
     expect(tanpa).toMatch(/<th scope="col"[^>]*>Kategori<\/th>/);
   });
@@ -509,7 +509,7 @@ describe("GrafikAnggaranKategori (AG-6, AG-7)", () => {
         data: ANGGARAN,
         id: null,
         judul: "Rencana dibanding realisasi per sub kategori",
-        keterangan: "Biaya lahan A2 (langsung + bagian bersama) dibanding rencana musim Uji. Garis tegak = 100 % rencana.",
+        keterangan: "Biaya lahan A2 (langsung + bagian bersama) dibanding rencana musim Uji. Garis tegak = 100% rencana.",
         labelBaris: "Sub kategori",
         caption: "Rencana dibanding realisasi per sub kategori, lahan A2 (Rp)",
       }),

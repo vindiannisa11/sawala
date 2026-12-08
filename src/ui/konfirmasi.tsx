@@ -59,11 +59,11 @@ export function LembarKonfirmasi({
       kaki={
         <div className="flex flex-col gap-2">
           {galat && <Pesan ragam="galat">{galat}</Pesan>}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Tombol ref={refBatal} type="button" ragam="kedua" onClick={onTutup} disabled={sedang} className="flex-1">
               Batal
             </Tombol>
-            <Tombol type="button" ragam={ragam} onClick={onYa} disabled={sedang} aria-busy={sedang} className="flex-1">
+            <Tombol type="button" ragam={ragam} onClick={onYa} disabled={sedang} aria-busy={sedang} className="flex-1 whitespace-nowrap">
               {sedang ? labelProses : tombol}
             </Tombol>
           </div>

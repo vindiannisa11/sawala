@@ -47,7 +47,11 @@ export default async function HalamanStok({ params }: { params: Promise<{ usahaI
           <Kosong ikon="stok">Belum ada bahan stok.</Kosong>
         )}
         <p className="text-[13px] leading-snug text-redup">
-          Sisa = stok awal + dibeli − dipakai (kegiatan selesai).{" "}
+          Sisa = stok awal + dibeli − dipakai (kegiatan selesai). Status membandingkan sisa dengan batas menipis; cukup atau tidaknya untuk kegiatan yang direncanakan ada di{" "}
+          <Link href={`/k/${usahaId}/jadwal`} className="font-bold">
+            Jadwal
+          </Link>
+          .{" "}
           {pemodal ? (
             <>
               Bahan, satuan, isi kemasan, dan batas menipis diatur di{" "}

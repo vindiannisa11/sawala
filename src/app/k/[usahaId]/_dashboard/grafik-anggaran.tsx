@@ -62,7 +62,7 @@ function teksTanpaMeter(b: BarisAnggaran): string | null {
 function MeterAnggaran({ b }: { b: BarisAnggaran }) {
   const m = potongMeter(b.rasio, SKALA_METER);
   if (!m) return null;
-  const melebihi = b.status === "melebihi";
+  const melebihi = b.status === "melebihi" || (b.rasio != null && b.rasio > 1);
   return (
     <div aria-hidden="true" data-jalur="" className={`relative h-2.5 rounded-full ${melebihi ? "bg-oker-muda" : "bg-hijau-muda"}`}>
       {m.lebar > 0 && (
@@ -94,7 +94,8 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
       <span className="col-start-2 row-start-1 justify-self-end @xl:col-start-4">
         <ChipStatus nada={b.nada} label={b.status_label} />
       </span>
-      <div className={SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <MeterAnggaran b={b} />}</div>
+      {/* Baris tanpa meter: kalimatnya memakai juga kolom angka, supaya tidak patah di kolom meter yang sempit. */}
+      <div className={teks ? `${SEL_METER} @xl:col-span-2` : SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <MeterAnggaran b={b} />}</div>
       {m && b.rasio != null && (
         <span className="num col-span-2 row-start-3 text-sm text-redup @xl:col-span-1 @xl:col-start-3 @xl:row-start-1 @xl:text-right">
           {rupiahRingkas(b.realisasi)} dari {rupiahRingkas(b.rencana)},{" "}
@@ -111,7 +112,7 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
 /** Teks bawaan (Dashboard dan Laporan › Anggaran); Kartu lahan menggantinya lewat prop (Tahap 5 kritik ux W-10). */
 export const TEKS_GRAFIK_ANGGARAN = {
   judul: "Realisasi dibanding rencana, per kategori",
-  keterangan: "Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100 % rencana.",
+  keterangan: "Biaya Pemodal per kategori dibanding rencana anggaran. Garis tegak = 100% rencana.",
   labelBaris: "Kategori",
   caption: "Realisasi dibanding rencana per kategori (Rp)",
 } as const;
@@ -162,6 +163,8 @@ export function GrafikAnggaranKategori({
 
   const tampil = data.baris.filter((b) => b.status !== "nihil");
   const adaBertanda = data.baris.some((b) => b.bertanda);
+  // Sumbu 0-150% dan kalimat "Garis tegak" hanya bermakna bila ada baris yang bermeter.
+  const adaMeter = tampil.some((b) => !teksTanpaMeter(b) && potongMeter(b.rasio, SKALA_METER));
   const t = data.total;
 
   const ringkasan = (
@@ -216,13 +219,13 @@ export function GrafikAnggaranKategori({
     <GrafikKartu
       id={id}
       judul={judul}
-      keterangan={keterangan}
+      keterangan={adaMeter ? keterangan : keterangan.replace(/\s*Garis tegak[^.]*\./, "")}
       ringkasan={ringkasan}
       tabel={tabel}
       tautan={tautanLaporan ? { href: tautanLaporan, teks: TEKS_LAPORAN_LENGKAP } : null}
     >
       <div className={KISI_BERSAMA}>
-        <div aria-hidden="true" className={`${SUBKISI} px-2`}>
+        {adaMeter && <div aria-hidden="true" className={`${SUBKISI} px-2`}>
           <div className="relative col-span-2 h-4 text-xs text-redup @xl:col-span-1 @xl:col-start-2">
             {TICK_METER.map((k) => (
               <span
@@ -234,7 +237,7 @@ export function GrafikAnggaranKategori({
               </span>
             ))}
           </div>
-        </div>
+        </div>}
         <ul className={SUBKISI}>
           {tampil.map((b) => (
             <BarisMeter key={b.kategori_id} b={b} />

@@ -106,7 +106,7 @@ export const isiAwalAgronomiJagungManis: IsiAwalTanaman = {
         "Perkiraan tanggal panen tiap lahan mengikuti parameter umur panen musim itu, atau hari dari keluar rambut ke panen bila tanggal keluar rambut sudah dicatat.",
         "Ciri lama di Referensi Timeline (kelobot cokelat dan kering, biji mengilap) adalah ciri jagung pipil, bukan jagung manis, sehingga tidak dipakai.",
       ].join("\n\n"),
-      sumber: "Isi awal Sawala: ciri panen diperbaiki (RANCANGAN §5.6)",
+      sumber: "Isi awal Sawala: ciri panen diperbaiki",
     },
     {
       judul: "Bulai: pencegahan dan pemantauan",
@@ -116,7 +116,7 @@ export const isiAwalAgronomiJagungManis: IsiAwalTanaman = {
         "Lahan yang sudah ditanam: perlakuan benih sudah lewat, jadi yang dilakukan adalah pemantauan.\n1. Pantau gejala bulai pada tanaman (templat menjadwalkannya pada 7 dan 14 HST).\n2. Cabut tanaman yang bergejala.\n3. Musnahkan tanaman yang dicabut.\n4. Catat pantauan lewat Catat kegiatan.",
         "HST pemantauan bisa digeser atau ditambah di Timeline.",
       ].join("\n\n"),
-      sumber: "Isi awal Sawala: keputusan pemilik 18 (pencegahan bulai)",
+      sumber: "Isi awal Sawala: pencegahan bulai",
     },
     {
       judul: "Program pemupukan: gabungan Paket A dan Paket B",
@@ -128,7 +128,7 @@ export const isiAwalAgronomiJagungManis: IsiAwalTanaman = {
         "Pupuk kandang memakai batas bawah rentang jurnal: 1.000 kg per 1.000 m² (10 ton/ha) dari rentang 1.000 sampai 2.000 kg.",
         "Templat adalah rencana. Yang benar-benar dibeli dan dipakai dicatat apa adanya lewat Catat belanja dan Catat kegiatan, termasuk bahan di luar templat.",
       ].join("\n\n"),
-      sumber: "Isi awal Sawala: RANCANGAN §5.6 (pemupukan gabungan dua paket)",
+      sumber: "Isi awal Sawala: pemupukan gabungan dua paket",
     },
   ],
 };

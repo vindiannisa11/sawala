@@ -33,7 +33,7 @@ describe("halaman Akun", () => {
     expect(html).toContain("Masuk");
     expect(html).toContain("5 Desember 2026 14.05 WIB");
     expect(html).toContain("6 Desember 2026 00.30 WIB");
-    expect(html).toContain("jaringan 192.168.1.0/24");
+    expect(html).toContain("dari jaringan 192.168.1.x");
     expect(html).toContain("Percobaan masuk gagal");
     expect(renderToStaticMarkup(h(KartuJejak, { baris: [] }))).toContain("Belum ada aktivitas tercatat.");
   });

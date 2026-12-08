@@ -136,12 +136,15 @@ export function LembarSusun({
           kaki={(sedang, f) => (
             <div className="flex flex-col gap-2">
               <p className="num text-sm font-semibold">
-                Anggaran musim: {formatRupiah(sebelum)} → {formatRupiah(sesudah)} ({selisih >= 0 ? "+" : "−"}
-                {formatRupiah(Math.abs(selisih))})
+                Anggaran musim: <span className="rapat">{formatRupiah(sebelum)}</span> → <span className="rapat">{formatRupiah(sesudah)}</span>{" "}
+                <span className="rapat">
+                  ({selisih >= 0 ? "+" : "−"}
+                  {formatRupiah(Math.abs(selisih))})
+                </span>
                 {belum > 0 && <span className="block text-redup">{formatAngka(belum, 0)} pos jumlahnya belum diketahui.</span>}
               </p>
               {kalimatHapus && <p className="text-sm font-semibold text-merah">{kalimatHapus}</p>}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
                   Batal
                 </Tombol>
@@ -150,7 +153,7 @@ export function LembarSusun({
                   ragam={n.hapus > 0 ? "bahaya" : "utama"}
                   disabled={sedang || n.baru + n.perbarui + n.hapus === 0}
                   aria-busy={sedang}
-                  className="flex-1"
+                  className="flex-1 whitespace-nowrap"
                 >
                   {sedang ? "Menyimpan…" : label}
                 </Tombol>
@@ -278,7 +281,7 @@ export function LembarSusun({
                           <Centang name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} judul="Simpan pos ini (tidak dihapus)" />
                         )}
                         <span className="num text-sm font-semibold">
-                          Jumlah: {rp(sebelumSusun(b, x, t))} → {rp(sesudahSusun(b, x, t))}
+                          Jumlah: <span className="rapat">{rp(sebelumSusun(b, x, t))}</span> → <span className="rapat">{rp(sesudahSusun(b, x, t))}</span>
                         </span>
                       </li>
                     );

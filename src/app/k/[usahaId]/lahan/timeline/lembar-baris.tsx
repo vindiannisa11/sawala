@@ -300,17 +300,17 @@ export function LembarBaris({
           onTutup();
         }}
         kaki={(sedang, f) => (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {baris ? (
               <Tombol type="button" ragam="kedua" onClick={onTutup} className="flex-1">
                 Batal
               </Tombol>
             ) : (
-              <Tombol form={f} ragam="kedua" name="lanjut" disabled={sedang} className="flex-1">
+              <Tombol form={f} ragam="kedua" name="lanjut" disabled={sedang} className="flex-1 whitespace-nowrap">
                 Simpan dan tambah lagi
               </Tombol>
             )}
-            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="flex-1">
+            <Tombol form={f} disabled={sedang} aria-busy={sedang} className="flex-1 whitespace-nowrap">
               {sedang ? "Menyimpan…" : baris ? "Simpan perubahan" : "Simpan"}
             </Tombol>
           </div>
@@ -328,7 +328,7 @@ export function LembarBaris({
           {aksiUrut && posisi.banyak >= 2 && (
             <div className="flex flex-col gap-1.5 lg:hidden">
               <span className="text-sm font-bold">Urutan di {baris.hst == null ? umur.belum : `${umur.singkat} ${baris.hst}`}</span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <FormKecil
                   aksi={aksiUrut}
                   usahaId={usahaId}

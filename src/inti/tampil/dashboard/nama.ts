@@ -46,7 +46,7 @@ export const NAMA_SOROTAN: Record<KodeSorotan, string> = {
   "SR-5": "Realisasi dibanding rencana",
   "SR-6": "Stok saprodi",
   "SR-7": "Lahan aktif tanpa tanggal tanam",
-  "SR-8": "Update harian terakhir",
+  "SR-8": "Catatan harian terakhir",
   "SR-9": "Dana yang perlu disiapkan Pemodal",
   "SR-10": "Kualitas data",
 };
