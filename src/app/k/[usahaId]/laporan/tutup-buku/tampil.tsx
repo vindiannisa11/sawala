@@ -127,19 +127,19 @@ export function TampilanTutupBuku({
       <Pesan ragam="info">{TEKS_ANGKA_SEMENTARA}</Pesan>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start print:flex print:flex-col">
-        <div id="h-periksa" className="scroll-mt-20 lg:col-start-2 lg:row-start-1">
+        <div id="h-periksa" className="scroll-mt-20 lg:scroll-mt-6 lg:col-start-2 lg:row-start-1">
           <KartuPeriksa periksa={dto.periksa} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           {dto.laba && (
-            <div id="h-laba" className="flex scroll-mt-20 flex-col gap-3">
+            <div id="h-laba" className="flex scroll-mt-20 lg:scroll-mt-6 flex-col gap-3">
               <PernyataanLaba musim={dto.laba} judul={judulLabaTutup(dto)} />
               <UbinPanen musim={dto.laba} />
             </div>
           )}
           {dto.bagi_hasil && (
-            <div id="h-bagi" className="scroll-mt-20">
+            <div id="h-bagi" className="scroll-mt-20 lg:scroll-mt-6">
               <KartuMusimBagiHasil
                 m={dto.bagi_hasil}
                 judul={TEKS_TUTUP_BUKU.bagi_hasil}
@@ -148,7 +148,7 @@ export function TampilanTutupBuku({
               />
             </div>
           )}
-          <div id="h-rugi" className="scroll-mt-20">
+          <div id="h-rugi" className="scroll-mt-20 lg:scroll-mt-6">
             {dto.bila_rugi ? (
               <Pesan ragam="info" judul={TEKS_TUTUP_BUKU.bila_rugi} tingkatJudul={2}>
                 <span className="mt-1 block">{rapatkanRp(dto.bila_rugi)}</span>
@@ -165,8 +165,8 @@ export function TampilanTutupBuku({
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:self-start">
-          <Pesan id="h-sesudah" ragam="perhatian" judul={TEKS_TUTUP_BUKU.sesudah} tingkatJudul={2} className="scroll-mt-20">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2 lg:self-start">
+          <Pesan id="h-sesudah" ragam="perhatian" judul={TEKS_TUTUP_BUKU.sesudah} tingkatJudul={2} className="scroll-mt-20 lg:scroll-mt-6">
             <span className="mt-1 block">{TEKS_SESUDAH_DITUTUP}</span>
           </Pesan>
           {formulir}
@@ -301,7 +301,7 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
           )}
         </div>
         {d && (
-          <div className="flex flex-col items-start gap-3 lg:sticky lg:top-20">
+          <div className="flex flex-col items-start gap-3 lg:sticky lg:top-6">
             {(d.href_bayar || d.href_buka_berikutnya) && (
               <Kartu judul="Langkah berikutnya" className="w-full print:hidden">
                 <div className="flex flex-col gap-2">

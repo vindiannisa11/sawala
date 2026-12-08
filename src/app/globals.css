@@ -63,6 +63,13 @@ html {
   scroll-padding-top: 5rem;
 }
 
+/* Dari lg topbar tidak ada lagi (sidebar di kiri), jadi jangkar cukup berjarak sedikit dari tepi atas. */
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 1.5rem;
+  }
+}
+
 body {
   background: var(--color-latar);
   color: var(--color-tinta);

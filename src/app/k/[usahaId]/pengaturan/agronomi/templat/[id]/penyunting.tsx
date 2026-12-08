@@ -252,7 +252,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                   </section>
                 ))}
               </div>
-              <div className="hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
+              <div className="relative hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
                 <table className="w-full min-w-[48rem] border-collapse text-sm">
                   <caption className="sr-only">Baris templat {t.nama}</caption>
                   <thead>

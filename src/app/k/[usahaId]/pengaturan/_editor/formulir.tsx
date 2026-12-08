@@ -286,7 +286,7 @@ export function DaftarSunting({
  */
 function BarisDaftar({ b, onUbah }: { b: BarisSunting; onUbah: () => void }) {
   return (
-    <li id={`baris-${b.id}`} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+    <li id={`baris-${b.id}`} className="flex scroll-mt-24 lg:scroll-mt-6 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${b.nonaktif ? "opacity-60" : ""}`}>
         <span className="break-words text-base font-extrabold">
           {b.nama}

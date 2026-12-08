@@ -157,7 +157,7 @@ export default async function HalamanJadwal({
       )}
 
       {dto.musim && !tanpaIsiTimeline && (
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
           <div className="flex min-w-0 flex-col gap-3">
             <BagianTerlewat
               terlewat={terlewatTampil}
@@ -179,7 +179,7 @@ export default async function HalamanJadwal({
               </p>
             )}
           </div>
-          <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20">
+          <div className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-6">
             <DaftarBelanja
               belanja={dto.belanja}
               hari={HARI_JADWAL}

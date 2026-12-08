@@ -77,7 +77,7 @@ export async function StatusMusim({ usahaId }: { usahaId: string }) {
               const persiapan = s.jenis === "persiapan";
               const hrefIkut = tanaman && !persiapan && status !== "ditutup" ? hrefLahan(dasar, s.id, null, { atur: "ikut" }) : null;
               return (
-                <li key={s.id} id={`musim-${s.id}`} className="flex scroll-mt-24 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <li key={s.id} id={`musim-${s.id}`} className="flex scroll-mt-24 lg:scroll-mt-6 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-base font-extrabold">{s.nama}</span>

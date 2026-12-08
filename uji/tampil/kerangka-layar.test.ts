@@ -126,7 +126,10 @@ describe("menu kebun (layout + nav)", () => {
   it("BarSimpan: posisi menurut lebar layar, di atas menu bawah di bawah lg dan di dasar layar dari lg (§5.2)", () => {
     const html = renderToStaticMarkup(h(BarSimpan, { children: "Simpan" }));
     const bar = html.match(/<div class="(fixed [^"]*)"/)?.[1].split(/\s+/) ?? [];
-    expect(bar).toEqual(expect.arrayContaining(["bottom-[calc(4rem+env(safe-area-inset-bottom))]", "lg:bottom-0", "print:hidden"]));
+    expect(bar).toEqual(expect.arrayContaining(["bottom-[calc(4rem+env(safe-area-inset-bottom))]", "lg:bottom-0", "lg:left-[248px]", "lg:right-0", "print:hidden"]));
+    // Wadah dalam sejajar <main>: lebar maksimum dan padding mendatar yang sama.
+    const dalam = html.match(/<div class="(mx-auto [^"]*)"/)?.[1].split(/\s+/) ?? [];
+    expect(dalam).toEqual(expect.arrayContaining(["w-full", "max-w-[1280px]", "px-4", "sm:px-7"]));
   });
 
   it("nama pengguna di kepala bertaut ke /akun?dari=... untuk kedua peran", async () => {

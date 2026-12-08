@@ -336,7 +336,7 @@ export function EditorTimeline({
   );
 
   const tabelLaptop = (
-    <div className="hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
+    <div className="relative hidden overflow-x-auto rounded-kartu border-2 border-rangka bg-kartu lg:block">
       <table className="w-full min-w-[56rem] border-collapse text-sm">
         <caption className="sr-only">Baris timeline {musim?.nama ?? ""}</caption>
         <thead>
@@ -453,7 +453,7 @@ export function EditorTimeline({
         <>
           {kosongBaris}
           {sebelum}
-          <div className="grid gap-4 lg:grid-cols-3 lg:items-start">{samping}</div>
+          <div className="grid gap-4 xl:grid-cols-3 xl:items-start">{samping}</div>
         </>
       ) : (
         <>
@@ -497,7 +497,7 @@ export function EditorTimeline({
                 />
               )}
             </div>
-            <div className="grid gap-4 lg:grid-cols-3 lg:items-start">{samping}</div>
+            <div className="grid gap-4 xl:grid-cols-3 xl:items-start">{samping}</div>
           </div>
         </>
       )}

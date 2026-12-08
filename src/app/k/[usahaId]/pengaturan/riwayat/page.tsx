@@ -17,7 +17,7 @@ const BATAS = 200;
 const PER_HALAMAN = 50;
 
 /** Kolom grid laptop (tabel `role="table"`, §4.7); di HP sel tiap baris menumpuk. */
-const KOLOM = "lg:grid-cols-[150px_140px_150px_100px_minmax(0,1fr)]";
+const KOLOM = "lg:grid-cols-[124px_minmax(0,0.8fr)_minmax(0,1fr)_84px_minmax(0,2fr)]";
 
 const FORMAT_WAKTU = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 

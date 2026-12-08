@@ -12,7 +12,7 @@ export function WadahGulirTabel({ className, children }: { className?: string; c
   const ref = useRef<HTMLDivElement>(null);
   const { kanan } = useSisaTepi(ref);
   return (
-    <div ref={ref} {...atributSisaTepi({ kiri: false, kanan })} className={`overflow-x-auto ${KELAS_PUDAR_TEPI}${className ? ` ${className}` : ""}`}>
+    <div ref={ref} {...atributSisaTepi({ kiri: false, kanan })} className={`relative overflow-x-auto ${KELAS_PUDAR_TEPI}${className ? ` ${className}` : ""}`}>
       {children}
     </div>
   );

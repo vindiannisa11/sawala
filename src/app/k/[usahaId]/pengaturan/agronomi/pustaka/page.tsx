@@ -85,7 +85,7 @@ export default async function HalamanPustakaAtur({ params, searchParams }: { par
         ) : (
           <ul className="flex flex-col divide-y divide-garis">
             {dto.halaman.map((h) => (
-              <li key={h.id} id={`pustaka-${h.id}`} className="flex scroll-mt-24 flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <li key={h.id} id={`pustaka-${h.id}`} className="flex scroll-mt-24 lg:scroll-mt-6 flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-col gap-1">
                   <Link href={hrefPustaka(dasar, h.id)} className={`break-words text-base ${GAYA_TAUTAN_KALIMAT}`}>
                     {h.judul}
