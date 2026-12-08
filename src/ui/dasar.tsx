@@ -511,7 +511,7 @@ export function ChipStatus({ nada, label, lebarMin }: { nada: Nada; label: React
   return (
     <span
       data-cetak-warna=""
-      className={gabung("inline-flex min-h-7 items-center justify-center gap-1 rounded-full border-2 border-rangka px-2.5 text-[13px] font-bold", GAYA_NADA[nada])}
+      className={gabung("inline-flex min-h-7 items-center justify-center gap-1 rounded-full border-2 border-rangka px-2.5 py-0.5 text-left text-[13px] font-bold leading-snug", GAYA_NADA[nada])}
       style={lebarMin ? { minWidth: lebarMin } : undefined}
     >
       <IkonNada nada={nada} />

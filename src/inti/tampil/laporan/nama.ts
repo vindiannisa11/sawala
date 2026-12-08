@@ -263,7 +263,7 @@ export const TEKS_P6_CARA_LUNAS = "Tandai lunas di Hari ini Pengelola, atau ubah
 
 export const TEKS_KOSONG = {
   laba: "Belum ada musim produksi. Buka musim di Pengaturan › Tahun usaha dan musim.",
-  tutup_buku: "Tidak ada musim yang bisa ditutup. Buka musim di Pengaturan › Tahun usaha dan musim.",
+  tutup_buku: "Tidak ada musim yang bisa ditutup.",
   neraca: "Belum ada transaksi. Neraca terisi setelah pembayaran pertama dicatat.",
   anggaran: "Anggaran belum diisi.",
   tenaga_kerja: "Belum ada kegiatan tercatat.",

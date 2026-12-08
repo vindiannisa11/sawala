@@ -139,11 +139,11 @@ function Ringkasan({ dto }: { dto: DtoLaporanAnggaran }) {
       </div>
       {m && (
         <div className="flex flex-col gap-1">
-          <div aria-hidden="true" data-jalur="" className={`relative h-2.5 rounded-full ${melebihi ? "bg-oker-muda" : "bg-hijau-muda"}`}>
+          <div aria-hidden="true" data-jalur="" className={`relative h-2.5 rounded-full ${melebihi ? "bg-merah-muda" : "bg-hijau-muda"}`}>
             {m.lebar > 0 && (
               <div
                 data-tanda=""
-                className={`absolute inset-y-0 left-0 ${m.terpotong ? "rounded-l-full" : "rounded-full"} ${melebihi ? "bg-oker" : "bg-seri-1"}`}
+                className={`absolute inset-y-0 left-0 ${m.terpotong ? "rounded-l-full" : "rounded-full"} ${melebihi ? "bg-merah" : "bg-seri-1"}`}
                 style={{ width: `${m.lebar}%` }}
               />
             )}

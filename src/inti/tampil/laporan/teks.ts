@@ -252,7 +252,7 @@ export function teksJadikanBerjalan(musim: string): string {
 
 /** Peringatan sesudah tutup bila musim berjalan masih menunjuk musim tertutup (kritik ux W-2). */
 export function teksPeringatanBerjalan(musim: string): string {
-  return `Musim berjalan masih ${musim}. Catat belanja tidak punya musim bawaan.`;
+  return `Musim berjalan masih ${musim}, sehingga catatan baru belum punya musim bawaan. Ganti musim berjalan di`;
 }
 
 /** Pesan sesudah tutup berhasil (kritik ux S-4). */

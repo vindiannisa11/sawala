@@ -184,26 +184,32 @@ function DaftarSemuaMusim({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
   return (
     <Kartu judul={TEKS_LABA.judul_semua}>
       <ul className="flex flex-col divide-y divide-garis">
-        {dto.semua.map((m) => {
-          const p = pilihan.get(m.siklus_id);
-          const lb5 = nilaiBaris(m, "LB-5");
-          const bh3 = nilaiBaris(m, "BH-3");
-          return (
-            <li key={m.siklus_id} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="flex min-w-0 flex-col">
+          {dto.semua.map((m) => {
+            const p = pilihan.get(m.siklus_id);
+            const lb5 = nilaiBaris(m, "LB-5");
+            const bh3 = nilaiBaris(m, "BH-3");
+            return (
+              <li key={m.siklus_id} className="flex flex-col gap-1 py-2.5 first:pt-0">
                 {p ? (
-                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={`${GAYA_TAUTAN_LABEL} break-words text-base`}>
+                  <Link href={p.href} scroll={false} aria-current={p.terpilih ? "page" : undefined} className={`${GAYA_TAUTAN_LABEL} -my-2 self-start break-words text-base`}>
                     {m.nama}
                   </Link>
                 ) : (
                   <span className="break-words text-base font-bold">{m.nama}</span>
                 )}
-                {bh3 != null && <span className="num text-xs text-redup">Laba musim {rupiahBertanda(bh3)}</span>}
-              </span>
-              <span className="num shrink-0 text-base font-extrabold">{lb5 == null ? <BelumAda /> : rupiahBertanda(lb5)}</span>
-            </li>
-          );
-        })}
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="text-redup">Laba usahatani</span>
+                  <span className="num shrink-0 font-extrabold">{lb5 == null ? <BelumAda /> : rupiahBertanda(lb5)}</span>
+                </div>
+                {bh3 != null && (
+                  <div className="flex items-baseline justify-between gap-3 text-sm text-redup">
+                    <span>Laba musim</span>
+                    <span className="num shrink-0 font-semibold">{rupiahBertanda(bh3)}</span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
       </ul>
       <RingkasKebun total={dto.total} />
       {kaki}
@@ -284,7 +290,7 @@ function TabelLaba({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
                     </td>
                   );
                 })}
-                <td className={SEL_ANGKA}>{j == null ? "" : rupiahBertanda(j)}</td>
+                <td className={SEL_ANGKA}>{j == null ? <BelumAda /> : rupiahBertanda(j)}</td>
               </tr>
             );
           })}

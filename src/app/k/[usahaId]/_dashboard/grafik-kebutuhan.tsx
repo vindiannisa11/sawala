@@ -111,12 +111,14 @@ export function GrafikKebutuhanDana({
               b.peran === "hasil" ? "mt-1 rounded-t-none border-t-2 border-rangka pt-2.5 font-extrabold" : ""
             }`}
           >
-            <span className="min-w-0 text-base">
-              <span aria-hidden="true" className="num mr-1.5 inline-block w-3 text-center font-extrabold">
+            <span className="flex min-w-0 items-baseline gap-2 text-base">
+              <span aria-hidden="true" className="num w-3 shrink-0 text-center font-extrabold">
                 {TANDA_TAMPIL[b.tanda]}
               </span>
-              <span className="sr-only">{b.bacaan} </span>
-              {b.label}
+              <span className="min-w-0">
+                <span className="sr-only">{b.bacaan} </span>
+                {b.label}
+              </span>
             </span>
             <span className="num self-center whitespace-nowrap text-right text-base font-bold">{formatRupiah(b.besar)}</span>
             {/* Jalur batang selebar penuh di baris sendiri: lebarnya sama di setiap baris, tidak bergantung panjang angka. */}

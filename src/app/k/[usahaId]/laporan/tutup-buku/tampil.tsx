@@ -48,6 +48,7 @@ export const TEKS_TUTUP_BUKU = {
     "Bila laba musim dikurangi saldo rugi awal hasilnya negatif, musim itu rugi dan tidak ada yang dibagi. Rugi diperlakukan menurut Pengaturan › Parameter: dibawa ke musim berikutnya, ditanggung Pemodal, atau dibagi sesuai porsi.",
   sesudah: "Sesudah ditutup",
   buka_musim: "Buka musim ›",
+  buka_musim_pengaturan: "Buka musim di Pengaturan › Tahun usaha dan musim ›",
   buka_tautan: "Buka ›",
   catat_bayar: "Catat pembayaran bagi hasil ›",
   buka_berikutnya: "Buka musim berikutnya ›",
@@ -92,8 +93,8 @@ export function TampilanTutupBuku({
         <PemilihMusim pilihan={dto.pilihan} />
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
-            {TEKS_TUTUP_BUKU.buka_musim}
+          <Link href={hrefMusimPengaturan(dasar)} className="font-bold underline underline-offset-2 print:hidden">
+            {TEKS_TUTUP_BUKU.buka_musim_pengaturan}
           </Link>
         </Pesan>
       </div>
@@ -266,8 +267,8 @@ function TampilanDitutup({ dto, dasar, selesai, batal }: { dto: DtoTutupBuku; da
       {tanpaTerbuka && (
         <Pesan ragam="info">
           {TEKS_KOSONG.tutup_buku}{" "}
-          <Link href={hrefMusimPengaturan(dasar)} className="whitespace-nowrap font-bold underline underline-offset-2 print:hidden">
-            {TEKS_TUTUP_BUKU.buka_musim}
+          <Link href={hrefMusimPengaturan(dasar)} className="font-bold underline underline-offset-2 print:hidden">
+            {TEKS_TUTUP_BUKU.buka_musim_pengaturan}
           </Link>
         </Pesan>
       )}

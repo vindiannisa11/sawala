@@ -15,12 +15,13 @@
  */
 import type { ReactNode } from "react";
 import type { BarisPembayaran, DtoBagiHasil, MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
-import { NAMA_BAYAR, NAMA_BH } from "@/inti/tampil/laporan/nama";
+import { NAMA_BAYAR, NAMA_BH, TEKS_PARAMETER_TIDAK_TERSIMPAN } from "@/inti/tampil/laporan/nama";
+import { teksJudulPorsi } from "@/inti/tampil/laporan/teks";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
 import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
 import { BelumAda, KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
-import { KartuMusimBagiHasil, keteranganMusimBagiHasil } from "./kartu-musim";
+import { KartuMusimBagiHasil } from "./kartu-musim";
 
 export const TEKS_BAGI_HASIL = {
   saat_ini: "Saat ini",
@@ -124,6 +125,17 @@ function sel(n: number | null): ReactNode {
   return n == null ? <BelumAda /> : rupiahBertanda(n);
 }
 
+function keteranganTabelMusim(m: MusimBagiHasil, dto: DtoBagiHasil): string {
+  if (!m.ditutup) return "Sementara";
+  const tgl = m.tanggal_tutup ? `Ditutup ${tanggalPendek(m.tanggal_tutup)}` : "Ditutup";
+  if (!m.parameter) return `${tgl} (${TEKS_PARAMETER_TIDAK_TERSIMPAN.toLowerCase()})`;
+  const beda: string[] = [];
+  const porsi = teksJudulPorsi(m.parameter.porsi_pengelola);
+  if (porsi !== dto.judul_porsi) beda.push(`Porsi ${porsi}`);
+  if (m.parameter.perlakuan_rugi_label !== dto.perlakuan_label) beda.push(m.parameter.perlakuan_rugi_label);
+  return beda.length > 0 ? `${tgl}, ${beda.join(", ")}` : tgl;
+}
+
 /** Laptop: satu tabel musim (musim sebagai baris) + baris jumlah musim ditutup. */
 function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBagiHasil[] }) {
   const kolom: { judul: string; nilai: (m: MusimBagiHasil) => number | null }[] = [
@@ -132,9 +144,9 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
     { judul: NAMA_BAYAR.dasar_bagi, nilai: (m) => m.dasar_bagi },
     { judul: "Pengelola", nilai: (m) => m.bagian_pengelola },
     { judul: "Pemodal", nilai: (m) => m.bagian_pemodal },
-    { judul: NAMA_BAYAR.piutang_dipotong, nilai: (m) => (m.piutang_dipotong == null || m.piutang_dipotong === 0 ? m.piutang_dipotong : -m.piutang_dipotong) },
-    { judul: NAMA_BAYAR.dibayarkan, nilai: (m) => m.dibayarkan },
-    { judul: NAMA_BAYAR.dibayar_tunai, nilai: (m) => m.dibayar_tunai },
+    { judul: "Potong piutang", nilai: (m) => (m.piutang_dipotong == null || m.piutang_dipotong === 0 ? m.piutang_dipotong : -m.piutang_dipotong) },
+    { judul: "Dibayarkan", nilai: (m) => m.dibayarkan },
+    { judul: "Dibayar tunai", nilai: (m) => m.dibayar_tunai },
     { judul: NAMA_BAYAR.sisa, nilai: (m) => m.sisa },
   ];
   const t = dto.total_ditutup;
@@ -155,7 +167,7 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
       <Tabel judul="Bagi hasil per musim" lebar>
         <thead>
           <tr className={TR_KEPALA}>
-            <th scope="col" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-40 align-bottom`}>
+            <th scope="col" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-32 align-bottom`}>
               {TEKS_BAGI_HASIL.musim}
             </th>
             {kolom.map((k) => (
@@ -171,9 +183,9 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
         <tbody>
           {musim.map((m) => (
             <tr key={m.siklus_id} className={TR_BARIS}>
-              <th scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} min-w-40`}>
+              <th scope="row" className={`${SEL_LABEL_PADAT} ${KOLOM_LENGKET} min-w-32`}>
                 <span className="font-extrabold">{m.nama}</span>
-                <span className={SUB_SEL}>{keteranganMusimBagiHasil(m)}</span>
+                <span className={SUB_SEL}>{keteranganTabelMusim(m, dto)}</span>
               </th>
               {kolom.map((k) => (
                 <td key={k.judul} className={SEL_ANGKA_PADAT}>
@@ -192,7 +204,7 @@ function TabelMusim({ dto, musim }: { dto: DtoBagiHasil; musim: readonly MusimBa
         {musim.some((m) => m.ditutup) && (
           <tfoot>
             <tr className={TR_JUMLAH}>
-              <th scope="row" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-40`}>
+              <th scope="row" className={`${SEL_PADAT} ${KOLOM_LENGKET} min-w-32`}>
                 {TEKS_BAGI_HASIL.jumlah_ditutup}
               </th>
               {jumlah.map((n, i) => (

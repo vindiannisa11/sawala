@@ -107,8 +107,8 @@ export function GrafikPeringkat({
         {r.baris.map((b, i) => (
           <li
             key={b.kunci}
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-dalam px-2 py-1.5 hover:bg-latar focus-within:bg-latar ${
-              i === pertamaAkhir && i > 0 ? "mt-1 border-t border-garis pt-2.5" : ""
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-2 py-1.5 hover:bg-latar focus-within:bg-latar ${
+              i === pertamaAkhir && i > 0 ? "mt-1 border-t border-garis pt-2.5" : "rounded-dalam"
             }`}
           >
             <span className="min-w-0 break-words text-sm">{b.nama}</span>

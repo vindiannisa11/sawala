@@ -239,7 +239,7 @@ describe("tutup buku: konfirmasi, pesan, dan bagi hasil", () => {
     expect(pesanBayarBerhasil(250_000)).toBe("Pembayaran Rp 250.000 dicatat. Neraca tetap seimbang.");
     expect(teksBatalIsi(11)).toBe("11 entri bisa diubah lagi; saldo rugi dibawa musim berikutnya ikut dihitung ulang.");
     expect(teksJadikanBerjalan("MT2")).toBe("Jadikan MT2 musim berjalan");
-    expect(teksPeringatanBerjalan("MT1")).toBe("Musim berjalan masih MT1. Catat belanja tidak punya musim bawaan.");
+    expect(teksPeringatanBerjalan("MT1")).toBe("Musim berjalan masih MT1, sehingga catatan baru belum punya musim bawaan. Ganti musim berjalan di");
   });
 
   it("bagi hasil: porsi, kosong per peran (ux S-9), catatan potong, bila rugi, jejak kasbon (akuntansi S-5)", () => {

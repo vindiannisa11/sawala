@@ -50,6 +50,7 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
       <BarisPernyataan label={NAMA_BH["BH-3"]} nilai={m.laba_musim} />
       <BarisPernyataan label={NAMA_BAYAR.saldo_rugi_awal} nilai={kurang(m.saldo_rugi_awal)} redup={m.saldo_rugi_awal === 0} />
       <TotalPernyataan label={NAMA_BAYAR.dasar_bagi} nilai={m.dasar_bagi} />
+      {m.saldo_rugi_akhir > 0 && <BarisPernyataan label={NAMA_BAYAR.saldo_rugi_akhir} nilai={m.saldo_rugi_akhir} />}
       {m.bagian_pengelola != null && m.bagian_pemodal != null ? (
         <div className="grid grid-cols-2 gap-2.5 py-3">
           <ButirAngka sisipan label="Pengelola" nilai={rupiahBertanda(m.bagian_pengelola)} />
@@ -58,28 +59,29 @@ export function IsiBagiHasilMusim({ m }: { m: MusimBagiHasil }) {
       ) : (
         <p className="py-2 text-sm text-redup">{TEKS_BAGI_SAAT_TUTUP}</p>
       )}
-      {m.saldo_rugi_akhir > 0 && <BarisPernyataan label={NAMA_BAYAR.saldo_rugi_akhir} nilai={m.saldo_rugi_akhir} />}
-      {m.piutang_dipotong != null && m.dibayarkan != null && m.bagian_pengelola != null && (
-        <div className="mt-1 flex flex-col border-t border-garis pt-1">
-          <BarisPernyataan label={NAMA_BH["BH-4"]} nilai={m.bagian_pengelola} />
-          <BarisPernyataan label={NAMA_BAYAR.piutang_dipotong} nilai={kurang(m.piutang_dipotong)} redup={m.piutang_dipotong === 0} />
-          <TotalPernyataan label={NAMA_BAYAR.dibayarkan} nilai={m.dibayarkan} />
-        </div>
-      )}
-      {m.dibayar_tunai != null && m.sisa != null && (
-        <div className="flex flex-col">
-          <BarisPernyataan label={NAMA_BAYAR.dibayar_tunai} nilai={kurang(m.dibayar_tunai)} redup={m.dibayar_tunai === 0} />
-          <TotalPernyataan
-            label={
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {NAMA_BAYAR.sisa}
-                {m.lunas && <ChipStatus nada="ok" label={NAMA_BAYAR.lunas} />}
-              </span>
-            }
-            nilai={m.sisa}
-          />
-        </div>
-      )}
+      {m.piutang_dipotong != null &&
+        m.dibayarkan != null &&
+        m.bagian_pengelola != null &&
+        (m.bagian_pengelola !== 0 || m.piutang_dipotong !== 0 || m.dibayarkan !== 0 || (m.dibayar_tunai ?? 0) !== 0 || (m.sisa ?? 0) !== 0) && (
+          <div className="mt-1 flex flex-col border-t border-garis pt-1">
+            <BarisPernyataan label={NAMA_BAYAR.piutang_dipotong} nilai={kurang(m.piutang_dipotong)} redup={m.piutang_dipotong === 0} />
+            <TotalPernyataan label={NAMA_BAYAR.dibayarkan} nilai={m.dibayarkan} />
+            {m.dibayar_tunai != null && m.sisa != null && (
+              <>
+                <BarisPernyataan label={NAMA_BAYAR.dibayar_tunai} nilai={kurang(m.dibayar_tunai)} redup={m.dibayar_tunai === 0} />
+                <TotalPernyataan
+                  label={
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {NAMA_BAYAR.sisa}
+                      {m.lunas && <ChipStatus nada="ok" label={NAMA_BAYAR.lunas} />}
+                    </span>
+                  }
+                  nilai={m.sisa}
+                />
+              </>
+            )}
+          </div>
+        )}
     </div>
   );
 }
