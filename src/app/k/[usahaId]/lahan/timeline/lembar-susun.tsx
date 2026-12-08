@@ -98,8 +98,9 @@ export function LembarSusun({
     const sb = sebelumSusun(b, x, t);
     const s = sesudahSusun(b, x, t);
     if (t) sebelum += t.jumlah ?? 0;
-    if (s == null || (t && sb == null)) belum += 1;
-    else selisih += s - (sb ?? 0);
+    if (s == null || (t && sb == null)) {
+      if (b.kelompok !== "belum_bisa" || b.pos != null) belum += 1;
+    } else selisih += s - (sb ?? 0);
   });
   const sesudah = sebelum + selisih;
   const label = labelSusun(n);
@@ -136,13 +137,29 @@ export function LembarSusun({
           kaki={(sedang, f) => (
             <div className="flex flex-col gap-2">
               <p className="num text-sm font-semibold">
-                Anggaran musim: <span className="rapat">{formatRupiah(sebelum)}</span> → <span className="rapat">{formatRupiah(sesudah)}</span>{" "}
-                <span className="rapat">
-                  ({selisih >= 0 ? "+" : "−"}
-                  {formatRupiah(Math.abs(selisih))})
-                </span>
+                {n.baru + n.perbarui + n.hapus === 0 ? (
+                  <>
+                    Anggaran musim: <span className="rapat">{formatRupiah(sebelum)}</span>{" "}
+                    <span className="font-normal text-redup">(tidak ada perubahan)</span>
+                  </>
+                ) : (
+                  <>
+                    Anggaran musim: <span className="rapat">{formatRupiah(sebelum)}</span> → <span className="rapat">{formatRupiah(sesudah)}</span>{" "}
+                    <span className="rapat">
+                      ({selisih >= 0 ? "+" : "−"}
+                      {formatRupiah(Math.abs(selisih))})
+                    </span>
+                  </>
+                )}
                 {belum > 0 && <span className="block text-redup">{formatAngka(belum, 0)} pos jumlahnya belum diketahui.</span>}
               </p>
+              {!sedang && n.baru + n.perbarui + n.hapus === 0 && (
+                <p className="text-sm text-redup">
+                  {dto.baris.some((b) => b.kelompok === "baru" || b.kelompok === "diperbarui" || b.kelompok === "tidak_lagi")
+                    ? "Pilih minimal satu pos untuk disimpan."
+                    : "Semua pos anggaran sudah sesuai timeline."}
+                </p>
+              )}
               {kalimatHapus && <p className="text-sm font-semibold text-merah">{kalimatHapus}</p>}
               <div className="flex flex-wrap gap-2">
                 <Tombol type="button" ragam="kedua" onClick={tutup} className="flex-1">
@@ -281,7 +298,15 @@ export function LembarSusun({
                           <Centang name={`${pre}.simpan_lama`} checked={x.simpan} onChange={(e) => ubah(i, { simpan: e.target.checked })} judul="Simpan pos ini (tidak dihapus)" />
                         )}
                         <span className="num text-sm font-semibold">
-                          Jumlah: <span className="rapat">{rp(sebelumSusun(b, x, t))}</span> → <span className="rapat">{rp(sesudahSusun(b, x, t))}</span>
+                          {k === "tetap" || k === "belum_bisa" ? (
+                            <>
+                              Jumlah: <span className="rapat">{rp(sesudahSusun(b, x, t))}</span>
+                            </>
+                          ) : (
+                            <>
+                              Jumlah: <span className="rapat">{rp(sebelumSusun(b, x, t))}</span> → <span className="rapat">{rp(sesudahSusun(b, x, t))}</span>
+                            </>
+                          )}
                         </span>
                       </li>
                     );

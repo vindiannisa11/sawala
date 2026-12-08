@@ -42,9 +42,9 @@ const TICK_METER = [0, 0.5, 1, 1.5] as const;
  * (`auto`) diukur sekali dari keping terlebar, dan kolom meter sama lebar di setiap baris: garis 100 % dan tick
  * 0-150 % sejajar antarbaris.
  */
-const KISI_BERSAMA = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @xl:grid-cols-[9rem_minmax(0,1fr)_12rem_auto]";
+const KISI_BERSAMA = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @2xl:grid-cols-[11rem_minmax(0,1fr)_12rem_auto]";
 const SUBKISI = "col-span-full grid grid-cols-subgrid";
-const SEL_METER = "col-span-2 row-start-2 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1";
+const SEL_METER = "col-span-2 row-start-2 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
 
 function teksTanpaMeter(b: BarisAnggaran): string | null {
   switch (b.status) {
@@ -86,18 +86,18 @@ function BarisMeter({ b }: { b: BarisAnggaran }) {
         {b.nama}
         {b.bertanda && (
           <>
-            <span aria-hidden="true"> *</span>
+            <span aria-hidden="true">{"\u00a0*"}</span>
             <span className="sr-only"> (ada pos rencana belum diketahui)</span>
           </>
         )}
       </span>
-      <span className="col-start-2 row-start-1 justify-self-end @xl:col-start-4">
+      <span className="col-start-2 row-start-1 justify-self-end @2xl:col-start-4">
         <ChipStatus nada={b.nada} label={b.status_label} />
       </span>
       {/* Baris tanpa meter: kalimatnya memakai juga kolom angka, supaya tidak patah di kolom meter yang sempit. */}
-      <div className={teks ? `${SEL_METER} @xl:col-span-2` : SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <MeterAnggaran b={b} />}</div>
+      <div className={teks ? `${SEL_METER} @2xl:col-span-2` : SEL_METER}>{teks ? <span className="text-sm text-redup">{teks}</span> : <MeterAnggaran b={b} />}</div>
       {m && b.rasio != null && (
-        <span className="num col-span-2 row-start-3 text-sm text-redup @xl:col-span-1 @xl:col-start-3 @xl:row-start-1 @xl:text-right">
+        <span className="num col-span-2 row-start-3 text-sm text-redup @2xl:col-span-1 @2xl:col-start-3 @2xl:row-start-1 @2xl:text-right">
           {rupiahRingkas(b.realisasi)} dari {rupiahRingkas(b.rencana)},{" "}
           <span className="font-bold text-tinta">
             {teksPersen(b.rasio)}
@@ -226,7 +226,7 @@ export function GrafikAnggaranKategori({
     >
       <div className={KISI_BERSAMA}>
         {adaMeter && <div aria-hidden="true" className={`${SUBKISI} px-2`}>
-          <div className="relative col-span-2 h-4 text-xs text-redup @xl:col-span-1 @xl:col-start-2">
+          <div className="relative col-span-2 h-4 text-xs text-redup @2xl:col-span-1 @2xl:col-start-2">
             {TICK_METER.map((k) => (
               <span
                 key={k}

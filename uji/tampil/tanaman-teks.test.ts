@@ -78,7 +78,7 @@ describe("teks Tanaman", () => {
   });
 
   it("kontrol, pos, musim, judul hari", () => {
-    expect(teks.teksKontrolKartu({ cocok: true, selisih: 0 })).toBe("Kontrol cocok");
+    expect(teks.teksKontrolKartu({ cocok: true, selisih: 0 })).toBe("Jumlah kartu sama dengan biaya usahatani lahan ini");
     expect(teks.teksKontrolKartu({ cocok: false, selisih: -1500 })).toBe("Beda Rp 1.500 dengan biaya usahatani lahan ini");
     expect(teks.teksPosBelumDiketahui(0)).toBeNull();
     expect(teks.teksPosBelumDiketahui(4)).toBe("4 pos rencana belum diketahui");

@@ -148,7 +148,7 @@ export function MeterBiayaLahan({
   const isi: BarisMeter[] = baris.map((b, i) => ({
     kunci: b.unit_id,
     nama: b.kode,
-    teks: `Sudah keluar ${rupiahRingkas(b.keluar)} dari perkiraan akhir ${rupiahRingkas(b.perkiraan)}`,
+    teks: `Sudah keluar ${rupiahRingkas(b.keluar)} dari perkiraan akhir ${rupiahRingkas(b.perkiraan)}${b.perkiraan > 0 ? ` (${teksPersen(b.keluar / b.perkiraan)})` : ""}`,
     meter: meter[i],
   }));
   const tabel = (
@@ -235,10 +235,10 @@ export function MeterKebutuhanBahan({
     teks: [
       butuhDiketahui(b) ? `Butuh ${jumlah(b.butuh, b.satuan)}` : `Butuh ${TEKS_BUTUH_BELUM_DIKETAHUI}`,
       teksStok(b.sisa, b.satuan),
-      ...(b.kemasan_saran && butuhDiketahui(b) ? [b.kemasan_saran] : []),
+      ...(b.kemasan_saran && butuhDiketahui(b) ? [b.kurang > 0 ? `perlu beli ${b.kemasan_saran}` : b.kemasan_saran] : []),
     ].join(", "),
     meter: butuhDiketahui(b) && b.butuh > 0 ? meterRasio(Math.max(0, b.sisa), b.butuh) : null,
-    chip: statusKebutuhan(b),
+    chip: statusKebutuhan(b) ?? (!butuhDiketahui(b) ? { nada: "netral", label: "Butuh belum lengkap" } : null),
     catatan: b.belum_diketahui > 0 ? `${formatAngka(b.belum_diketahui, 0)} kebutuhan belum diketahui` : null,
   }));
   const bawah: ButirTanpaMeter[] = luar.map((b) => ({ kunci: b.bahan_id, nama: b.nama, teks: `${TEKS_TIDAK_DI_TIMELINE}, ${teksStok(b.sisa, b.satuan)}` }));

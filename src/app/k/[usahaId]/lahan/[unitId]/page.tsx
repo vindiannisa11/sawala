@@ -105,7 +105,7 @@ export default async function HalamanKartuLahan({
         </Pesan>
       )}
 
-      <div className={`grid min-w-0 gap-4 ${adaAngka ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start" : ""}`}>
+      <div className={`grid min-w-0 gap-4 ${adaAngka && dto.kelayakan && musim ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start" : ""}`}>
         <div className="flex min-w-0 flex-col gap-4">
           {musim && pantau.ikut && (
             <Kartu>
@@ -190,9 +190,10 @@ export default async function HalamanKartuLahan({
           </Kartu>
         </div>
 
+        {dto.kelayakan && musim && <PernyataanKelayakan f={dto.kelayakan} namaMusim={musim.nama} />}
+
         {adaAngka && (
-          <div className="flex min-w-0 flex-col gap-4">
-            {dto.kelayakan && musim && <PernyataanKelayakan f={dto.kelayakan} namaMusim={musim.nama} />}
+          <div className={`flex min-w-0 flex-col gap-4 ${dto.kelayakan && musim ? "lg:col-span-2" : ""}`}>
             {dto.perkiraan && musim && <TabelPerkiraan r={dto.perkiraan} namaMusim={musim.nama} />}
             {dto.per_musim && dto.per_musim.length > 0 && <PerMusimLahan daftar={dto.per_musim} />}
             {dto.kartu && <GrafikKartuLahan g={dto.kartu} kode={u.kode} />}
@@ -356,7 +357,7 @@ function GrafikKartuLahan({ g, kode }: { g: NonNullable<DtoKartuLahan["kartu"]>;
         ]}
       />
       {g.kontrol && <p className="text-xs text-redup">{teksKontrolKartu(g.kontrol)}</p>}
-      {belum && <p className="text-xs text-redup">{belum}</p>}
+      {belum && g.grafik.pos_belum_diketahui === 0 && <p className="text-xs text-redup">{belum}</p>}
       <p className="text-xs text-redup">{g.dasar}</p>
     </div>
   );

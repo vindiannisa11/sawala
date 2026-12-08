@@ -59,7 +59,7 @@ export default async function HalamanPustaka({ params }: { params: Promise<{ usa
           <Kosong ikon="pustaka">{kosongPustaka(peran)}</Kosong>
         </Kartu>
       ) : (
-        <div className="grid min-w-0 gap-5 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-2 lg:items-start">
           <section className="flex min-w-0 flex-col gap-3" aria-labelledby="judul-halaman-pustaka">
             <h2 id="judul-halaman-pustaka" className="text-lg font-extrabold leading-tight">
               Halaman

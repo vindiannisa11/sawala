@@ -305,9 +305,12 @@ export function PitaFase({
     (t) => t.nilai === 0,
   );
 
+  const adaLewat = titik.some((t) => t.lewat);
+  const adaAkan = titik.some((t) => !t.lewat);
   const butirLegenda: ButirLegenda[] = [
     ...(posHariIni != null ? [{ bentuk: "tegak" as const, warna: "tinta" as const, teks: TEKS_HARI_INI }] : []),
-    ...(titik.length ? [{ bentuk: "titik" as const, warna: "tinta" as const, teks: teksTitik }] : []),
+    ...(adaLewat ? [{ bentuk: "titik" as const, warna: "redam" as const, teks: "Kegiatan sudah lewat" }] : []),
+    ...(adaAkan ? [{ bentuk: "titik" as const, warna: "tinta" as const, teks: teksTitik }] : []),
   ];
 
   let ringkasan: ReactNode = null;
@@ -363,7 +366,7 @@ export function PitaFase({
                 key={t.hst}
                 data-tanda=""
                 data-titik=""
-                className={`absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-kartu ${t.lewat ? "bg-grafik-redam" : "bg-tinta"}`}
+                className={`absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-1 ring-kartu sm:size-2.5 sm:ring-2 ${t.lewat ? "bg-grafik-redam" : "bg-tinta"}`}
                 style={{ left: `${t.pos}%` }}
               />
             ))}

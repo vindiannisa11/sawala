@@ -735,7 +735,7 @@ describe("perbaikan tinjauan: pelacak sentuh, label berdesakan, satu skala", () 
     }
     expect(html).toMatch(/<ul class="col-span-full grid grid-cols-subgrid">/);
     expect(html).toMatch(/<div aria-hidden="true" class="col-span-full grid grid-cols-subgrid px-2">/);
-    expect(html.match(/@xl:grid-cols-\[/g)).toHaveLength(1);
+    expect(html.match(/@2xl:grid-cols-\[/g)).toHaveLength(1);
   });
 });
 

@@ -188,7 +188,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
         judul="Kebutuhan bahan musim ini"
         keterangan="Sisa kebutuhan musim ini dibanding stok"
         baris={dto.kebutuhan_musim}
-        tautan={dto.href.susun ? { href: dto.href.susun, teks: "Susun pos anggaran dari timeline" } : null}
+        tautan={dto.href.susun ? { href: dto.href.susun, teks: "Susun pos anggaran dari timeline ›" } : null}
         pesanKosong="Belum ada kebutuhan bahan yang terhitung untuk musim ini."
       />
       <Kartu judul="Fase dan umur panen">
@@ -200,7 +200,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
               <li key={f.id} className="flex flex-wrap justify-between gap-x-3">
                 <span className="font-semibold">{f.nama}</span>
                 <span className="num text-redup">
-                  {f.tanda_panen ? "panen" : f.hst_mulai == null ? "label timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
+                  {f.tanda_panen ? "mengikuti jendela panen" : f.hst_mulai == null ? "mengikuti baris timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
                   {f.tanda_rambut ? ", keluar rambut" : ""}
                 </span>
               </li>

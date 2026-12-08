@@ -138,7 +138,7 @@ export function teksLahanTidakIkut(namaMusim: string): string {
 
 /** Kontrol kartu lahan (PL-31, Pemodal): "Kontrol cocok" / "Beda Rp 1.000 dengan biaya usahatani lahan ini". */
 export function teksKontrolKartu(k: { cocok: boolean; selisih: number }): string {
-  if (k.cocok) return "Kontrol cocok";
+  if (k.cocok) return "Jumlah kartu sama dengan biaya usahatani lahan ini";
   return `Beda ${rupiahBertanda(Math.abs(k.selisih))} dengan biaya usahatani lahan ini`;
 }
 

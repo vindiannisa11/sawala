@@ -230,7 +230,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
           {dto.meter && (
             <MeterBiayaLahan
               judul={`Biaya per ${unit.toLowerCase()}`}
-              keterangan={`${frasaMusim(musim.nama, true)}; biaya Umum dibagi ke ${unit.toLowerCase()} yang ikut musim.`}
+              keterangan={`${frasaMusim(musim.nama, true)}; biaya Umum dibagi ke ${unit.toLowerCase()} yang ikut musim. Panjang jalur sebanding perkiraan akhir tertinggi; isian menunjukkan biaya yang sudah keluar.`}
               baris={dto.meter}
               labelUnit={unit}
               pesanKosong={`Belum ada ${unit.toLowerCase()} yang ikut musim ini.`}

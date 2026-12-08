@@ -609,7 +609,7 @@ describe("MeterKebutuhanBahan (TL-9)", () => {
 
   it("meter rasio stok ÷ butuh; teks butuh, stok, saran kemasan; stok minus diberi tanda", () => {
     expect(daftar).toContain("width:35%");
-    expect(daftar).toContain("Butuh 80 takar, stok 28 takar, ≈ 6 Jeriken");
+    expect(daftar).toContain("Butuh 80 takar, stok 28 takar, perlu beli ≈ 6 Jeriken");
     expect(daftar).toContain("stok -3 takar (stok minus)");
     // Delta: butuh 0 → tanpa bilah, catatan belum diketahui.
     expect(daftar.match(/data-baris-meter=""/g)).toHaveLength(5);
