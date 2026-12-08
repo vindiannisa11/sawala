@@ -123,12 +123,10 @@ function BarisEntriDashboard({ e, usahaId, penggunaId, ditandai }: Dasar & { e: 
         <IkonTanda tanda={tanda} ukuran={20} />
       </span>
       <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${e.diperiksa ? "opacity-60" : ""}`}>
-        <div className="flex items-baseline justify-between gap-2">
-          <Link href={e.href} className={`-my-1 inline-flex min-h-11 min-w-0 items-center text-base font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
-            {e.judul}
-          </Link>
-          {e.nilai != null && <span className="num shrink-0 whitespace-nowrap text-base font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
-        </div>
+        <Link href={e.href} className={`-my-1 inline-flex min-h-11 min-w-0 items-center text-base font-extrabold leading-snug text-tinta ${e.diperiksa ? "line-through" : "no-underline hover:underline"}`}>
+          {e.judul}
+        </Link>
+        {e.nilai != null && <span className="num text-base font-extrabold leading-snug text-tinta">{formatRupiah(e.nilai)}</span>}
         <span className="text-xs leading-snug text-redup">{e.rinci}</span>
         <span className="text-xs font-semibold leading-snug text-redup">oleh {e.oleh}</span>
         {e.keping.length > 0 && (
@@ -220,7 +218,7 @@ export function PanelEntriBaru({ entri, usahaId, penggunaId }: Dasar & { entri: 
         <p className="text-[13px] text-redup">Entri yang diubah sesudah diperiksa muncul lagi di sini.</p>
         {entri.banyak > 0 && (
           <Link href={entri.href_semua} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
-            Lihat semua ({formatAngka(entri.banyak, 0)}) ›
+            {entri.banyak > entri.baris.length ? `Lihat semua (${formatAngka(entri.banyak, 0)}) ›` : "Lihat semua di Buku ›"}
           </Link>
         )}
       </div>

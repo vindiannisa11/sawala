@@ -44,7 +44,7 @@ export function AngkaUtama({ kartu, ubin, kebutuhan = null }: { kartu: KartuDash
       <h2 id="judul-angka-utama" className="text-lg font-extrabold leading-tight">
         Angka utama
       </h2>
-      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5">
         {kebutuhan && (
           <li className="min-w-0">
             <Ubin judul="Dana perlu disiapkan" nilai={formatRupiah(Math.max(0, kebutuhan.perlu))} keterangan={teksKebutuhan(kebutuhan)} href={jangkar("kebutuhan")} />

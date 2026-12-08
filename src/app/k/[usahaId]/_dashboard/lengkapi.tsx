@@ -88,7 +88,7 @@ function IsiButir({ b, lengkap }: { b: ButirLengkapi; lengkap: boolean }) {
       {b.catatan && <p className="text-[13px] text-redup">{b.catatan}</p>}
       {b.href_semua && (
         <Link href={b.href_semua} className={`${GAYA_TAUTAN_LANJUT} self-start`}>
-          {b.contoh.length > 0 && b.banyak > 1 ? `Lihat semua (${formatAngka(b.banyak, 0)}) ›` : "Buka untuk memperbaiki ›"}
+          {b.banyak > b.contoh.length ? `Lihat semua (${formatAngka(b.banyak, 0)}) ›` : "Buka untuk memperbaiki ›"}
         </Link>
       )}
     </div>

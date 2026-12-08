@@ -204,21 +204,25 @@ export function IsiAkunAdmin({
   jejak: readonly JejakSitus[];
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid gap-3 lg:grid-cols-2">
       {akun.map((a) => (
-        <Kartu key={a.id} id={`akun-${a.id}`} judul={a.nama} aksi={<AksiAkun id={a.id} nama={a.nama} aktif={a.aktif} diriSendiri={a.id === adminId} />}>
-          <div className="flex flex-col gap-1">
-            {(a.admin_situs || !a.aktif) && (
-              <span className="flex flex-wrap items-center gap-2">
+        <section key={a.id} id={`akun-${a.id}`} className="flex flex-col justify-between gap-2.5 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-extrabold leading-tight">{a.nama}</h2>
                 {a.admin_situs && <Chip ragam="info">Admin</Chip>}
                 {!a.aktif && <ChipStatus nada="kritis" label="Nonaktif" />}
-              </span>
-            )}
-            <span className="break-all text-sm text-redup">{a.pengenal}</span>
-            <span className="text-sm text-redup">{teksKeanggotaan(a)}</span>
+              </div>
+              <span className="break-all text-sm text-redup">{a.pengenal}</span>
+              <span className="text-sm text-redup">{teksKeanggotaan(a)}</span>
+            </div>
+            <div className="shrink-0">
+              <AksiAkun id={a.id} nama={a.nama} aktif={a.aktif} diriSendiri={a.id === adminId} />
+            </div>
           </div>
           {terpilih === a.id ? (
-            <details className="group">
+            <details className="group border-t border-garis pt-2">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-base font-bold text-hijau-teks [&::-webkit-details-marker]:hidden">
                 Aktivitas akun terakhir ({jejak.length})
                 <IkonBuka />
@@ -242,11 +246,11 @@ export function IsiAkunAdmin({
               )}
             </details>
           ) : (
-            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className={`${GAYA_TAUTAN_MANDIRI} self-start`}>
+            <Link href={`/admin/akun?akun=${encodeURIComponent(a.id)}#akun-${a.id}`} className={`${GAYA_TAUTAN_MANDIRI} -mb-1 self-start`}>
               Lihat aktivitas akun
             </Link>
           )}
-        </Kartu>
+        </section>
       ))}
     </div>
   );
