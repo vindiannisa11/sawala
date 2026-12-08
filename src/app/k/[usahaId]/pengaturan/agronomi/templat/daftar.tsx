@@ -199,6 +199,7 @@ export function DaftarTemplat({
           tombol="Ya, hapus templat"
           isianTersembunyi={{ id: t.id }}
           kecil
+          tanpaInset
           onOk={() => {}}
         />
       </div>

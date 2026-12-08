@@ -27,7 +27,7 @@ import type { AksiDaftar, BarisSunting, KolomTampil, NilaiAwal } from "./jenis";
 /** Lebar isian di formulir Tambah sebaris (`flex-basis`). */
 const LEBAR: Record<KolomTampil["jenis"], string> = {
   teks: "flex-[2_1_11rem]",
-  pilih: "flex-[2_1_11rem]",
+  pilih: "flex-[2_1_13rem] min-w-[11rem]",
   angka: "flex-[1_1_7rem] max-w-[10rem]",
   tanggal: "flex-[1_1_10rem]",
   centang: "flex-[0_1_auto]",
@@ -154,7 +154,7 @@ function FormTambah({
           const nilai = nilaiIsian(kolom, awal, hasil?.galat ? hasil.nilai : undefined);
           return (
             <>
-              <div className="flex flex-wrap items-start gap-3">
+              <div className="flex flex-wrap items-end gap-3">
                 {kolom
                   .filter((k) => k.jenis !== "centang")
                   .map((k) => (
@@ -206,8 +206,19 @@ export function DaftarSunting({
   const [cari, setCari] = useState("");
   const [ubah, setUbah] = useState<KeadaanUbah>({ buka: false, sesi: 0, baris: null });
   const q = cari.trim().toLocaleLowerCase("id");
-  const cocok = q ? baris.filter((b) => [b.nama, ...b.ringkas.map((r) => r.teks)].join(" ").toLocaleLowerCase("id").includes(q)) : baris;
+  const cocok = q ? baris.filter((b) => [b.grup ?? "", b.nama, ...b.ringkas].join(" ").toLocaleLowerCase("id").includes(q)) : baris;
   const tutup = () => setUbah((s) => ({ ...s, buka: false }));
+  const grup = (() => {
+    if (!cocok.some((b) => b.grup)) return null;
+    const map = new Map<string, BarisSunting[]>();
+    for (const b of cocok) {
+      const g = b.grup ?? "Lainnya";
+      const list = map.get(g) ?? [];
+      list.push(b);
+      map.set(g, list);
+    }
+    return [...map.entries()];
+  })();
 
   return (
     <>
@@ -223,6 +234,21 @@ export function DaftarSunting({
           <Kosong ikon="daftar">{kosong}</Kosong>
         ) : cocok.length === 0 ? (
           <Kosong ikon="cari">Tidak ada {sebutan} yang cocok dengan pencarian.</Kosong>
+        ) : grup ? (
+          <div className="flex flex-col gap-4">
+            {grup.map(([judul, items]) => (
+              <section key={judul} className="flex flex-col gap-1">
+                <h4 className="text-sm font-extrabold text-redup">
+                  {judul} ({items.length})
+                </h4>
+                <ul className="flex flex-col divide-y divide-garis" aria-label={judul}>
+                  {items.map((b) => (
+                    <BarisDaftar key={b.id} b={b} onUbah={() => setUbah((s) => ({ buka: true, sesi: s.sesi + 1, baris: b }))} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         ) : (
           <ul className="flex flex-col divide-y divide-garis" aria-label={`Daftar ${sebutan}`}>
             {cocok.map((b) => (
@@ -266,7 +292,7 @@ function BarisDaftar({ b, onUbah }: { b: BarisSunting; onUbah: () => void }) {
           {b.nama}
           {b.nonaktif && <span className="font-semibold text-redup"> (nonaktif)</span>}
         </span>
-        {b.ringkas.length > 0 && <span className="break-words text-sm text-redup">{b.ringkas.map((r) => `${r.label}: ${r.teks}`).join(", ")}</span>}
+        {b.ringkas.length > 0 && <span className="break-words text-sm text-redup">{b.ringkas.join(", ")}</span>}
         {b.alasan && <span className="text-[13px] text-redup">{b.alasan}</span>}
       </div>
       {b.alasan ? (

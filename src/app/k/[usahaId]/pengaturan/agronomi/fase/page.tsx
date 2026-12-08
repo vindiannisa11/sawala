@@ -189,15 +189,16 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
                           isian={[["siklus_id", musim.id], ...tukar(ids, i, Math.min(ids.length - 1, i + 1)).map((id) => ["ids", id] as const)]}
                         />
                         <LembarFase aksi={aksiUbah} usahaId={usahaId} penggunaId={penggunaId} siklusId={musim.id} awal={f} satuanUmur={satuan} tombolBuka="Ubah" kecil />
-                        {f.dipakai === 0 && (
-                          <LembarHapusHalaman
-                            aksi={aksiHapus}
-                            usahaId={usahaId}
-                            penggunaId={penggunaId}
-                            tombolBuka="Hapus"
-                            judul={`Hapus fase ${f.nama}?`}
-                            keterangan={
-                              <>
+                        <span className={f.dipakai === 0 ? "inline-flex sm:w-14 sm:justify-end" : "hidden sm:inline-block sm:w-14"} aria-hidden={f.dipakai !== 0 || undefined}>
+                          {f.dipakai === 0 && (
+                            <LembarHapusHalaman
+                              aksi={aksiHapus}
+                              usahaId={usahaId}
+                              penggunaId={penggunaId}
+                              tombolBuka="Hapus"
+                              judul={`Hapus fase ${f.nama}?`}
+                              keterangan={
+                                <>
                                 Fase <strong>{f.nama}</strong> dihapus dari {musim.nama}. Riwayat perubahan tetap mencatatnya.
                               </>
                             }
@@ -206,6 +207,7 @@ export default async function HalamanFase({ params, searchParams }: { params: Pr
                             kecil
                           />
                         )}
+                        </span>
                       </>
                     )
                   }

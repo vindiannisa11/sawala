@@ -11,6 +11,7 @@ import { asc, eq } from "drizzle-orm";
 import * as A from "@/inti/akses";
 import { bahan as tabelBahan, satuan as tabelSatuan } from "@/inti/skema";
 import { jenis_kerja, templat_fase, templat_timeline, templat_timeline_baris } from "@/modul/tanaman/skema";
+import { bersihkanRujukanPustaka } from "@/modul/tanaman/tampil/pustaka";
 import { urutTampil } from "../../../lahan/timeline/bantu";
 
 export type TemplatRingkas = {
@@ -36,7 +37,7 @@ export async function muatDaftarTemplat(kx: A.Konteks): Promise<TemplatRingkas[]
     id: t.id,
     nama: t.nama,
     komoditas: t.komoditas,
-    keterangan: t.keterangan,
+    keterangan: t.keterangan ? bersihkanRujukanPustaka(t.keterangan) : null,
     bawaan: !!t.kode_asal,
     diarsipkan: t.diarsipkan,
     banyak_baris: br.filter((r) => r.templat_id === t.id).length,
@@ -129,7 +130,7 @@ export async function muatTemplatPenuh(kx: A.Konteks, id: string): Promise<DtoTe
     id: t.id,
     nama: t.nama,
     komoditas: t.komoditas,
-    keterangan: t.keterangan,
+    keterangan: t.keterangan ? bersihkanRujukanPustaka(t.keterangan) : null,
     bawaan: !!t.kode_asal,
     diarsipkan: t.diarsipkan,
     parameter: Object.fromEntries(KOLOM_PARAMETER_TEMPLAT.map((k) => [k, t[k] ?? null])) as Record<KolomParameterTemplat, number | null>,

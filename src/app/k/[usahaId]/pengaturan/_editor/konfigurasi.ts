@@ -52,6 +52,12 @@ export type KolomDaftar = {
   rujukan?: { label: string; jalur: string };
 };
 
+export type BantuRingkas = {
+  pilih: (kolom: string) => string | null;
+  angka: (kolom: string) => string | null;
+  tanggal: (kolom: string) => string | null;
+};
+
 export type KonfigDaftar = {
   kode: string;
   /**
@@ -69,11 +75,15 @@ export type KonfigDaftar = {
   kolom: KolomDaftar[];
   /** Urutan tampil: nama kolom tabel. */
   urut: string[];
+  /** Kelompokkan baris daftar di bawah subjudul pilihan kolom ini (mis. kategori_id di sub kategori). */
+  kelompokKolom?: string;
   /** Nilai yang dipaksakan saat membuat baris dan dipakai sebagai saringan daftar. */
   nilaiTetap?: Record<string, string>;
   /** Kolom yang tidak boleh kembar (tanpa membedakan huruf besar-kecil), bisa dalam lingkup kolom lain. */
   unik?: { kolom: string; dalam?: string; pesan: string };
   namaBaris: (b: Baris) => string;
+  /** Ringkasan alami nilai baris untuk daftar (menggantikan pengulangan "Label: Nilai"). */
+  ringkasBaris?: (b: Baris, bantu: BantuRingkas) => string[];
   /** Pemeriksaan antarkolom; kembalikan pesan galat atau null. */
   periksa?: (nilai: Record<string, unknown>) => string | null;
   /** Baris yang tidak boleh diubah atau dihapus di sini; kembalikan alasannya atau null. */
@@ -173,6 +183,11 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Kategori dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (b, bantu) => {
+      const peran = bantu.pilih("peran");
+      if (!peran) return [];
+      return [peran.toLocaleLowerCase("id-ID") === String(b.nama ?? "").toLocaleLowerCase("id-ID") ? "Dipakai hitungan" : `Peran: ${peran}`];
+    },
     kolom: [
       NAMA,
       {
@@ -197,8 +212,10 @@ const SEMUA: KonfigDaftar[] = [
       "Rincian di bawah kategori. Jenisnya menentukan perlakuan akuntansi: investasi, biaya usahatani, biaya umum, atau piutang Pengelola.",
     tabel: sub_kategori,
     urut: ["urutan", "nama"],
+    kelompokKolom: "kategori_id",
     unik: { kolom: "nama", dalam: "kategori_id", pesan: "Sub kategori dengan nama itu sudah ada di kategori yang sama." },
     namaBaris: namaSaja,
+    ringkasBaris: (b, bantu) => [bantu.pilih("jenis"), b.tanda_jatah ? "Sub kategori jatah mingguan" : null].filter((x): x is string => Boolean(x)),
     kolom: [
       {
         kunci: "kategori_id",
@@ -246,6 +263,19 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Bahan dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (b, bantu) => {
+      const pakai = bantu.pilih("satuan_pakai_id");
+      const beli = bantu.pilih("kemasan_beli_id");
+      const isi = bantu.angka("isi_per_kemasan");
+      const menipis = b.batas_menipis != null && Number(b.batas_menipis) > 0 ? bantu.angka("batas_menipis") : null;
+      const awal = b.stok_awal != null && Number(b.stok_awal) > 0 ? bantu.angka("stok_awal") : null;
+      return [
+        pakai ? `Satuan ${pakai}` : null,
+        beli ? `beli ${beli}${isi ? ` (${isi}${pakai ? ` ${pakai}` : ""})` : ""}` : null,
+        menipis ? `menipis < ${menipis}${pakai ? ` ${pakai}` : ""}` : null,
+        awal ? `stok awal ${awal}${pakai ? ` ${pakai}` : ""}` : null,
+      ].filter((x): x is string => Boolean(x));
+    },
     kolom: [
       NAMA,
       {
@@ -290,6 +320,7 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Satuan dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (b) => (b.tanda_hok ? ["Satuan upah harian (HOK)"] : []),
     kolom: [
       { ...NAMA, maks: 40 },
       {
@@ -314,6 +345,10 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Jenis kegiatan dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (b, bantu) => {
+      const saran = bantu.pilih("sub_kategori_upah_id");
+      return [saran ? `Saran upah: ${saran}` : null, b.tanda_olah_lahan ? "Kegiatan olah lahan" : null].filter((x): x is string => Boolean(x));
+    },
     kolom: [
       NAMA,
       {
@@ -370,6 +405,12 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "kode"],
     unik: { kolom: "kode", pesan: "Kode lahan itu sudah dipakai." },
     namaBaris: (b) => (b.nama ? `${b.kode} (${b.nama})` : String(b.kode ?? "")),
+    ringkasBaris: (b, bantu) => {
+      const luas = bantu.angka("ukuran");
+      return [bantu.pilih("kepemilikan"), luas ? `${luas} m²` : null, b.sumber_air ? String(b.sumber_air) : null, b.keterangan ? String(b.keterangan) : null].filter(
+        (x): x is string => Boolean(x),
+      );
+    },
     kolom: [
       { kunci: "kode", label: "Kode", jenis: "teks", wajib: true, maks: 20, bantuan: "Singkat, misalnya L1." },
       { kunci: "nama", label: "Nama", jenis: "teks", maks: 100 },
@@ -403,6 +444,11 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["mulai"],
     unik: { kolom: "nama", pesan: "Tahun usaha dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (_b, bantu) => {
+      const mulai = bantu.tanggal("mulai");
+      const akhir = bantu.tanggal("akhir");
+      return [mulai && akhir ? `${mulai} sampai ${akhir}` : (mulai ?? akhir)].filter((x): x is string => Boolean(x));
+    },
     periksa: (n) =>
       typeof n.mulai === "string" && typeof n.akhir === "string" && n.akhir <= n.mulai
         ? "Tanggal akhir harus sesudah tanggal mulai."
@@ -424,6 +470,13 @@ const SEMUA: KonfigDaftar[] = [
     tabel: siklus,
     urut: ["urutan", "nama"],
     namaBaris: namaSaja,
+    ringkasBaris: (b, bantu) =>
+      [
+        b.komoditas ? String(b.komoditas) : null,
+        bantu.pilih("jenis"),
+        bantu.pilih("tahun_usaha_id"),
+        b.tanggung_biaya_bersama ? "Ikut biaya bersama" : "Tidak ikut biaya bersama",
+      ].filter((x): x is string => Boolean(x)),
     // Setara dengan "ditutup ATAU punya tutup_buku berlaku": tutupBukuMusim dan batalkanTutupBuku selalu menulis status
     // musim bersama baris tutup_buku dalam satu transaksi (rancangan Tahap 4 D-14, §4.1; kritik ux W-1).
     terkunci: (b) =>
@@ -484,6 +537,13 @@ const SEMUA: KonfigDaftar[] = [
     urut: ["urutan", "nama"],
     unik: { kolom: "nama", pesan: "Jenis kerja dengan nama itu sudah ada." },
     namaBaris: namaSaja,
+    ringkasBaris: (_b, bantu) =>
+      [
+        bantu.pilih("cara_hok"),
+        bantu.angka("tangki_per_orang_per_hok") ? `${bantu.angka("tangki_per_orang_per_hok")} tangki/orang/HOK` : null,
+        bantu.angka("tangki_per_1000") ? `${bantu.angka("tangki_per_1000")} tangki/1.000 m²` : null,
+        bantu.angka("hok_per_1000") ? `${bantu.angka("hok_per_1000")} HOK/1.000 m²` : null,
+      ].filter((x): x is string => Boolean(x)),
     kolom: [
       { ...NAMA, maks: 60 },
       {

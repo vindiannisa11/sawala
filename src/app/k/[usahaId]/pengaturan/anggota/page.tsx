@@ -184,8 +184,8 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
         </div>
 
         <FormAksi aksi={aksiUbahAkses.bind(null, usahaId)} tombol="Simpan akses" rataKiri>
-          <fieldset className="flex flex-col border-t border-garis pt-4 [&_input]:shrink-0">
-            <legend className="float-left w-full text-base font-extrabold">Yang boleh dicatat Pengelola</legend>
+          <fieldset className="flex flex-col gap-2.5 border-t border-garis pt-4 [&_input]:shrink-0">
+            <legend className="mb-2 text-base font-extrabold">Yang boleh dicatat Pengelola</legend>
             {SAKELAR.slice(0, 3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}
@@ -193,14 +193,14 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                 defaultChecked={p[s.kode]}
                 judul={
                   <>
-                    {s.judul} <span className="text-[13px] text-redup">(bawaan: {s.bawaan})</span>
+                    {s.judul} <span className="whitespace-nowrap text-[13px] text-redup">(bawaan: {s.bawaan})</span>
                   </>
                 }
               />
             ))}
           </fieldset>
-          <fieldset className="flex flex-col border-t border-garis pt-4 [&_input]:shrink-0">
-            <legend className="float-left w-full text-base font-extrabold">Yang boleh dilihat Pengelola</legend>
+          <fieldset className="flex flex-col gap-2.5 border-t border-garis pt-4 [&_input]:shrink-0">
+            <legend className="mb-2 text-base font-extrabold">Yang boleh dilihat Pengelola</legend>
             {SAKELAR.slice(3).map((s) => (
               <Centang
                 key={`${s.kode}-${p[s.kode]}`}
@@ -208,7 +208,7 @@ export default async function HalamanAnggota({ params }: { params: Promise<{ usa
                 defaultChecked={p[s.kode]}
                 judul={
                   <>
-                    {s.judul} <span className="text-[13px] text-redup">(bawaan: {s.bawaan})</span>
+                    {s.judul} <span className="whitespace-nowrap text-[13px] text-redup">(bawaan: {s.bawaan})</span>
                   </>
                 }
               />

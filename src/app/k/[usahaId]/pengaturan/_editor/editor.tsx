@@ -96,17 +96,41 @@ export async function EditorDaftar({
   const kolom = k.kolom.map((kol) => kolomTampil(kol, pilihan[kol.kunci], usahaId));
   const jumlah = adaAktif ? `${rows.length - jumlahNonaktif} aktif${jumlahNonaktif ? `, ${jumlahNonaktif} nonaktif` : ""}` : `${rows.length} ${k.sebutan}`;
 
-  const baris: BarisSunting[] = tampil.map((b) => {
+  const grupUrut = k.kelompokKolom ? new Map((pilihan[k.kelompokKolom] ?? []).map((o, i) => [o.nilai, { label: o.label, urut: i }])) : null;
+  const barisUrut = grupUrut
+    ? [...tampil].sort((a, b) => (grupUrut.get(String(a[k.kelompokKolom!] ?? ""))?.urut ?? 1e9) - (grupUrut.get(String(b[k.kelompokKolom!] ?? ""))?.urut ?? 1e9))
+    : tampil;
+
+  const baris: BarisSunting[] = barisUrut.map((b) => {
     const alasan = k.terkunci?.(b) ?? null;
+    const bantu = {
+      pilih: (kol: string) => {
+        const v = b[kol];
+        if (v === null || v === undefined || v === "") return null;
+        return pilihan[kol]?.find((o) => o.nilai === v)?.label ?? String(v);
+      },
+      angka: (kol: string) => {
+        const v = b[kol];
+        return v === null || v === undefined || v === "" ? null : Number(v).toLocaleString("id-ID");
+      },
+      tanggal: (kol: string) => {
+        const v = b[kol];
+        return v === null || v === undefined || v === "" ? null : tanggalPanjang(String(v));
+      },
+    };
+    const ringkas = k.ringkasBaris
+      ? k.ringkasBaris(b, bantu)
+      : k.kolom
+          .filter((kol) => !BUKAN_RINGKASAN.has(kol.kunci))
+          .flatMap((kol) => {
+            const teks = teksNilai(kol, b[kol.kunci], pilihan[kol.kunci]);
+            return teks == null ? [] : [`${kol.label}: ${teks}`];
+          });
     return {
       id: String(b.id),
       nama: k.namaBaris(b),
-      ringkas: k.kolom
-        .filter((kol) => !BUKAN_RINGKASAN.has(kol.kunci))
-        .flatMap((kol) => {
-          const teks = teksNilai(kol, b[kol.kunci], pilihan[kol.kunci]);
-          return teks == null ? [] : [{ label: kol.label, teks }];
-        }),
+      grup: grupUrut ? (grupUrut.get(String(b[k.kelompokKolom!] ?? ""))?.label ?? "Lainnya") : null,
+      ringkas,
       awal: nilaiBaris(k.kolom, b),
       nonaktif: adaAktif && b.aktif === false,
       alasan,

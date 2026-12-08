@@ -45,7 +45,8 @@ export type AksiDaftar = (sebelum: HasilAksi, fd: FormData) => Promise<HasilAksi
 export type BarisSunting = {
   id: string;
   nama: string;
-  ringkas: { label: string; teks: string }[];
+  grup?: string | null;
+  ringkas: string[];
   awal: NilaiAwal;
   nonaktif: boolean;
   alasan: string | null;

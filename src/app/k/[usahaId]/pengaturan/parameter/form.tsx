@@ -70,9 +70,9 @@ function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: s
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 border-t border-garis pt-4">
-        <legend className="float-left mb-2 w-full text-base font-extrabold">Bagi hasil</legend>
+        <legend className="mb-2 text-base font-extrabold">Bagi hasil</legend>
         <IsianPersen key={`porsi-${kunci}`} awal={v.porsi_pengelola} />
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-2">
           <Centang key={`pbu-${kunci}`} name="potong_biaya_umum" judul="Laba dibagi setelah dikurangi biaya umum" defaultChecked={v.potong_biaya_umum === "1"} />
           <Centang key={`pp-${kunci}`} name="potong_penyusutan" judul="Laba dibagi setelah dikurangi penyusutan" defaultChecked={v.potong_penyusutan === "1"} />
         </div>
@@ -86,7 +86,7 @@ function IsiParameter({ awal: v, musim }: { awal: NilaiParameter; musim: { id: s
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 border-t border-garis pt-4">
-        <legend className="float-left mb-2 w-full text-base font-extrabold">Musim dan penyusutan</legend>
+        <legend className="mb-2 text-base font-extrabold">Musim dan penyusutan</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <LabelIsian nama="siklus_per_tahun" judul="Musim per tahun" wajib bantuan="Angka bulat 1 sampai 12. Pembagi umur aset menjadi umur per musim.">
             <Isian key={`spt-${kunci}`} name="siklus_per_tahun" type="text" inputMode="numeric" autoComplete="off" maxLength={2} required className="num" defaultValue={v.siklus_per_tahun} />

@@ -11,7 +11,7 @@ import { Lembar } from "./lembar";
 import { useKunciKirim } from "./draf/isian-kirim";
 import { FormLembar, type AksiLembar } from "./form-lembar";
 import { PesanLembar } from "./pesan-lembar";
-import { GAYA_TAUTAN_BAHAYA, gayaTombol } from "./dasar";
+import { GAYA_TAUTAN_BAHAYA, GAYA_TAUTAN_MANDIRI, gayaTombol } from "./dasar";
 
 export function LembarHapus({
   aksi,
@@ -24,6 +24,8 @@ export function LembarHapus({
   labelProses = "Menghapus…",
   isianTersembunyi,
   kecil,
+  netral,
+  tanpaInset,
   onOk,
 }: {
   aksi: AksiLembar;
@@ -39,6 +41,10 @@ export function LembarHapus({
   isianTersembunyi: Record<string, string>;
   /** Tombol buka berupa tautan teks kecil (di baris daftar). */
   kecil?: boolean;
+  /** Gaya tautan netral (bukan merah bahaya), mis. untuk aksi lepas tanpa menghapus. */
+  netral?: boolean;
+  /** Hilangkan padding kiri tautan kecil bila tombol jatuh di awal baris baru. */
+  tanpaInset?: boolean;
   /**
    * Hasil berhasil diurus pemanggil (mis. lembar ini dibuka dari dalam lembar lain yang ikut ditutup dan pesannya tampil
    * di halaman). Tanpa prop ini pesan tampil sebagai `PesanLembar` di bawah tombol pemicu.
@@ -58,7 +64,11 @@ export function LembarHapus({
           setPesan(null);
           setBuka(true);
         }}
-        className={kecil ? `${GAYA_TAUTAN_BAHAYA} px-2` : gayaTombol({ ragam: "bahaya" })}
+        className={
+          kecil
+            ? `${netral ? GAYA_TAUTAN_MANDIRI : GAYA_TAUTAN_BAHAYA} ${tanpaInset ? "min-w-11 justify-start pl-0 pr-2" : "px-2"}`
+            : gayaTombol({ ragam: "bahaya" })
+        }
       >
         {tombolBuka}
       </button>

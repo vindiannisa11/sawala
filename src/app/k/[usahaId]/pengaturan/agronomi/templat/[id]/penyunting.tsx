@@ -68,15 +68,15 @@ function BlokTemplat({ t, umur, aksi, usahaId, penggunaId, onPesan }: { t: DtoTe
       >
         <input type="hidden" name="id" value={t.id} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Label judul="Nama templat" wajib>
+          <Label judul="Nama templat" wajib className="sm:col-span-2">
             <Isian name="nama" required minLength={2} maxLength={PANJANG_TIMELINE.nama_templat} defaultValue={t.nama} autoComplete="off" />
           </Label>
-          <Label judul="Komoditas">
+          <Label judul="Komoditas" className="sm:col-span-2">
             <Isian name="komoditas" maxLength={PANJANG_TIMELINE.komoditas} defaultValue={t.komoditas ?? ""} autoComplete="off" />
           </Label>
         </div>
         <Label judul="Keterangan" bantuan="Tampil di pratinjau Pakai templat dan sekali sesudah templat dipakai.">
-          <textarea name="keterangan" rows={3} maxLength={PANJANG_TIMELINE.keterangan} defaultValue={t.keterangan ?? ""} className={GAYA_TEKS_PANJANG} />
+          <textarea name="keterangan" rows={5} maxLength={PANJANG_TIMELINE.keterangan} defaultValue={t.keterangan ?? ""} className={GAYA_TEKS_PANJANG} />
         </Label>
         <div className="grid grid-cols-2 gap-3">
           <Label judul={`Umur panen awal (${umur.singkat})`}>
@@ -257,13 +257,13 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                   <caption className="sr-only">Baris templat {t.nama}</caption>
                   <thead>
                     <tr className="border-b-2 border-rangka text-left text-[13px] font-extrabold text-tinta">
-                      <th scope="col" className="px-3 py-2 text-right">{umur.singkat}</th>
-                      <th scope="col" className="px-3 py-2">Fase</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2 text-right">{umur.singkat}</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2">Fase</th>
                       <th scope="col" className="px-3 py-2">Kegiatan</th>
-                      <th scope="col" className="px-3 py-2">Bahan</th>
-                      <th scope="col" className="px-3 py-2 text-right">Dosis/1.000 m²</th>
-                      <th scope="col" className="px-3 py-2">Jenis kerja</th>
-                      <th scope="col" className="px-3 py-2">Sumber</th>
+                      <th scope="col" className="min-w-[8.5rem] px-3 py-2">Bahan</th>
+                      <th scope="col" className="px-3 py-2">Dosis/1.000 m²</th>
+                      <th scope="col" className="whitespace-nowrap px-3 py-2">Jenis kerja</th>
+                      {t.baris.some((b) => b.sumber) && <th scope="col" className="px-3 py-2">Sumber</th>}
                       <th scope="col" className="px-3 py-2">
                         <span className="sr-only">Ubah</span>
                       </th>
@@ -272,13 +272,19 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                   <tbody>
                     {t.baris.map((b) => (
                       <tr key={b.id} className="border-b border-garis align-top last:border-b-0">
-                        <td className="num px-3 py-2 text-right font-bold">{b.hst == null ? <BelumAda /> : formatAngka(b.hst, 0)}</td>
-                        <td className="px-3 py-2">{b.fase_nama ?? <BelumAda />}</td>
+                        <td className="num whitespace-nowrap px-3 py-2 text-right font-bold">{b.hst == null ? <BelumAda /> : formatAngka(b.hst, 0)}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{b.fase_nama ?? <BelumAda />}</td>
                         <td className="px-3 py-2 font-bold">{b.kegiatan}</td>
-                        <td className="px-3 py-2">{b.bahan?.nama ?? <BelumAda />}</td>
-                        <td className="num px-3 py-2 text-right">{b.dosis != null ? `${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}` : (b.cara_aplikasi ?? <BelumAda />)}</td>
-                        <td className="px-3 py-2">{b.jenis_kerja?.nama ?? <BelumAda />}</td>
-                        <td className="px-3 py-2">{b.sumber ?? <BelumAda />}</td>
+                        <td className="min-w-[8.5rem] whitespace-nowrap px-3 py-2">{b.bahan?.nama ?? <BelumAda />}</td>
+                        <td className="px-3 py-2">
+                          {b.dosis != null ? (
+                            <span className="num whitespace-nowrap">{`${formatAngka(b.dosis, 3)}${b.satuan ? ` ${b.satuan}` : ""}`}</span>
+                          ) : (
+                            (b.cara_aplikasi ?? <BelumAda />)
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2">{b.jenis_kerja?.nama ?? <BelumAda />}</td>
+                        {t.baris.some((r) => r.sumber) && <td className="px-3 py-2">{b.sumber ?? <BelumAda />}</td>}
                         <td className="px-3 py-2 text-right">{tombolUbah(`Ubah ${b.kegiatan}`, () => bukaBaris(b.id))}</td>
                       </tr>
                     ))}

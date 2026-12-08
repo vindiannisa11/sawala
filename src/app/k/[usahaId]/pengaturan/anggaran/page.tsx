@@ -223,7 +223,7 @@ function BarisPosTampil({
         </div>
         <p className="text-sm text-redup">
           {b.kategori} › {b.sub_kategori}, {b.cara_label}
-          {b.kelompok ? `, ${b.kelompok}` : ""}
+          {b.kelompok && b.kelompok !== b.kategori && b.kelompok !== b.sub_kategori ? `, ${b.kelompok}` : ""}
         </p>
         {lahan.length > 0 && (
           <p className="num text-[13px] text-redup">
@@ -233,7 +233,9 @@ function BarisPosTampil({
       </div>
       <div className="flex flex-col gap-1 lg:items-end">
         <span className="num text-sm text-redup">{teksKuantitas(b)}</span>
-        <span className="num text-base font-extrabold">{b.jumlah == null ? "Belum diketahui" : formatRupiah(b.jumlah)}</span>
+        {(b.jumlah != null || !b.belum_diketahui) && (
+          <span className="num text-base font-extrabold">{b.jumlah == null ? "Belum diketahui" : formatRupiah(b.jumlah)}</span>
+        )}
         {b.terkunci ? (
           <span className="text-[13px] font-semibold text-redup">{b.terkunci}</span>
         ) : (
@@ -269,7 +271,7 @@ function BarisPosTampil({
                 aksi={aksiLepasPos.bind(null, usahaId)}
                 usahaId={usahaId}
                 penggunaId={penggunaId}
-                tombolBuka="Lepas dari timeline"
+                tombolBuka="Lepas timeline"
                 judul={`Lepas pos ${b.uraian} dari timeline?`}
                 keterangan={
                   <>
@@ -280,6 +282,7 @@ function BarisPosTampil({
                 labelProses="Melepas…"
                 isianTersembunyi={{ id: b.id }}
                 kecil
+                netral
               />
             )}
             {b.dari_timeline && hrefSusun && (
