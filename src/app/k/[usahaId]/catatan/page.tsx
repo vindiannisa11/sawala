@@ -144,7 +144,7 @@ export default async function HalamanCatatan({
             tgl: "semua",
             n: Math.min(MAKS_BARIS, Math.max(saring.n, LANGKAH_BARIS) + (daftar.entri.length >= saring.n - 10 ? LANGKAH_BARIS : 0)),
           })}
-          label="Muat yang lebih lama"
+          label="Tampilkan lebih banyak"
           otomatis={saring.tgl === "30"}
           perluGulir
         />
@@ -184,8 +184,8 @@ function ringkasHari(entri: EntriCatatan[]): string {
   }
   return [
     `${entri.length} entri`,
-    belanja > 0 ? formatRupiah(belanja) : null,
-    jual > 0 ? `+${formatRupiah(jual)}` : null,
+    belanja > 0 ? `keluar ${formatRupiah(belanja)}` : null,
+    jual > 0 ? `masuk +${formatRupiah(jual)}` : null,
     hok > 0 ? `${formatAngka(hok)} HOK` : null,
   ]
     .filter(Boolean)

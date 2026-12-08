@@ -28,6 +28,7 @@ export function LembarKirimDana({
   tombolBuka = "Kirim dana operasional",
   jumlahAwal,
   ragamBuka = "utama",
+  classNameTombol,
 }: {
   aksi: AksiLembar;
   usahaId: string;
@@ -40,6 +41,7 @@ export function LembarKirimDana({
   /** Jumlah terpilih saat lembar dibuka (mis. tombol "Kirim talangan + 7 hari"). */
   jumlahAwal?: number;
   ragamBuka?: "utama" | "kedua";
+  classNameTombol?: string;
 }) {
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
@@ -61,6 +63,7 @@ export function LembarKirimDana({
       <Tombol
         type="button"
         ragam={ragamBuka}
+        className={classNameTombol}
         onClick={() => {
           putar();
           setPesan(null);

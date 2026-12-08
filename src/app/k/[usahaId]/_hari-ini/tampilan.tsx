@@ -141,7 +141,7 @@ export function BagianJatah({ jatah, tombol }: { jatah: JatahHariIni; tombol: Re
           <span className="font-bold">Belanja pribadi minggu ini</span>
           <span className="num whitespace-nowrap font-semibold text-redup">
             {formatRupiah(jatah.terpakai_minggu_ini)}
-            {jatah.per_minggu != null ? ` / ${formatRupiah(jatah.per_minggu)}` : ""}
+            {jatah.per_minggu != null ? ` dari jatah ${formatRupiah(jatah.per_minggu)}` : ""}
           </span>
         </div>
         {jatah.per_minggu != null && (

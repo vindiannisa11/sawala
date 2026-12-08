@@ -9,7 +9,7 @@ import { bolehTanaman, masukanTanaman, potongKelayakan } from "@/modul/tanaman/t
 import { hrefLahan } from "@/modul/tanaman/tampil/tujuan";
 import { judulIsiProyeksi, kosongLahanIkut, kosongTanpaMusim, teksDasarKelayakan, type PeranTeks } from "@/modul/tanaman/tampil/teks";
 import { formatRupiah } from "@/inti/angka";
-import { GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
+import { GAYA_TAUTAN_KALIMAT, GAYA_TAUTAN_LANJUT, Kartu, Kosong } from "@/ui/dasar";
 import { KepalaLaporan } from "../_bagian/kepala";
 import { KartuLaporanTertutup } from "../_bagian/tertutup";
 import { HeroProyeksi, KartuKelayakan, KartuProyeksi, TabelSensitivitas, type GerbangKelayakan } from "./tampil";
@@ -76,7 +76,18 @@ export default async function LaporanKelayakan({ params }: { params: Promise<{ u
     );
   }
 
-  const dasarTeks = <p className="text-sm text-redup">{teksDasarKelayakan(peran)}</p>;
+  const dasarTeks =
+    peran === "pemodal" && dto.href_ubah ? (
+      <p className="text-sm text-redup">
+        Dihitung untuk musim berjalan.{" "}
+        <Link href={dto.href_ubah} className={`${GAYA_TAUTAN_KALIMAT} print:hidden`}>
+          Ganti di Pengaturan › Parameter
+        </Link>
+        .
+      </p>
+    ) : (
+      <p className="text-sm text-redup">{teksDasarKelayakan(peran)}</p>
+    );
   if (dto.kosong === "tanpa_lahan_ikut") {
     return (
       <>

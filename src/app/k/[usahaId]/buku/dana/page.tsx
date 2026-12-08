@@ -98,7 +98,7 @@ export default async function BukuDana({ params }: { params: Promise<{ usahaId: 
         </Kartu>
       )}
 
-      <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama. Ketuk kiriman untuk melihat belanja yang ditutupnya.">
+      <Kartu judul="Riwayat kiriman dan pemakaiannya" keterangan="Kiriman dipakai berurutan dari yang terlama. Pilih kiriman untuk melihat belanja yang ditutupnya.">
         {t.kiriman.length === 0 ? (
           <Kosong ikon="dana">Belum ada kiriman dana operasional.</Kosong>
         ) : (

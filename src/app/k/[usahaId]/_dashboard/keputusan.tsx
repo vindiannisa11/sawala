@@ -46,7 +46,12 @@ function KartuProyeksiLaba({ proyeksi }: { proyeksi: NonNullable<DtoProyeksiDash
           </>
         )}
       </div>
-      <div className="mt-auto border-t border-garis pt-2">
+      <div className="mt-auto flex flex-wrap items-center gap-x-5 border-t border-garis pt-2">
+        {kosong && proyeksi.href_isi && (
+          <Link href={proyeksi.href_isi} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
+            Isi parameter tanam ›
+          </Link>
+        )}
         <Link href={proyeksi.href} className={`${GAYA_TAUTAN_LANJUT} -my-1.5`}>
           Lihat kelayakan ›
         </Link>

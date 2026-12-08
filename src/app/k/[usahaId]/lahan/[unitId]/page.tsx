@@ -213,9 +213,10 @@ function PernyataanKelayakan({ f, namaMusim }: { f: NonNullable<DtoKartuLahan["k
       </Kartu>
     );
   }
-  const butir: [string, string][] = [
+  const ketRealisasi = f.realisasi_per_rencana != null ? `${persen(f.realisasi_per_rencana)} dari rencana` : undefined;
+  const butir: [string, string, string?][] = [
     ["Rencana biaya musim", rp(f.rencana_biaya)],
-    ["Realisasi biaya musim", `${rp(f.realisasi_biaya)}${f.realisasi_per_rencana != null ? ` (${persen(f.realisasi_per_rencana)} dari rencana)` : ""}`],
+    ["Realisasi biaya musim", rp(f.realisasi_biaya), ketRealisasi],
     ["Perkiraan biaya akhir musim", rp(f.perkiraan_akhir)],
     ["Estimasi hasil", f.estimasi_hasil_kg == null ? "—" : `${formatAngka(f.estimasi_hasil_kg, 0)} kg`],
     ["Titik impas", f.impas.volume_kg == null ? "—" : `${formatAngka(f.impas.volume_kg, 0)} kg`],
@@ -231,8 +232,8 @@ function PernyataanKelayakan({ f, namaMusim }: { f: NonNullable<DtoKartuLahan["k
       keterangan={`${frasaMusim(namaMusim, true)}; biaya Umum dibagi ke lahan yang ikut musim. Titik impas memakai harga jual acuan; estimasi penerimaan dan laba memakai harga jual proyeksi.`}
     >
       <div className="flex flex-col divide-y divide-garis">
-        {butir.map(([a, v]) => (
-          <BarisNilai key={a} label={a} nilai={v} />
+        {butir.map(([a, v, ket]) => (
+          <BarisNilai key={a} label={a} nilai={v} keterangan={ket} />
         ))}
       </div>
       {f.pos_dilewati > 0 && <p className="text-xs text-redup">{teksPosBelumDiketahui(f.pos_dilewati)}</p>}

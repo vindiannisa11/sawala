@@ -176,7 +176,7 @@ function KartuAset({
             label: "Perolehan",
             nilai: (
               <>
-                <span className="num font-bold">{formatRupiah(b.perolehan)}</span>{" "}
+                <span className="num whitespace-nowrap font-bold">{formatRupiah(b.perolehan)}</span>{" "}
                 <span className="font-normal text-redup">{b.tanggal_perolehan ? `sejak ${tglPendek(b.tanggal_perolehan)}` : "belum ada transaksi"}</span>
               </>
             ),
@@ -185,7 +185,7 @@ function KartuAset({
           {
             kunci: "akumulasi",
             label: `Akumulasi (${formatAngka(b.musim_disusutkan, 0)} musim)`,
-            nilai: <span className="num font-bold">{formatRupiah(b.akumulasi)}</span>,
+            nilai: <span className="num whitespace-nowrap font-bold">{formatRupiah(b.akumulasi)}</span>,
           },
         ]}
       />

@@ -49,10 +49,10 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
       )}
       {!kebun.length && !bolehBuat && (
         <Kartu>
-          <p className="text-base">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari HP ini.</p>
+          <p className="text-base">Minta Pemodal kebun mengirim tautan undangan, lalu buka tautan itu dari peramban di perangkat ini.</p>
         </Kartu>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {bolehBuat && (
           <TautanTombol href="/kebun/baru" ragam="utama">
             {kebun.length ? "Buat kebun baru" : "Buat kebun pertama"}
@@ -61,7 +61,7 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
         <TautanTombol href="/akun">Akun saya</TautanTombol>
         {p.admin_situs && <TautanTombol href="/admin">Admin situs</TautanTombol>}
         <form action={aksiKeluar}>
-          <Tombol ragam="teks" className="px-2">
+          <Tombol ragam="teks" className="min-w-11 px-0 sm:px-2">
             Keluar
           </Tombol>
         </form>

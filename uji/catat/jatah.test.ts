@@ -54,8 +54,8 @@ beforeAll(async () => {
 afterAll(() => u?.tutup());
 
 /** Temuan walkthrough Tahap 6 S-2: kalimat Pengelola menyebut tombol jatah, bukan "jatah belum diatur". */
-const BELUM_DITANDAI = "Tombol jatah belum bisa dipakai: Pemodal belum menandai sub kategori jatah.";
-const SUB_TIDAK_SIAP = "Tombol jatah belum bisa dipakai: sub kategori jatah perlu diperiksa Pemodal.";
+const BELUM_DITANDAI = "Tombol jatah belum bisa dipakai: Pemodal belum menyiapkan kategori jatahnya.";
+const SUB_TIDAK_SIAP = "Tombol jatah belum bisa dipakai: kategori jatah perlu diperiksa Pemodal.";
 
 describe("keadaanJatah (fungsi murni, K-3)", () => {
   const sub = { sub: { id: "s", nama: "Jatah" }, siap: true };

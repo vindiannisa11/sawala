@@ -54,7 +54,7 @@ export function KepalaPantau({
   const fase = teksFase(p.fase.kode, p.fase.nama);
   const bawaan = p.umur_panen.bawaan || p.panen.bawaan;
   return (
-    <div className="flex min-w-0 flex-col gap-2.5">
+    <div className="flex h-full min-w-0 flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
         {judul === "pil" && <PilLahan kode={p.kode} />}
         <span className="text-sm text-redup">{teksLuas(p, satuanUkuran)}</span>
@@ -78,7 +78,7 @@ export function KepalaPantau({
         <li className={p.tanggal_tanam ? "font-semibold" : "text-sm text-redup"}>{p.panen.teks}</li>
         {p.kegiatan_terakhir && (
           <li>
-            <Link href={p.kegiatan_terakhir.href} className="group inline-flex min-h-11 flex-wrap items-baseline gap-x-1 py-1 text-sm text-redup no-underline hover:text-tinta">
+            <Link href={p.kegiatan_terakhir.href} className="group -my-2 inline-flex min-h-11 flex-wrap items-baseline gap-x-1 py-1 text-sm text-redup no-underline hover:text-tinta">
               <span>{`Kegiatan terakhir ${tanggalPendek(p.kegiatan_terakhir.tanggal)}${p.kegiatan_terakhir.uraian ? ":" : ""}`}</span>
               {p.kegiatan_terakhir.uraian ? (
                 <span className="font-semibold text-hijau-teks group-hover:underline">{`${p.kegiatan_terakhir.uraian} ›`}</span>
@@ -119,7 +119,7 @@ export function KepalaPantau({
           {impas.rasio != null && impas.rasio < 1 && <ChipStatus nada="perhatian" label="Di bawah impas" />}
         </p>
       )}
-      {aksi && <div className="flex flex-wrap items-center gap-2 pt-1">{aksi}</div>}
+      {aksi && <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">{aksi}</div>}
     </div>
   );
 }

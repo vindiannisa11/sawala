@@ -4,7 +4,7 @@ import { hitungKini } from "@/app/_server/hitung";
 import { formatAngka, formatRupiah, uraiDesimal, uraiRupiah } from "@/inti/angka";
 import { label } from "@/inti/hitung/label";
 import type { StatusTransaksi, SumberDana } from "@/inti/hitung/jenis";
-import { tanggalPanjang } from "@/inti/waktu";
+import { tanggalPendek } from "@/inti/tampil/teks-umum";
 import { Kartu, Pesan, TautanTombol } from "@/ui/dasar";
 import { Rincian } from "@/ui/rincian";
 import { kunciSah } from "@/ui/draf/kunci";
@@ -101,7 +101,7 @@ function RingkasanBelanja({ awal, opsi, usahaId, foto }: { awal: IsianAwal; opsi
   const q = uraiDesimal(awal.kuantitas);
   const h = uraiRupiah(awal.harga_satuan);
   const baris: [string, string | null][] = [
-    ["Tanggal", tanggalPanjang(awal.tanggal)],
+    ["Tanggal", tanggalPendek(awal.tanggal)],
     ["Kategori", [kat, sub?.nama].filter(Boolean).join(" › ") || null],
     ["Bahan stok", bahan?.nama ?? null],
     ["Rincian", q != null ? `${formatAngka(q, 3)} ${satuan ?? ""}${h != null ? ` × ${formatRupiah(h)}` : ""}`.trim() : null],

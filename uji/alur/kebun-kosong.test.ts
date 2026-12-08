@@ -282,7 +282,7 @@ describe("§8.3 hariIni 2027-03-10 sebelum susun", () => {
     const p12 = await panel(kb.G, "2027-03-12");
     // 30 takar, Siram, HOK 1,5 dengan nama satuan bertanda HOK milik pengguna ("orang-hari").
     expect(p12.jadwal).toHaveLength(1);
-    expect(p12.jadwal[0]).toMatchObject({ lahan: "A2", uraian: "Siram Alfa", keterangan: "Pupuk Alfa 30 takar; Siram; 1,5 orang-hari", status_catat: null });
+    expect(p12.jadwal[0]).toMatchObject({ lahan: "A2", uraian: "Siram Alfa", keterangan: "Pupuk Alfa 30 takar, Siram, 1,5 orang-hari", status_catat: null });
     // 04-26: A1 HST 56 ≥ umur panen awal 55 → fase panen memakai nama fase pengguna.
     const p26 = await panel(kb.G, "2027-04-26");
     expect(p26.unit.find((u) => u.lahan === "A1")!.fase).toBe("Petik");

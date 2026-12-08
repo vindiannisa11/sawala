@@ -237,7 +237,7 @@ export default async function HalamanTimeline({ params, searchParams }: { params
                   <span className="font-semibold">{j.nama}</span>
                   <span className="flex items-center gap-2 text-sm text-redup">
                     {j.cara_label}
-                    {j.patokan_kosong && <ChipStatus nada="perhatian" label="patokan belum diisi" />}
+                    {j.patokan_kosong && <ChipStatus nada="perhatian" label="Patokan belum diisi" />}
                   </span>
                 </li>
               ))}

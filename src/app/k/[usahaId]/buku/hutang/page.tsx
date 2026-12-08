@@ -43,6 +43,7 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
         tahunUsaha={tahunUsaha}
         golongan={opsiGolongan()}
         saranPihak={saranPihak}
+        classNameTombol="w-full sm:w-auto"
       />
     );
   }

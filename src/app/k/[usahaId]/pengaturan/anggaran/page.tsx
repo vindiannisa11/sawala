@@ -227,7 +227,7 @@ function BarisPosTampil({
         </p>
         {lahan.length > 0 && (
           <p className="num text-[13px] text-redup">
-            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "belum diisi" : formatAngka(u.kuantitas, 3)}`).join(", ")}
+            {lahan.map((u) => `${u.kode} ${u.kuantitas == null ? "belum diisi" : `${formatAngka(u.kuantitas, 3)}${b.satuan ? ` ${b.satuan}` : ""}`}`).join(", ")}
           </p>
         )}
       </div>

@@ -108,7 +108,7 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
             judul={`Hapus hutang ${h.pihak}?`}
             keterangan={
               <>
-                Hutang kepada <b>{h.pihak}</b> sebesar <b className="num">{formatRupiah(h.jumlah_awal)}</b> dihapus dari buku.
+                Hutang kepada <b>{h.pihak}</b> sebesar <b className="num whitespace-nowrap">{formatRupiah(h.jumlah_awal)}</b> dihapus dari buku.
               </>
             }
             tombol="Ya, hapus hutang"
@@ -136,7 +136,7 @@ export default async function DetailHutang({ params }: { params: Promise<{ usaha
             </div>
           }
         />
-        {h.uraian && <p className="text-base text-redup">{h.uraian}</p>}
+        {h.uraian && <p className="pl-14 text-base text-redup">{h.uraian}</p>}
       </div>
 
       {kelola ?? <KeteranganBaca>Hutang dicatat dan dibayar oleh Pemodal. Anda melihat saja.</KeteranganBaca>}

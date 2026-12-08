@@ -469,7 +469,7 @@ export function LiniMasa({
   const tick = tickTakBerdesakan(
     sumbu.tanda.flatMap((t, i, semua) => {
       const pos = posisiPada(hariSejak(sumbu.awal, t), 0, maks);
-      return pos == null ? [] : [{ pos, teks: labelMinggu(t, i > 0 ? semua[i - 1] : null) }];
+      return pos == null ? [] : [{ pos, teks: i === semua.length - 1 ? tanggalPendek(t) : labelMinggu(t, i > 0 ? semua[i - 1] : null) }];
     }),
   );
 
@@ -491,6 +491,8 @@ export function LiniMasa({
     />
   );
 
+  const indeksLabelHariIni = lajur.findIndex((l) => l.tanggal_tanam != null);
+
   return (
     <GrafikKartu
       id={id}
@@ -503,9 +505,8 @@ export function LiniMasa({
       tabel={tabel}
     >
       <div className="flex min-w-0 flex-col">
-        {posHariIni != null && <LabelHariIni pos={posHariIni} teks={TEKS_HARI_INI} />}
         <ul className="flex flex-col gap-2.5">
-          {lajur.map((l) => (
+          {lajur.map((l, idx) => (
             <li key={l.unit_id} className="flex min-w-0 flex-col gap-1">
               <p className="flex flex-wrap items-center gap-1.5 text-sm">
                 <PilLahan kode={l.kode} />
@@ -515,6 +516,7 @@ export function LiniMasa({
                   </span>
                 )}
               </p>
+              {posHariIni != null && idx === indeksLabelHariIni && <LabelHariIni pos={posHariIni} teks={TEKS_HARI_INI} />}
               {l.tanggal_tanam ? (
                 <>
                   <div aria-hidden="true" className="relative h-[18px]">

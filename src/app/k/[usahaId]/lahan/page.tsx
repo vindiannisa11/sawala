@@ -239,7 +239,7 @@ export default async function HalamanLahan({ params, searchParams }: { params: P
           {dto.impas && (
             <PeluruImpas
               judul={`Titik impas per ${unit.toLowerCase()}`}
-              keterangan={`${frasaMusim(musim.nama, true)}.`}
+              keterangan={`Berlaku untuk ${frasaMusim(musim.nama)}.`}
               baris={dto.impas}
               hargaAcuan={hargaAcuan}
               satuan="kg"

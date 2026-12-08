@@ -49,18 +49,23 @@ export function BarisNilai({
   return (
     <div className={`flex items-baseline justify-between gap-3 ${gaya}${redup ? " text-redup" : ""}${className ? ` ${className}` : ""}`}>
       <span className="min-w-0 break-words">
-        {href ? (
+        {ekor != null ? (
+          <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {href ? (
+              <Link href={href} className={GAYA_TAUTAN_LABEL}>
+                {label}
+              </Link>
+            ) : (
+              label
+            )}{" "}
+            {ekor}
+          </span>
+        ) : href ? (
           <Link href={href} className={GAYA_TAUTAN_LABEL}>
             {label}
           </Link>
         ) : (
           label
-        )}
-        {ekor != null && (
-          <>
-            {" "}
-            {ekor}
-          </>
         )}
         {keterangan && <span className="block text-xs text-redup">{keterangan}</span>}
       </span>
@@ -131,7 +136,7 @@ export function ButirAngka({
   const Label = dalamDl ? "dt" : "span";
   const Nilai = dalamDl ? "dd" : "span";
   return (
-    <div className={`flex min-w-0 flex-col gap-0.5${sisipan ? " rounded-xl border border-garis bg-latar p-3" : ""}`}>
+    <div className={`flex min-w-0 flex-col gap-0.5${sisipan ? " justify-between rounded-xl border border-garis bg-latar p-3" : ""}`}>
       <Label className="text-xs font-bold uppercase tracking-wide text-redup">{label}</Label>
       <Nilai className="num break-words text-[17px] font-extrabold leading-tight">{nilaiAtauBelumAda(nilai ?? "—")}</Nilai>
       {keterangan && <span className="text-xs text-redup">{keterangan}</span>}

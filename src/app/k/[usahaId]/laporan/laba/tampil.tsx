@@ -331,7 +331,7 @@ function TabelLaba({ dto, kaki }: { dto: DtoLaba; kaki?: ReactNode }) {
           )}
         </tbody>
       </Tabel>
-      <div className="max-w-md">
+      <div>
         <RingkasKebun total={dto.total} />
       </div>
       {dto.semua.some((m) => m.catatan_potong) && (

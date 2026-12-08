@@ -13,12 +13,13 @@
  *   11 kolom tidak muat A4 tegak), kartu musim HP `print:hidden`; jumlah musim ditutup ada di `tfoot` tabel. Grid jatuh
  *   ke satu kolom saat dicetak.
  */
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BarisPembayaran, DtoBagiHasil, MusimBagiHasil } from "@/inti/tampil/laporan/jenis";
-import { NAMA_BAYAR, NAMA_BH, TEKS_PARAMETER_TIDAK_TERSIMPAN } from "@/inti/tampil/laporan/nama";
+import { NAMA_BAYAR, NAMA_BH, TEKS_KOSONG, TEKS_PARAMETER_TIDAK_TERSIMPAN } from "@/inti/tampil/laporan/nama";
 import { teksJudulPorsi } from "@/inti/tampil/laporan/teks";
 import { rupiahBertanda, tanggalPendek } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Kosong } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_KALIMAT, Kartu, Kosong } from "@/ui/dasar";
 import { BelumAda, KOLOM_LENGKET, SEL_ANGKA_PADAT, SEL_LABEL_PADAT, SEL_PADAT, SUB_SEL, TR_BARIS, TR_JUMLAH, TR_KEPALA, Tabel } from "@/ui/tabel";
 import { BarisPernyataan, TotalPernyataan } from "../_bagian/pernyataan";
 import { KartuMusimBagiHasil } from "./kartu-musim";
@@ -52,12 +53,14 @@ export function TampilanBagiHasil({
   dto,
   tombolBayar,
   aksiBaris,
+  hrefTutup,
 }: {
   dto: DtoBagiHasil;
   /** Pemodal: pulau Catat pembayaran (selalu terpasang; mati bila tidak ada sisa). */
   tombolBayar?: ReactNode;
   /** Pemodal: Ubah/Hapus per baris riwayat. */
   aksiBaris?: (b: BarisPembayaran) => ReactNode;
+  hrefTutup?: string | null;
 }) {
   const musim = urutMusimBagiHasil(dto.musim);
   const adaDitutup = musim.some((m) => m.ditutup);
@@ -65,7 +68,7 @@ export function TampilanBagiHasil({
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start print:flex print:flex-col">
       <div className="lg:col-start-1 lg:row-start-1">
-        <KartuSaatIni dto={dto} tombolBayar={tombolBayar} />
+        <KartuSaatIni dto={dto} tombolBayar={tombolBayar} hrefTutup={hrefTutup} />
       </div>
 
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:row-start-2">
@@ -85,7 +88,7 @@ export function TampilanBagiHasil({
   );
 }
 
-function KartuSaatIni({ dto, tombolBayar }: { dto: DtoBagiHasil; tombolBayar?: ReactNode }) {
+function KartuSaatIni({ dto, tombolBayar, hrefTutup }: { dto: DtoBagiHasil; tombolBayar?: ReactNode; hrefTutup?: string | null }) {
   return (
     <Kartu judul={TEKS_BAGI_HASIL.saat_ini}>
       <div className="flex flex-col gap-1">
@@ -96,7 +99,23 @@ function KartuSaatIni({ dto, tombolBayar }: { dto: DtoBagiHasil; tombolBayar?: R
         <BarisPernyataan label={NAMA_BAYAR.saldo_rugi} nilai={dto.kini.saldo_rugi} redup={dto.kini.saldo_rugi === 0} />
         <BarisPernyataan label={NAMA_BAYAR.saldo_piutang} nilai={dto.kini.saldo_piutang} redup={dto.kini.saldo_piutang === 0} />
       </div>
-      {dto.kosong ? <Kosong ikon="bagi-hasil">{dto.kosong}</Kosong> : tombolBayar}
+      {dto.kosong ? (
+        <Kosong ikon="bagi-hasil">
+          {dto.kosong === TEKS_KOSONG.bagi_hasil_pemodal && hrefTutup ? (
+            <>
+              Bagi hasil menjadi tetap saat musim ditutup. Tutup buku di{" "}
+              <Link href={hrefTutup} className={GAYA_TAUTAN_KALIMAT}>
+                Laporan › Tutup buku musim
+              </Link>
+              .
+            </>
+          ) : (
+            dto.kosong
+          )}
+        </Kosong>
+      ) : (
+        tombolBayar
+      )}
     </Kartu>
   );
 }

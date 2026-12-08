@@ -234,15 +234,20 @@ async function HariIniPengelola({ usahaId }: { usahaId: string }) {
 
             {dto.kasbon.banyak > 0 && (
               <section className="flex flex-col gap-3 rounded-kartu border-2 border-rangka bg-kartu p-4 sm:p-5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-extrabold leading-tight">
-                    Kasbon upah masih terbuka
-                  </h2>
-                  {dto.kasbon.banyak > 1 && (
-                    <span className="num text-sm font-bold text-redup">
-                      {dto.kasbon.banyak} kasbon, {formatRupiah(dto.kasbon.jumlah)}
-                    </span>
-                  )}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <h2 className="text-lg font-extrabold leading-tight">
+                      Kasbon upah masih terbuka
+                    </h2>
+                    {dto.kasbon.banyak > 1 && (
+                      <span className="num text-sm font-bold text-redup">
+                        {formatRupiah(dto.kasbon.jumlah)}
+                      </span>
+                    )}
+                  </div>
+                  <Chip ragam="netral">
+                    <span className="num">{dto.kasbon.banyak}</span>
+                  </Chip>
                 </div>
                 <ul className="flex flex-col divide-y divide-garis border-t border-garis">
                   {dto.kasbon.baris.map((k) => (

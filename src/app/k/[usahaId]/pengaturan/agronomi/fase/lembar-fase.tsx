@@ -77,7 +77,7 @@ export function LembarFase({
             <Isian name="nama" required maxLength={60} defaultValue={awal?.nama ?? ""} autoComplete="off" />
           </Label>
           <Label
-            judul={`HST mulai${satuan}`}
+            judul={satuanUmur ? `${satuanUmur} mulai` : "Umur mulai"}
             bantuan={panen ? "Fase panen mulai pada umur panen musim ini, jadi tidak diisi." : "Boleh kosong: fase tampil sebagai label saja, tanpa ruas di pita fase."}
           >
             <Isian

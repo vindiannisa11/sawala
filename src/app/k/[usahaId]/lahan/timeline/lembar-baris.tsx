@@ -17,6 +17,8 @@ import { Lembar } from "@/ui/lembar";
 import { useKunciKirim } from "@/ui/draf/isian-kirim";
 import { GAYA_TEKS_PANJANG, Isian, Label, Pesan, Pilih, Tombol } from "@/ui/dasar";
 import { IsianDesimal } from "@/ui/angka";
+import { formatAngka } from "@/inti/angka";
+import { angkaBertanda } from "@/inti/tampil/teks-umum";
 import { LembarHapus } from "@/ui/lembar-hapus";
 import { PilihanTombol } from "@/ui/pilihan";
 import type { BarisTimelineDto } from "@/modul/tanaman/tampil/jenis";
@@ -114,7 +116,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <Label judul={umur.singkat} bantuan={`${HST_MIN} sampai ${HST_MAKS}; kosong hanya untuk fase panen.`}>
+        <Label judul={umur.singkat} bantuan={`${angkaBertanda(HST_MIN)} sampai ${formatAngka(HST_MAKS, 0)}; kosong hanya untuk fase panen.`}>
           {/* HST boleh negatif (HST_MIN); inputMode numeric tidak dipakai karena papan angka iOS tidak punya tanda minus. */}
           <Isian name="hst" type="text" autoComplete="off" maxLength={5} defaultValue={awal.hst} className="num" />
         </Label>
@@ -162,7 +164,7 @@ function IsiBaris({ awal, opsi, umur }: { awal: NilaiBaris; opsi: OpsiBaris; umu
       ) : (
         <input type="hidden" name="satuan_dosis" value="pakai" />
       )}
-      <IsianDesimal name="tangki_per_1000" judul="Tangki per 1.000 m²" awal={awal.tangki} bolehKosong />
+      <IsianDesimal name="tangki_per_1000" judul="Tangki per 1.000 m²" awal={awal.tangki} bolehKosong bantuan="Jumlah tangki per 1.000 m²; kosongkan bila tidak relevan." />
       <Label judul="Jenis kerja">
         <Pilih name="jenis_kerja_id" defaultValue={awal.jenis_kerja_id}>
           <option value="">Tanpa jenis kerja</option>

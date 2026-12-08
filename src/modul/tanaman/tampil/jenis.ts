@@ -355,6 +355,7 @@ export type DtoProyeksiDashboard = {
   bagian_pengelola: number | null;
   porsi_label: string;
   href: string;
+  href_isi?: string | null;
   isi_kurang: boolean;
 } | null;
 

@@ -72,7 +72,7 @@ export function BagianTerlewat({
     <>
       {tampilKartu && (
         <section id="terlewat" className={`${KARTU} scroll-mt-4`} aria-labelledby="judul-terlewat">
-          <h2 id="judul-terlewat" className="text-lg font-extrabold leading-tight">
+          <h2 id="judul-terlewat" className="border-b border-garis pb-2.5 text-lg font-extrabold leading-tight">
             {`Terlewat (${terlewat.length})`}
           </h2>
           <PesanLembar pesan={pesan} onTutup={() => setPesan(null)} />

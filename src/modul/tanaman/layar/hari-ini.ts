@@ -161,7 +161,7 @@ export function panelHariIniTanaman(hasil: MasukanPanelTanaman, hariIni: Tanggal
       return {
         unit_id: j.unit_id,
         uraian: t?.kegiatan?.trim() || URAIAN_JADWAL_TANPA_TEKS,
-        keterangan: rinci.length ? rinci.join("; ") : null,
+        keterangan: rinci.length ? rinci.join(", ") : null,
         // W-4: Catat dari Hari ini menaut `rujukan_modul` lewat isian jadwal; relatif (inti memasang dasar dan memeriksa
         // catat_kegiatan serta kunci musim). Hilang sesudah tertaut.
         href_catat: tertaut ? null : hrefCatatDariJadwal("", { timeline_id: j.timeline_id, unit_id: j.unit_id, tanggal: j.tanggal }),

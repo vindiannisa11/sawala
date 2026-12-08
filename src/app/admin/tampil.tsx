@@ -44,6 +44,12 @@ export function HalamanAdmin({
               Daftar kebun
             </Link>
             <Link
+              href="/admin/akun"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-tinta no-underline hover:bg-kartu hover:underline"
+            >
+              Kelola akun
+            </Link>
+            <Link
               href="/akun"
               className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-bold text-tinta no-underline hover:bg-kartu hover:underline"
             >

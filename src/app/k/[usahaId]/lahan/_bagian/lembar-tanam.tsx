@@ -143,7 +143,7 @@ export function LembarTanam({
           usahaId={usahaId}
           penggunaId={penggunaId}
           kunci={kunci}
-          tombol={ragam === "rambut" ? "Simpan keluar rambut" : "Simpan"}
+          tombol={ragam === "rambut" ? "Simpan keluar rambut" : "Simpan tanggal tanam"}
           onOk={(p) => {
             putar();
             setBuka(false);

@@ -43,7 +43,7 @@ export function KartuKontrol({ kontrol }: { kontrol: KontrolDash[] }) {
           <span className="text-lg font-extrabold leading-tight">Kontrol data</span>
           <span className="text-sm text-redup">Pemeriksaan otomatis keseimbangan neraca, kas, stok, dan piutang.</span>
         </span>
-        <span className="flex shrink-0 items-center gap-2.5">
+        <span className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
           <ChipStatus nada={cek > 0 ? "kritis" : "ok"} label={ringkas} />
           <IkonBuka />
         </span>

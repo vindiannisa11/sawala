@@ -85,14 +85,14 @@ function BlokTemplat({ t, umur, aksi, usahaId, penggunaId, onPesan }: { t: DtoTe
           <Label judul={`Umur panen akhir (${umur.singkat})`}>
             <Isian name="umur_panen_akhir_hst" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.umur_panen_akhir_hst)} className="num" />
           </Label>
-          <Label judul="Keluar rambut ke panen awal (hari)">
+          <Label judul="Rambut keluar ke panen, awal (hari)">
             <Isian name="hari_rambut_ke_panen_awal" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.hari_rambut_ke_panen_awal)} className="num" />
           </Label>
-          <Label judul="Keluar rambut ke panen akhir (hari)">
+          <Label judul="Rambut keluar ke panen, akhir (hari)">
             <Isian name="hari_rambut_ke_panen_akhir" type="text" inputMode="numeric" autoComplete="off" maxLength={4} defaultValue={bulat(p.hari_rambut_ke_panen_akhir)} className="num" />
           </Label>
-          <IsianDesimal name="potensi_hasil_min_ton_ha" judul="Potensi hasil minimum (ton/ha)" awal={teksDesimal(p.potensi_hasil_min_ton_ha)} bolehKosong />
-          <IsianDesimal name="potensi_hasil_maks_ton_ha" judul="Potensi hasil maksimum (ton/ha)" awal={teksDesimal(p.potensi_hasil_maks_ton_ha)} bolehKosong />
+          <IsianDesimal name="potensi_hasil_min_ton_ha" judul="Potensi hasil minimum (ton/ha)" satuan="ton/ha" awal={teksDesimal(p.potensi_hasil_min_ton_ha)} bolehKosong />
+          <IsianDesimal name="potensi_hasil_maks_ton_ha" judul="Potensi hasil maksimum (ton/ha)" satuan="ton/ha" awal={teksDesimal(p.potensi_hasil_maks_ton_ha)} bolehKosong />
         </div>
       </FormTL>
     </Kartu>
@@ -226,7 +226,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold leading-tight">Baris templat ({formatAngka(t.baris.length, 0)})</h2>
             <Tombol type="button" onClick={() => bukaBaris(null)}>
-              + Tambah baris
+              Tambah baris
             </Tombol>
           </div>
           {t.baris.length === 0 ? (
@@ -299,7 +299,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
             judul="Fase templat"
             aksi={
               <Tombol type="button" ragam="kedua" ukuran="padat" onClick={() => bukaFase(null)}>
-                + Tambah fase
+                Tambah fase
               </Tombol>
             }
           >
@@ -314,7 +314,7 @@ export function PenyuntingTemplat({ t, umur, aksi, usahaId, penggunaId }: { t: D
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words font-bold">{f.nama}</span>
                       <span className="num text-sm text-redup">
-                        {f.tanda_panen ? "panen" : f.hst_mulai == null ? "label timeline" : `mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
+                        {f.tanda_panen ? "Panen" : f.hst_mulai == null ? "Label timeline" : `Mulai ${formatAngka(f.hst_mulai, 0)} ${umur.singkat}`}
                         {f.tanda_rambut ? ", keluar rambut" : ""}, {formatAngka(f.dipakai, 0)} baris
                       </span>
                     </div>

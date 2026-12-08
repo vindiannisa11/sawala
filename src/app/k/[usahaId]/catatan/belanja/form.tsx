@@ -640,7 +640,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <KartuSeksi judul="Dibebankan dan dibayar">
+          <KartuSeksi judul={pribadi ? "Penerima dan foto" : "Dibebankan dan dibayar"}>
         {pribadi ? (
           <>
             <input type="hidden" name="unit_id" value={lahan ?? ""} />
@@ -760,7 +760,14 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
 
       <KartuSeksi judul="Uraian dan catatan">
         <Label judul="Uraian" bantuan="Boleh dikosongkan.">
-          <Isian name="uraian" defaultValue={mula("uraian")} list={`${idDaftar}-uraian`} autoComplete="off" maxLength={200} placeholder="Misalnya nama bahan dan banyaknya" />
+          <Isian
+            name="uraian"
+            defaultValue={mula("uraian")}
+            list={`${idDaftar}-uraian`}
+            autoComplete="off"
+            maxLength={200}
+            placeholder={pribadi ? "Misalnya makan atau pulsa" : "Misalnya nama bahan dan jumlah"}
+          />
           <datalist id={`${idDaftar}-uraian`}>
             {opsi.saran.uraian.map((s) => (
               <option key={s} value={s} />
@@ -802,7 +809,7 @@ function IsianBelanja({ opsi, awal, nota, untukAwal, ubah, usahaId, onSelesaiNot
               }}
               className="shrink-0 leading-tight"
             >
-              Simpan dan tambah
+              Simpan dan tambah lagi
             </Tombol>
           ) : undefined
         }

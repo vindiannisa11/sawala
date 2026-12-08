@@ -96,7 +96,7 @@ export function KartuKelayakan({ dto, g, hrefLahan }: { dto: DtoKelayakan; g: Ge
   if (!kl) return null;
   const tanpaAcuan = dto.isi_kurang.includes("harga_acuan");
   // §6.2: "pada harga acuan Rp{x}/kg" (PL-26 memakai harga acuan, bukan harga proyeksi).
-  const ketAcuan = tanpaAcuan || kl.harga_acuan == null ? "harga jual acuan belum diisi" : `pada harga jual acuan ${formatRupiah(kl.harga_acuan)}/kg`;
+  const ketAcuan = tanpaAcuan || kl.harga_acuan == null ? "Harga jual acuan belum diisi" : `pada harga jual acuan ${formatRupiah(kl.harga_acuan)}/kg`;
   return (
     <Kartu judul="Kelayakan" keterangan="Lahan yang ikut musim berjalan">
       <div className="flex flex-col">
@@ -115,8 +115,8 @@ export function KartuKelayakan({ dto, g, hrefLahan }: { dto: DtoKelayakan; g: Ge
 export function KartuProyeksi({ dto, g }: { dto: DtoKelayakan; g: GerbangKelayakan }) {
   const pr = dto.proyeksi;
   if (!pr) return null;
-  const isiProd = dto.isi_kurang.includes("produktivitas") ? "belum diisi" : undefined;
-  const isiHarga = dto.isi_kurang.includes("harga_proyeksi") ? "belum diisi" : undefined;
+  const isiProd = dto.isi_kurang.includes("produktivitas") ? "Belum diisi" : undefined;
+  const isiHarga = dto.isi_kurang.includes("harga_proyeksi") ? "Belum diisi" : undefined;
   const potensi = dto.potensi && (dto.potensi.min != null || dto.potensi.maks != null) ? dto.potensi : null;
   return (
     <Kartu judul="Proyeksi" keterangan="Musim berjalan, dari produktivitas dan harga jual proyeksi">

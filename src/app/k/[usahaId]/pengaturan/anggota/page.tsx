@@ -22,7 +22,7 @@ function tanggal(iso: string, f: Intl.DateTimeFormat): ReactNode {
 const LABEL_PERAN = NAMA_PERAN;
 
 const SETELAN: { kode: keyof typeof SETELAN_CEPAT; judul: string; ket: string }[] = [
-  { kode: "operasional_saja", judul: "Operasional saja", ket: "Ketiga sakelar lihat dimatikan." },
+  { kode: "operasional_saja", judul: "Operasional saja", ket: "Ketiga izin lihat dimatikan." },
   { kode: "termasuk_bagi_hasil", judul: "Termasuk bagi hasil", ket: "Pengelola melihat laba per musim dan bagi hasil." },
   { kode: "semua_terbuka", judul: "Semua terbuka", ket: "Pengelola melihat semua laporan." },
 ];

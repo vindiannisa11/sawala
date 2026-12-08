@@ -129,7 +129,7 @@ export default async function LaporanBagiHasil({ params, searchParams }: { param
           </span>
         )}
       </p>
-      <TampilanBagiHasil dto={dto} tombolBayar={tombolBayar} aksiBaris={aksiBaris} />
+      <TampilanBagiHasil dto={dto} tombolBayar={tombolBayar} aksiBaris={aksiBaris} hrefTutup={pemodal ? hrefLaporan(dasar, "tutup_buku") : null} />
     </>
   );
 }

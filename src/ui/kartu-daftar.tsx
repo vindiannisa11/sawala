@@ -85,7 +85,7 @@ export function KartuDaftar({
   children?: ReactNode;
 }) {
   return (
-    <Kartu judul={judul} ikon={ikon} nadaIkon={nadaIkon} aksi={ringkasan != null ? <span className="num text-sm font-bold text-redup">{ringkasan}</span> : undefined}>
+    <Kartu judul={judul} ikon={ikon} nadaIkon={nadaIkon} aksi={ringkasan != null ? <span className="num basis-full text-sm font-bold text-redup sm:basis-auto">{ringkasan}</span> : undefined}>
       {kosong ?? <ul className="-mb-2 flex flex-col divide-y divide-garis border-t border-garis">{children}</ul>}
       {catatan && <p className="text-[13px] text-redup">{catatan}</p>}
     </Kartu>

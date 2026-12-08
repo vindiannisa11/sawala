@@ -124,7 +124,7 @@ export function PenyediaIkut({
           usahaId={usahaId}
           penggunaId={penggunaId}
           kunci={kunci}
-          tombol="Simpan"
+          tombol="Simpan pilihan"
           onOk={(p) => {
             putar();
             setBuka(false);

@@ -443,7 +443,12 @@ export function LencanaPesan({ ragam }: { ragam: RagamPesan }) {
 
 /** Keterangan "baca saja" (§4.4): banner biru penjelas akses baca-saja, mis. untuk Pengelola di Buku. */
 export function KeteranganBaca({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-2.5 text-sm font-semibold text-info-teks">{children}</p>;
+  return (
+    <p className="flex items-start gap-2.5 rounded-xl border-2 border-rangka bg-info-muda px-3.5 py-3 text-base font-semibold text-info-teks">
+      <LencanaPesan ragam="info" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </p>
+  );
 }
 
 /**
@@ -569,10 +574,10 @@ export function JudulHalaman({
   ikonSelalu?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="flex min-w-0 items-end gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         {ikon && (
-          <span className={gabung(ikonSelalu ? "flex" : "hidden lg:flex", "mb-0.5 print:hidden")}>
+          <span className={gabung(ikonSelalu ? "flex" : "hidden lg:flex", "print:hidden")}>
             <KotakIkon nama={ikon} />
           </span>
         )}
@@ -601,9 +606,9 @@ export function KepalaSubHalaman({
   aksi?: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-start gap-3">
       <TautanKembali href={kembali} label={labelKembali} />
-      <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           {keterangan && <span className="text-sm font-semibold text-redup">{keterangan}</span>}
           <h1 className="break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-[28px]">{judul}</h1>

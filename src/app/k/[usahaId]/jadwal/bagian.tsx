@@ -144,7 +144,7 @@ export function DaftarBelanja({
                   <th scope="row" className={SEL_LABEL_PADAT}>
                     <div className="flex flex-col items-start gap-1">
                       <span className="break-words font-bold">
-                        {b.nama}
+                        <span className="whitespace-nowrap">{b.nama}</span>
                         {b.satuan && <span className="font-normal text-redup"> ({b.satuan})</span>}
                       </span>
                       {!diketahui ? null : b.kurang > 0 ? <ChipStatus nada="perhatian" label="Kurang" /> : b.butuh > 0 ? <ChipStatus nada="ok" label="Cukup" /> : null}

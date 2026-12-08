@@ -258,7 +258,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
 
       <Kartu
         judul={`${formatAngka(hal.banyak)} transaksi`}
-        aksi={<span className="num text-lg font-extrabold">{formatRupiah(hal.total_jumlah)}</span>}
+        aksi={<span className="num text-lg font-extrabold leading-tight">{formatRupiah(hal.total_jumlah)}</span>}
       >
         {bolehPeriksa && belumDiperiksa.length >= 2 && (
           <TandaiSemuaDiperiksa usahaId={usahaId} penggunaId={kx.pengguna.id} ids={belumDiperiksa} />

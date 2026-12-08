@@ -241,7 +241,7 @@ describe("potongHariIni: jatah", () => {
   it("sub jatah tidak ditandai → tombol mati dengan penjelasan sesuai peran", async () => {
     await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { tanda_jatah: false });
     try {
-      expect((await dto(G)).jatah).toMatchObject({ siap_tombol: false, alasan_mati: "Tombol jatah belum bisa dipakai: Pemodal belum menandai sub kategori jatah." });
+      expect((await dto(G)).jatah).toMatchObject({ siap_tombol: false, alasan_mati: "Tombol jatah belum bisa dipakai: Pemodal belum menyiapkan kategori jatahnya." });
       expect((await dto(P)).jatah.alasan_mati).toMatch(/Pengaturan › Daftar/);
     } finally {
       await A.ubah(P, "atur_usaha", S.sub_kategori, id.subJatah, { tanda_jatah: true });
@@ -383,7 +383,7 @@ describe("panel modul (Tanaman, K-12/K-15)", () => {
       {
         unit_id: "u1",
         uraian: "Kegiatan dari timeline",
-        keterangan: "kebutuhan bahan 2,5; 3 HOK",
+        keterangan: "kebutuhan bahan 2,5, 3 HOK",
         href_catat: `/catatan/kegiatan?dari=jadwal&baris=t&lahan=u1&tanggal=${HARI}`,
         status_catat: null,
       },
@@ -446,7 +446,7 @@ describe("panel Tanaman Tahap 5 (JP)", () => {
       {
         unit_id: "u1",
         uraian: NAMA.kegiatan,
-        keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan}; ${NAMA.kerja}; 1,5 ${NAMA.hok}`,
+        keterangan: `${NAMA.bahan} 30 ${NAMA.kemasan}, ${NAMA.kerja}, 1,5 ${NAMA.hok}`,
         href_catat: `/catatan/kegiatan?dari=jadwal&baris=t1&lahan=u1&tanggal=${HARI}`,
         status_catat: null,
       },

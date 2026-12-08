@@ -50,13 +50,13 @@ export default async function Lainnya({ params }: { params: Promise<{ usahaId: s
   }
   butir.push(
     {
-      judul: "Dana operasional",
-      rinci: `${teksDana}, riwayat kiriman${pemodal ? "" : " (lihat saja)"}`,
+      judul: pemodal ? "Dana operasional" : "Dana operasional (lihat saja)",
+      rinci: `${teksDana}, riwayat kiriman`,
       href: `${dasar}/buku/dana`,
       ikon: "dana",
       nada: "hijau",
     },
-    { judul: "Hutang", rinci: `Hutang kebun dan pembayarannya${pemodal ? "" : " (lihat saja)"}`, href: `${dasar}/buku/hutang`, ikon: "hutang", nada: "info" },
+    { judul: pemodal ? "Hutang" : "Hutang (lihat saja)", rinci: "Hutang kebun dan pembayarannya", href: `${dasar}/buku/hutang`, ikon: "hutang", nada: "info" },
   );
   if (bolehLaporan) {
     butir.push({ judul: "Laporan", rinci: pemodal ? "Laporan pembukuan" : "Laporan yang diizinkan Pemodal", href: hrefIndeksLaporan(dasar), ikon: "laporan", nada: "hijau" });

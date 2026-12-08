@@ -42,6 +42,7 @@ export function LembarHutang({
   saranPihak,
   kecil,
   ragamBuka = "utama",
+  classNameTombol,
 }: {
   aksi: AksiLembar;
   usahaId: string;
@@ -58,6 +59,7 @@ export function LembarHutang({
   kecil?: boolean;
   /** Ragam tombol pemicu bila bukan `kecil`: `kedua` untuk *Ubah hutang* di zona aksi detail (§4.9). */
   ragamBuka?: "utama" | "kedua";
+  classNameTombol?: string;
 }) {
   const [buka, setBuka] = useState(false);
   const [kunci, putar] = useKunciKirim();
@@ -75,7 +77,7 @@ export function LembarHutang({
           {tombolBuka}
         </button>
       ) : (
-        <Tombol type="button" ragam={ragamBuka} onClick={bukaLembar}>
+        <Tombol type="button" ragam={ragamBuka} className={classNameTombol} onClick={bukaLembar}>
           {tombolBuka}
         </Tombol>
       )}

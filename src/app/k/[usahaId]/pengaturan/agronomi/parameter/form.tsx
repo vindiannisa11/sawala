@@ -83,7 +83,7 @@ function IsiParameterTanam({ dto }: { dto: Dto }) {
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-3 border-t border-garis pt-4">
-        <legend className="float-left mb-2 w-full text-base font-extrabold">Hasil dan harga</legend>
+        <legend className="mb-2 text-base font-extrabold">Hasil dan harga</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           <IsianDesimal name="potensi_hasil_min_ton_ha" judul="Potensi hasil minimum (ton/ha)" satuan="ton/ha" awal={dto.nilai.potensi_hasil_min_ton_ha} bolehKosong />
           <IsianDesimal name="potensi_hasil_maks_ton_ha" judul="Potensi hasil maksimum (ton/ha)" satuan="ton/ha" awal={dto.nilai.potensi_hasil_maks_ton_ha} bolehKosong />
@@ -106,7 +106,7 @@ function IsiParameterTanam({ dto }: { dto: Dto }) {
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-3 border-t border-garis pt-4">
-        <legend className="float-left mb-2 w-full text-base font-extrabold">Tabel sensitivitas</legend>
+        <legend className="mb-2 text-base font-extrabold">Tabel sensitivitas</legend>
         <Daftar dto={dto} k="sensitivitas_produktivitas" judul="Daftar produktivitas (ton/ha)" contoh="10; 12,5; 15" />
         <Daftar dto={dto} k="sensitivitas_harga" judul="Daftar harga jual (Rp/kg)" contoh="4000; 5000; 6000" />
       </fieldset>

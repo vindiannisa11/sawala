@@ -144,6 +144,7 @@ export function potongKartuProyeksi(m: MasukanTanaman, p: P, hariIni: Tanggal): 
     bagian_pengelola: dto.bagian?.pengelola ?? null,
     porsi_label: teksPorsiBagi(m.data.pengaturan.porsi_pengelola),
     href: hrefKelayakan(dasarUsaha(p.usaha_id)),
+    href_isi: isi_kurang ? dto.href_ubah : null,
     isi_kurang,
   };
 }

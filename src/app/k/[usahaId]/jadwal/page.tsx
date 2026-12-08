@@ -175,7 +175,7 @@ export default async function HalamanJadwal({
             ))}
             {hariTampil.length > 0 && !lahanAktif && dto.berikutnya && (
               <p className="text-sm text-redup">
-                {`Sesudah ${tanggalPendek(dto.akhir)}: ${tanggalPendek(dto.berikutnya.tanggal)}, ${dto.berikutnya.kegiatan}${dto.berikutnya.kode ? ` (${dto.berikutnya.kode})` : ""}.`}
+                {`Kegiatan berikutnya setelah ${tanggalPendek(dto.akhir)}: ${dto.berikutnya.kegiatan}${dto.berikutnya.kode ? `, ${unitTunggal.toLowerCase()} ${dto.berikutnya.kode}` : ""} (${tanggalPendek(dto.berikutnya.tanggal)}).`}
               </p>
             )}
           </div>

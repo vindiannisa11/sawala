@@ -160,7 +160,7 @@ describe("Laporan › Kelayakan dan proyeksi: isi", () => {
       expect(html).not.toContain(rupiahBertanda(-biaya));
       expect(html).not.toContain(">Rugi<");
       expect(html).toContain(baris("Bagian Pengelola"));
-      expect(html).toContain("belum diisi");
+      expect(html).toContain("Belum diisi");
     }
     const n = await render(kx("pengelola", { N: true }), TANPA_PRODUKTIVITAS);
     expect(n).toContain("Minta Pemodal mengisi produktivitas dan harga jual proyeksi.");
@@ -178,7 +178,7 @@ describe("Laporan › Kelayakan dan proyeksi: isi", () => {
   it("harga acuan kosong: KL-4/5 — dan kalimat harga acuan", async () => {
     const hasil = hasilDari(kebunKelayakan((x) => (x.tanaman.parameter_tanam = [parameterUji({ harga_jual_acuan_per_kg: null })])));
     const html = await render(kx("pemodal"), hasil);
-    expect(html).toContain("harga jual acuan belum diisi");
+    expect(html).toContain("Harga jual acuan belum diisi");
   });
 
   it("tanpa lahan ikut: kalimat + tautan Lahan, tanpa tabel dan tanpa hero", async () => {

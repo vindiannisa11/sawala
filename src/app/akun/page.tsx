@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { tampilkanPengenal, bacaJejakSaya, usahaSaya, bolehBuatUsaha, SANDI_MIN } from "@/inti/akses";
 import { db, jalurLokal, wajibMasuk } from "../_server/sesi";
 import { tautanMasukan } from "../_server/masukan";
-import { HalamanSempit, Kartu, TautanTombol } from "@/ui/dasar";
+import { HalamanSempit, Kartu, TautanTombol, Tombol } from "@/ui/dasar";
+import { aksiKeluar } from "../masuk/aksi";
 import { Rincian } from "@/ui/rincian";
 import { IsianSandi } from "@/ui/sandi";
 import { FormAksi } from "@/ui/form-aksi";
@@ -61,6 +62,11 @@ export default async function HalamanAkun({ searchParams }: { searchParams: Prom
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <TautanTombol href={kembali.href}>{kembali.label}</TautanTombol>
         <TautanMasukan href={tautanMasukan()} />
+        <form action={aksiKeluar}>
+          <Tombol ragam="teks" className="min-w-11 px-0 sm:px-2">
+            Keluar
+          </Tombol>
+        </form>
       </div>
     </HalamanSempit>
   );

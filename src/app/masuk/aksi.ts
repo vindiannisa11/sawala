@@ -6,7 +6,7 @@ import { db, setelKukiSesi, keluarPerangkatIni, jalurLokal } from "../_server/se
 import { klienKini } from "../_server/ip";
 import { galatSkema, jalankanAksi, teks, type HasilAksi } from "../_server/aksi";
 
-const PESAN_SALAH = "Email/nomor HP atau kata sandi salah.";
+const PESAN_SALAH = "Email atau nomor HP, atau kata sandi salah. Periksa kembali lalu coba lagi.";
 
 /** Batas panjang sebelum pekerjaan apa pun (W2); `masuk()` memeriksa lagi (pertahanan ganda). */
 const IsianMasuk = z

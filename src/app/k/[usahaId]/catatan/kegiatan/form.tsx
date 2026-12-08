@@ -367,9 +367,9 @@ function IsiKegiatan({
     teksUmur = n !== null && n >= 0 ? `${lahan.kode}: ${n} ${opsi.umur.singkat}` : `${lahan.kode}: ${opsi.umur.belumDiketahui}`;
   }
 
-  const opsiLahan: OpsiTombol[] = [{ nilai: "", label: "Umum" }, ...opsi.lahan.map((l) => ({ nilai: l.id, label: labelButir(l, l.kode) }))];
+  const opsiLahan: OpsiTombol[] = [...opsi.lahan.map((l) => ({ nilai: l.id, label: labelButir(l, l.kode) })), { nilai: "", label: "Umum" }];
   const opsiJenis: OpsiTombol[] = opsi.jenis.map((j) => ({ nilai: j.id, label: labelButir(j) }));
-  const saranJenis = (jenisId && opsi.saranPerJenis[jenisId]) || [];
+  const saranJenis = ((jenisId && opsi.saranPerJenis[jenisId]) || []).filter((s) => s.trim().toLowerCase() !== uraian.trim().toLowerCase());
   const bahanTerpakai = new Set(bahan.map((b) => b.bahan_id));
   const bahanBisaDipilih = opsi.bahan.filter((b) => !bahanTerpakai.has(b.id) && !b.nonaktif);
 
@@ -440,7 +440,7 @@ function IsiKegiatan({
               {saranJenis.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {saranJenis.map((s) => (
-                    <Tombol key={s} type="button" ragam="kedua" ukuran="padat" onClick={() => setUraian(s)}>
+                    <Tombol key={s} type="button" ragam="kedua" ukuran="padat" className="rounded-full" onClick={() => setUraian(s)}>
                       {s}
                     </Tombol>
                   ))}

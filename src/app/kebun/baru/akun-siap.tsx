@@ -15,8 +15,8 @@ export function KartuAkunSiap({ pengenal }: { pengenal: string }) {
         Masuk dengan <strong>{pengenal}</strong> dan kata sandi yang baru Anda buat. Simpan kata sandi itu; Sawala tidak bisa menampilkannya lagi.
       </p>
       <p className="text-base">
-        Bila halaman ini terbuka di dalam WhatsApp, buka Sawala di Chrome, masuk sekali, lalu pilih <strong>Tambahkan ke layar utama</strong>. Sesudah itu Sawala
-        bisa dibuka dari ikon di HP tanpa lewat WhatsApp.
+        Bila Anda membuka tautan ini dari WhatsApp di HP, buka Sawala di peramban (Chrome), masuk sekali, lalu pilih{" "}
+        <strong>Tambahkan ke layar utama</strong> agar Sawala bisa dibuka langsung dari layar utama.
       </p>
     </Kartu>
   );

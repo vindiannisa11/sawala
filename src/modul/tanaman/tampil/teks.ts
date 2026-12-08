@@ -37,7 +37,7 @@ export const TEKS_DASAR_KUMULATIF = "Biaya berlahan Umum dibagi ke semua lahan a
 /** Musim belum punya baris tanam (lahan belum diikutkan). */
 export const TEKS_BELUM_DIIKUTKAN = "Lahan belum diikutkan ke musim ini. Biaya Umum sementara dibagi ke semua lahan aktif.";
 
-export const TEKS_CATATAN_TERLIHAT = "Catatan terlihat semua anggota";
+export const TEKS_CATATAN_TERLIHAT = "Catatan terlihat oleh semua anggota.";
 
 export const TEKS_SENSITIVITAS =
   "Laba musim pada tiap pasangan produktivitas dan harga jual. Sel bertanda adalah proyeksi dengan nilai yang diisi sekarang.";
