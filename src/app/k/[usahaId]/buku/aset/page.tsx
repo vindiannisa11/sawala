@@ -90,9 +90,12 @@ export default async function BukuAset({ params }: { params: Promise<{ usahaId: 
         )}
       </Kartu>
 
-      {t.belum_terkait && (
+      {t.belum_terkait && (t.belum_terkait.length > 0 || Math.round(r.belum_terkait) !== 0) && (
         <section id="belum-terkait" className="scroll-mt-4">
-          <Kartu judul="Alat dan infrastruktur belum terkait aset" keterangan="Pilih transaksi yang menjadi satu aset, lalu buat asetnya atau tambahkan ke aset yang ada.">
+          <Kartu
+            judul="Alat dan infrastruktur belum terkait aset"
+            keterangan={t.belum_terkait.length > 0 ? "Pilih transaksi yang menjadi satu aset, lalu buat asetnya atau tambahkan ke aset yang ada." : undefined}
+          >
             <PanelBelumTerkait
               {...dasar}
               baris={t.belum_terkait}

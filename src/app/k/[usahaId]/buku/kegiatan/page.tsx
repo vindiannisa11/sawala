@@ -164,9 +164,9 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
       </PanelSaring>
 
       <div className="grid grid-cols-3 gap-3">
-        <Ubin judul="Orang-HOK" nilai={formatAngka(tk3, 2)} keterangan="kegiatan selesai" />
-        <Ubin judul="HOK harian" nilai={formatAngka(tk4, 2)} keterangan="pekerja harian" />
-        <Ubin judul="Hari kerja" nilai={formatAngka(tk13)} keterangan="tanggal berbeda" />
+        <Ubin judul="Orang-HOK" nilai={formatAngka(tk3, 2)} keterangan="total kegiatan selesai" />
+        <Ubin judul="HOK harian" nilai={formatAngka(tk4, 2)} keterangan="dari pekerja harian" />
+        <Ubin judul="Hari kerja" nilai={formatAngka(tk13)} keterangan="hari berkegiatan selesai" />
       </div>
 
       <Kartu judul={`${formatAngka(baris.length)} kegiatan`}>
@@ -201,7 +201,7 @@ export default async function BukuKegiatan({ params, searchParams }: { params: P
                         {k.status === "rencana" && <ChipStatus nada="info" label="Rencana" />}
                         {umur && n != null && n >= 0 && (
                           <span className="text-xs font-bold text-redup">
-                            {n} {umur.singkat}
+                            Umur {n} {umur.singkat}
                           </span>
                         )}
                       </div>

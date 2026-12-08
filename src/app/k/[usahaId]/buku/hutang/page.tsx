@@ -51,16 +51,21 @@ export default async function BukuHutang({ params }: { params: Promise<{ usahaId
     <>
       {t.boleh_kelola ? <div className="flex flex-wrap items-start gap-3">{tambah}</div> : <KeteranganBaca>Hutang dicatat dan dibayar oleh Pemodal. Anda melihat saja.</KeteranganBaca>}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Ubin judul="Hutang tersisa" nilai={formatRupiah(t.total_sisa)} keterangan={`${t.hutang.filter((h) => h.sisa > 0).length} hutang belum lunas`} />
+      <div className={t.sisa_per_golongan.length > 1 ? "grid grid-cols-2 gap-3 lg:grid-cols-4" : "grid grid-cols-2 gap-3"}>
+        <Ubin
+          judul="Hutang tersisa"
+          nilai={formatRupiah(t.total_sisa)}
+          keterangan={`${t.hutang.filter((h) => h.sisa > 0).length} hutang belum lunas${t.sisa_per_golongan.length === 1 ? ` (${t.sisa_per_golongan[0]!.label.toLowerCase()})` : ""}`}
+        />
         <Ubin
           judul="Jatuh tempo terdekat"
           nilai={t.jatuh_tempo_terdekat ? tglPendek(t.jatuh_tempo_terdekat) : "—"}
           keterangan={t.banyak_tanpa_jatuh_tempo > 0 ? `${t.banyak_tanpa_jatuh_tempo} hutang tanpa jatuh tempo` : undefined}
         />
-        {t.sisa_per_golongan.map((g) => (
-          <Ubin key={g.golongan} judul={g.label} nilai={formatRupiah(g.nilai)} />
-        ))}
+        {t.sisa_per_golongan.length > 1 &&
+          t.sisa_per_golongan.map((g) => (
+            <Ubin key={g.golongan} judul={g.label} nilai={formatRupiah(g.nilai)} />
+          ))}
       </div>
       {/* HT-4 hanya menjumlah sisa positif, sedangkan per golongan bertanda (ATURAN 19 no. 26): selisihnya dijelaskan. */}
       {lebihBayar > 0 && (
@@ -106,11 +111,15 @@ function BarisHutang({ h, href }: { h: HutangTampil; href: string }) {
   return (
     <Link href={href} className="flex min-h-14 items-center gap-3 py-3 text-tinta no-underline hover:bg-latar sm:-mx-2 sm:rounded-dalam sm:px-2">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-extrabold">{h.pihak}</span>
+        <div className="flex items-start justify-between gap-2">
+          <span className="min-w-0 flex-1 text-base font-extrabold">{h.pihak}</span>
+          <span className="num shrink-0 whitespace-nowrap text-base font-extrabold">
+            {h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
           <ChipStatus nada={h.status === "lunas" ? "netral" : h.status === "dicicil" ? "info" : "perhatian"} label={h.status_label} />
           <ChipTempo h={h} />
-          <span className="num ml-auto text-base font-extrabold">{h.kelebihan_bayar > 0 ? `Kelebihan bayar ${formatRupiah(h.kelebihan_bayar)}` : formatRupiah(h.sisa)}</span>
         </div>
         <div className="flex flex-wrap gap-x-3 text-[13px] text-redup">
           <span>{h.golongan_label}</span>

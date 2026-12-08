@@ -57,7 +57,7 @@ export default async function TataLetakKebun({ children, params }: { children: R
     : [
         // Daftar lengkap Lengkapi data dibuka dari Dashboard (rancangan Tahap 3 D-1).
         { label: "Dashboard", href: dasar, ikon: "hari-ini", juga: [`${dasar}/lengkapi`] },
-        { label: "Buku", href: `${dasar}/buku`, ikon: "catatan" },
+        { label: "Buku", href: `${dasar}/buku`, ikon: "catatan", juga: [`${dasar}/catatan`] },
         { label: "Laporan", href: `${dasar}/laporan`, ikon: "laporan", juga: [`${dasar}/stok`] },
         ...(tanaman ? [{ label: unitJamak, href: `${dasar}/lahan`, ikon: "kegiatan" as const, juga: [`${dasar}/jadwal`, `${dasar}/pustaka`] }] : []),
         { label: "Pengaturan", href: `${dasar}/pengaturan`, ikon: "pengaturan" },

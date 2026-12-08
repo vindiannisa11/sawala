@@ -211,7 +211,7 @@ export default async function BukuTransaksi({ params, searchParams }: { params: 
       </BarisKepingSaring>
 
       <PanelSaring
-        cari={{ nama: "cari", nilai: q.cari, placeholder: "Cari no bukti, uraian, dibayar ke, catatan", label: "Cari transaksi" }}
+        cari={{ nama: "cari", nilai: q.cari, placeholder: "Cari no bukti, uraian, atau toko", label: "Cari transaksi" }}
         terbuka={adaSaringan}
         aturUlang={`${d}/buku/transaksi`}
         aksiLain={<TautanSaring href={`${d}/buku/transaksi?dari=`}>Semua tanggal</TautanSaring>}
