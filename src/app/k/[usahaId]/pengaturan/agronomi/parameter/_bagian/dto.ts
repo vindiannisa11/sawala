@@ -18,6 +18,7 @@ import type { PilihanMusim } from "@/inti/tampil/laporan/jenis";
 import type { MasukanTanaman } from "@/modul/tanaman/tampil/jenis";
 import { bawaanPanen, dataTanaman, faseMusim, konteksTanaman, musimProduksi, musimTerkunciData, pilihanMusimTanaman } from "@/modul/tanaman/tampil/lahan";
 import { hrefAgronomi } from "@/modul/tanaman/tampil/tujuan";
+import { bersihkanRujukanPustaka, bersihkanSumberPustaka } from "@/modul/tanaman/tampil/pustaka";
 import { teksKosongDipakai } from "@/modul/tanaman/tampil/teks";
 import { umurPanen } from "@/modul/tanaman/hitung/pantau";
 import { PARAMETER_PANEN_BAWAAN, SENSITIVITAS_HARGA_BAWAAN, SENSITIVITAS_PRODUKTIVITAS_BAWAAN } from "@/modul/tanaman/hitung/jenis";
@@ -237,6 +238,6 @@ export function dtoPustakaAtur(
 ): DtoPustakaAtur {
   const daftar: HalamanPustakaDto[] = [...halaman]
     .sort((a, b) => a.judul.localeCompare(b.judul, "id"))
-    .map((h) => ({ id: h.id, judul: h.judul, isi: h.isi, sumber: h.sumber, cuplikan: cuplikan(h.isi) }));
+    .map((h) => ({ id: h.id, judul: h.judul, isi: bersihkanRujukanPustaka(h.isi), sumber: bersihkanSumberPustaka(h.sumber), cuplikan: cuplikan(h.isi) }));
   return { halaman: daftar, buka_id: bukaId && daftar.some((h) => h.id === bukaId) ? bukaId : null };
 }

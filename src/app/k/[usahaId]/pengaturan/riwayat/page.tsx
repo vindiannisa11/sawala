@@ -115,21 +115,25 @@ export default async function HalamanRiwayat({
                 {hal.map((r) => {
                   const ringkas = ringkasRiwayat(r, namaPengguna, namaMusim, namaUnit);
                   return (
-                    <div role="row" key={r.id} className={`grid gap-1 py-3 lg:gap-3 ${KOLOM}`}>
-                      <span role="cell" className="text-redup lg:text-tinta">
+                    <div
+                      role="row"
+                      key={r.id}
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 py-2.5 lg:gap-3 lg:py-3 ${KOLOM}`}
+                    >
+                      <span role="cell" className="order-3 min-w-0 text-xs text-redup lg:order-none lg:text-sm lg:text-tinta">
                         {waktu(r.waktu)}
                       </span>
-                      <span role="cell" className="font-semibold">
-                        <span className="text-redup lg:hidden">Oleh </span>
+                      <span role="cell" className="order-4 justify-self-end text-right text-xs font-medium text-redup lg:order-none lg:justify-self-auto lg:text-left lg:text-sm lg:font-semibold lg:text-tinta">
+                        <span className="lg:hidden">Oleh </span>
                         {(r.pengguna_id && nama.get(r.pengguna_id)) || <BelumAda />}
                       </span>
-                      <span role="cell" className="text-base font-bold lg:text-sm lg:font-semibold">
+                      <span role="cell" className="order-1 min-w-0 text-[15px] font-bold leading-snug lg:order-none lg:text-sm lg:font-semibold">
                         {labelTabel(r.tabel)}
                       </span>
-                      <span role="cell">
+                      <span role="cell" className="order-2 justify-self-end lg:order-none lg:justify-self-auto">
                         <Chip ragam={RAGAM_AKSI[r.aksi] ?? "netral"}>{LABEL_AKSI[r.aksi] ?? r.aksi}</Chip>
                       </span>
-                      <span role="cell" className="min-w-0 break-words text-tinta">
+                      <span role="cell" className="order-5 col-span-2 min-w-0 break-words text-tinta lg:order-none lg:col-span-1">
                         {ringkas.length ? (
                           <ul className="flex flex-col gap-0.5">
                             {ringkas.map((t, i) => (

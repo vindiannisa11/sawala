@@ -309,6 +309,102 @@ function ringkasAgronomi(
   }
 }
 
+function ringkasCatatan(
+  tabel: string | undefined,
+  o: Objek,
+  namaMusim?: (id: string) => string | undefined,
+  namaUnit?: (id: string) => string | undefined,
+): string[] | null {
+  const unit = (id: unknown) => (typeof id === "string" ? namaUnit?.(id) : undefined);
+  switch (tabel) {
+    case "transaksi": {
+      const no = teks(o.no_bukti);
+      const ur = teks(o.uraian) ?? teks(o.dibayar_ke);
+      const jml = angka(o.jumlah);
+      const tgl = teks(o.tanggal);
+      const isi = [no ? (ur ? `${no}: ${potong(ur, 40)}` : no) : ur ? potong(ur, 45) : "Transaksi", jml != null ? formatRupiah(jml) : null, tgl ? tanggalPendek(tgl) : null].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "nota": {
+      const ke = teks(o.dibayar_ke);
+      const cat = teks(o.catatan);
+      const tgl = teks(o.tanggal);
+      const isi = [ke ? `Ke ${potong(ke, 35)}` : cat ? potong(cat, 40) : "Nota", tgl ? tanggalPendek(tgl) : null].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "hutang": {
+      const pihak = teks(o.pihak);
+      const ur = teks(o.uraian);
+      const jml = angka(o.jumlah_awal);
+      const isi = [pihak ? (ur ? `${potong(pihak, 30)}: ${potong(ur, 30)}` : potong(pihak, 40)) : "Hutang", jml != null ? formatRupiah(jml) : null].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "penjualan": {
+      const berat = angka(o.berat_kg);
+      const harga = angka(o.harga_per_kg);
+      const pembeli = teks(o.pembeli);
+      const tgl = teks(o.tanggal);
+      const isi = [
+        berat != null ? `${FORMAT_ANGKA.format(berat)} kg` : "Penjualan",
+        harga != null ? `${formatRupiah(harga)}/kg` : null,
+        pembeli ? potong(pembeli, 30) : null,
+        tgl ? tanggalPendek(tgl) : null,
+      ].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "dana_operasional": {
+      const ur = teks(o.uraian);
+      const jml = angka(o.jumlah);
+      const tgl = teks(o.tanggal);
+      const isi = [ur ? potong(ur, 40) : null, jml != null ? formatRupiah(jml) : "Dana operasional", tgl ? tanggalPendek(tgl) : null].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "anggaran_pos": {
+      const ur = teks(o.uraian);
+      const kel = teks(o.kelompok);
+      const jml = angka(o.jumlah);
+      const kuan = angka(o.kuantitas_total);
+      const isi = [
+        ur ? `${potong(ur, 45)}${kel ? ` (${potong(kel, 25)})` : ""}` : "Pos anggaran",
+        jml != null ? formatRupiah(jml) : kuan != null ? FORMAT_ANGKA.format(kuan) : null,
+      ].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "anggaran_pos_unit": {
+      const kode = unit(o.unit_id) ?? "Lahan";
+      const kuan = angka(o.kuantitas);
+      return [kuan != null ? `${kode}: ${FORMAT_ANGKA.format(kuan)}` : kode];
+    }
+    case "kegiatan": {
+      const ur = teks(o.uraian);
+      const kode = unit(o.unit_id);
+      const pkj = angka(o.jumlah_pekerja);
+      const tgl = teks(o.tanggal);
+      const isi = [ur ? potong(ur, 40) : "Kegiatan", kode ?? null, pkj != null ? `${FORMAT_ANGKA.format(pkj)} orang` : null, tgl ? tanggalPendek(tgl) : null].filter(Boolean);
+      return isi.length ? [isi.join(", ")] : null;
+    }
+    case "pemakaian_bahan": {
+      const jml = angka(o.jumlah);
+      return [jml != null ? `Jumlah ${FORMAT_ANGKA.format(jml)}` : "Pemakaian bahan"];
+    }
+    case "jadwal_abaikan": {
+      const kode = unit(o.unit_id) ?? "Lahan";
+      const musim = frasaMusim(sebutMusim(o.siklus_id, namaMusim));
+      const alasan = teks(o.alasan);
+      return [`${kode}, ${musim}${alasan ? `: ${potong(alasan, 40)}` : ""}`];
+    }
+    case "lampiran": {
+      const pj = teks(o.pemilik_jenis);
+      const pemilik = pj ? (LABEL_TABEL[pj]?.toLowerCase() ?? pj) : null;
+      return [pemilik ? `Lampiran ${pemilik}` : "Berkas lampiran"];
+    }
+    case "pengaturan_usaha":
+      return ["Parameter kebun dibuat"];
+    default:
+      return null;
+  }
+}
+
 /**
  * Ringkasan singkat satu baris riwayat.
  * - tutup buku, pembayaran bagi hasil, buka/tutup musim: kalimat khusus (rancangan Tahap 4 §4.5);
@@ -352,6 +448,8 @@ export function ringkasRiwayat(
 
   const o = r.aksi === "hapus" ? sebelum : (sesudah ?? sebelum);
   if (!o) return [];
+  const catatan = ringkasCatatan(r.tabel, o, namaMusim, namaUnit);
+  if (catatan) return catatan;
   const hasil: string[] = [];
   if (typeof o.jenis === "string" && LABEL_JENIS_UNDANGAN[o.jenis]) hasil.push(LABEL_JENIS_UNDANGAN[o.jenis]);
   const nama = o.nama ?? o.kode ?? o.nama_usulan;

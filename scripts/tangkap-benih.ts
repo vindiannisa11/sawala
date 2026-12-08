@@ -257,6 +257,28 @@ export async function semaiTangkap(folder: string): Promise<Benih> {
       await coba("bayar hutang", () => kirim(kb.P, bayarHutang, { hutang_id: hut.id, tanggal: lusaLalu, jumlah: rp(500_000), sumber_dana: "kas_pemodal", sub_kategori_id: kid.subPupuk, siklus_id: kid.s1 }, lusaLalu, kunciBaru(kb)));
     }
 
+    // Hutang tanpa pembayaran di kebun simulasi untuk tangkap layar konfirmasi Hapus hutang (11-17),
+    // agar angka Kebun Templat (03-03, 04-05, 05-05, 05-06) tetap utuh.
+    const hutHapus = await coba("hutang tanpa bayar", () =>
+      catatHutang(
+        sim.P,
+        {
+          tanggal: hariIni,
+          pihak: "Toko Benih Contoh",
+          uraian: "Benih tempo",
+          jumlah_awal: 500_000,
+          jatuh_tempo: null,
+          terkait: "lainnya",
+          tahun_usaha_id: null,
+          unit_id: null,
+          transaksi_asal_id: null,
+          catatan: null,
+        },
+        { hariIni, kunci: randomBytes(16).toString("hex") },
+      ),
+    );
+    if (hutHapus) id.hutangHapus = hutHapus.id;
+
     // Aset dari belanja alat (Buku aset).
     await coba("aset", async () =>
       kirim(

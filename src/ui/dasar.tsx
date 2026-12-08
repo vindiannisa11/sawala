@@ -10,6 +10,26 @@ function gabung(...k: (string | false | null | undefined)[]) {
   return k.filter(Boolean).join(" ");
 }
 
+const POLA_RP_RAPAT = /([−+]?Rp\s+\d[\d.]*(?:\s*(?:rb|jt))?(?:\/\w+)?)/g;
+
+/**
+ * Membungkus "Rp <angka>" di dalam kalimat polos dengan `.rapat` (`white-space: nowrap`) supaya "Rp" tidak terpisah
+ * baris dari angkanya saat layar sempit.
+ */
+export function rapatkanRp(teks: string): ReactNode {
+  const bagian = teks.split(POLA_RP_RAPAT);
+  if (bagian.length === 1) return teks;
+  return bagian.map((s, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="rapat">
+        {s}
+      </span>
+    ) : (
+      s
+    ),
+  );
+}
+
 /**
  * Kartu (§4.1). `ikon` (§4.11 aturan 4): `KotakIkon` 40px di kiri judul, hanya untuk kartu yang membuka sebuah topik
  * (daftar, ringkasan, atau keadaan); kartu keadaan (belum ada, belum terbuka) memakai `nadaIkon="redup"`. Tidak dicetak.

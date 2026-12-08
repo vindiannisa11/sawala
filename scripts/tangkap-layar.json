@@ -720,7 +720,7 @@
     "label": "CRUD: Konfirmasi Hapus Hutang",
     "flow": "11-crud",
     "role": "pemodal",
-    "path": "/k/{usaha}/buku/hutang/{hutang}",
+    "path": "/k/{usahaTutup}/buku/hutang/{hutangHapus}",
     "langkah": [
       {
         "klik": "Hapus hutang",

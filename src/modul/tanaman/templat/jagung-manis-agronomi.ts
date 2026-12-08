@@ -38,7 +38,7 @@ export const isiAwalAgronomiJagungManis: IsiAwalTanaman = {
       nama: "Jagung manis, berbasis jurnal",
       komoditas: "Jagung manis",
       keterangan:
-        "Gabungan Paket A dan Paket B (keputusan pemilik). Jurnal asal menyebut kedua paket berasal dari penelitian berbeda dan tidak untuk dijumlahkan. " +
+        "Gabungan Paket A dan Paket B. Jurnal asal menyebut kedua paket berasal dari penelitian berbeda dan tidak untuk dijumlahkan. " +
         "Per hektar setara kira-kira 132 kg N, 94 kg P2O5, dan 100 kg K2O. Dosis pupuk adalah total per musim yang dibagi rata ke beberapa HST. " +
         "Baris fungisida pencegah bulai belum punya bahan; pilih bahannya di Timeline. Setiap baris bisa diubah, digeser, atau dihapus.",
       parameter: {
@@ -121,7 +121,7 @@ export const isiAwalAgronomiJagungManis: IsiAwalTanaman = {
     {
       judul: "Program pemupukan: gabungan Paket A dan Paket B",
       isi: [
-        "Templat isi awal memakai gabungan Paket A dan Paket B dari jurnal di Referensi Timeline (keputusan pemilik). Catatan di sumber menyebut kedua paket berasal dari penelitian berbeda dan tidak untuk dijumlahkan. Baris mana pun boleh dihapus atau diubah dosisnya per musim.",
+        "Templat isi awal memakai gabungan Paket A dan Paket B dari jurnal di Referensi Timeline. Catatan di sumber menyebut kedua paket berasal dari penelitian berbeda dan tidak untuk dijumlahkan. Baris mana pun boleh dihapus atau diubah dosisnya per musim.",
         "Dosis per 1.000 m² untuk satu musim:\n- NPK 16-16-16 25 kg, dibagi ke 0, 15, dan 30 HST;\n- SP-36 15 kg pada 0 HST;\n- Urea 20 kg, dibagi ke 7, 15, dan 30 HST;\n- KCl 10 kg, dibagi ke 15 dan 30 HST.\nPer hektar itu setara kira-kira 132 kg N, 94 kg P2O5, dan 100 kg K2O.",
         "Angka di atas adalah total satu musim. Pembagian per HST di templat (NPK 8,3 + 8,3 + 8,4 kg; Urea 6,7 + 6,7 + 6,6 kg; KCl 5 + 5 kg) adalah pembagian rata, karena porsi per aplikasi tidak tercatat. Ubah di Timeline bila Anda memakai porsi lain.",
         "Pada satu HST hanya satu baris pupuk yang memakai jenis kerja Tabur; pupuk lain di HST yang sama ditabur bersamanya, sehingga tenaga tidak terhitung dua kali.",

@@ -26,14 +26,49 @@ export type SumberPustaka = {
 };
 
 const PANJANG_CUPLIKAN = 160;
+const POLA_RUJUKAN_KURUNG = /\s*\([^)]*(?:§|keputusan pemilik|rancangan|pasang)[^)]*\)/gi;
+const POLA_SUMBER_INTERNAL = /(?:^|[;,]\s*)(?:keputusan pemilik(?:\s+\d+)?|(?:RANCANGAN|PASANG)\s*§[\w.-]+)\s*/gi;
 
-/** Cuplikan isi: spasi dirapatkan, dipotong di batas kata. */
+/** Hapus rujukan dokumen internal lama bila baris basis data kebun lama masih menyimpannya. */
+export function bersihkanRujukanPustaka(teks: string): string {
+  return teks.replace(POLA_RUJUKAN_KURUNG, "").replace(/[ \t]+\n/g, "\n").trim();
+}
+
+/** Hapus rujukan internal dari kolom sumber Pustaka kebun lama; null bila menjadi kosong. */
+export function bersihkanSumberPustaka(sumber: string | null): string | null {
+  if (!sumber) return null;
+  const bersih = bersihkanRujukanPustaka(sumber)
+    .replace(POLA_SUMBER_INTERNAL, "")
+    .replace(/^[\s;,]+|[\s;,]+$/g, "")
+    .trim();
+  return bersih || null;
+}
+
+/** Cuplikan isi: markah butir dirapikan, spasi dirapatkan, dipotong di batas kata tanpa titik ganda. */
 export function cuplikan(isi: string): string {
-  const rapat = isi.replace(/\s+/g, " ").trim();
+  const baris = bersihkanRujukanPustaka(isi)
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((b) => b.trim())
+    .filter(Boolean);
+  const bagian: string[] = [];
+  for (const b of baris) {
+    const butir = b.match(/^(?:[-•*]|\d+[.)])\s+(.+)$/);
+    const bersih = (butir ? butir[1] : b).trim();
+    if (!bersih) continue;
+    if (butir && bagian.length > 0 && !/[.:;!?]$/.test(bagian[bagian.length - 1])) {
+      bagian[bagian.length - 1] += ";";
+    } else if (!butir && bagian.length > 0 && !/[.:;!?]$/.test(bagian[bagian.length - 1])) {
+      bagian[bagian.length - 1] += ".";
+    }
+    bagian.push(bersih);
+  }
+  const rapat = bagian.join(" ").replace(/\s+/g, " ").trim();
   if (rapat.length <= PANJANG_CUPLIKAN) return rapat;
   const potong = rapat.slice(0, PANJANG_CUPLIKAN);
   const spasi = potong.lastIndexOf(" ");
-  return `${(spasi > 80 ? potong.slice(0, spasi) : potong).trimEnd()}…`;
+  const awal = (spasi > 80 ? potong.slice(0, spasi) : potong).replace(/[.…,;:]+$/u, "").trimEnd();
+  return `${awal}…`;
 }
 
 export function potongPustaka(p: P, s: SumberPustaka): DtoPustaka {
@@ -43,7 +78,7 @@ export function potongPustaka(p: P, s: SumberPustaka): DtoPustaka {
   return {
     halaman: [...s.halaman]
       .sort((a, b) => a.judul.localeCompare(b.judul, "id"))
-      .map((h) => ({ id: h.id, judul: h.judul, cuplikan: cuplikan(h.isi), sumber: h.sumber, href: hrefPustaka(dasar, h.id) })),
+      .map((h) => ({ id: h.id, judul: h.judul, cuplikan: cuplikan(h.isi), sumber: bersihkanSumberPustaka(h.sumber), href: hrefPustaka(dasar, h.id) })),
     templat: s.templat
       .filter((t) => !t.diarsipkan)
       .map((t) => ({
@@ -77,8 +112,8 @@ export function potongHalamanPustaka(p: P, h: SumberPustaka["halaman"][number] |
   return {
     id: h.id,
     judul: h.judul,
-    isi: h.isi,
-    sumber: h.sumber,
+    isi: bersihkanRujukanPustaka(h.isi),
+    sumber: bersihkanSumberPustaka(h.sumber),
     href_ubah: bolehTanaman(p, "pustaka.href_ubah") ? hrefAgronomi(dasar, "pustaka", { id: h.id }) : null,
   };
 }

@@ -54,11 +54,11 @@ export function uraiDesimal(teks: string | null | undefined): number | null {
 
 const FORMAT_BULAT = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
-/** "Rp 1.250.000"; null/undefined → "—". Dibulatkan ke rupiah terdekat. */
+/** "Rp 1.250.000", negatif "−Rp 1.250.000"; null/undefined → "—". Dibulatkan ke rupiah terdekat. */
 export function formatRupiah(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  const r = Math.round(n);
-  return `${r < 0 ? "-" : ""}Rp ${FORMAT_BULAT.format(Math.abs(r))}`;
+  const r = Math.round(n) || 0;
+  return `${r < 0 ? "−" : ""}Rp ${FORMAT_BULAT.format(Math.abs(r))}`;
 }
 
 const FORMAT_DESIMAL = new Map<number, Intl.NumberFormat>();

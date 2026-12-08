@@ -4,8 +4,9 @@ import { konteksKini } from "@/app/_server/sesi";
 import { penontonDari } from "@/inti/tampil/dashboard/jenis";
 import { muatHalamanPustaka, potongHalamanPustaka } from "@/modul/tanaman/tampil";
 import { hrefPustaka } from "@/modul/tanaman/tampil/tujuan";
-import { KepalaSubHalaman, TautanTombol } from "@/ui/dasar";
-import { paragrafPustaka } from "../paragraf";
+import { KepalaSubHalaman, TautanTombol, rapatkanRp } from "@/ui/dasar";
+import { blokPustaka } from "../paragraf";
+
 
 export const metadata: Metadata = { title: "Pustaka" };
 
@@ -38,11 +39,29 @@ export default async function HalamanSatuPustaka({ params }: { params: Promise<{
       />
       {/* Teks panjang (§4.9): lebar baris dibatasi `max-w-prose`. */}
       <div className="flex max-w-prose flex-col gap-3 text-base leading-relaxed">
-        {paragrafPustaka(dto.isi).map((p, i) => (
-          <p key={i} className="whitespace-pre-line break-words">
-            {p}
-          </p>
-        ))}
+        {blokPustaka(dto.isi).map((b, i) =>
+          b.jenis === "paragraf" ? (
+            <p key={i} className="whitespace-pre-line break-words">
+              {rapatkanRp(b.teks)}
+            </p>
+          ) : b.urut ? (
+            <ol key={i} className="flex list-decimal flex-col gap-1.5 pl-5 break-words">
+              {b.butir.map((butir, j) => (
+                <li key={j}>{rapatkanRp(butir)}</li>
+              ))}
+            </ol>
+          ) : (
+            <ul key={i} className="flex list-disc flex-col gap-1.5 pl-5 break-words">
+              {b.butir.map((butir, j) => (
+                <li key={j}>{rapatkanRp(butir)}</li>
+              ))}
+            </ul>
+          ),
+        )}
+
+
+
+
       </div>
       {dto.sumber && <p className="max-w-prose text-sm text-redup break-words">Sumber: {dto.sumber}</p>}
     </article>

@@ -30,7 +30,7 @@ import { pesanTutupBerhasil } from "@/inti/tampil/laporan/teks";
 import { hrefMusimPengaturan } from "@/inti/tampil/laporan/tujuan";
 import { pesanBatalBerhasil } from "@/inti/catat/musim/teks";
 import { tanggalPendek } from "@/inti/tampil/teks-umum";
-import { ChipStatus, GAYA_TAUTAN_LANJUT, Kartu, Pesan, TautanTombol } from "@/ui/dasar";
+import { ChipStatus, GAYA_TAUTAN_LANJUT, Kartu, Pesan, TautanTombol, rapatkanRp } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { PemilihMusim } from "../_bagian/pemilih-musim";
 import { PernyataanLaba, UbinPanen } from "../laba/pernyataan";
@@ -150,7 +150,7 @@ export function TampilanTutupBuku({
           <div id="h-rugi" className="scroll-mt-20">
             {dto.bila_rugi ? (
               <Pesan ragam="info" judul={TEKS_TUTUP_BUKU.bila_rugi} tingkatJudul={2}>
-                <span className="mt-1 block">{dto.bila_rugi}</span>
+                <span className="mt-1 block">{rapatkanRp(dto.bila_rugi)}</span>
               </Pesan>
             ) : (
               <details className="group rounded-kartu border-2 border-rangka bg-kartu px-4 sm:px-5">
@@ -239,9 +239,9 @@ function BarisPeriksa({ b }: { b: ButirPeriksaDto }) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="break-words text-base font-semibold">
           <span className="sr-only">{TEKS_TUTUP_BUKU.sr[j]} </span>
-          {b.judul}
+          {rapatkanRp(b.judul)}
         </span>
-        {b.ket && <span className="break-words text-sm text-redup">{b.ket}</span>}
+        {b.ket && <span className="break-words text-sm text-redup">{rapatkanRp(b.ket)}</span>}
         {b.href && (
           <Link href={b.href} className={`${GAYA_TAUTAN_LANJUT} self-start print:hidden`}>
             {TEKS_TUTUP_BUKU.buka_tautan}

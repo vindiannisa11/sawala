@@ -6,7 +6,7 @@ import { potongAset } from "@/inti/tampil/laporan/aset";
 import { muatAset } from "@/inti/tampil/laporan/aset-muat";
 import type { BarisAset, DtoAset, KepingAset } from "@/inti/tampil/laporan/aset-jenis";
 import { rupiahBertanda } from "@/inti/tampil/teks-umum";
-import { ChipStatus, Kartu, Kosong, Pesan } from "@/ui/dasar";
+import { ChipStatus, Kartu, Kosong, Pesan, rapatkanRp } from "@/ui/dasar";
 import { IkonBuka } from "@/ui/ikon";
 import { Rincian } from "@/ui/rincian";
 import { hitungKini } from "../../../../_server/hitung";
@@ -121,10 +121,10 @@ function BarisRekonsiliasi({ r, adaPanel }: { r: DtoAset["ringkas"]; adaPanel: b
       Alat dan infrastruktur di neraca <b className="num">{formatRupiah(r.neraca_alat_infra)}</b>:{" "}
       {adaPanel && selisih !== 0 ? (
         <a href="#belum-terkait" className="font-bold underline underline-offset-2">
-          {ket}
+          {rapatkanRp(ket)}
         </a>
       ) : (
-        ket
+        rapatkanRp(ket)
       )}
       .
     </Pesan>
@@ -178,7 +178,7 @@ function KartuAset({
               </>
             ),
           },
-          { kunci: "umur", label: "Umur pakai", nilai: umur },
+          { kunci: "umur", label: "Umur pakai", nilai: rapatkanRp(umur) },
           {
             kunci: "akumulasi",
             label: `Akumulasi (${formatAngka(b.musim_disusutkan, 0)} musim)`,

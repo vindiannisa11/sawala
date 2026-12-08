@@ -59,4 +59,11 @@ describe("ringkasan riwayat Tahap 5", () => {
     // Riwayat lama tanpa kolom asal: ringkasan umum (tidak ada kalimat susun).
     expect(r("anggaran_pos", "buat", null, { uraian: "Lama" }).join(" ")).not.toMatch(/timeline/);
   });
+
+  it("ringkasCatatan: transaksi, hutang, penjualan, dan anggaran per lahan tidak kosong", () => {
+    expect(r("transaksi", "buat", null, { no_bukti: "TR-001", uraian: "Beli benih", jumlah: 500_000 })).toEqual(["TR-001: Beli benih, Rp 500.000"]);
+    expect(r("hutang", "buat", null, { pihak: "Pak Ali", uraian: "Pupuk", jumlah_awal: 200_000 })).toEqual(["Pak Ali: Pupuk, Rp 200.000"]);
+    expect(r("penjualan", "buat", null, { berat_kg: 120, harga_per_kg: 5_000, pembeli: "Pasar" })).toEqual(["120 kg, Rp 5.000/kg, Pasar"]);
+    expect(r("anggaran_pos_unit", "buat", null, { unit_id: "l1", kuantitas: 25 })).toEqual(["L1: 25"]);
+  });
 });

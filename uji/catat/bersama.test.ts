@@ -395,7 +395,8 @@ describe("urai dan format angka Indonesia", () => {
 
   it("formatRupiah dan formatAngka", () => {
     expect(formatRupiah(1250000)).toBe("Rp 1.250.000");
-    expect(formatRupiah(-5000)).toBe("-Rp 5.000");
+    expect(formatRupiah(-5000)).toBe("−Rp 5.000");
+    expect(formatRupiah(-0.4)).toBe("Rp 0");
     expect(formatRupiah(null)).toBe("—");
     expect(formatAngka(1.5)).toBe("1,5");
     expect(formatAngka(1250)).toBe("1.250");

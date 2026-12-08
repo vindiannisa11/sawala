@@ -43,7 +43,7 @@ export type EntriLayar = {
   label: string;
   flow: string;
   role: string;
-  /** Templat jalur: {usaha}, {usahaTutup}, {usahaKosong}, {hutang}, {unit}, {pustaka}, {bahan}, {templat}, {belanja}, {kegiatan}, {penjualan}, {belanjaTutup}, {undangan}, {aturUlang}. */
+  /** Templat jalur: {usaha}, {usahaTutup}, {usahaKosong}, {hutang}, {hutangHapus}, {unit}, {pustaka}, {bahan}, {templat}, {belanja}, {kegiatan}, {penjualan}, {belanjaTutup}, {undangan}, {aturUlang}. */
   path: string;
   harapStatus?: number;
   /** Jalur akhir yang diharapkan bila berbeda dari `path` (templat yang sama). */

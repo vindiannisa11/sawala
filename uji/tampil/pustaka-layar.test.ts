@@ -35,7 +35,8 @@ vi.mock("@/modul/tanaman/tampil", async (asli) => {
 
 import "@/modul";
 import type { SumberPustaka } from "@/modul/tanaman/tampil";
-import { paragrafPustaka } from "@/app/k/[usahaId]/pustaka/paragraf";
+import { blokPustaka, paragrafPustaka } from "@/app/k/[usahaId]/pustaka/paragraf";
+import { cuplikan } from "@/modul/tanaman/tampil/pustaka";
 import HalamanPustaka from "@/app/k/[usahaId]/pustaka/page";
 import HalamanSatuPustaka from "@/app/k/[usahaId]/pustaka/[id]/page";
 
@@ -149,5 +150,17 @@ describe("satu halaman Pustaka", () => {
 
   it("paragrafPustaka memisah di baris kosong", () => {
     expect(paragrafPustaka("a\nb\r\n\r\nc\n\n\n")).toEqual(["a\nb", "c"]);
+  });
+
+  it("blokPustaka dan cuplikan merapikan butir, rujukan internal, serta elipsis", () => {
+    expect(blokPustaka("Cirinya:\n- rambut kering\n- kelobot kering\n\n1. Langkah satu\n2. Langkah dua")).toEqual([
+      { jenis: "paragraf", teks: "Cirinya:" },
+      { jenis: "daftar", urut: false, butir: ["rambut kering", "kelobot kering"] },
+      { jenis: "daftar", urut: true, butir: ["Langkah satu", "Langkah dua"] },
+    ]);
+    expect(cuplikan("Cirinya:\n- rambut kering\n- kelobot kering")).toBe("Cirinya: rambut kering; kelobot kering");
+    const panjang = `${"kata ".repeat(29)}ditekan... kata tambahan selanjutnya`;
+    expect(cuplikan(panjang)).toMatch(/ditekan…$/);
+    expect(cuplikan(panjang)).not.toMatch(/\.…$/);
   });
 });
